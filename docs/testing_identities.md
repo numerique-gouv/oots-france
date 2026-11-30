@@ -48,7 +48,7 @@ L'identité qu'elle porte, à retrouver dans ce que la Belgique reçoit :
 
 ## Autriche
 
-Les identités ID Austria prédéfinies, avec leurs identifiants et mots de passe, sont publiées et tenues à jour par l'Autriche sur la page [Vordefinierte Testidentitäten](https://www.id-austria.gv.at/de/developer/testen/vordefinierte-testidentit%C3%A4ten) : en prendre une là plutôt que d'en recopier ici. Elles ne valent que dans l'environnement de référence d'ID Austria ; pour se connecter par l'application mobile, la régler d'abord sur l'environnement « Referenz » ([Testen auf mobilen Geräten](https://www.id-austria.gv.at/de/developer/testen/testen-auf-mobilen-ger%C3%A4ten)).
+Les identités ID Austria prédéfinies, avec leurs identifiants et mots de passe, sont publiées et tenues à jour par l'Autriche sur la page [Vordefinierte Testidentitäten](https://www.id-austria.gv.at/de/developer/testen/vordefinierte-testidentit%C3%A4ten) : en prendre une là plutôt que d'en recopier ici.
 
 # Sweden
 
