@@ -54,7 +54,7 @@ Prérequis sur la machine : Git, `make` et Docker avec [Compose v2](https://docs
 Sur Debian — Ubuntu ne diffère que par le segment `debian` de l'adresse du dépôt —, Docker s'installe depuis [son propre dépôt apt](https://docs.docker.com/engine/install/debian/), qui livre Compose v2 en plugin à une version que les paquets de la distribution n'atteignent pas :
 
 ```sh
-apt-get update && apt-get install -y ca-certificates curl git make
+apt-get update && apt-get install -y acl ca-certificates curl git make
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
 chmod a+r /etc/apt/keyrings/docker.asc
@@ -130,8 +130,12 @@ Les identifiants des bases vivent dans deux fichiers chacun, sous le nom que leu
 ### 3. Installer
 
 ```sh
+$ mkdir domibus && setfacl -m u:"$(id -un)":rwX domibus && setfacl -d -m u:"$(id -un)":rwX domibus
 $ make setup
 ```
+
+> [!IMPORTANT]
+> **Sans les deux `setfacl`, l'utilisateur du serveur perd l'accès à `./domibus` au premier démarrage de la passerelle, et à chacun des suivants.** L'image `domibus-tomcat10` tourne sous `edelivery`, uid 1000, et son point d'entrée rend tout le répertoire monté à cet utilisateur à chaque démarrage — `resetOwnership` dans `/data/domInstall/scripts/entrypoint.sh`, un `sudo chown -R edelivery:edelivery` —, puis Tomcat y écrit sous un `umask` de 0027. Un groupe commun ne tient donc pas : le `chown` suivant le retire. Une entrée d'ACL nommée, elle, survit à `chown`, et l'ACL par défaut s'applique à tout ce qui se crée ensuite dans le répertoire. Le propriétaire du répertoire la pose sans `sudo`, d'où le `mkdir` avant que la passerelle ne se l'approprie. Sur un serveur installé sans elle : `sudo setfacl -R -m u:<utilisateur>:rwX domibus && sudo setfacl -R -d -m u:<utilisateur>:rwX domibus`. Un `./domibus` recréé les perd, et se crée de la même façon.
 
 Le script trouve les quatre fichiers, les garde tels quels et vérifie seulement qu'aucune variable déclarée par un template ne leur manque — rien ne se passe plus par l'environnement à partir d'ici, il lit ce qu'ils disent. Il monte MySQL, la passerelle, PostgreSQL, construit l'image, configure la passerelle avec les identifiants lus dans les fichiers, la redémarre, applique le schéma et pose le rôle applicatif. Comptez plusieurs minutes.
 
@@ -274,6 +278,7 @@ $ docker run --rm --entrypoint tar -v <volume>:/source:ro -v <sauvegarde>:/sauve
 $ tar tzf <sauvegarde>/shared_db_file_system-5.2.tgz > /dev/null && echo archive lisible
 $ docker compose rm --force domibus
 $ mv domibus domibus.5.2 && mkdir domibus
+$ setfacl -m u:"$(id -un)":rwX domibus && setfacl -d -m u:"$(id -un)":rwX domibus   # voir « 3. Installer »
 ```
 
 Le délai de 90 s est celui que le guide demande pour Tomcat, au-dessus de `domibus.shutdown.timeout` et `domibus.shutdown.warning.delay` (70 s à eux deux) : l'arrêt laisse la passerelle finir ce qu'elle envoie. Les images 5.2 et 5.2.2 l'ont épuisé l'une et l'autre pendant la répétition, sans dommage.
@@ -314,9 +319,11 @@ $ docker compose restart -t 90 domibus && scripts/ci/wait_for_domibus.sh
 
 ```sh
 $ for store in domibus.5.2 domibus; do
-    openssl pkcs12 -in $store/keystores/gateway_keystore.p12 -nokeys -passin pass:<MOT_DE_PASSE_KEYSTORE_TRUSTSTORE> | openssl x509 -noout -fingerprint -sha256
+    openssl pkcs12 -legacy -in $store/keystores/gateway_keystore.p12 -nokeys -passin pass:<MOT_DE_PASSE_KEYSTORE_TRUSTSTORE> | openssl x509 -noout -fingerprint -sha256
   done
 ```
+
+`-legacy` parce que Java chiffre ce keystore en RC2-40, qu'OpenSSL 3 ne charge plus sans lui : sans l'option, les deux lignes répondent `unsupported` et `Could not find certificate`, quel que soit le keystore.
 
 La page « Message Log » de la console montre les messages d'avant la montée, et `docker compose ps` les conteneurs `domibus` et `mysql` sur les images `5.2.2-JEE10`. `domibus.5.2` et les deux sauvegardes se gardent jusqu'à ce qu'un échange avec un correspondant ait abouti.
 
