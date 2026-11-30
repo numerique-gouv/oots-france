@@ -1005,6 +1005,25 @@ en:
     audit_trail:
       unreadable_field: "Field \"%{field}\" unreadable, absent from the log line: %{error}"
       unhandled_action: "No handling for the ebMS action \"%{action}\""
+    oots:
+      discovery_report:
+        headers:
+          environment: Environment
+          service: Service
+          country: Country
+          outcome: Outcome
+          detail: Address or error
+        outcomes:
+          commission: Commission
+          national: national instance
+          absent: absent
+          dns_failure: DNS error
+          refused: record refused
+        warning: "%{outcome} (warning)"
+        tally:
+          countries: "Tally of the %{count} names of the countries:"
+          eu: "Tally of the %{count} \"EU\" names, in acceptance:"
+          line: "  %{outcome}: %{count}"
     public_key_set:
       unknown_key_type: "Unknown key type: \"%{type}\"."
     settings:

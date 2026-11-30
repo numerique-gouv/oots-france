@@ -22,4 +22,11 @@ namespace :oots do
     Oots::SpecimenMessages.new(destination, specification:).write_all
     puts "Messages #{specification} écrits dans #{destination}"
   end
+
+  desc 'Résout les enregistrements de découverte des Common Services de chaque pays, en acceptation et en production'
+  task discovery: :environment do
+    report = Oots::DiscoveryReport.new
+    puts report
+    exit 1 if report.failed?
+  end
 end

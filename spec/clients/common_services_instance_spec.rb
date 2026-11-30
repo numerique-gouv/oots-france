@@ -44,22 +44,35 @@ RSpec.describe CommonServicesInstance do
     expect { instance.base_url }.to raise_error(CommonServicesError, /Aucun enregistrement NAPTR/)
   end
 
+  # RFC 3403 §4.1: the case of a flag is not significant, and chapter 3.4
+  # writes it `u`.
+  it 'takes a terminal flag written in lowercase' do
+    allow(resolver).to receive(:getresources).and_return([naptr('!.*!https://minuscule!', flags: 'u')])
+
+    expect(instance.base_url).to eq('https://minuscule')
+  end
+
   it 'says so when the country publishes no record' do
     allow(resolver).to receive(:getresources).and_return([])
 
-    expect { instance.base_url }.to raise_error(CommonServicesError, /Aucun enregistrement NAPTR/)
+    expect { instance.base_url }.to raise_error(described_class::NoRecord, /Aucun enregistrement NAPTR/)
   end
 
   it 'refuses a record that does not point at https' do
     allow(resolver).to receive(:getresources).and_return([naptr('!.*!http://query.example/dsd/!')])
 
-    expect { instance.base_url }.to raise_error(CommonServicesError, /hors https/)
+    expect { instance.base_url }.to raise_error(described_class::RefusedRecord, /hors https/)
   end
 
   it 'says so when the record carries no substitution it can read' do
     allow(resolver).to receive(:getresources).and_return([naptr('pas-une-substitution')])
 
-    expect { instance.base_url }.to raise_error(CommonServicesError, /illisible/)
+    expect { instance.base_url }.to raise_error(described_class::RefusedRecord, /illisible/)
+  end
+
+  it 'raises directory failures every caller already rescues' do
+    expect([described_class::NoRecord, described_class::DnsFailure, described_class::RefusedRecord])
+      .to all(be < CommonServicesError)
   end
 
   # This cache is what keeps a NAPTR lookup off every evidence request: the
@@ -76,7 +89,7 @@ RSpec.describe CommonServicesInstance do
   it 'reports a resolver failure as a directory failure' do
     allow(resolver).to receive(:getresources).and_raise(Resolv::ResolvError, 'DNS injoignable')
 
-    expect { instance.base_url }.to raise_error(CommonServicesError, /Résolution DNS impossible/)
+    expect { instance.base_url }.to raise_error(described_class::DnsFailure, /Résolution DNS impossible/)
   end
 
   # Without it, an exhausted resolver returns an empty list and is reported as
@@ -87,6 +100,16 @@ RSpec.describe CommonServicesInstance do
 
     expect(Resolv::DNS).to have_received(:open)
       .with(hash_including(raise_timeout_errors: true, nameserver: Resolv::DNS::Config.default_config_hash[:nameserver]))
+  end
+
+  describe '#resolve' do
+    it 'asks DNS again, past a cached resolution' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      instance.base_url
+      allow(resolver).to receive(:getresources).and_return([naptr('!.*!https://nouvelle!')])
+
+      expect(instance.resolve).to eq('https://nouvelle')
+    end
   end
 
   context 'when the environment names the instance' do
