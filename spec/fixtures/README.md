@@ -101,7 +101,7 @@ Produit par les constructeurs de `test/constructeurs/`. C'est un corpus de **non
 
 ## `common_services/` — ce que les annuaires centraux répondent vraiment
 
-Dix-huit réponses capturées sur l'**environnement d'acceptation** des Common Services, qui est public, chacune accompagnée d'un fichier `.headers` portant ses deux en-têtes de signature (`digest` et `oots-response-sig`), et une liste de codes que l'une d'elles adresse. Elles font foi au même titre qu'`incoming/reel/` : c'est sur elles que se lisent la forme réelle des réponses RegRep des annuaires et le mécanisme de signature du chapitre 3.6.2.
+Vingt réponses capturées sur l'**environnement d'acceptation** des Common Services, qui est public — dix-huit de l'instance de la Commission, deux de l'instance italienne —, chacune accompagnée d'un fichier `.headers` portant ses deux en-têtes de signature (`digest` et `oots-response-sig`), et une liste de codes que l'une d'elles adresse. Elles font foi au même titre qu'`incoming/reel/` : c'est sur elles que se lisent la forme réelle des réponses RegRep des annuaires et le mécanisme de signature du chapitre 3.6.2.
 
 | Fichier | Contenu |
 | --- | --- |
@@ -121,6 +121,7 @@ Dix-huit réponses capturées sur l'**environnement d'acceptation** des Common S
 | `dsd_classification_requise_el_8b3b6a31` | Data Service Directory, le même jour, pour ce type en Grèce : `DSD:ERR:0005`, la seule capture d'une question posée à l'usager — un concept `1254f10f-…` de type `codelist`, « *Projectathon test case* », dont la `sdg:ValueExpression` adresse la liste ci-dessous |
 | `dsd_data_services_el_8b3b6a31_tc03` | la même requête augmentée de `1254f10f-406e-4f28-b1ba-d107b93fa264=TC03` ([3.1.4 §4.4.3.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932957)) : un service, `AP_EL_02`, dont le `sdg:DataServiceEvidenceType` porte la classification et la valeur `TC03` |
 | `dsd_data_services_el_8b0aeabd` | Data Service Directory, le même jour, pour « *Simple test evidence* » en Grèce : un service, `AP_EL_02`, de « *Ministry of Digital Governance* », sans question — l'autre type de « *Compound test evidence* » |
+| `eb_refus_version_it`, `dsd_refus_version_it` | l'Evidence Broker et le Data Service Directory **italiens** d'acceptation (`pre.servizisdg.gov.it`, que désignent `it.eb.v1.cs.acc.*` et `it.dsd.v1.cs.acc.*`), capturés le 2026-11-30 sous `Accept-Version: oots-cs:v2.0` : un `400` dont le corps est un refus RegRep, `EB:ERR:0003` et `DSD:ERR:0003`, « *TDD2.0 version is not currently supported* », sans slot `SpecificationIdentifier`, en `application/xml`. Signés en `EdDSA` (Ed25519, sans `crv`), digest `SHA-512=`, par le certificat auto-signé de `config/certificats/services_communs_it_acc.pem` |
 | `liste_classification_el_projectathon.gc` | la liste de codes à l'adresse de cette `sdg:ValueExpression`, servie en `text/plain` et non signée : huit codes, aucun déprécié, colonnes `code`, `name-Value`, `deprecated` et `name-EL`, que ses valeurs désignent par leur `Id` (`uuid_…`) et non par leur `ShortName` |
 
 > [!IMPORTANT]

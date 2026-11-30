@@ -847,6 +847,9 @@ en:
       unreachable: "The gateway did not return its truststore: %{error}"
     common_services_instance:
       dns_failure: "DNS resolution failed for \"%{name}\": %{error}."
+      no_record: "No NAPTR record for \"%{name}\"."
+      unreadable_record: "Unreadable NAPTR record for \"%{name}\": %{record}."
+      insecure_record: "NAPTR record for \"%{name}\" is not https: %{uri}."
     common_services_query:
       unreachable: "Directory unreachable (%{url}): %{error}."
       not_cached: "Directory response not cached (%{url}): %{error}"
@@ -868,6 +871,11 @@ en:
       header_unreadable: Unreadable signature header on the directory response.
       header_unreadable_detail: "Unreadable signature header on the directory response: %{error}."
       certificate_unreadable: "Unreadable certificate in the directory response: %{error}."
+      unexpected_algorithm: "Unexpected signature algorithm: %{alg}."
+      not_eddsa_key: The key of the directory certificate is not an EdDSA key.
+      trust_store_unreadable: "Unreadable directory truststore (%{path}): %{error}."
+      base64_unreadable: "Unreadable base64 in the directory signature: %{error}."
+      unexpected_size: Directory signature of unexpected size.
     demo:
       beneficiary_token_writer:
         no_key: "The key set published at %{url} carries no key: the beneficiary token cannot be encrypted for anyone."
