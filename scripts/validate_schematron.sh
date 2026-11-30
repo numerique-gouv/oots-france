@@ -85,6 +85,14 @@ fi
 # ------------------------------------------------------- Schematron rules
 SCHEMATRONS=(EDM-REQ-C EDM-REQ-S EDM-RESP-C EDM-RESP-S EDM-ERR-C EDM-ERR-S EDM-ebMS)
 
+# Three of the five rule sets chapter 3.6.3 §3.7.1 plays on a combined LCM
+# submission, which France writes in `oots-cs:v2.0` and the 2.0 line alone
+# judges. `MS-CLASS` and `MS-CLASS-SUB` judge classification schemes, which
+# France submits none of.
+if [ "$SPECIFICATION_EDM" = 'oots-edm:v2.0' ]; then
+  SCHEMATRONS+=(LCM-SUB-S EB-SUB-C DSD-SUB_RF-C)
+fi
+
 mkdir -p "$outils/sch"
 
 # Each rule is guarded by its own file, and not by the presence of the
@@ -378,6 +386,17 @@ else
   # fois, qu'un entête à deux propriétés enfreint autant que le comptage de
   # `-018`.
   refuse versionAnterieure.entete EDM-ebMS R-EDM-ebMS-018,R-EDM-ebMS-019
+fi
+
+# The combined LCM submission France renders from its declaration, then the
+# same without the requirement only a `FulfillsRequirement` targets: the
+# association dangles, and `R-LCM-SUB-S042`, `S073` and `S078` must refuse it,
+# and they alone.
+if [ "$SPECIFICATION_EDM" = 'oots-edm:v2.0' ]; then
+  valide soumissionCombinee LCM-SUB-S
+  valide soumissionCombinee EB-SUB-C
+  valide soumissionCombinee DSD-SUB_RF-C
+  refuse soumissionExigenceManquante LCM-SUB-S R-LCM-SUB-S042,R-LCM-SUB-S073,R-LCM-SUB-S078
 fi
 
 # Code 2 for a rule violation, distinct from the 1 any other failure returns

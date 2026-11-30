@@ -92,6 +92,9 @@ module Oots
     # header carries a distribution.
     SEVERAL_DISTRIBUTIONS_SPECIMEN = 'requeteDeuxDistributions'.freeze
 
+    COMBINED_SUBMISSION_SPECIMEN = 'soumissionCombinee'.freeze
+    MISSING_REQUIREMENT_SPECIMEN = 'soumissionExigenceManquante'.freeze
+
     # The prefixes of the files of a pair: what the correspondent sent, and
     # what France answers to the request it received.
     CORRESPONDENT = 'correspondant'.freeze
@@ -114,6 +117,7 @@ module Oots
       write_refused_specimens
       write_preview_specimens
       write_conversation_specimens
+      write_submission_specimens unless specification == EdmSpecification::V1_2
     end
 
     private
@@ -349,6 +353,19 @@ module Oots
       distribution.add_next_sibling(distribution.dup)
 
       document.to_xml
+    end
+
+    # The combined LCM submission of chapter 3.6.3, then the same with the test
+    # requirement removed — the one object only a `FulfillsRequirement` points
+    # to —, which `R-LCM-SUB-S042`, `S073` and `S078` must refuse and nothing
+    # else. Written beside the 2.0 line alone: a submission speaks
+    # `oots-cs:v2.0`, whatever version the exchanges are in. Its identifiers
+    # come from a sequence of their own, so the other specimens do not shift.
+    def write_submission_specimens
+      specimen = DeclarationSpecimen.new
+
+      destination.join("#{COMBINED_SUBMISSION_SPECIMEN}.xml").write(specimen.submission)
+      destination.join("#{MISSING_REQUIREMENT_SPECIMEN}.xml").write(specimen.submission_without_test_requirement)
     end
 
     def header(**attributes)

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcm:SubmitObjectsRequest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                          xmlns:rim="urn:oasis:names:tc:ebxml-regrep:xsd:rim:4.0"
+                          xmlns:lcm="urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0"
+                          xmlns:sdg="http://data.europa.eu/p4s"
+                          id="<%= escape(drawn_id) %>"
+                          checkReferences="true">
+  <rim:Slot name="SpecificationIdentifier">
+    <rim:SlotValue xsi:type="rim:StringValueType">
+      <rim:Value><%= SubmitObjectsRequestBuilder::SPECIFICATION_IDENTIFIER %></rim:Value>
+    </rim:SlotValue>
+  </rim:Slot>
+  <rim:RegistryObjectList>
+<%- declaration.evidence_types.each do |type| -%>
+    <rim:RegistryObject id="<%= escape(id(:evidence_types, type.key)) %>">
+      <rim:Slot name="EvidenceType">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:EvidenceType>
+            <sdg:EvidenceTypeClassification><%= escape(type.classification) %></sdg:EvidenceTypeClassification>
+<%- in_language_order(type.titles).each do |language, text| -%>
+            <sdg:Title lang="<%= escape(language) %>"><%= escape(text) %></sdg:Title>
+<%- end -%>
+<%- in_language_order(type.descriptions).each do |language, text| -%>
+            <sdg:Description lang="<%= escape(language) %>"><%= escape(text) %></sdg:Description>
+<%- end -%>
+<%- type.distributions.each do |distribution| -%>
+            <sdg:StructuredEvidenceTypeDistribution>
+              <sdg:Format><%= escape(distribution['format']) %></sdg:Format>
+<%- if distribution['conforms_to'] -%>
+              <sdg:ConformsTo><%= escape(distribution['conforms_to']) %></sdg:ConformsTo>
+<%- end -%>
+            </sdg:StructuredEvidenceTypeDistribution>
+<%- end -%>
+          </sdg:EvidenceType>
+        </rim:SlotValue>
+      </rim:Slot>
+      <rim:Classification id="<%= escape(drawn_id) %>" classificationScheme="urn:fdc:oots:classification:eb" classificationNode="EvidenceType"/>
+    </rim:RegistryObject>
+<%- end -%>
+<%- declaration.evidence_type_lists.each do |list| -%>
+    <rim:RegistryObject id="<%= escape(id(:evidence_type_lists, list.key)) %>">
+      <rim:Slot name="EvidenceTypeList">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:EvidenceTypeList>
+            <sdg:Identifier><%= escape(list.identifier) %></sdg:Identifier>
+<%- in_language_order(list.names).each do |language, text| -%>
+            <sdg:Name lang="<%= escape(language) %>"><%= escape(text) %></sdg:Name>
+<%- end -%>
+<%- if list.match_type -%>
+            <sdg:MatchType><%= escape(list.match_type) %></sdg:MatchType>
+<%- end -%>
+<%- in_language_order(list.match_descriptions).each do |language, text| -%>
+            <sdg:MatchDescription lang="<%= escape(language) %>"><%= escape(text) %></sdg:MatchDescription>
+<%- end -%>
+<%- if list.country -%>
+            <sdg:Jurisdiction>
+              <sdg:AdminUnitLevel1><%= escape(list.country) %></sdg:AdminUnitLevel1>
+            </sdg:Jurisdiction>
+<%- end -%>
+          </sdg:EvidenceTypeList>
+        </rim:SlotValue>
+      </rim:Slot>
+      <rim:Classification id="<%= escape(drawn_id) %>" classificationScheme="urn:fdc:oots:classification:eb" classificationNode="EvidenceTypeList"/>
+    </rim:RegistryObject>
+<%- end -%>
+<%- declaration.requirements.each do |requirement| -%>
+    <rim:RegistryObject id="<%= escape(id(:requirements, requirement.key)) %>">
+      <rim:Slot name="Requirement">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:Requirement>
+            <sdg:Identifier><%= escape(requirement.identifier) %></sdg:Identifier>
+<%- in_language_order(requirement.names).each do |language, text| -%>
+            <sdg:Name lang="<%= escape(language) %>"><%= escape(text) %></sdg:Name>
+<%- end -%>
+<%- in_language_order(requirement.descriptions).each do |language, text| -%>
+            <sdg:Description lang="<%= escape(language) %>"><%= escape(text) %></sdg:Description>
+<%- end -%>
+          </sdg:Requirement>
+        </rim:SlotValue>
+      </rim:Slot>
+      <rim:Classification id="<%= escape(drawn_id) %>" classificationScheme="urn:fdc:oots:classification:eb" classificationNode="Requirement"/>
+    </rim:RegistryObject>
+<%- end -%>
+<%- declaration.reference_frameworks.each do |framework| -%>
+    <rim:RegistryObject id="<%= escape(id(:reference_frameworks, framework.key)) %>">
+      <rim:Slot name="ReferenceFramework">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:ReferenceFramework>
+            <sdg:Identifier><%= escape(framework.identifier) %></sdg:Identifier>
+<%- in_language_order(framework.titles).each do |language, text| -%>
+            <sdg:Title lang="<%= escape(language) %>"><%= escape(text) %></sdg:Title>
+<%- end -%>
+<%- in_language_order(framework.descriptions).each do |language, text| -%>
+            <sdg:Description lang="<%= escape(language) %>"><%= escape(text) %></sdg:Description>
+<%- end -%>
+<%- if framework.procedure_code -%>
+            <sdg:RelatedTo>
+              <sdg:Identifier><%= escape(framework.procedure_code) %></sdg:Identifier>
+            </sdg:RelatedTo>
+<%- end -%>
+<%- if framework.country -%>
+            <sdg:Jurisdiction>
+              <sdg:AdminUnitLevel1><%= escape(framework.country) %></sdg:AdminUnitLevel1>
+            </sdg:Jurisdiction>
+<%- end -%>
+          </sdg:ReferenceFramework>
+        </rim:SlotValue>
+      </rim:Slot>
+      <rim:Classification id="<%= escape(drawn_id) %>" classificationScheme="urn:fdc:oots:classification:eb" classificationNode="ReferenceFramework"/>
+    </rim:RegistryObject>
+<%- end -%>
+<%- declaration.evidence_providers.each do |provider| -%>
+    <rim:RegistryObject id="<%= escape(id(:evidence_providers, provider.key)) %>">
+      <rim:Slot name="EvidenceProvider">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:Publisher>
+            <sdg:Identifier schemeID="<%= escape(provider.scheme_id) %>"><%= escape(provider.identifier) %></sdg:Identifier>
+<%- in_language_order(provider.names).each do |language, text| -%>
+            <sdg:Name lang="<%= escape(language) %>"><%= escape(text) %></sdg:Name>
+<%- end -%>
+            <sdg:Address>
+<%- address_lines(provider).each do |line, text| -%>
+              <sdg:<%= line %>><%= escape(text) %></sdg:<%= line %>>
+<%- end -%>
+            </sdg:Address>
+<%- if provider.country -%>
+            <sdg:Jurisdiction>
+              <sdg:AdminUnitLevel1><%= escape(provider.country) %></sdg:AdminUnitLevel1>
+            </sdg:Jurisdiction>
+<%- end -%>
+          </sdg:Publisher>
+        </rim:SlotValue>
+      </rim:Slot>
+      <rim:Classification id="<%= escape(drawn_id) %>" classificationScheme="urn:fdc:oots:classification:dsd" classificationNode="EvidenceProvider"/>
+    </rim:RegistryObject>
+<%- end -%>
+<%- declaration.access_services.each do |access_service| -%>
+    <rim:RegistryObject id="<%= escape(id(:access_services, access_service.key)) %>">
+      <rim:Slot name="AccessService">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:AccessService>
+            <sdg:Identifier schemeID="<%= escape(access_service.scheme_id) %>"><%= escape(access_service.identifier) %></sdg:Identifier>
+<%- in_language_order(access_service.names).each do |language, text| -%>
+            <sdg:Name lang="<%= escape(language) %>"><%= escape(text) %></sdg:Name>
+<%- end -%>
+<%- access_service.conforms_to.each do |version| -%>
+            <sdg:ConformsTo><%= escape(version) %></sdg:ConformsTo>
+<%- end -%>
+          </sdg:AccessService>
+        </rim:SlotValue>
+      </rim:Slot>
+      <rim:Classification id="<%= escape(drawn_id) %>" classificationScheme="urn:fdc:oots:classification:dsd" classificationNode="AccessService"/>
+    </rim:RegistryObject>
+<%- end -%>
+<%- declaration.data_services.each do |service| -%>
+    <rim:RegistryObject id="<%= escape(id(:data_services, service.key)) %>">
+      <rim:Slot name="DataServiceEvidenceType">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:DataServiceEvidenceType>
+            <sdg:Identifier><%= escape(service.identifier) %></sdg:Identifier>
+            <sdg:EvidenceTypeClassification><%= escape(service.evidence_type) %></sdg:EvidenceTypeClassification>
+<%- in_language_order(service.titles).each do |language, text| -%>
+            <sdg:Title lang="<%= escape(language) %>"><%= escape(text) %></sdg:Title>
+<%- end -%>
+<%- in_language_order(service.descriptions).each do |language, text| -%>
+            <sdg:Description lang="<%= escape(language) %>"><%= escape(text) %></sdg:Description>
+<%- end -%>
+<%- service.distributions.each do |distribution| -%>
+            <sdg:DistributedAs>
+              <sdg:Format><%= escape(distribution['format']) %></sdg:Format>
+<%- distribution['languages'].each do |language| -%>
+              <sdg:Language><%= escape(language) %></sdg:Language>
+<%- end -%>
+<%- if distribution['conforms_to'] -%>
+              <sdg:ConformsTo><%= escape(distribution['conforms_to']) %></sdg:ConformsTo>
+<%- end -%>
+            </sdg:DistributedAs>
+<%- end -%>
+<%- if service.level_of_assurance -%>
+            <sdg:AuthenticationLevelOfAssurance><%= escape(service.level_of_assurance) %></sdg:AuthenticationLevelOfAssurance>
+<%- end -%>
+<%- in_language_order(service.notes).each do |language, text| -%>
+            <sdg:Note lang="<%= escape(language) %>"><%= escape(text) %></sdg:Note>
+<%- end -%>
+          </sdg:DataServiceEvidenceType>
+        </rim:SlotValue>
+      </rim:Slot>
+      <rim:Classification id="<%= escape(drawn_id) %>" classificationScheme="urn:fdc:oots:classification:dsd" classificationNode="DataServiceEvidenceType"/>
+    </rim:RegistryObject>
+<%- end -%>
+<%- associations.each do |association| -%>
+    <rim:RegistryObject xsi:type="rim:AssociationType" id="<%= escape(drawn_id) %>"
+                        sourceObject="<%= escape(association.source) %>"
+                        targetObject="<%= escape(association.target) %>"
+                        type="<%= escape(association.type) %>"/>
+<%- end -%>
+  </rim:RegistryObjectList>
+</lcm:SubmitObjectsRequest>

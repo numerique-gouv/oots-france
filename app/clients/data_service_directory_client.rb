@@ -23,13 +23,15 @@ class DataServiceDirectoryClient
   # identifier of the sdg:EvidenceProviderClassification/sdg:Identifier and the
   # value is the answer provided by the user ». The query is otherwise the
   # same, which the same chapter requires of it.
-  def data_services(evidence_type_classification:, country_code:, classifications: {})
-    read(evidence_type_classification:, country_code:, classifications:).data_services
+  #
+  # `parser` reads the same answer another way, as `EvidenceBrokerClient` does.
+  def data_services(evidence_type_classification:, country_code:, classifications: {}, parser: DataServicesResponseParser)
+    read(evidence_type_classification:, country_code:, classifications:, parser:).data_services
   end
 
   private
 
-  def read(evidence_type_classification:, country_code:, classifications:)
+  def read(evidence_type_classification:, country_code:, classifications:, parser:)
     @query.search(
       {
         queryId: DATA_SERVICES_QUERY,
@@ -37,7 +39,7 @@ class DataServiceDirectoryClient
         'country-code': country_code,
         **classifications.to_h.transform_keys(&:to_sym),
       },
-      parser: DataServicesResponseParser,
+      parser:,
     )
   end
 end

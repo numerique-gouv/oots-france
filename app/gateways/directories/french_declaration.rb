@@ -1,0 +1,140 @@
+module Directories
+  # What the directories the deployment queries publish for France, read as a
+  # `Declaration`: what a submission would replace (chapter 3.6.3 §3.1), and
+  # what the base starts from.
+  #
+  # No query of the Evidence Broker starts from a provider country, so its
+  # combinations are swept requirement by requirement across the catalogue, and
+  # the Data Service Directory asked once per evidence type a French combination meets.
+  # `EB:ERR:0001` and `DSD:ERR:0001` say that nothing is published there; any
+  # other refusal, and any outage, is raised naming the directory and the
+  # question — a difference believed empty would have France submit blind.
+  #
+  # Read past the cache, for the same reason.
+  class FrenchDeclaration
+    COUNTRY = Declaration::COUNTRY
+
+    def initialize(evidence_broker: nil, data_service_directory: nil)
+      @evidence_broker = evidence_broker ||
+                         EvidenceBrokerClient.new(query: CommonServicesQuery.new(CommonServicesInstance::EVIDENCE_BROKER, fresh: true))
+      @data_service_directory = data_service_directory ||
+                                DataServiceDirectoryClient.new(
+                                  query: CommonServicesQuery.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY, fresh: true),
+                                )
+    end
+
+    def read
+      procedures = declared_procedures
+      answers = swept(procedures).filter_map { |requirement| combinations(requirement) }
+      lists = merged_lists(answers)
+      types = combined_types(answers, lists)
+
+      Declaration.new(
+        reference_frameworks: merged_frameworks(procedures.flat_map(&:reference_frameworks)),
+        requirements: requirements(procedures, answers, lists),
+        evidence_type_lists: lists, evidence_types: types,
+        **providing(types.flat_map { |type| data_services(type.key) }),
+      )
+    end
+
+    private
+
+    # The catalogue, and whatever requirement a French procedure declares that
+    # the catalogue would leave out: each its own question.
+    def swept(procedures) = (catalogue + procedures.map { |found| found.requirement.key }).uniq
+
+    def catalogue
+      asking(:evidence_broker, {}) { @evidence_broker.requirements(parser: Declaration::CatalogueParser) } || []
+    end
+
+    def declared_procedures
+      asking(:evidence_broker, 'country-code': COUNTRY) do
+        @evidence_broker.requirements(country_code: COUNTRY, parser: Declaration::RequirementsParser)
+      end || []
+    end
+
+    def combinations(requirement_id)
+      asking(:evidence_broker, 'requirement-id': requirement_id, 'country-code': COUNTRY) do
+        answer = @evidence_broker.requirement_evidence(requirement_id:, country_code: COUNTRY, parser: Declaration::EvidenceTypesParser)
+        reject_unasked_requirement(answer.requirement, requirement_id)
+        answer
+      end
+    end
+
+    def data_services(classification)
+      asking(:data_service_directory, 'evidence-type-classification': classification, 'country-code': COUNTRY) do
+        readings = @data_service_directory.data_services(evidence_type_classification: classification, country_code: COUNTRY,
+          parser: Declaration::DataServicesParser)
+        readings.each { |reading| reject_unasked(reading.data_service, classification) }
+        readings
+      end || []
+    end
+
+    def merged_lists(answers) = merged(answers.flat_map(&:evidence_type_lists))
+
+    def combined_types(answers, lists)
+      combined = lists.flat_map(&:evidence_types)
+
+      merged(answers.flat_map(&:evidence_types).select { |type| type.key.in?(combined) })
+    end
+
+    def providing(readings)
+      {
+        data_services: merged(readings.map(&:data_service)),
+        evidence_providers: merged(readings.map(&:evidence_provider)),
+        access_services: merged(readings.map(&:access_service)),
+      }
+    end
+
+    # Those a French procedure declares, and those a French combination meets.
+    def requirements(procedures, answers, lists)
+      combined = lists.map(&:requirement)
+
+      merged([*procedures.map(&:requirement), *answers.map(&:requirement).select { |found| found.key.in?(combined) }])
+    end
+
+    # A procedure declaring several requirements comes back once under each.
+    def merged_frameworks(frameworks)
+      merged(frameworks, except: :requirements).map do |framework|
+        framework.with(requirements: frameworks.select { |same| same.key == framework.key }.flat_map(&:requirements).uniq.sort)
+      end
+    end
+
+    # The same object comes back in several answers. Kept once when they agree;
+    # refused when they do not, keeping either copy would lose the other.
+    def merged(entries, except: [])
+      entries.group_by(&:key).map do |key, same|
+        next same.first if same.map { |entry| entry.published.except(*except) }.uniq.one?
+
+        raise CommonServicesError, I18n.t('gateways.directories.french_declaration.inconsistent', key: Array(key).join(' '))
+      end
+    end
+
+    def reject_unasked_requirement(requirement, asked)
+      return if requirement.nil? || requirement.key == asked
+
+      raise CommonServicesError, I18n.t('gateways.directories.french_declaration.unasked_requirement', answered: requirement.key, asked:)
+    end
+
+    def reject_unasked(service, classification)
+      return if service.evidence_type == classification
+
+      raise CommonServicesError,
+        I18n.t('gateways.directories.french_declaration.unasked', service: service.key, evidence_type: service.evidence_type, asked: classification)
+    end
+
+    # The question is named by the parameters it was asked with, as the
+    # directory received them.
+    def asking(directory, parameters)
+      yield
+    rescue CommonServicesError => e
+      return if e.nothing_published?
+
+      raise CommonServicesError.new(
+        I18n.t("gateways.directories.french_declaration.#{directory}", question: parameters.to_query.presence || '∅',
+          error: e.message),
+        code: e.code,
+      )
+    end
+  end
+end

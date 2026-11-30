@@ -970,6 +970,12 @@ en:
     directories:
       catalogue:
         swept: "%{error} (requirement %{requirement})"
+      french_declaration:
+        evidence_broker: "Evidence Broker: %{error} (%{question})"
+        data_service_directory: "Data Service Directory: %{error} (%{question})"
+        inconsistent: The directories publish “%{key}” in two different ways
+        unasked_requirement: The Evidence Broker answers on the requirement “%{answered}” a question about “%{asked}”
+        unasked: The Data Service Directory answers for “%{asked}” with the service “%{service}” of another type, “%{evidence_type}”
       common_services:
         no_evidence_type: No evidence type for the procedure "%{procedure}" in the country "%{country}"
         no_provider: No provider for the evidence type "%{evidence_type}" in the country "%{country}"
@@ -1529,6 +1535,16 @@ en:
       no_header: No ebMS header in the received message.
       no_sender: No sender in the header of the received message.
       timestamp_unreadable: "Unreadable timestamp in the header of the received message: \"%{value}\"."
+    declaration:
+      response:
+        unsupported: "Published by the directory and not held by the declaration: %{elements} in “%{owner}”"
+        missing: "Published by the directory without %{element} in “%{owner}”"
+        unread: "Objects of the answer the declaration cannot read: %{count}"
+        not_french: Jurisdiction “%{country}” in “%{owner}”, neither France nor another recognisable country
+      data_services:
+        unattached: Data service “%{identifier}” published without an access point or a provider
+      evidence_types:
+        several: The Evidence Broker answers on %{count} requirements a question naming one
     common_services_response:
       not_a_query_response: The directory's response is not a QueryResponse.
       unexpected_version: The directory answered in %{announced}, not in %{expected}.
@@ -1677,6 +1693,8 @@ en:
         no_error: "Connectivity test to %{party} failed with no error recorded by the gateway (message %{id})"
     failures:
       common_services_refused: The directory refused
+      declaration_already_kept: The French declaration is already in the database
+      declaration_not_kept: No French declaration in the database, initialise it first
       agent_refused: The agent's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_evidence_empty: The evidence delivered contained no bytes

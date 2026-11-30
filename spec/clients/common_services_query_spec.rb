@@ -180,5 +180,21 @@ RSpec.describe CommonServicesQuery do
 
       expect(search.requirements.map(&:id)).to eq(first)
     end
+
+    # What a submission would replace is read as it is now: an answer an hour
+    # old would make a difference France submits blind on.
+    it 'asks the directory every time when made fresh, the cache warm or not' do
+      stubbed = stub_directory
+      search
+
+      other, other_headers = common_services_answer('eb_evidence_types_fr')
+      stub_directory(answer: other, sent: other_headers)
+      fresh = described_class.new(CommonServicesInstance::EVIDENCE_BROKER, instance:, signature:, fresh: true)
+
+      read = Array.new(2) { fresh.search({ queryId: 'une-requête' }, parser:).requirements.map(&:id) }
+
+      expect(stubbed).to have_been_requested.times(3)
+      expect(read).to all(eq(parser.new(other).requirements.map(&:id)))
+    end
   end
 end
