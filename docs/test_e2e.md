@@ -271,8 +271,8 @@ Le test vérifie ces points avant de commencer et échoue sur un message explici
 | `URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT`, `SECRET_CLIENT_VRAI_FRANCE_CONNECT` | **vides** : le bac à sable exige un domaine déclaré, que ni la pile locale ni l'intégration continue n'ont |
 | `URL_PROCONNECT`, `IDENTIFIANT_CLIENT_PROCONNECT`, `SECRET_CLIENT_PROCONNECT` | **vides**, comme `.env.oots.template` les écrit : la console s'ouvre sans ProConnect ; `DOMAINES_AGENTS_PROCONNECT` à `numerique.gouv.fr` |
 | `URL_BASE_EVIDENCE_BROKER`, `URL_BASE_DATA_SERVICE_DIRECTORY` | **vides**, faute de quoi elles remplacent la découverte DNS |
-| `CERTIFICATS_SERVICES_COMMUNS` | `config/certificats/services_communs_acc.pem`, la racine de la Commission pour l'acceptation |
-| `ENVIRONNEMENT_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS` | `acc` et `FR` : les deux segments du nom NAPTR à résoudre |
+| `CERTIFICATS_SERVICES_COMMUNS` | `config/certificats/services_communs_acc.pem`, la racine de la Commission pour l'acceptation ; les réponses d'une instance qu'un État membre tient se vérifient contre les certificats que `CommonServicesInstance` déclare pour elle |
+| `ENVIRONNEMENT_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS` | `acc` et `FR` : les deux segments du nom NAPTR à résoudre pour une requête qui ne nomme pas de pays ; une requête qui en nomme un résout celui de ce pays |
 | `URL_API_PARTICULIER`, `JETON_API_PARTICULIER`, `SIRET_DESTINATAIRE_API_PARTICULIER` | les valeurs de `.env.oots.template` : le bac à sable d'API Particulier et son jeton public, que les scénarios du statut étudiant joignent pour de bon — la pile doit sortir sur Internet ([README](../README.md)) |
 
 > [!NOTE]

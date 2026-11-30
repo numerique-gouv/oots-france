@@ -25,7 +25,7 @@ Le code porte les noms anglais des spécifications, la documentation parle fran�
 
 | Terme | Ce que c'est, en une phrase | Dans le code |
 | --- | --- | --- |
-| **Common Services** | Les trois annuaires centraux — EB, DSD, SR — tenus par la Commission et alimentés par les États membres, qui évitent à chacun de connaître l'organisation de tous les autres. | `Directories::CommonServices`, `Directories::Catalogue` |
+| **Common Services** | Les trois annuaires centraux — EB, DSD, SR — alimentés par les États membres, qui évitent à chacun de connaître l'organisation de tous les autres, servis par l'instance de la Commission ou, pour l'EB et le DSD, par celle qu'un État membre tient ([chapitre 3.4 § 2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932916)). | `Directories::CommonServices`, `Directories::Catalogue` |
 | **EB** — *Evidence Broker* | L'annuaire qui répond « quels types de justificatif satisfont l'exigence de cette démarche ? » ([chapitre 3.2.4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932939)). | — |
 | **DSD** — *Data Service Directory* | L'annuaire qui répond « quel fournisseur, dans ce pays, délivre ce type de justificatif, et à quelle adresse ? » ([chapitre 3.1.4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932957)). | — |
 | **SR** — *Semantic Repository* | Le catalogue des actifs sémantiques d'OOTS — exigences, types de justificatif, modèles de données, listes de codes ; aucun échange n'oblige à l'appeler, il se consulte à la conception ([chapitre 3.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932920)). | — |

@@ -3,7 +3,8 @@ module Admin
     # The pages reading the central directories.
     #
     # Unlike the rest of the administration space, which reads the local
-    # database, these make the application call the Commission: each query is
+    # database, these make the application call the Common Services — the
+    # Commission's instance, or the one the country of a query runs: each query is
     # bounded by `DELAI_MAX_SERVICES_COMMUNS` and its answer cached for
     # `DUREE_CACHE_SERVICES_COMMUNS`.
     #
@@ -14,7 +15,7 @@ module Admin
     # unreachable is a failure, and says so in its status.
     #
     # The access points pages sit here too, beside the directories, but read
-    # the gateway and not the Commission: `ReadsPmodeParties` says how they
+    # the gateway and not the Common Services: `ReadsPmodeParties` says how they
     # fail.
     class BaseController < Admin::BaseController
       # This answers for every page of the section. The two served in two parts
