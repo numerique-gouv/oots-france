@@ -34,6 +34,7 @@ Ce que [`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/ski
 | garde-fous | 5 | qu'ils restent lus |
 | sommaire d'un frère | dès 100 lignes | qu'une lecture partielle voie tout ce qu'il contient |
 | paragraphes en double (`--doublons`) | 0 | qu'un fait ait un endroit |
+| mots de `CLAUDE.md` | `PLAFOND_CLAUDE_MD` de `forme.py`, abaissé par la passe qui coupe, jamais relevé | chaque tour de chaque agent, qui le lit en entier |
 
 ## Ce que les relectures de l'utilisateur ont fixé
 
@@ -46,4 +47,4 @@ Ce que [`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/ski
 
 ## `CLAUDE.md`
 
-**`CLAUDE.md` est lu en entier à chaque tour.** [HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md) conseille moins de 300 lignes, et le nôtre y est presque : y ajouter, c'est y retirer autant, ou renvoyer vers un skill qui ne se charge qu'à l'invocation.
+**`CLAUDE.md` est lu en entier à chaque tour.** [HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md) conseille moins de 300 lignes, et [Claude Code](https://code.claude.com/docs/en/features-overview#understand-context-costs) moins de 200 ; mais un paragraphe y tient sur une ligne, et le compte des lignes ne voit plus ce qui grossit — 276 lignes le 2026-09-15, 289 le 2026-11-30, quand les mots passaient de 6 497 à 7 719. Il se mesure donc en mots, contre le plafond de `forme.py` : y ajouter, c'est y retirer autant, ou renvoyer vers un skill qui ne se charge qu'à l'invocation.
