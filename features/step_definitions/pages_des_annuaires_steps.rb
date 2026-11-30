@@ -99,7 +99,7 @@ Quand('le contenu est servi') do
 end
 
 Quand('sa session prend fin') do
-  page.driver.clear_cookies
+  page.driver.browser.cookies.clear
 end
 
 Quand("l'agent se reconnecte") do
