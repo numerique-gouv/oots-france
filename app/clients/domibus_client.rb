@@ -68,7 +68,7 @@ class DomibusClient
 
   # The code and the message of the fault, the code alone where it gives no
   # message, its words where it gives no code (`WebServiceImpl.generateFaultDetail`,
-  # Domibus `5.2-JEE10`).
+  # Domibus `5.2.2-JEE10`).
   def refusal_reason(fault)
     return fault.reason unless fault.code
     return fault.code unless fault.message
