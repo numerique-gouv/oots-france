@@ -13,13 +13,21 @@ class CommonServicesInstance
   # for `v2` is published beside it and resolves to the same instance.
   MAJOR_VERSION = 'v1'.freeze
 
-  # Chapter 3.4 §3: « "prod" for the production use ».
+  # Chapter 3.4 §3: « "acc" shall be used for acceptance environment and
+  # "prod" for the production use ».
+  ACCEPTANCE = 'acc'.freeze
   PRODUCTION = 'prod'.freeze
 
   # RFC 4848 substitution expression. The flag is `U`, so the replacement is
   # the URI itself rather than a name to resolve further.
   SUBSTITUTION = /\A!\.\*!(?<uri>.+)!\z/
   TERMINAL_FLAG = 'U'.freeze
+
+  # What went wrong, for a reader that tells the cases apart; every other
+  # caller rescues `CommonServicesError` alone.
+  class NoRecord < CommonServicesError; end
+  class DnsFailure < CommonServicesError; end
+  class RefusedRecord < CommonServicesError; end
 
   # Chapter 3.4 §5 has each instance carry its signing certificate chain, per
   # geography and environment. A pair absent here is answered by the
@@ -77,28 +85,29 @@ class CommonServicesInstance
     Settings.common_services_certificates
   end
 
+  # The record as DNS answers it now, past the cache `base_url` puts in front.
+  def resolve
+    record = preferred(records)
+    raise NoRecord, I18n.t('clients.common_services_instance.no_record', name:) if record.nil?
+
+    uri = record.regexp[SUBSTITUTION, :uri]
+    raise RefusedRecord, I18n.t('clients.common_services_instance.unreadable_record', name:, record: record.regexp) if uri.nil?
+
+    secure(uri)
+  end
+
   private
 
   def environment = @environment || Settings.common_services_environment
 
   def configured_base_url = (Settings.common_services_base_url(@service) unless @environment)
 
-  def resolve
-    record = preferred(records)
-    raise CommonServicesError, I18n.t('clients.common_services_instance.no_record', name:) if record.nil?
-
-    uri = record.regexp[SUBSTITUTION, :uri]
-    raise CommonServicesError, I18n.t('clients.common_services_instance.unreadable_record', name:, record: record.regexp) if uri.nil?
-
-    secure(uri)
-  end
-
   # The record is the country's: a plain-http one would send the parameters of
   # the query in clear to a correspondent's server.
   def secure(uri)
     return uri if uri.start_with?('https://')
 
-    raise CommonServicesError, I18n.t('clients.common_services_instance.insecure_record', name:, uri:)
+    raise RefusedRecord, I18n.t('clients.common_services_instance.insecure_record', name:, uri:)
   end
 
   # `raise_timeout_errors`, because it is off by default and `Resolv` then
@@ -114,7 +123,7 @@ class CommonServicesInstance
       dns.getresources(name, Resolv::DNS::Resource::IN::NAPTR)
     end
   rescue Resolv::ResolvError => e
-    raise CommonServicesError, I18n.t('clients.common_services_instance.dns_failure', name:, error: e.message)
+    raise DnsFailure, I18n.t('clients.common_services_instance.dns_failure', name:, error: e.message)
   end
 
   # RFC 3403 orders by `order` first, then by `preference` within it.
