@@ -65,7 +65,7 @@ module DirectorySnapshots
   # Answers the resolver, which a spec asks what names it was given.
   def serve_production_directories(answers = snapshot_answers)
     resolver = stub_production_resolution
-    allow(CommonServicesSignature).to receive(:new).with(trust_store_path: Directories::ProductionSweep::TRUST_STORE)
+    allow(CommonServicesSignature).to receive(:new).with(trust_store_path: Rails.root.join(CommonServicesInstance::COMMISSION_PRODUCTION_CERTIFICATES).to_s)
       .and_return(instance_double(CommonServicesSignature, verify!: true))
     stub_request(:get, PRODUCTION_SEARCH).to_return { |request| { body: answers.fetch(asked_key(request)) } }
 

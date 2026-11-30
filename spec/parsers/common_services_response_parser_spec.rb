@@ -42,6 +42,36 @@ RSpec.describe CommonServicesResponseParser do
     expect { described_class.new(body) }.to raise_error(CommonServicesError, /une version sans nom/)
   end
 
+  # Chapter 3.6.2 §2.6 does not say what version a refusal of the versions asked
+  # for announces, and Italy's announces none: it stands by its code.
+  it 'reads a refusal announcing no version by its code' do
+    body = common_services_answer('dsd_refus_version_it').first
+
+    expect { described_class.new(body) }
+      .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('DSD:ERR:0003') }
+  end
+
+  it 'refuses a refusal announcing another version, as not ours to read' do
+    body = common_services_answer('eb_requirements_vides').first.sub('oots-cs:v2.0', 'oots-cs:v1.0')
+
+    expect { described_class.new(body) }
+      .to raise_error(CommonServicesError, /a répondu en oots-cs:v1.0/) { |error| expect(error.code).to be_nil }
+  end
+
+  describe '.refusal?' do
+    it 'is a RegRep refusal' do
+      expect(described_class.refusal?(common_services_answer('eb_refus_version_it').first)).to be(true)
+    end
+
+    it 'is not an answer claiming success' do
+      expect(described_class.refusal?(common_services_answer('eb_requirements_fr').first)).to be(false)
+    end
+
+    it 'is not a page of HTML' do
+      expect(described_class.refusal?('<html><body>Bad Gateway</body></html>')).to be(false)
+    end
+  end
+
   # Only the Evidence Broker makes `code` optional, so a refusal can legitimately
   # arrive without one and the message has to carry the whole meaning.
   it 'says what it can when the refusal carries no code' do

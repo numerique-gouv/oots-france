@@ -14,6 +14,13 @@ class CommonServicesResponseParser
   # satisfy one of them, and each wraps its record in a `sdg:Requirement`.
   REQUIREMENT = "./rim:Slot[@name='Requirement']/rim:SlotValue/sdg:Requirement".freeze
 
+  # Whether a body is a RegRep refusal, which chapter 3.6.2 §2.5 has read
+  # whatever the HTTP status it came with.
+  def self.refusal?(body)
+    response = Nokogiri::XML(body.to_s).at_xpath('/query:QueryResponse', OotsNamespaces::NAMESPACES)
+    response.present? && response['status'] != SUCCESS
+  end
+
   def initialize(body)
     @response = at(Nokogiri::XML(body), '/query:QueryResponse')
     raise CommonServicesError, I18n.t('parsers.common_services_response.not_a_query_response') if @response.nil?
@@ -44,9 +51,16 @@ class CommonServicesResponseParser
   # directory answering off-contract: unchecked, such an answer reads as a
   # success whose slots are all missing, which every parser below would report
   # as « this country has no such evidence » rather than « we did not speak ».
+  #
+  # A refusal announcing no version is let through to be read by its code: §2.6
+  # does not say what version a refusal of the versions asked for announces,
+  # and Italy's announces none. One announcing another version is not ours to
+  # read. A v1.0 refusal from behind something stripping `Accept-Version` looks
+  # the same, and is read by its code too.
   def reject_unless_expected_version
     announced = text(response, "./rim:Slot[@name='SpecificationIdentifier']/rim:SlotValue/rim:Value")
     return if announced == CommonServicesSpecification::IDENTIFIER
+    return if announced.blank? && attribute(response, 'status') != SUCCESS
 
     raise CommonServicesError,
       I18n.t('parsers.common_services_response.unexpected_version',

@@ -5,19 +5,27 @@
 # the body but the `digest` header, which in turn covers the body. Both halves
 # therefore have to be checked, and in that order.
 #
-# This is the only thing attesting that the directory answering is the
-# Commission's. The specification places it above the transport on purpose,
-# because chapter 3.4 invites a caching proxy that terminates TLS.
+# This is the only thing attesting which instance answered — the Commission's
+# or a member state's own (chapter 3.4 §2), each anchored in the certificates
+# `CommonServicesInstance#certificates` declares for it. The specification
+# places it above the transport on purpose, because chapter 3.4 invites a
+# caching proxy that terminates TLS.
 class CommonServicesSignature
   SIGNED_HEADER = 'digest'.freeze
-  DIGEST_ALGORITHM = 'SHA-256'.freeze
   JADES_MECHANISM = 'http://uri.etsi.org/19182/HttpHeaders'.freeze
 
-  # Chapter 3.6.2 says EdDSA SHOULD be used and ES256 MAY be: the algorithm
-  # implemented here is the specification's second choice, and the only one any
-  # instance has been observed signing with. An environment moving to the
-  # preferred one would be refused outright rather than accepted unchecked.
-  ALGORITHM = 'ES256'.freeze
+  # Chapter 3.6.2 §2.7 leaves the digest algorithm to RFC 3230.
+  DIGEST_ALGORITHMS = { 'SHA-256' => 'SHA256', 'SHA-512' => 'SHA512' }.freeze
+
+  # Chapter 3.6.2 §2.7: EdDSA « SHOULD be used », ES256 « MAY be used ».
+  EDDSA = 'EdDSA'.freeze
+  ES256 = 'ES256'.freeze
+  ALGORITHMS = [EDDSA, ES256].freeze
+
+  # EdDSA « using one of the curves defined in RFC7748 », Ed25519 or Ed448. The
+  # chapter has the signer set `crv`, which Italy omits: the curve is read from
+  # the key of the certificate instead.
+  EDDSA_KEYS = %w[ED25519 ED448].freeze
   COORDINATE_SIZE = 32
 
   def initialize(trust_store_path: nil)
@@ -35,7 +43,7 @@ class CommonServicesSignature
     # `name: value` form of Signing HTTP Messages — lowercase, one space. The
     # unspaced form verifies against nothing.
     signed = "#{protected_header}.#{SIGNED_HEADER}: #{digest}"
-    return if signing_key(header).verify('SHA256', der(decode(encoded)), signed)
+    return if verified?(header['alg'], signing_key(header), decode(encoded), signed)
 
     raise CommonServicesError, I18n.t('clients.common_services_signature.invalid')
   end
@@ -43,20 +51,33 @@ class CommonServicesSignature
   private
 
   def reject_unless_digest_covers(body, digest)
-    expected = "#{DIGEST_ALGORITHM}=#{Base64.strict_encode64(OpenSSL::Digest.digest('SHA256', body.to_s))}"
-    return if digest == expected
+    algorithm, = digest.to_s.split('=', 2)
+    function = DIGEST_ALGORITHMS[algorithm]
+    return if function && digest == "#{algorithm}=#{Base64.strict_encode64(OpenSSL::Digest.digest(function, body.to_s))}"
 
     raise CommonServicesError, I18n.t('clients.common_services_signature.digest_mismatch')
   end
 
   def reject_unless_detached(header, payload)
-    raise CommonServicesError, "Algorithme de signature inattendu : #{header['alg']}." if header['alg'] != ALGORITHM
+    raise CommonServicesError, I18n.t('clients.common_services_signature.unexpected_algorithm', alg: header['alg']) unless ALGORITHMS.include?(header['alg'])
 
     return if payload.empty? && header['b64'] == false &&
               header.dig('sigD', 'mId') == JADES_MECHANISM && header.dig('sigD', 'pars') == [SIGNED_HEADER]
 
     raise CommonServicesError, I18n.t('clients.common_services_signature.not_http_headers')
   end
+
+  def verified?(algorithm, key, raw, signed)
+    return key.verify('SHA256', der(raw), signed) if algorithm == ES256
+
+    raise CommonServicesError, I18n.t('clients.common_services_signature.not_eddsa_key') unless eddsa_key?(key)
+
+    key.verify(nil, raw, signed)
+  rescue OpenSSL::PKey::PKeyError
+    false
+  end
+
+  def eddsa_key?(key) = key.respond_to?(:oid) && key.oid.upcase.in?(EDDSA_KEYS)
 
   # The chain travels in `x5c`, leaf first. Verifying it against the trust
   # store is what makes the signature mean anything: a valid signature by an
@@ -79,7 +100,7 @@ class CommonServicesSignature
 
     @store ||= OpenSSL::X509::Store.new.tap { |built| built.add_file(path) }
   rescue OpenSSL::X509::StoreError, SystemCallError => e
-    raise ConfigurationError, "Truststore des annuaires illisible (#{path}) : #{e.message}."
+    raise ConfigurationError, I18n.t('clients.common_services_signature.trust_store_unreadable', path:, error: e.message)
   end
 
   def split(signature)
@@ -108,12 +129,12 @@ class CommonServicesSignature
   def decode(value)
     Base64.urlsafe_decode64(value + ('=' * (-value.length % 4)))
   rescue ArgumentError => e
-    raise CommonServicesError, "Base64 illisible dans la signature de l'annuaire : #{e.message}."
+    raise CommonServicesError, I18n.t('clients.common_services_signature.base64_unreadable', error: e.message)
   end
 
   # OpenSSL wants an ASN.1 sequence; JWS carries the two coordinates raw.
   def der(raw)
-    raise CommonServicesError, "Signature de l'annuaire de taille inattendue." if raw.bytesize != COORDINATE_SIZE * 2
+    raise CommonServicesError, I18n.t('clients.common_services_signature.unexpected_size') if raw.bytesize != COORDINATE_SIZE * 2
 
     integers = raw.unpack('a32a32').map { |half| OpenSSL::ASN1::Integer.new(OpenSSL::BN.new(half, 2)) }
 

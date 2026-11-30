@@ -14,9 +14,15 @@ class CommonServicesQuery
   # read: what a submission would replace must be read as it is now, an answer
   # an hour old making a difference that would have France submit blind
   # (chapter 3.6.3 §3.1).
+  #
+  # Without `instance`, each query goes to the instance its `country-code`
+  # designates (chapter 3.4 §3). Without `signature`, each answer is verified
+  # against the certificates of the instance that gave it.
   def initialize(service, instance: nil, signature: nil, connection: nil, fresh: false)
-    @instance = instance || CommonServicesInstance.new(service)
-    @signature = signature || CommonServicesSignature.new
+    @service = service
+    @instance = instance
+    @signature = signature
+    @signatures = {}
     @connection = connection
     @fresh = fresh
   end
@@ -28,13 +34,15 @@ class CommonServicesQuery
   # directory's passing failure for the whole freshness window, long after the
   # directory recovered.
   def search(parameters, parser:)
-    key = cache_key(url, parameters, parser)
+    instance = instance_for(parameters)
+    endpoint = url(instance)
+    key = cache_key(endpoint, parameters, parser)
     cached = Rails.cache.read(key) unless @fresh
     return parser.new(cached) if cached
 
-    body = read(parameters)
+    body = read(parameters, instance:)
     parsed = parser.new(body)
-    remember(url, key, body)
+    remember(endpoint, key, body)
 
     parsed
   end
@@ -42,22 +50,50 @@ class CommonServicesQuery
   # The body the directory answers now, its signature checked, the cache
   # neither read nor written: what a copy of the directories keeps, refusals
   # included.
-  def read(parameters)
-    response = connection.get(url, parameters)
-    @signature.verify!(
-      body: response.body,
-      digest: response.headers['digest'],
-      signature: response.headers['oots-response-sig'],
-    )
+  #
+  # Chapter 3.6.2 §2.5 has the body read whatever the status: an instance may
+  # refuse with a 400 carrying a signed RegRep refusal, which is then verified
+  # and read like any other answer. Anything else under an error status — an
+  # answer claiming success included — is an outage, and is never cached.
+  def read(parameters, instance: instance_for(parameters))
+    endpoint = url(instance)
+    body, headers = begin
+      response = connection.get(endpoint, parameters)
+      [response.body, response.headers]
+    rescue Faraday::Error => e
+      raise unreachable(endpoint, e) unless CommonServicesResponseParser.refusal?(e.response&.dig(:body))
 
-    response.body
-  rescue Faraday::Error => e
-    raise CommonServicesError, I18n.t('clients.common_services_query.unreachable', url:, error: e.message)
+      [e.response[:body], e.response[:headers] || {}]
+    end
+
+    verify!(body, headers, instance)
+    body
   end
 
   private
 
-  def url = "#{@instance.base_url.chomp('/')}/#{SEARCH_PATH}"
+  def instance_for(parameters)
+    @instance || CommonServicesInstance.new(@service, country: country_code(parameters))
+  end
+
+  def country_code(parameters) = parameters.stringify_keys['country-code']
+
+  def url(instance) = "#{instance.base_url.chomp('/')}/#{SEARCH_PATH}"
+
+  def verify!(body, headers, instance)
+    signature_for(instance).verify!(body:, digest: headers['digest'], signature: headers['oots-response-sig'])
+  end
+
+  # One per trust store, so that this object reads each once and not at every query.
+  def signature_for(instance)
+    return @signature if @signature
+
+    @signatures[instance.certificates] ||= CommonServicesSignature.new(trust_store_path: instance.certificates)
+  end
+
+  def unreachable(url, error)
+    CommonServicesError.new(I18n.t('clients.common_services_query.unreachable', url:, error: error.message))
+  end
 
   # A cache is an optimisation: one that cannot be written must not cost the
   # answer that was already obtained.

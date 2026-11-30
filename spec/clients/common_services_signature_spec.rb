@@ -152,6 +152,104 @@ RSpec.describe CommonServicesSignature do
     empty&.close!
   end
 
+  it 'refuses an algorithm chapter 3.6.2 does not name' do
+    expect { verify(body:, detached: detached_with(alg: 'RS256')) }
+      .to raise_error(CommonServicesError, /Algorithme de signature inattendu : RS256/)
+  end
+
+  it 'refuses a digest under an algorithm it does not know' do
+    digest = "MD5=#{Base64.strict_encode64(OpenSSL::Digest.digest('MD5', body))}"
+
+    expect { verify(body:, digest:) }.to raise_error(CommonServicesError, /empreinte annoncée ne couvre pas/)
+  end
+
+  # Italy runs its own instances and signs under EdDSA, with a SHA-512 digest
+  # and a self-signed certificate its acceptance instance declares. The capture
+  # is its refusal of the interface version this client asks for.
+  describe 'an answer of the Italian acceptance instance' do
+    subject(:signature) { described_class.new(trust_store_path: italian) }
+
+    let(:italian) { Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s }
+    let(:body_and_headers) { common_services_answer('eb_refus_version_it') }
+
+    it 'accepts it against the certificate declared for Italy' do
+      expect { verify(body:) }.not_to raise_error
+    end
+
+    it 'refuses a body its SHA-512 digest does not cover' do
+      expect { verify(body: body.sub('Failure', 'Success')) }
+        .to raise_error(CommonServicesError, /empreinte annoncée ne couvre pas/)
+    end
+
+    it 'refuses a signature whose bytes have been altered' do
+      flipped = encoded_signature.sub(/\A./) { |first| first == 'A' ? 'B' : 'A' }
+
+      expect { verify(body:, detached: "#{protected_header}..#{flipped}") }
+        .to raise_error(CommonServicesError, /Signature invalide/)
+    end
+
+    it 'refuses a signature covering headers other than the digest' do
+      mechanism = { 'mId' => CommonServicesSignature::JADES_MECHANISM, 'pars' => %w[digest date] }
+
+      expect { verify(body:, detached: detached_with(sigD: mechanism)) }
+        .to raise_error(CommonServicesError, /mécanisme HttpHeaders/)
+    end
+
+    it 'refuses a signature carrying its payload' do
+      expect { verify(body:, detached: detached_with(payload: 'une-charge')) }
+        .to raise_error(CommonServicesError, /mécanisme HttpHeaders/)
+    end
+
+    it 'refuses it announced under ES256, its key being Ed25519' do
+      expect { verify(body:, detached: detached_with(alg: 'ES256')) }
+        .to raise_error(CommonServicesError, /Signature invalide/)
+    end
+
+    it 'refuses it against the trust store of the Commission' do
+      expect { described_class.new.verify!(body:, **signed_headers) }
+        .to raise_error(CommonServicesError, /truststore/)
+    end
+
+    # Self-signed is an anchor only for the certificate declared: any other one
+    # proves only that somebody signed.
+    it 'refuses an answer another self-signed Ed25519 certificate signed' do
+      key = OpenSSL::PKey.generate_key('ED25519')
+      certificate = self_signed(key, OpenSSL::X509::Name.parse('/C=IT/O=AgID/CN=ed25519')).sign(key, nil)
+      digest = "SHA-512=#{Base64.strict_encode64(OpenSSL::Digest.digest('SHA512', body))}"
+      header = JSON.parse(Base64.urlsafe_decode64(protected_header + ('=' * (-protected_header.length % 4))))
+        .merge('x5c' => [Base64.strict_encode64(certificate.to_der)])
+      encoded = Base64.urlsafe_encode64(header.to_json, padding: false)
+      signed = Base64.urlsafe_encode64(key.sign(nil, "#{encoded}.digest: #{digest}"), padding: false)
+
+      expect { verify(body:, digest:, detached: "#{encoded}..#{signed}") }
+        .to raise_error(CommonServicesError, /truststore/)
+    end
+  end
+
+  it 'refuses an EdDSA signature by a trusted key that is not an EdDSA one' do
+    key = OpenSSL::PKey::EC.generate('prime256v1')
+    certificate = self_signed(key, OpenSSL::X509::Name.parse('/CN=Clé EC de confiance')).sign(key, OpenSSL::Digest.new('SHA256'))
+    store = Tempfile.new(['ec', '.pem'])
+    store.write(certificate.to_pem)
+    store.flush
+
+    expect {
+      described_class.new(trust_store_path: store.path)
+        .verify!(body:, digest: headers['digest'],
+          signature: detached_with(alg: 'EdDSA', x5c: [Base64.strict_encode64(certificate.to_der)]))
+    }.to raise_error(CommonServicesError, /pas une clé EdDSA/)
+  ensure
+    store&.close!
+  end
+
+  it 'carries the Italian acceptance certificate whose thumbprint was read' do
+    pem = Rails.root.join('config/certificats/services_communs_it_acc.pem').read
+    thumbprint = Base64.urlsafe_encode64(OpenSSL::Digest.digest('SHA256', OpenSSL::X509::Certificate.new(pem).to_der),
+      padding: false)
+
+    expect(thumbprint).to eq('iTS6fHE-FnA4IacxcWEmHPs3okMqqASw6Z48SQQeAVQ')
+  end
+
   def signed_headers = { digest: headers['digest'], signature: headers['oots-response-sig'] }
 
   def protected_header = headers['oots-response-sig'].split('.').first
@@ -181,7 +279,7 @@ RSpec.describe CommonServicesSignature do
       certificate.version = 2
       certificate.not_before = 1.day.ago
       certificate.not_after = 1.day.from_now
-      certificate.public_key = key.public_key
+      certificate.public_key = key
     end
   end
 end

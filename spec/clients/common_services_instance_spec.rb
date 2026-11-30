@@ -50,6 +50,12 @@ RSpec.describe CommonServicesInstance do
     expect { instance.base_url }.to raise_error(CommonServicesError, /Aucun enregistrement NAPTR/)
   end
 
+  it 'refuses a record that does not point at https' do
+    allow(resolver).to receive(:getresources).and_return([naptr('!.*!http://query.example/dsd/!')])
+
+    expect { instance.base_url }.to raise_error(CommonServicesError, /hors https/)
+  end
+
   it 'says so when the record carries no substitution it can read' do
     allow(resolver).to receive(:getresources).and_return([naptr('pas-une-substitution')])
 
@@ -107,6 +113,72 @@ RSpec.describe CommonServicesInstance do
       broker = described_class.new(described_class::EVIDENCE_BROKER)
 
       expect(broker.base_url).to eq('https://query.cs.acc.oots.tech.ec.europa.eu/dsd/')
+    end
+  end
+
+  # Chapter 3.4 §3: the template is instantiated with the `country-code` the
+  # query sends, as it is sent.
+  describe 'the country of the query' do
+    it 'names the record of that country' do
+      expect(described_class.new(described_class::EVIDENCE_BROKER, country: 'IT').name)
+        .to eq('it.eb.v1.cs.acc.oots.tech.ec.europa.eu')
+    end
+
+    it 'names the record of Greece by the code the query sends, not by its ISO one' do
+      expect(described_class.new(described_class::DATA_SERVICE_DIRECTORY, country: 'EL').name)
+        .to eq('el.dsd.v1.cs.acc.oots.tech.ec.europa.eu')
+    end
+
+    it "names the deployment's own country when the query names none" do
+      expect(described_class.new(described_class::DATA_SERVICE_DIRECTORY, country: nil).name)
+        .to eq('fr.dsd.v1.cs.acc.oots.tech.ec.europa.eu')
+    end
+
+    # Chapter 3.4 §2: « These options are exclusive ».
+    it 'falls back on no other instance when the country published no record' do
+      allow(resolver).to receive(:getresources).and_return([])
+
+      expect { described_class.new(described_class::DATA_SERVICE_DIRECTORY, country: 'XX').base_url }
+        .to raise_error(CommonServicesError, /Aucun enregistrement NAPTR pour « xx\.dsd\.v1\.cs\.acc/)
+    end
+  end
+
+  # Chapter 3.4 §5: each instance comes with its own signing certificates.
+  describe '#certificates' do
+    let(:italian) { Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s }
+
+    def certificates(country, **)
+      described_class.new(described_class::DATA_SERVICE_DIRECTORY, country:, **).certificates
+    end
+
+    it 'are those declared for the country and the environment' do
+      expect(certificates('IT')).to eq(italian)
+    end
+
+    it "are the Commission's for a country that declares none" do
+      expect(certificates('FR')).to eq(Settings.common_services_certificates)
+    end
+
+    it "are the Commission's for a query naming no country" do
+      expect(certificates(nil)).to eq(Settings.common_services_certificates)
+    end
+
+    it 'declare nothing for the Italian production instance' do
+      allow(Settings).to receive(:common_services_environment).and_return('prod')
+
+      expect(certificates('IT')).to eq(Settings.common_services_certificates)
+    end
+
+    it "are the Commission's production ones for the production instance" do
+      expect(certificates('IT', environment: described_class::PRODUCTION))
+        .to eq(Rails.root.join('config/certificats/services_communs_prod.pem').to_s)
+    end
+
+    # A proxy URL stands for the deployment's own instance, whatever the country.
+    it "are the Commission's when a proxy URL is configured" do
+      allow(Settings).to receive(:common_services_base_url).and_return('http://web:4001/dsd')
+
+      expect(certificates('IT')).to eq(Settings.common_services_certificates)
     end
   end
 

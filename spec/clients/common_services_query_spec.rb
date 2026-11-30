@@ -62,6 +62,149 @@ RSpec.describe CommonServicesQuery do
     expect { search }.to raise_error(CommonServicesError, /Annuaire injoignable/)
   end
 
+  # Chapter 3.6.2 §2.5: « clients shall examine the HTTP response body text if
+  # present irrespective of HTTP status code ».
+  it 'reads a refusal that arrives with a status other than 200, its signature checked' do
+    refused, refused_headers = common_services_answer('eb_requirements_vides')
+    stub_directory(status: 400, answer: refused, sent: refused_headers)
+
+    expect { search }.to raise_error(CommonServicesError, /EB:ERR:0001/)
+    expect(signature).to have_received(:verify!)
+      .with(body: refused, digest: refused_headers['digest'], signature: refused_headers['oots-response-sig'])
+  end
+
+  it 'reports a body that is no RegRep answer as an outage, whatever its markup' do
+    stub_directory(status: 400, answer: '<html><body>Bad Request</body></html>')
+
+    expect { search }.to raise_error(CommonServicesError, /Annuaire injoignable/)
+    expect(signature).not_to have_received(:verify!)
+  end
+
+  # A success arriving under an error status is no answer to serve, let alone
+  # to cache for the whole freshness window.
+  it 'reports an answer claiming success under an error status as an outage' do
+    stub_directory(status: 500)
+
+    expect { search }.to raise_error(CommonServicesError, /Annuaire injoignable/)
+  end
+
+  # Chapter 3.4 §3: the instance is the one the `country-code` of the query
+  # designates, and its answer is verified against that instance's own
+  # certificates. Only the address the DNS would give is doubled.
+  describe 'the instance a query is asked of' do
+    subject(:query) { described_class.new(CommonServicesInstance::EVIDENCE_BROKER) }
+
+    let(:asked) { { queryId: 'une-requête', 'country-code': 'IT' } }
+
+    before do
+      allow(CommonServicesInstance).to receive(:new).and_wrap_original do |original, service, **options|
+        original.call(service, **options).tap do |instance|
+          allow(instance).to receive(:base_url).and_return("https://#{instance.name}/")
+        end
+      end
+    end
+
+    def stub_italy(fixture)
+      answer, sent = common_services_answer(fixture)
+      stub_request(:get, 'https://it.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'IT' })
+        .to_return(status: 400, body: answer, headers: sent)
+    end
+
+    it 'is the instance of the country the query names, which still receives that country' do
+      stubbed = stub_italy('eb_refus_version_it')
+
+      expect { query.search(asked, parser:) }.to raise_error(CommonServicesError)
+      expect(stubbed).to have_been_requested
+    end
+
+    it "is the deployment's own when the query names no country" do
+      stubbed = stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête' }).to_return(body:, headers:)
+
+      query.search({ queryId: 'une-requête' }, parser:)
+
+      expect(stubbed).to have_been_requested
+    end
+
+    # Italy refuses the interface `oots-cs:v2.0` on acceptance, by a 400 under
+    # its own EdDSA signature, which announces no version.
+    it "hands back Italy's signed refusal as a refusal, not as an outage" do
+      stub_italy('eb_refus_version_it')
+
+      expect { query.search(asked, parser:) }
+        .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('EB:ERR:0003') }
+    end
+
+    it 'refuses an answer the Commission signed when it comes back for Italy' do
+      stub_request(:get, 'https://it.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'IT' }).to_return(body:, headers:)
+
+      expect { query.search(asked, parser:) }.to raise_error(CommonServicesError, /truststore/)
+    end
+
+    it 'refuses an answer Italy signed when it comes back for France' do
+      answer, sent = common_services_answer('eb_refus_version_it')
+      stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'FR' })
+        .to_return(status: 400, body: answer, headers: sent)
+
+      expect { query.search({ queryId: 'une-requête', 'country-code': 'FR' }, parser:) }
+        .to raise_error(CommonServicesError, /truststore/)
+    end
+
+    it 'caches nothing an altered signature carried' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      answer, sent = common_services_answer('eb_refus_version_it')
+      header, _, signed = sent['oots-response-sig'].split('.')
+      flipped = signed.sub(/\A./) { |first| first == 'A' ? 'B' : 'A' }
+      stubbed = stub_request(:get, 'https://it.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'IT' })
+        .to_return(status: 400, body: answer, headers: sent.merge('oots-response-sig' => "#{header}..#{flipped}"))
+
+      2.times { expect { query.search(asked, parser:) }.to raise_error(CommonServicesError, /Signature invalide/) }
+
+      expect(stubbed).to have_been_requested.twice
+    end
+
+    # The pages of the administration space ask several countries through one
+    # object: each answer is verified against its own instance's certificates.
+    it 'verifies each country against its own certificates, through one object' do
+      stub_italy('eb_refus_version_it')
+      stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'FR' }).to_return(body:, headers:)
+      french = { queryId: 'une-requête', 'country-code': 'FR' }
+
+      expect { query.search(asked, parser:) }.to raise_error(CommonServicesError) { |e| expect(e.code).to eq('EB:ERR:0003') }
+      expect(query.search(french, parser:).requirements).to be_present
+      expect { query.search(asked, parser:) }.to raise_error(CommonServicesError) { |e| expect(e.code).to eq('EB:ERR:0003') }
+    end
+
+    it 'reads, without the cache, from the instance of the country named' do
+      stub_italy('eb_refus_version_it')
+
+      expect(query.read(asked)).to eq(common_services_answer('eb_refus_version_it').first)
+    end
+
+    it 'refuses a refusal under an error status that carries no signature' do
+      answer, = common_services_answer('eb_refus_version_it')
+      stub_request(:get, 'https://it.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'IT' })
+        .to_return(status: 400, body: answer, headers: { 'content-type' => 'application/xml' })
+
+      expect { query.search(asked, parser:) }.to raise_error(CommonServicesError, /empreinte annoncée ne couvre pas/)
+    end
+
+    it 'asks no instance at all for a country without a record' do
+      allow(CommonServicesInstance).to receive(:new).and_call_original
+      allow(Resolv::DNS).to receive(:open).and_return([])
+
+      expect { query.search({ queryId: 'une-requête', 'country-code': 'XX' }, parser:) }
+        .to raise_error(CommonServicesError, /xx\.eb\.v1\.cs\.acc/)
+      expect(a_request(:get, /.*/)).not_to have_been_made
+    end
+  end
+
   # The answer is parsed once, by the caller's own parser, and handed back read.
   it 'returns the answer already read by the parser it was given' do
     stub_directory

@@ -8,9 +8,13 @@
 module DirectoryStubs
   ACCEPTANCE = 'https://query.cs.acc.oots.tech.ec.europa.eu'.freeze
 
+  # The instance itself stays real, so the certificates an answer is verified
+  # against are those the country of the query declares.
   def stub_directory_resolution
-    allow(CommonServicesInstance).to receive(:new) do |service|
-      instance_double(CommonServicesInstance, base_url: "#{ACCEPTANCE}/#{service}/")
+    allow(CommonServicesInstance).to receive(:new).and_wrap_original do |original, service, **options|
+      original.call(service, **options).tap do |instance|
+        allow(instance).to receive(:base_url).and_return("#{ACCEPTANCE}/#{service}/")
+      end
     end
   end
 

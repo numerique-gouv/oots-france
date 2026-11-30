@@ -1114,6 +1114,9 @@ fr:
       unreachable: "La passerelle n'a pas rendu son truststore : %{error}"
     common_services_instance:
       dns_failure: "Résolution DNS impossible pour « %{name} » : %{error}."
+      no_record: "Aucun enregistrement NAPTR pour « %{name} »."
+      unreadable_record: "Enregistrement NAPTR illisible pour « %{name} » : %{record}."
+      insecure_record: "Enregistrement NAPTR pour « %{name} » hors https : %{uri}."
     common_services_query:
       unreachable: "Annuaire injoignable (%{url}) : %{error}."
       not_cached: "Réponse d'annuaire non mise en cache (%{url}) : %{error}"
@@ -1137,6 +1140,11 @@ fr:
       header_unreadable: En-tête de signature illisible sur la réponse de l'annuaire.
       header_unreadable_detail: "En-tête de signature illisible sur la réponse de l'annuaire : %{error}."
       certificate_unreadable: "Certificat illisible dans la réponse de l'annuaire : %{error}."
+      unexpected_algorithm: "Algorithme de signature inattendu : %{alg}."
+      not_eddsa_key: La clé du certificat de l'annuaire n'est pas une clé EdDSA.
+      trust_store_unreadable: "Truststore des annuaires illisible (%{path}) : %{error}."
+      base64_unreadable: "Base64 illisible dans la signature de l'annuaire : %{error}."
+      unexpected_size: Signature de l'annuaire de taille inattendue.
     # Ce que la démarche de démonstration dit d'une frontière qui n'a pas
     # répondu ce qu'il fallait. Les deux premières deviennent le message de
     # l'erreur levée, que l'échec structuré porte jusque sous l'alerte de

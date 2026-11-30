@@ -223,6 +223,41 @@ RSpec.describe 'Admin::CommonServices::Providers' do
     expect(response.body).to include('Annuaire injoignable')
   end
 
+  # Italy runs its own Data Service Directory, which refuses the interface
+  # `oots-cs:v2.0` on acceptance by a 400 under its own EdDSA signature: the
+  # page shows that refusal, verified against the certificate declared for
+  # Italy. Only the Evidence Broker's answer is made Italian by hand, and only
+  # its signature doubled.
+  context 'when the type is published by Italy' do
+    let(:italian_store) { Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s }
+
+    before do
+      italian = common_services_answer('eb_evidence_types_fi').first
+        .gsub('<sdg:AdminUnitLevel1>FI</sdg:AdminUnitLevel1>', '<sdg:AdminUnitLevel1>IT</sdg:AdminUnitLevel1>')
+      stub_directory_body('eb', 'evidence-types-by-requirement', italian)
+      allow(CommonServicesSignature).to receive(:new).and_wrap_original do |original, **options|
+        next original.call(**options) if options[:trust_store_path] == italian_store
+
+        instance_double(CommonServicesSignature, verify!: true)
+      end
+
+      refused, headers = common_services_answer('dsd_refus_version_it')
+      stub_request(:get, "#{DirectoryStubs::ACCEPTANCE}/dsd/rest/search")
+        .with(query: hash_including('country-code' => 'IT'))
+        .to_return(status: 400, body: refused, headers:)
+    end
+
+    it "shows the Italian directory's signed refusal" do
+      visit_providers
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('DSD:ERR:0003')
+      expect(a_request(:get, "#{DirectoryStubs::ACCEPTANCE}/dsd/rest/search")
+        .with(query: hash_including('country-code' => 'IT'))).to have_been_made
+      expect(CommonServicesSignature).to have_received(:new).with(trust_store_path: italian_store)
+    end
+  end
+
   # A link kept from another evidence type still carries its country in the
   # address. The list that publishes the type is what decides, failing which the
   # response would come back empty with nothing to say why.
