@@ -1309,6 +1309,17 @@ fr:
       # d'aucune d'entre elles en particulier.
       catalogue:
         swept: "%{error} (exigence %{requirement})"
+      # Ce que la lecture de la déclaration française rend quand un annuaire
+      # refuse autrement que par « rien de publié », ou ne répond pas : la
+      # question est nommée par ses paramètres, une par exigence du catalogue
+      # étant posée. `inconsistent` : deux réponses publient le même objet
+      # différemment.
+      french_declaration:
+        evidence_broker: "Evidence Broker : %{error} (%{question})"
+        data_service_directory: "Data Service Directory : %{error} (%{question})"
+        inconsistent: Les annuaires publient « %{key} » de deux façons différentes
+        unasked_requirement: L'Evidence Broker répond sur l'exigence « %{answered} » à une question sur « %{asked} »
+        unasked: Le Data Service Directory répond pour « %{asked} » par le service « %{service} » d'un autre type, « %{evidence_type} »
       common_services:
         no_evidence_type: Aucun type de justificatif pour la démarche « %{procedure} » dans le pays « %{country} »
         no_provider: Aucun fournisseur pour le type de justificatif « %{evidence_type} » dans le pays « %{country} »
@@ -2132,6 +2143,18 @@ fr:
       no_header: Pas d'entête ebMS dans le message reçu.
       no_sender: Pas d'expéditeur dans l'entête du message reçu.
       timestamp_unreadable: "Horodatage illisible dans l'entête du message reçu : « %{value} »."
+    # Ce que la déclaration française ne sait pas tenir, nommé plutôt que perdu :
+    # une soumission qui l'omettrait le retirerait des annuaires.
+    declaration:
+      response:
+        unsupported: "Publié par l'annuaire et non tenu par la déclaration : %{elements} dans « %{owner} »"
+        missing: "Publié par l'annuaire sans %{element} dans « %{owner} »"
+        unread: "Objets de la réponse que la déclaration ne sait pas lire : %{count}"
+        not_french: Juridiction « %{country} » dans « %{owner} », ni la France ni un autre pays reconnaissable
+      data_services:
+        unattached: Service de données « %{identifier} » publié sans point d'accès ni fournisseur
+      evidence_types:
+        several: "L'Evidence Broker répond sur %{count} exigences à une question qui en nomme une"
     common_services_response:
       not_a_query_response: La réponse de l'annuaire n'est pas une QueryResponse.
       unexpected_version: L'annuaire a répondu en %{announced}, et non en %{expected}.
@@ -2356,6 +2379,10 @@ fr:
       # littéralement, sur des pages où aucun interacteur ne tourne — sa note
       # dit ce que les récrire séparément coûterait.
       common_services_refused: L'annuaire a refusé
+      # La déclaration française ne s'initialise qu'une fois : la base est la
+      # source ensuite, et une relecture des annuaires ne doit pas l'effacer.
+      declaration_already_kept: La déclaration française est déjà en base
+      declaration_not_kept: Aucune déclaration française en base, à initialiser d'abord
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
       # d'administration : l'agent identifié ni dans un domaine admis ni
       # invité, et le retour qui ne vérifie pas. La page de connexion dit les

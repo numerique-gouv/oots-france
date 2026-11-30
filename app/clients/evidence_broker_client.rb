@@ -17,10 +17,13 @@ class EvidenceBrokerClient
   # Both parameters of that query are optional, and dropped rather than sent
   # empty: asked with neither, the directory answers everything it holds, which
   # is what a listing wants and what a request never asks for.
-  def requirements(procedure_code: nil, country_code: nil)
+  #
+  # `parser` reads the same answer another way: an exchange validates what it
+  # reads, where `Directories::FrenchDeclaration` keeps what is published as it is.
+  def requirements(procedure_code: nil, country_code: nil, parser: RequirementsResponseParser)
     @query.search(
       { queryId: REQUIREMENTS_QUERY, 'procedure-id': procedure_code, 'country-code': country_code }.compact_blank,
-      parser: RequirementsResponseParser,
+      parser:,
     ).requirements
   end
 
@@ -30,10 +33,10 @@ class EvidenceBrokerClient
   # is about, which chapter 3.2.4 §4.3.1 has it carry whole, and the evidence
   # types satisfying it in that country. What a request starting from a
   # requirement it already knows needs, with no first query to read it from.
-  def requirement_evidence(requirement_id:, country_code:)
+  def requirement_evidence(requirement_id:, country_code:, parser: EvidenceTypesResponseParser)
     @query.search(
       { queryId: EVIDENCE_TYPES_QUERY, 'requirement-id': requirement_id, 'country-code': country_code },
-      parser: EvidenceTypesResponseParser,
+      parser:,
     )
   end
 
