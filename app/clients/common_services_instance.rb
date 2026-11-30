@@ -21,6 +21,9 @@ class CommonServicesInstance
   # RFC 4848 substitution expression. The flag is `U`, so the replacement is
   # the URI itself rather than a name to resolve further.
   SUBSTITUTION = /\A!\.\*!(?<uri>.+)!\z/
+
+  # RFC 3403 §4.1: « The case of the alphabetic characters is not
+  # significant », and chapter 3.4 writes it `u`.
   TERMINAL_FLAG = 'U'.freeze
 
   # What went wrong, for a reader that tells the cases apart; every other
@@ -128,7 +131,7 @@ class CommonServicesInstance
 
   # RFC 3403 orders by `order` first, then by `preference` within it.
   def preferred(found)
-    found.select { |record| record.flags == TERMINAL_FLAG }
+    found.select { |record| record.flags.casecmp?(TERMINAL_FLAG) }
       .min_by { |record| [record.order, record.preference] }
   end
 end

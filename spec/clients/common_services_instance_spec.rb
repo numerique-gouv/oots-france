@@ -44,6 +44,14 @@ RSpec.describe CommonServicesInstance do
     expect { instance.base_url }.to raise_error(CommonServicesError, /Aucun enregistrement NAPTR/)
   end
 
+  # RFC 3403 §4.1: the case of a flag is not significant, and chapter 3.4
+  # writes it `u`.
+  it 'takes a terminal flag written in lowercase' do
+    allow(resolver).to receive(:getresources).and_return([naptr('!.*!https://minuscule!', flags: 'u')])
+
+    expect(instance.base_url).to eq('https://minuscule')
+  end
+
   it 'says so when the country publishes no record' do
     allow(resolver).to receive(:getresources).and_return([])
 
