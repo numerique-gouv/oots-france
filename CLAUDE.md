@@ -210,7 +210,7 @@ scripts/worktree.sh ma-branche   # creates .worktrees/ma-branche + branch ma-bra
 
 Rules:
 
-- One worktree = one branch = one task. Work, commit, then merge/PR from the main checkout; remove with `git worktree remove .worktrees/<nom>`.
+- One worktree = one branch = one task. Work, commit, then merge/PR from the main checkout; remove with `git worktree remove .worktrees/<nom>`. **Launch Claude Code from the main checkout, never inside a worktree**: `.claude/settings.json` excludes `.worktrees/*/CLAUDE.md`, the copy an agent would otherwise load a second time on reading any file of a worktree, and a session launched there starts without one.
 - **Agents that write must be isolated, one worktree each.** Two agents editing the same checkout corrupt each other silently: one stages what the other is mid-way through writing, a `git add -A` sweeps in a neighbour's half-finished file, and a branch switch moves the ground under a third. Agents that only *read* share a checkout safely — the rule is about writing. When several write in parallel, give each its own worktree, or run them one at a time.
 - `.worktrees/` is ignored everywhere (git, RuboCop, Docker build context) so worktrees don't interfere with the main checkout.
 - `make test`, `make cucumber` and `make up` work out of the box in a worktree, each preparing its database first: docker compose derives its project name from the directory, so containers, volumes and the application image are isolated per worktree — `docker-compose.yml` names the image after the project, and a worktree builds its own at first use. A branch older than that naming still shares `oots-france-app` with the whole machine until it is rebased.
