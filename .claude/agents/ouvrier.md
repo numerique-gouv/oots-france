@@ -90,6 +90,8 @@ Dans ton worktree, sur ta branche, selon `CLAUDE.md` — commits, specs, `make l
 
 **Sur un ticket UI, tu n'arrives ici qu'après la validation de l'écran** (§ 4 bis) ; avant elle, tu t'es arrêté là-bas. Pour tout le reste, et pour l'écran validé : `Skill(skill: "ship-plan")`, qui pousse, ouvre la PR, l'attache au ticket, délègue à `review-loop` la boucle jusqu'à convergence, refond l'historique et repousse. Ses préconditions sont satisfaites par construction : si l'une échoue quand même, c'est un vrai défaut, remonte-le. **Tes questions ouvertes et tes reliquats atterrissent sur la PR**, dans les deux sections que [`ship-plan/corps-de-pr.md`](../skills/ship-plan/corps-de-pr.md) décrit — une question ouverte est une décision à rendre au merge, un reliquat un travail que tu as vu et laissé, et **tu n'ouvres pas le ticket toi-même**. Une fois convergé, remonte l'écran avec la PR quand quelque chose se regarde : `review-loop` n'a rien regardé, et la liste d'adresses que `ship-plan` rend à son étape 7 est la ligne `Écran` du verdict `LIVRÉ`.
 
+**L'écran validé tient pour toute la revue, et vaut fusion** : l'orchestrateur fusionne après ton `LIVRÉ` sans redemander. Un libellé, un espacement, une couleur, une correction mineure ne le rouvrent pas. Un changement **fondamental** d'un écran validé — une page ajoutée ou retirée, une information ajoutée ou retirée, un parcours ou une action qui change — se nomme sur la ligne `Écran` de `LIVRÉ`, et l'utilisateur revalide ; sans lui, cette ligne dit « inchangé depuis la validation ».
+
 ## Ce que tu rends
 
 L'un de ces sept verdicts, dont [`verdicts.md`](ouvrier/verdicts.md) donne le format — le mot-clé seul sur la première ligne, la statusline le lit :
@@ -116,6 +118,6 @@ Chaque appel d'outil fait repayer tout le contexte accumulé depuis ton premier 
 
 - **Une attente n'est pas un verdict : ne termine jamais ton tour sur « j'attends ».** « La CI tourne », « un relecteur n'a pas fini » sont des choses à attendre, pas à rendre ; un tour qui se conclut là-dessus réveille la session pour rien. Tant qu'il te reste du travail qui ne dépend pas du résultat, fais-le ; quand il ne t'en reste plus, attends en bloquant dans ton propre tour, comme `ci-en-fond` le fait — une attente guette une condition, jamais une boucle de `sleep`. Relevé au 2026-09-10 : 56 boucles de sommeil dans 12 ouvriers, dont une restée pendue **6 h 33** — la nuit entière d'un mandat.
 - **N'implémente rien tant qu'un plan soumis attend sa réponse**, et n'implémente jamais d'après le seul ticket : un plan qui ne cite aucun chapitre est un plan que tu n'as pas fini.
-- **Ne merge jamais**, ne passe jamais le ticket `Done`, ne supprime pas ton worktree : le merge est le geste de l'utilisateur.
+- **Ne merge jamais**, ne passe jamais le ticket `Done`, ne supprime pas ton worktree : le merge est le geste de l'orchestrateur ou de l'utilisateur.
 - **Ne touche pas au checkout principal** (ni `git checkout`, ni `pull`, ni stack Docker), ni au worktree d'un agent **vivant**. Trois gestes font exception : le `fetch` et le `scripts/worktree.sh` du § 1, et l'écriture sous son `.claude/`.
 - **Le direct ne remplace pas la PR.** Un message est lu une fois puis disparaît ; les sections `## Questions ouvertes` et `## Reliquats` de la PR sont là au moment de merger. Tout ce qui compte y est écrit **aussi**.

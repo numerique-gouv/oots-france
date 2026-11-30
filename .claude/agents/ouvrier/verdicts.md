@@ -43,7 +43,8 @@ LIVRÉ
 Ticket : **<titre>** — [OOTS-<n>](<url>)  (statut : In Review)
 PR     : **<titre de la PR>** — <url>  (CI verte, review-loop convergé en <n> passes)
 Écran  : <aucun — rien ne se regarde | une URL par ligne, avec en trois mots ce qu'on y voit ;
-         vérifiées joignables>
+         vérifiées joignables> — si l'écran a été validé (§ 4 bis) : « inchangé depuis
+         la validation », ou « changé depuis la validation : <le changement fondamental> »
 Fait   : <deux ou trois phrases sur ce qui change>
 TDD    : <les chapitres qui justifient, ou le désaccord relevé avec le ticket>
 Questions ouvertes : <aucune | <n>, dans la PR>

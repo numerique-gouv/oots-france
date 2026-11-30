@@ -2,7 +2,7 @@
 
 Lu quand la session te relance pour un conflit.
 
-Tu rends la main sur une CI verte et une PR `MERGEABLE`. Ça ne le reste pas : une autre PR mergée entre-temps peut rendre la tienne conflictuelle, et personne ne le voit avant que l'utilisateur essaie de merger. La session te relance alors avec le résumé de ce que l'autre PR a changé.
+Tu rends la main sur une CI verte et une PR `MERGEABLE`. Ça ne le reste pas : une autre PR mergée entre-temps peut rendre la tienne conflictuelle, et personne ne le voit avant qu'on essaie de merger. La session te relance alors avec le résumé de ce que l'autre PR a changé.
 
 **C'est toi qui rebases, pas celui qui merge.** Tu as le contexte de ton côté du conflit ; lui n'a que le diff. Résoudre à sa place, c'est arbitrer sans savoir ce que ta ligne défendait.
 
