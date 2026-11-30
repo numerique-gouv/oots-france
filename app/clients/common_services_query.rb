@@ -10,10 +10,15 @@
 class CommonServicesQuery
   SEARCH_PATH = 'rest/search'.freeze
 
-  def initialize(service, instance: nil, signature: nil, connection: nil)
+  # `fresh` asks the directory every time, the cache being written but never
+  # read: what a submission would replace must be read as it is now, an answer
+  # an hour old making a difference that would have France submit blind
+  # (chapter 3.6.3 §3.1).
+  def initialize(service, instance: nil, signature: nil, connection: nil, fresh: false)
     @instance = instance || CommonServicesInstance.new(service)
     @signature = signature || CommonServicesSignature.new
     @connection = connection
+    @fresh = fresh
   end
 
   # Read and write rather than `fetch`, so that what is written is decided
@@ -24,7 +29,7 @@ class CommonServicesQuery
   # directory recovered.
   def search(parameters, parser:)
     key = cache_key(url, parameters, parser)
-    cached = Rails.cache.read(key)
+    cached = Rails.cache.read(key) unless @fresh
     return parser.new(cached) if cached
 
     body = read(parameters)
