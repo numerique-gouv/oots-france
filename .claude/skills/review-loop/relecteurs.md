@@ -33,10 +33,12 @@ Lancer en parallèle, chacun avec `model: "sonnet"` explicitement (jamais omis n
 - `type-design-analyzer` — si de nouveaux types ont été introduits ;
 - `code-simplifier` — **toujours**, aux mêmes conditions que `code-reviewer`, et en parallèle des autres plutôt qu'en passe séquentielle finale (review-loop trie déjà bloquant/non-bloquant à l'étape 4, pas besoin de séquencer).
 
+**Sur une PR dont le ticket porte le label `small-task`** (`get_issue` sur l'identifiant du titre de la PR), le lot se réduit aux deux permanents, sans aucun conditionnel : l'utilisateur a dit le ticket petit et que la revue ne s'imposait pas (« no review needed », OOTS-320, 2026-11-24), et ses trois conditionnels y ont pesé plus que planification et implémentation réunies, pour deux non-bloquants.
+
 
 ## Le budget
 
-> [!IMPORTANT] **Une passe se budgète, elle ne se rogne pas.** Mesuré le 2026-09-09 sur les cinq éventails de sept relecteurs des 8 et 9 septembre : **une passe coûte 0,7 à 1,0 M de jetons neufs** — chaque relecteur lit le diff entier à ~0,12 M, et ils sont quatre à sept. Planifier et implémenter réunis en pèsent 0,3 : la revue est, à elle seule, le gros du ticket, qui revient à ~1,6 M s'il converge en une ou deux passes et jusqu'à 5,6 M sinon. C'est cher et c'est le prix du seul filet qui attrape les bloquants ; l'économie se fait ailleurs (moins de tours d'outils, contextes plus courts), jamais en retirant un agent du lot. Quand le budget ne permet plus une passe complète, on **arrête la boucle proprement** — PR poussée, findings consignés dans le fichier de revue — plutôt que d'en lancer une diminuée qui donnera l'illusion d'avoir cherché.
+> [!IMPORTANT] **Une passe se budgète, elle ne se rogne pas.** Mesuré le 2026-09-09 sur les cinq éventails de sept relecteurs des 8 et 9 septembre : **une passe coûte 0,7 à 1,0 M de jetons neufs** — chaque relecteur lit le diff entier à ~0,12 M, et ils sont quatre à sept. Planifier et implémenter réunis en pèsent 0,3 : la revue est, à elle seule, le gros du ticket, qui revient à ~1,6 M s'il converge en une ou deux passes et jusqu'à 5,6 M sinon. C'est cher et c'est le prix du seul filet qui attrape les bloquants ; l'économie se fait ailleurs (moins de tours d'outils, contextes plus courts), jamais en retirant un agent du lot — hors du ticket `small-task` ci-dessus, que l'utilisateur a jugé. Quand le budget ne permet plus une passe complète, on **arrête la boucle proprement** — PR poussée, findings consignés dans le fichier de revue — plutôt que d'en lancer une diminuée qui donnera l'illusion d'avoir cherché.
 
 ## Le relecteur de couches
 
