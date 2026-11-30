@@ -4,7 +4,7 @@ COMPOSE = docker compose
 IN_WEB = $(COMPOSE) exec -T web bundle exec
 
 .DEFAULT_GOAL = help
-.PHONY: help setup update update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n e2e schematron assets console shell logs logs-domibus
+.PHONY: help setup update update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n e2e schematron discovery assets console shell logs logs-domibus
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | expand -t 16
@@ -106,6 +106,11 @@ assets: ## Compile the stylesheets and scripts production needs
 schematron: ## The messages we produce, against the rules published with the TDD
 	scripts/validate_schematron.sh 2.0.1
 	scripts/validate_schematron.sh 1.2.5
+
+# Without the stack: the lookups go through the container's resolver, the one
+# the application queries the directories with.
+discovery: ## Resolve every country's Common Services discovery records, acceptance and production, and print the table
+	$(COMPOSE) run --rm --no-deps web bundle exec rake oots:discovery
 
 console: ## A Rails console in the running server
 	$(COMPOSE) exec web bundle exec rails console

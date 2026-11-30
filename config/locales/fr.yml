@@ -1351,6 +1351,26 @@ fr:
     audit_trail:
       unreadable_field: "Champ « %{field} » illisible, absent de la ligne de journal : %{error}"
       unhandled_action: "Aucun traitement pour l'action ebMS « %{action} »"
+    oots:
+      discovery_report:
+        headers:
+          environment: Environnement
+          service: Service
+          country: Pays
+          outcome: Issue
+          detail: Adresse ou erreur
+        outcomes:
+          commission: Commission
+          national: instance nationale
+          absent: absent
+          dns_failure: erreur DNS
+          refused: enregistrement refusé
+        # « EU » sans enregistrement ne fait pas échouer la commande.
+        warning: "%{outcome} (avertissement)"
+        tally:
+          countries: "Décompte des %{count} noms des pays :"
+          eu: "Décompte des %{count} noms « EU », en acceptation :"
+          line: "  %{outcome} : %{count}"
     public_key_set:
       unknown_key_type: "Type de clé inconnu : « %{type} »."
     settings:

@@ -94,7 +94,26 @@ L'application interroge les **Common Services réels** — l'Evidence Broker et 
 | `DUREE_CACHE_SERVICES_COMMUNS` | durée de fraîcheur des réponses, en secondes |
 
 > [!NOTE]
-> La pile sort vers `query.cs.acc.oots.tech.ec.europa.eu` en HTTPS, et la découverte de l'instance demande une **résolution DNS de type NAPTR**. Un réseau qui filtre l'un ou l'autre fait échouer toute demande de justificatif, en `502`, l'annuaire étant alors injoignable plutôt que sans réponse. C'est vrai du test de bout en bout comme de l'installation locale : les deux interrogent l'acceptation.
+> La pile sort vers `query.cs.acc.oots.tech.ec.europa.eu` en HTTPS, et la découverte de l'instance demande une **résolution DNS de type NAPTR**. Un réseau qui filtre l'un ou l'autre fait échouer toute demande de justificatif, en `502`, l'annuaire étant alors injoignable plutôt que sans réponse. C'est vrai du test de bout en bout comme de l'installation locale : les deux interrogent l'acceptation. [`make discovery`](#contrôler-la-découverte-des-common-services-de-chaque-pays) dit si le résolveur de la machine rend ces enregistrements.
+
+### Contrôler la découverte des Common Services de chaque pays
+
+`make discovery` résout, sans que la pile tourne — ni base, ni passerelle —, les enregistrements NAPTR de découverte de l'Evidence Broker (`eb`) et du Data Service Directory (`dsd`) de chacun des trente pays d'OOTS, en acceptation (`acc`) et en production (`prod`), selon le gabarit du [chapitre 3.4 § 3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932916) : les 120 résolutions que demande l'indicateur « *Common Services readiness* » de la Commission. Les pays sont ceux de `IdentifierScheme::OOTS_COUNTRIES`, la Grèce sous `el` ; `eu` est joué en plus, en acceptation seulement, l'indicateur le demandant « *as this may be used for some testing services* ». Chaque nom est résolu au moment même par `CommonServicesInstance`, la résolution qui sert aux demandes de justificatifs — même enregistrement retenu, mêmes refus —, sans passer par son cache ni par `URL_BASE_EVIDENCE_BROKER` ou `URL_BASE_DATA_SERVICE_DIRECTORY`.
+
+Le tableau porte une ligne par nom, et l'issue de chacune est l'une de cinq :
+
+| Issue | Ce qu'elle dit |
+| --- | --- |
+| Commission | l'enregistrement rend une adresse dont l'hôte est sous `ec.europa.eu` |
+| instance nationale | il rend toute autre adresse : le pays tient sa propre instance, ce que le [chapitre 3.4 § 2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932916) permet |
+| absent | le DNS a répondu, sans enregistrement NAPTR terminal |
+| erreur DNS | la résolution elle-même a échoué — délai dépassé, résolveur injoignable —, avec l'erreur du résolveur |
+| enregistrement refusé | l'application refuserait l'enregistrement trouvé : substitution illisible, ou adresse hors `https://` |
+
+Un décompte par issue suit, celui des 120 noms des pays d'abord, celui des deux noms `eu` à part. La commande sort en erreur dès qu'une des 120 lignes n'est ni « Commission » ni « instance nationale », et dès qu'une ligne `eu` est en « erreur DNS » ou en « enregistrement refusé ». Une ligne `eu` « absent » est dite en avertissement et ne fait pas échouer la commande : le chapitre 3.4 n'impose la publication d'aucun enregistrement `eu`. Une erreur DNS se lit au tableau, et la commande se rejoue.
+
+> [!WARNING]
+> **Un résolveur qui ne rend pas les enregistrements NAPTR fausse tout le tableau** : les 122 lignes sont alors « absent », aucune « Commission », et le code de sortie est non nul — c'est le cas d'une machine virtuelle [lima](https://lima-vm.io/) laissée à son résolveur. La commande résout par le résolveur du conteneur, donc de la machine, comme l'application. `resolvectl query -t NAPTR fr.eb.v1.cs.acc.oots.tech.ec.europa.eu` dit, avant de conclure à une panne de la Commission, si ce résolveur rend l'enregistrement.
 
 ### API Particulier
 
