@@ -29,6 +29,9 @@ Before('not @bout_en_bout') do
   # and a development machine may admit others.
   ENV['DOMAINES_AGENTS_PROCONNECT'] = 'numerique.gouv.fr'
   ENV['PAYS_SERVICES_COMMUNS'] ||= 'FR'
+  # The captures the scenarios are served were taken on acceptance, and the
+  # certificates an answer is verified against depend on the environment.
+  ENV['ENVIRONNEMENT_SERVICES_COMMUNS'] = ENV['ENVIRONNEMENT_SERVICES_COMMUNS'].presence || 'acc'
   ENV['DELAI_MAX_SERVICES_COMMUNS'] ||= '10000'
   ENV['DUREE_CACHE_SERVICES_COMMUNS'] ||= '3600'
 end

@@ -10,8 +10,6 @@ module Directories
   # the three below and the `EB:ERR:0001` `Catalogue` keeps — the copy is then
   # left as it was.
   class ProductionSweep
-    TRUST_STORE = Rails.root.join('config/certificats/services_communs_prod.pem').to_s
-
     # « No data service », « unknown evidence type », « the user must say more »
     # (chapter 3.1.4 §4.4.2): what the page states on the line of a country.
     STATED_REFUSALS = %w[DSD:ERR:0001 DSD:ERR:0002 DSD:ERR:0005].freeze
@@ -49,10 +47,14 @@ module Directories
       raise unless e.code.in?(STATED_REFUSALS)
     end
 
+    # Every query goes to the deployment's own production instance, whatever
+    # country it names, and is verified against the Commission's production
+    # trust store: no production certificate is declared for an instance a
+    # member state runs, so chapter 3.4 §3 cannot be followed here yet. Stub,
+    # tracked as OOTS-327.
     def recording(service, answers)
       query = CommonServicesQuery.new(service,
         instance: CommonServicesInstance.production(service),
-        signature: CommonServicesSignature.new(trust_store_path: TRUST_STORE),
         connection: @connection)
 
       RecordingQuery.new(query, into: answers)

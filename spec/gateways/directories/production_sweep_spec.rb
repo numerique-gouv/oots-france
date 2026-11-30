@@ -22,6 +22,9 @@ RSpec.describe Directories::ProductionSweep do
     expect(resolver).to have_received(:getresources).with('fr.eb.v1.cs.prod.oots.tech.ec.europa.eu', anything).at_least(:once)
     expect(resolver).to have_received(:getresources).with('fr.dsd.v1.cs.prod.oots.tech.ec.europa.eu', anything).at_least(:once)
     expect(resolver).not_to have_received(:getresources).with(/\.acc\./, anything)
+    # Whatever country a query names, until OOTS-327 declares the production
+    # certificates of a member state's instance.
+    expect(resolver).not_to have_received(:getresources).with(/\A(?!fr\.)/, anything)
     expect(a_request(:get, /mandataire/)).not_to have_been_made
   end
 

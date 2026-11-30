@@ -1,8 +1,9 @@
-# Which instance of a Common Service to query.
+# Which instance of a Common Service to query, and which certificates its
+# answers are signed under.
 #
 # Chapter 3.4 lets every member state answer with the Commission's instance or
-# with its own, and publishes the answer as a NAPTR record. Building the URL
-# from the template instead would be wrong: production resolves to
+# with its own, and publishes the answer as a NAPTR record per country. Building
+# the URL from the template instead would be wrong: production resolves to
 # `https://query.cs.oots.tech.ec.europa.eu/`, which carries no `prod` segment.
 class CommonServicesInstance
   EVIDENCE_BROKER = 'eb'.freeze
@@ -20,20 +21,35 @@ class CommonServicesInstance
   SUBSTITUTION = /\A!\.\*!(?<uri>.+)!\z/
   TERMINAL_FLAG = 'U'.freeze
 
+  # Chapter 3.4 §5 has each instance carry its signing certificate chain, per
+  # geography and environment. A pair absent here is answered by the
+  # Commission's trust store for that environment.
+  #
+  # Italy's acceptance certificate is pinned as read in its own answers, and no
+  # production certificate is declared for it. Stub, tracked as OOTS-327.
+  DECLARED_CERTIFICATES = {
+    %w[IT acc] => 'config/certificats/services_communs_it_acc.pem',
+  }.freeze
+
+  COMMISSION_PRODUCTION_CERTIFICATES = 'config/certificats/services_communs_prod.pem'.freeze
+
   # The production instances, whatever environment the deployment exchanges
   # in: what the public page of available evidence reads. The proxy URLs of
   # `Settings.common_services_base_url` stand in for the deployment's own
   # environment, and are not consulted.
   def self.production(service) = new(service, environment: PRODUCTION)
 
-  def initialize(service, environment: nil)
+  # `country` is the `country-code` of the query, which chapter 3.4 §3 has
+  # instantiate the template as it is sent — `EL` for Greece, never an ISO code
+  # recomputed. A query naming none goes to the deployment's own country.
+  def initialize(service, environment: nil, country: nil)
     @service = service
     @environment = environment
+    @country = country.presence || Settings.common_services_country_code
   end
 
   def base_url
-    configured = Settings.common_services_base_url(@service) unless @environment
-    return configured if configured
+    return configured_base_url if configured_base_url
 
     Rails.cache.fetch("common_services/instance/#{name}", expires_in: Settings.common_services_cache_duration) do
       resolve
@@ -43,23 +59,46 @@ class CommonServicesInstance
   def name
     format(
       '%<country>s.%<service>s.%<version>s.cs.%<environment>s.oots.tech.ec.europa.eu',
-      country: Settings.common_services_country_code.downcase,
+      country: @country.downcase,
       service: @service,
       version: MAJOR_VERSION,
-      environment: @environment || Settings.common_services_environment,
+      environment:,
     )
+  end
+
+  # The trust store the answers of this instance verify against. A configured
+  # proxy URL stands for the deployment's own instance whatever the country,
+  # so its answers are the Commission's.
+  def certificates
+    declared = DECLARED_CERTIFICATES[[@country.upcase, environment]] unless configured_base_url
+    return Rails.root.join(declared).to_s if declared
+    return Rails.root.join(COMMISSION_PRODUCTION_CERTIFICATES).to_s if @environment == PRODUCTION
+
+    Settings.common_services_certificates
   end
 
   private
 
+  def environment = @environment || Settings.common_services_environment
+
+  def configured_base_url = (Settings.common_services_base_url(@service) unless @environment)
+
   def resolve
     record = preferred(records)
-    raise CommonServicesError, "Aucun enregistrement NAPTR pour « #{name} »." if record.nil?
+    raise CommonServicesError, I18n.t('clients.common_services_instance.no_record', name:) if record.nil?
 
     uri = record.regexp[SUBSTITUTION, :uri]
-    raise CommonServicesError, "Enregistrement NAPTR illisible pour « #{name} » : #{record.regexp}." if uri.nil?
+    raise CommonServicesError, I18n.t('clients.common_services_instance.unreadable_record', name:, record: record.regexp) if uri.nil?
 
-    uri
+    secure(uri)
+  end
+
+  # The record is the country's: a plain-http one would send the parameters of
+  # the query in clear to a correspondent's server.
+  def secure(uri)
+    return uri if uri.start_with?('https://')
+
+    raise CommonServicesError, I18n.t('clients.common_services_instance.insecure_record', name:, uri:)
   end
 
   # `raise_timeout_errors`, because it is off by default and `Resolv` then
