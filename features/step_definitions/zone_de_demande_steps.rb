@@ -289,7 +289,7 @@ Quand("l'usager recharge la page des justificatifs") do
 end
 
 Quand("la session de l'agent prend fin") do
-  page.driver.clear_cookies
+  page.driver.browser.cookies.clear
 end
 
 # The one thing the server cannot say, so the one the browser says of itself.

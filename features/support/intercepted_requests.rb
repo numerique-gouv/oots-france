@@ -9,7 +9,7 @@
 # to refuse; and cut the connection, so that no answer arrives at all.
 #
 # All four rest on Chrome's `Fetch` domain, which Ferrum exposes as
-# `network.intercept` plus an `:request` subscription.
+# `network.intercept` plus a subscription to its `Fetch.requestPaused` event.
 #
 # A scenario declares what is to become of the successive requests it cares
 # about — `pass.hold`, `cut.cut.cut` — and everything past that list goes its
@@ -162,9 +162,13 @@ class InterceptedRequests
     self
   end
 
+  # The raw event rather than `on(:request)`: Ferrum 0.21 continues a request no
+  # `:request` callback handled by the time it returns, which would let a held
+  # request through to the server at once.
   def arm
     browser.network.intercept(pattern:)
-    browser.on(:request) do |request|
+    browser.on('Fetch.requestPaused') do |params|
+      request = Ferrum::Network::InterceptedRequest.new(browser.page.client, params)
       record(request)
       next_treatment(request).call(request)
     rescue StandardError => e
