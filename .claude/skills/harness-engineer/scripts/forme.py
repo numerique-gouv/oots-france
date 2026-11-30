@@ -18,6 +18,9 @@ import sys
 import unicodedata
 
 SEUILS = {"lignes": 150, "description": 400, "garde_fous": 5}
+# CLAUDE.md is read whole at every turn of every agent. One paragraph is one line there, so its line count
+# stopped moving while its words kept growing; the ceiling is in words, lowered by a pass that cuts, never raised.
+PLAFOND_CLAUDE_MD = 6893
 DATE = re.compile(r"\b20\d\d-[01]\d-[0-3]\d\b")
 
 
@@ -94,7 +97,7 @@ def garde_fous(corps):
 
 
 def tableau(depuis):
-    print(f"{'fichier':48} {'lignes':>6} {'descr.':>6} {'g.-fous':>7} {'dates':>5} {'commits':>7}  frères (lignes, sommaire si > 100)")
+    print(f"{'fichier':48} {'lignes':>6} {'mots':>6} {'descr.':>6} {'g.-fous':>7} {'dates':>5} {'commits':>7}  frères (lignes, sommaire si > 100)")
     for f in fichiers():
         texte = lire(f)
         fm, corps = frontmatter_et_corps(texte)
@@ -109,11 +112,13 @@ def tableau(depuis):
             nl = t.count("\n")
             sommaire = nl <= 100 or bool(re.search(r"^## (Contenu|Sommaire)", t, re.M))
             fr.append(f"{os.path.basename(p)} ({nl}{'' if sommaire else ', sans sommaire!'})")
-        print(f"{f:48} {marque(n, SEUILS['lignes']):>6} {marque(d, SEUILS['description']):>6} {marque(g, SEUILS['garde_fous']):>7} {dates:>5} {commits(f, depuis):>7}  {', '.join(fr)}")
+        print(f"{f:48} {marque(n, SEUILS['lignes']):>6} {len(texte.split()):>6} {marque(d, SEUILS['description']):>6} {marque(g, SEUILS['garde_fous']):>7} {dates:>5} {commits(f, depuis):>7}  {', '.join(fr)}")
     chargees = [f for f in fichiers() if not sur_invocation_seule(frontmatter_et_corps(lire(f))[0])]
     total = sum(len(description(frontmatter_et_corps(lire(f))[0])) for f in chargees)
     mis_de_cote = len(fichiers()) - len(chargees)
-    print(f"\ndescriptions chargées à chaque tour : {total} caractères "
+    mots = len(lire("CLAUDE.md").split())
+    print(f"\nCLAUDE.md : {mots}{'!' if mots > PLAFOND_CLAUDE_MD else ''} mots, plafond {PLAFOND_CLAUDE_MD}")
+    print(f"descriptions chargées à chaque tour : {total} caractères "
           f"({mis_de_cote} sur invocation seule, non comptés)")
 
 

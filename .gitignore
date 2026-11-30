@@ -12,6 +12,7 @@ docker-compose.override.yml
 !.claude/skills/
 !.claude/statusline/
 !.claude/hooks/
+!.claude/rules/
 !.claude/settings.json
 CLAUDE.local.md
 .worktrees/
