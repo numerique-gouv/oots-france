@@ -20,7 +20,7 @@ import unicodedata
 SEUILS = {"lignes": 150, "description": 400, "garde_fous": 5}
 # CLAUDE.md is read whole at every turn of every agent. One paragraph is one line there, so its line count
 # stopped moving while its words kept growing; the ceiling is in words, lowered by a pass that cuts, never raised.
-PLAFOND_CLAUDE_MD = 7719
+PLAFOND_CLAUDE_MD = 6893
 DATE = re.compile(r"\b20\d\d-[01]\d-[0-3]\d\b")
 
 
