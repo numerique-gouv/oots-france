@@ -96,7 +96,12 @@ jobs:
       # image built below without building it again.
       - name: Lit le nom de l'image de l'application
         id: image
-        run: echo "nom=$(docker compose config --format json | jq -r .services.web.image)" >> "$GITHUB_OUTPUT"
+        # `jq -e` fails on a missing name: an empty tag would only make the
+        # later `docker compose run web` rebuild the image, uncached and unseen.
+        run: |
+          set -o pipefail
+          nom=$(docker compose config --format json | jq -er .services.web.image)
+          echo "nom=$nom" >> "$GITHUB_OUTPUT"
 
       # Only the `docker-container` driver can export to the `gha` cache.
       - uses: docker/setup-buildx-action@v4
