@@ -31,6 +31,8 @@ class DirectoryWording
 
   def in_country(code) = @wording.in(code)
 
+  def of_country(code) = @wording.of(code)
+
   def named_or_code(code) = @wording.named(code)
 
   def declaration_summary(**) = @wording.declaration(**)

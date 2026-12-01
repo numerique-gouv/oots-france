@@ -101,7 +101,7 @@ Produit par les constructeurs de `test/constructeurs/`. C'est un corpus de **non
 
 ## `common_services/` — ce que les annuaires centraux répondent vraiment
 
-Vingt-cinq réponses capturées sur l'**environnement d'acceptation** des Common Services, qui est public — dix-huit de l'instance de la Commission, sept de l'instance italienne —, chacune accompagnée d'un fichier `.headers` portant ses deux en-têtes de signature (`digest` et `oots-response-sig`), et une liste de codes que l'une d'elles adresse. Elles font foi au même titre qu'`incoming/reel/` : c'est sur elles que se lisent la forme réelle des réponses RegRep des annuaires et le mécanisme de signature du chapitre 3.6.2.
+Vingt-huit réponses capturées sur l'**environnement d'acceptation** des Common Services, qui est public — dix-huit de l'instance de la Commission, dix de l'instance italienne —, chacune accompagnée d'un fichier `.headers` portant ses deux en-têtes de signature (`digest` et `oots-response-sig`), et une liste de codes que l'une d'elles adresse. Elles font foi au même titre qu'`incoming/reel/` : c'est sur elles que se lisent la forme réelle des réponses RegRep des annuaires et le mécanisme de signature du chapitre 3.6.2.
 
 | Fichier | Contenu |
 | --- | --- |
@@ -127,6 +127,9 @@ Vingt-cinq réponses capturées sur l'**environnement d'acceptation** des Common
 | `dsd_parametres_v12_it` | le même Data Service Directory sous `oots-cs:v1.2`, sans paramètre obligatoire : un `400`, `DSD:ERR:0003` « *Bad Query Parameters.* », slot `oots-cs:v1.2`. C'est le refus que la requête reposée reçoit quand le premier `ERR:0003` disait autre chose que la version |
 | `dsd_aucun_service_it_v12` | le même sous `oots-cs:v1.2`, pour un type que l'Italie ne publie pas : un `200`, `DSD:ERR:0001`, slot `oots-cs:v1.2` |
 | `eb_aucun_type_it_v12` | l'Evidence Broker italien sous `oots-cs:v1.2`, pour une exigence sur laquelle il ne publie rien : un `200`, `EB:ERR:0001`, slot `oots-cs:v1.2` |
+| `eb_requirements_it_v12` | l'Evidence Broker italien d'acceptation, capturé le 2026-12-01 sous `oots-cs:v1.2`, requête « exigences » avec `country-code=IT` : 62 exigences sous 60 identifiants et 59 UUID, 93 déclarations toutes italiennes sur onze codes de démarche. Toutes les exigences sont écrites sous l'hôte de production du Semantic Repository, sauf l'exigence de test `00000000-…`, rendue trois fois sous l'hôte d'acceptation et une fois sous celui de production ; c'est la seule que l'instance de la Commission (`eb_requirements_catalogue`) publie aussi |
+| `eb_evidence_types_it_prod_v12` | le même jour, la requête « types » pour l'exigence de test sous l'hôte de **production** et `country-code=IT` : un type, `f569b1dc-…`, autre que celui que rend l'identifiant d'acceptation (`eb_evidence_types_it_v12`) |
+| `eb_evidence_types_it_005a80c1_v12` | le même jour, la requête « types » pour `005a80c1-…` (« *Proof of birth of child* »), une exigence que seule l'instance italienne publie, et `country-code=IT` : un type, `d161d464-…` |
 | `liste_classification_el_projectathon.gc` | la liste de codes à l'adresse de cette `sdg:ValueExpression`, servie en `text/plain` et non signée : huit codes, aucun déprécié, colonnes `code`, `name-Value`, `deprecated` et `name-EL`, que ses valeurs désignent par leur `Id` (`uuid_…`) et non par leur `ShortName` |
 
 > [!IMPORTANT]

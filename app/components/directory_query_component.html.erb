@@ -10,12 +10,18 @@
         </p>
       <% end %>
 
-      <p class="fr-mb-0"><code><%= query_id %></code>
-        <% parameters.each do |name, value| %>
-          <br><code><%= name %></code> = <code><%= value %></code>
-        <% end %>
-        <br><code>Accept-Version</code> = <code><%= accept_version %></code>
-      </p>
+      <% asked.each_with_index do |block, index| %>
+        <p class="<%= index == asked.size - 1 ? 'fr-mb-0' : 'fr-mb-3v' %>">
+          <% if block.address %>
+            <%= t('components.directory_query.address') %> <code><%= block.address %></code><br>
+          <% end %>
+          <code><%= query_id %></code>
+          <% block.parameters.each do |name, value| %>
+            <br><code><%= name %></code> = <code><%= value %></code>
+          <% end %>
+          <br><code>Accept-Version</code> = <code><%= block.accept_version %></code>
+        </p>
+      <% end %>
     </div>
   <% end %>
 <% end %>

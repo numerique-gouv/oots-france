@@ -14,6 +14,8 @@
 
 <p class="fr-text--lead fr-col-12 fr-col-md-8"><%= t('admin.common_services.catalogue.show.lead') %></p>
 
+<%= render 'admin/common_services/instance_failures' %>
+
 <%# Three cards for an agent nobody named administrator, who does not reach
     the access points. %>
 <% column = named_administrator? ? 'fr-col-md-3' : 'fr-col-md-4' %>
@@ -63,4 +65,4 @@
   <%= t('admin.common_services.catalogue.show.providers.body') %>
 <% end %>
 
-<%= render DirectoryQueryComponent.new(query: :requirements, accept_version: interface_of(:requirements)) %>
+<%= render DirectoryQueryComponent.new(query: :requirements, asked: asked_of) %>

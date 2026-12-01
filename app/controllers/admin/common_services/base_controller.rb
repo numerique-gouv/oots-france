@@ -23,7 +23,8 @@ module Admin
       # around it — as the providers' page next door already does.
       rescue_from CommonServicesError, with: :render_refusal
 
-      helper_method :requirement, :country_names, :wording, :procedure_names, :interface_of
+      helper_method :requirement, :country_names, :wording, :procedure_names, :interface_of,
+        :shown, :instance_failures, :asked_of, :asked_swept, :asked_about_requirement
 
       private
 
@@ -57,8 +58,44 @@ module Admin
       end
 
       # Through the page's own Evidence Broker, so that what it was asked is
-      # remembered in one place: `interface_of` reads it there.
-      def catalogue = @catalogue ||= Directories::Catalogue.new(evidence_broker:)
+      # remembered in one place: `interface_of` reads it there. The countries
+      # tried for an instance of their own are those the console names.
+      def catalogue
+        @catalogue ||= Directories::Federation.new(evidence_broker:, country_codes: -> { country_names.keys })
+      end
+
+      # Declares the page one about this country, read where it publishes:
+      # that instance alone is shown asked, and its error is the page's rather
+      # than an alert.
+      def scope_to_country(code)
+        @country_catalogue = catalogue.catalogue_of(code)
+      end
+
+      # The instances whose answers the page shows.
+      def shown = @country_catalogue ? [@country_catalogue] : catalogue.catalogues
+
+      # The instances of member states a page joining every country could not
+      # read.
+      def instance_failures = @country_catalogue ? {} : catalogue.failures
+
+      # One block of the query performed per instance shown, `extra` adding what
+      # the page asked each on top of its `country-code`.
+      def asked_of(extra: {}) = shown.map { |read| asked_block(read, extra) }
+
+      # The blocks of a sweep, `counts` saying how many requirements each
+      # instance was asked about.
+      def asked_swept(counts)
+        shown.map { |read| asked_block(read, 'requirement-id' => t('admin.common_services.swept', count: counts[read])) }
+      end
+
+      # One block per instance holding the requirement, under the identifier it
+      # gave.
+      def asked_about_requirement = @asked_about.map { |read, id| asked_block(read, 'requirement-id' => id) }
+
+      def asked_block(read, extra)
+        DirectoryQueryComponent::Asked.new(address: read.address, accept_version: read.interface,
+          parameters: read.parameters.merge(extra))
+      end
 
       def evidence_broker = @evidence_broker ||= EvidenceBrokerClient.new
 
@@ -76,19 +113,14 @@ module Admin
       # question to it; only the breadcrumb tells them apart.
       def read_declarations
         @country = params[:country_code]
-        @procedure = found!(catalogue.procedure(params[:procedure_code]))
+        scope_to_country(@country)
+        @procedure = found!(@country_catalogue.procedure(params[:procedure_code]))
         @requirements = @procedure.declared_requirements(@country)
       end
 
       # The two pages that live under a requirement find it the same way, and
       # put the same question to it.
       def requirement = @requirement ||= found!(catalogue.requirement(params[:requirement_id]))
-
-      # No country is named: the parameter is optional on this query, and the
-      # response then carries every country's combinations at once.
-      def evidence_type_lists
-        @evidence_type_lists ||= evidence_broker.evidence_type_lists(requirement_id: requirement.id)
-      end
 
       # A 404 for something that never was a record: `RecordNotFound` is what
       # Rails maps to that status, and an unknown procedure is answered here

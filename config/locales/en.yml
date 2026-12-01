@@ -771,6 +771,7 @@ en:
     directory_query:
       section: Query performed
       identifiers_title: Identifiers
+      address: Instance
       identifiers:
         requirement: Requirement
         evidence_type: Evidence type
@@ -1592,6 +1593,7 @@ en:
       separator: ", "
     country_wording:
       in: in %{country}
+      of: of %{country}
       quoted: "“%{label}”"
       by: by %{country}
       declaration: Procedure declared%{under} %{by}%{requiring}
@@ -2210,6 +2212,8 @@ en:
       refused: The directory refused
       refus:
         unreachable: Directory unreachable
+      instance_failures:
+        title: The Common Services instance %{country} did not answer
       catalogue:
         show:
           lead: >-

@@ -1003,6 +1003,8 @@ fr:
     directory_query:
       section: Requête effectuée
       identifiers_title: Identifiants
+      # L'adresse de l'instance interrogée, quand le bloc en porte une.
+      address: Instance
       # Nommés à l'appel par un symbole : quatre gabarits les affichent, et un
       # cinquième ne doit pas pouvoir inventer un cinquième intitulé.
       identifiers:
@@ -2214,6 +2216,8 @@ fr:
       # La préposition vient de la table de `CountryWording`, que l'anglais
       # n'emploie pas.
       in: "%{preposition} %{country}"
+      # La contraction vient de la table `OF` de `CountryWording`.
+      of: "%{of}%{country}"
       quoted: "« %{label} »"
       by: par %{country}
       # Chaque morceau porte son espace ou sa virgule d'attache : la phrase
@@ -3150,6 +3154,11 @@ fr:
       refused: L'annuaire a refusé
       refus:
         unreachable: Annuaire injoignable
+      # Le titre de l'alerte d'une page qui réunit les pays, quand l'instance
+      # qu'un État membre tient lui-même n'a pas rendu de réponse lisible ; le
+      # corps porte l'erreur. `country` est « de l'Italie », « du Portugal ».
+      instance_failures:
+        title: L'instance des Common Services %{country} n'a pas répondu
       catalogue:
         show:
           lead: >-

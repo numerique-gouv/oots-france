@@ -52,4 +52,18 @@ RSpec.describe DirectoryQueryComponent, type: :component do
 
     expect_said(named.map { |identifier| "components.directory_query.identifiers.#{identifier}" })
   end
+
+  # A page joining several instances says what it asked each, and where.
+  it 'puts one block per instance, each with its address, parameters and version' do
+    render_inline(described_class.new(query: :requirements, asked: [
+      described_class::Asked.new(address: 'https://query.cs.acc.oots.tech.ec.europa.eu/eb/', accept_version: 'oots-cs:v2.0'),
+      described_class::Asked.new(address: 'https://pre.servizisdg.gov.it/eb/', accept_version: 'oots-cs:v1.2',
+        parameters: { 'country-code' => 'IT' }),
+    ]))
+
+    blocks = page.all('.fr-accordion p').map { |block| block.text.squish }
+    expect(blocks.size).to eq(2)
+    expect(blocks.first).to include('https://query.cs.acc.oots.tech.ec.europa.eu/eb/', 'oots-cs:v2.0')
+    expect(blocks.last).to include('https://pre.servizisdg.gov.it/eb/', 'country-code = IT', 'oots-cs:v1.2')
+  end
 end

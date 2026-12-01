@@ -8,14 +8,28 @@
 module DirectoryStubs
   ACCEPTANCE = 'https://query.cs.acc.oots.tech.ec.europa.eu'.freeze
 
+  # Italy's own instance in acceptance, which `it.eb.v1.cs.acc.*` designates.
+  ITALY = 'https://pre.servizisdg.gov.it'.freeze
+
   # The instance itself stays real, so the certificates an answer is verified
   # against are those the country of the query declares.
-  def stub_directory_resolution
+  #
+  # `own` makes a country's record resolve to an instance of its own, by its
+  # address, or fail with the error given — or with the one a block raises,
+  # when it must be built where the resolution runs.
+  def stub_directory_resolution(own: {})
     allow(CommonServicesInstance).to receive(:new).and_wrap_original do |original, service, **options|
       original.call(service, **options).tap do |instance|
-        allow(instance).to receive(:base_url).and_return("#{ACCEPTANCE}/#{service}/")
+        resolved = own.fetch(options[:country].to_s.upcase, ACCEPTANCE)
+        allow(instance).to receive(:base_url) { resolved_address(resolved, service) }
       end
     end
+  end
+
+  def resolved_address(resolved, service)
+    raise resolved if resolved.is_a?(Exception)
+
+    resolved.respond_to?(:call) ? resolved.call : "#{resolved}/#{service}/"
   end
 
   # The two Evidence Broker queries share an address and are told apart by
@@ -33,13 +47,13 @@ module DirectoryStubs
   end
 
   def stub_directory_body(service, query_fragment, body, headers = { 'content-type' => 'application/x-ebrs+xml' },
-                          requirement: nil, country: nil, evidence_type: nil)
+                          requirement: nil, country: nil, evidence_type: nil, base: ACCEPTANCE)
     asked = { 'queryId' => a_string_including(query_fragment) }
     asked['requirement-id'] = requirement if requirement
     asked['country-code'] = country if country
     asked['evidence-type-classification'] = evidence_type if evidence_type
 
-    stub_request(:get, "#{ACCEPTANCE}/#{service}/rest/search")
+    stub_request(:get, "#{base}/#{service}/rest/search")
       .with(query: hash_including(asked))
       .to_return(body:, headers:)
   end
