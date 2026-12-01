@@ -226,6 +226,54 @@ RSpec.describe CommonServicesSignature do
     end
   end
 
+  # OOTS-337: its answer to the requirements query, under `oots-cs:v1.2`.
+  describe 'an answer of the Italian production instance' do
+    let(:italian) { Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s }
+    let(:body_and_headers) { common_services_answer('eb_requirements_it_prod_v12') }
+
+    # CA7
+    it 'accepts it against the certificate declared for Italy in production' do
+      expect { described_class.new(trust_store_path: italian).verify!(body:, **signed_headers) }.not_to raise_error
+    end
+
+    it 'refuses it against the certificate of the Italian acceptance instance' do
+      acceptance = Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s
+
+      expect { described_class.new(trust_store_path: acceptance).verify!(body:, **signed_headers) }
+        .to raise_error(CommonServicesError, /truststore/)
+    end
+
+    # CA7: a query naming France is verified against the Commission's store.
+    it "refuses it against the Commission's production trust store" do
+      production = Rails.root.join('config/certificats/services_communs_prod.pem').to_s
+
+      expect { described_class.new(trust_store_path: production).verify!(body:, **signed_headers) }
+        .to raise_error(CommonServicesError, /truststore/)
+    end
+
+    # CA8
+    it 'refuses an answer another self-signed Ed25519 certificate signed' do
+      key = OpenSSL::PKey.generate_key('ED25519')
+      certificate = self_signed(key, OpenSSL::X509::Name.parse('/C=IT/O=AgID/CN=ed25519')).sign(key, nil)
+      digest = "SHA-512=#{Base64.strict_encode64(OpenSSL::Digest.digest('SHA512', body))}"
+      header = JSON.parse(Base64.urlsafe_decode64(protected_header + ('=' * (-protected_header.length % 4))))
+        .merge('x5c' => [Base64.strict_encode64(certificate.to_der)])
+      encoded = Base64.urlsafe_encode64(header.to_json, padding: false)
+      signed = Base64.urlsafe_encode64(key.sign(nil, "#{encoded}.digest: #{digest}"), padding: false)
+
+      expect { described_class.new(trust_store_path: italian).verify!(body:, digest:, signature: "#{encoded}..#{signed}") }
+        .to raise_error(CommonServicesError, /truststore/)
+    end
+
+    # CA6
+    it 'is checked against the certificate whose thumbprint was read' do
+      thumbprint = Base64.urlsafe_encode64(OpenSSL::Digest.digest('SHA256', OpenSSL::X509::Certificate.new(File.read(italian)).to_der),
+        padding: false)
+
+      expect(thumbprint).to eq('ZdqOFJowLO6VkSPXIvoZUR4MVCLuqMjFgArNeaJ5W8U')
+    end
+  end
+
   it 'refuses an EdDSA signature by a trusted key that is not an EdDSA one' do
     key = OpenSSL::PKey::EC.generate('prime256v1')
     certificate = self_signed(key, OpenSSL::X509::Name.parse('/CN=Clé EC de confiance')).sign(key, OpenSSL::Digest.new('SHA256'))

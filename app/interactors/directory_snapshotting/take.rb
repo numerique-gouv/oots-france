@@ -3,7 +3,9 @@ module DirectorySnapshotting
   # not — the previous copy staying as it was.
   class Take < ApplicationInteractor
     def call
-      DirectorySnapshot.record!(sweep.call, taken_at: clock.now)
+      result = sweep.call
+      DirectorySnapshot.record!(result, taken_at: clock.now)
+      log_absences(result)
     rescue CommonServicesError, ConfigurationError => e
       record_failure(e)
       fail_with_error(:common_services_refused, errors: [e.message])
@@ -17,6 +19,12 @@ module DirectorySnapshotting
     end
 
     private
+
+    def log_absences(result)
+      result.absences.each do |country, error|
+        Rails.logger.warn(LogLine.t('interactors.directory_snapshotting.take.absent', country:, error: error.message))
+      end
+    end
 
     def record_failure(error, detail: error.message)
       Rails.logger.error(LogLine.t('interactors.directory_snapshotting.take.failed', error: detail))

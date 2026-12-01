@@ -36,7 +36,7 @@
               <p class="fr-mb-0"><%= t('available_evidence.index.nobody') %></p>
             <% else %>
               <%= render CountryTagListComponent.new(caption: t('available_evidence.index.published_by'),
-                    codes: publishing, names: @country_names) %>
+                    codes: publishing, names: country_names) %>
             <% end %>
           <% end %>
         <% end %>

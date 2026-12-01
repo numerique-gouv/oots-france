@@ -4,7 +4,9 @@
 # services, or its refusal.
 #
 # Read from the copy alone, through the parsers that read the directories live,
-# so a refusal is replayed exactly as it was answered.
+# so a refusal is replayed exactly as it was answered. A member state running
+# its own instance is read from it, and one the copy was taken without has no
+# line.
 class RequirementAvailability
   # `DSD:ERR:0005` asks the user a question before naming the provider —
   # chapter 3.1.4 §4.2.4, « This error code always indicates that extra user
@@ -39,15 +41,15 @@ class RequirementAvailability
 
   attr_reader :requirement
 
-  def initialize(snapshot:, requirement:, country_names:)
-    query = Directories::RecordedQuery.new(snapshot)
-    @evidence_broker = EvidenceBrokerClient.new(query:)
-    @data_service_directory = DataServiceDirectoryClient.new(query:)
+  def initialize(snapshot:, federation:, requirement:, country_names:)
+    @federation = federation
+    @data_service_directory = DataServiceDirectoryClient.new(query: Directories::RecordedQuery.new(snapshot))
     @requirement = requirement
     @country_names = country_names
   end
 
-  # `EB:ERR:0001`: the Evidence Broker holds nothing on the requirement.
+  # `EB:ERR:0001`: no instance of the Evidence Broker holds anything on the
+  # requirement.
   def nothing_published? = lists.nil?
 
   def empty_result_code = Directories::Catalogue::EMPTY_RESULT_SET
@@ -76,11 +78,7 @@ class RequirementAvailability
   def lists
     return @lists if defined?(@lists)
 
-    @lists = @evidence_broker.evidence_type_lists(requirement_id: requirement.id)
-  rescue CommonServicesError => e
-    raise unless e.code == Directories::Catalogue::EMPTY_RESULT_SET
-
-    @lists = nil
+    @lists = @federation.lists_or_nothing(requirement.uuid)
   end
 
   def jurisdiction(code, found)

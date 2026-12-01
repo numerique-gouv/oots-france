@@ -118,6 +118,17 @@ RSpec.describe CommonServicesQuery do
       expect(stubbed).to have_been_requested.at_least_once
     end
 
+    it 'is the record of that environment when one is given' do
+      stubbed = stub_request(:get, 'https://it.eb.v1.cs.prod.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'IT' }).to_return(body:, headers:)
+      production = described_class.new(CommonServicesInstance::EVIDENCE_BROKER, environment: CommonServicesInstance::PRODUCTION,
+        signature: instance_double(CommonServicesSignature, verify!: nil))
+
+      production.search(asked, parser:)
+
+      expect(stubbed).to have_been_requested
+    end
+
     it "is the deployment's own when the query names no country" do
       stubbed = stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
         .with(query: { queryId: 'une-requête' }).to_return(body:, headers:)
@@ -265,6 +276,20 @@ RSpec.describe CommonServicesQuery do
       expect(asked_under('oots-cs:v1.2')).to have_been_made.once
       expect(read.evidence_types.map(&:id))
         .to eq(['https://sr.oots.tech.ec.europa.eu/evidencetypeclassifications/IT/e048a958-8adc-11ee-b9d1-0242ac120002'])
+    end
+
+    # OOTS-337: the refusal, then the answer that followed it.
+    it 'tells its recorder each body it read, with the version it was answered under, before parsing it' do
+      refusing_the_2_0
+      answering_the_1_2
+      told = []
+      recording = described_class.new(CommonServicesInstance::EVIDENCE_BROKER, recorder: ->(*args) { told << args })
+
+      recording.search(asked, parser:)
+
+      expect(told.map { |parameters, body, version| [parameters, body[/EB:ERR:0003/], version] }).to eq([
+        [asked, 'EB:ERR:0003', 'oots-cs:v2.0'], [asked, nil, 'oots-cs:v1.2'],
+      ])
     end
 
     # CA2, for the other service.

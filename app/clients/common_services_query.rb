@@ -16,11 +16,18 @@ class CommonServicesQuery
   # (chapter 3.6.3 §3.1).
   #
   # Without `instance`, each query goes to the instance its `country-code`
-  # designates (chapter 3.4 §3). Without `signature`, each answer is verified
-  # against the certificates of the instance that gave it.
-  def initialize(service, instance: nil, signature: nil, connection: nil, fresh: false)
+  # designates (chapter 3.4 §3), under `environment` when one is given. Without
+  # `signature`, each answer is verified against the certificates of the
+  # instance that gave it.
+  #
+  # `recorder` is told every body read from a directory, with the parameters
+  # and the version it answered under, before it is parsed: a refusal is an
+  # answer a copy of the directories replays.
+  def initialize(service, instance: nil, environment: nil, signature: nil, connection: nil, fresh: false, recorder: nil)
     @service = service
     @instance = instance
+    @environment = environment
+    @recorder = recorder
     @signature = signature
     @signatures = {}
     @connection = connection
@@ -91,6 +98,7 @@ class CommonServicesQuery
     return parser.new(cached, specification:) if cached
 
     body = read(parameters, instance:, specification:)
+    @recorder&.call(parameters, body, specification)
     parsed = parser.new(body, specification:)
     remember(endpoint, key, body)
 
@@ -126,7 +134,7 @@ class CommonServicesQuery
   def instance_key(parameters) = @instance ? :configured : (country_code(parameters).presence || Settings.common_services_country_code).upcase
 
   def instance_for(parameters)
-    @instance || CommonServicesInstance.new(@service, country: country_code(parameters))
+    @instance || CommonServicesInstance.new(@service, environment: @environment, country: country_code(parameters))
   end
 
   def country_code(parameters) = parameters.stringify_keys['country-code']

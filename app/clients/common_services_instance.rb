@@ -36,10 +36,11 @@ class CommonServicesInstance
   # geography and environment. A pair absent here is answered by the
   # Commission's trust store for that environment.
   #
-  # Italy's acceptance certificate is pinned as read in its own answers, and no
-  # production certificate is declared for it. Stub, tracked as OOTS-327.
+  # Italy's acceptance and production certificates are pinned as read in its
+  # own answers. Stub, tracked as OOTS-327.
   DECLARED_CERTIFICATES = {
     %w[IT acc] => 'config/certificats/services_communs_it_acc.pem',
+    %w[IT prod] => 'config/certificats/services_communs_it_prod.pem',
   }.freeze
 
   COMMISSION_PRODUCTION_CERTIFICATES = 'config/certificats/services_communs_prod.pem'.freeze
@@ -86,6 +87,13 @@ class CommonServicesInstance
     return Rails.root.join(COMMISSION_PRODUCTION_CERTIFICATES).to_s if @environment == PRODUCTION
 
     Settings.common_services_certificates
+  end
+
+  # A resolver timing out on this record, as the `DnsFailure` a reader that
+  # sets the country aside expects: `records` rescues `ResolvError` alone, and
+  # `Resolv::ResolvTimeout` is not one.
+  def timed_out(error)
+    DnsFailure.new(I18n.t('clients.common_services_instance.dns_failure', name:, error: "#{error.class}: #{error.message}"))
   end
 
   # The record as DNS answers it now, past the cache `base_url` puts in front.
