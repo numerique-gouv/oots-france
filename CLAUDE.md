@@ -10,14 +10,14 @@
 
 ## This repository implements the TDD. It does not invent
 
-The job is to build what the [Technical Design Documents](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/overview) specify — no more. A behaviour nobody asked for costs what any other costs: code, specs, review, maintenance, and a reader's time working out why it is there. It just buys nothing.
+Where the [Technical Design Documents](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/overview) speak, the code does what they say. Where they are silent, a change is justified by whom it serves — the user or the operator; a behaviour nobody needs only costs.
 
 **So read them. Often. Far more often than feels necessary** — before designing, before naming, before deciding a shape, and again when a reviewer's question has no answer in the code. They are online, they are free to read, and one fetch settles what an hour of reasoning cannot. Never argue from what the repository already contains: it may itself be wrong, and repeating its mistake is how one becomes lasting. Read the chapter.
 
 > [!IMPORTANT]
-> **A feature is justified by a chapter, or it does not ship.** Before writing anything the specifications do not name, say which chapter requires it — and if none does, do not build it. Where a real constraint seems to demand it, the answer is nearly always already in the TDD, in a form nobody guessed: an asynchronous exchange asks for correlation by `ConversationId`, not for a waiting screen.
+> **The TDD decide wherever they speak; their silence refuses nothing.** A change they cover cites its chapter; one they do not names whom it serves. Before inventing a behaviour for a real constraint, read them: the answer is often there in a form nobody guessed — an asynchronous exchange asks for correlation by `ConversationId`, not for a waiting screen.
 
-Two mistakes to recognise. **Inventing** — a technical constraint turned into a user-visible behaviour, a convenience added because it seemed helpful. **Reconducting** — carrying a behaviour forward because the application this one replaces had it, which proves only that someone once wrote it.
+**Inventing** — a technical constraint turned into a user-visible behaviour, or a protocol behaviour guessed where a chapter settles it. **Reconducting** — carrying a behaviour forward because the application this one replaces had it, which proves only that someone once wrote it.
 
 **The same discipline applies to every dependency, not only to the TDD.** What Domibus, eDelivery or a Commission directory does is settled by **its published documentation and its source**, never by memory and never by inference from a local experiment. Read the doc first; read the code when the doc is silent — Domibus is open, and its behaviour is often only in there. An experiment then *confirms* what one has read; it is a poor way to *discover* it, because it shows one version's behaviour on one configuration and says nothing about what is guaranteed.
 
