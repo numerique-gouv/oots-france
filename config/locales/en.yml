@@ -758,6 +758,8 @@ en:
         place_of_birth: Place of birth
         level_of_assurance: "Level of assurance:"
       eidas_identifier_html: '<span class="fr-sr-only">eIDAS identifier:</span> %{value}'
+    interface_badge:
+      label: Common Services %{version}
     minted_identifier:
       label: Dummy
       meaning: "Assigned by France for an exchange in 1.2: it appears in no message."

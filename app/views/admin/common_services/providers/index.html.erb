@@ -12,6 +12,8 @@
 
 <p class="fr-text--lead fr-col-12 fr-col-md-8"><%= t('admin.common_services.providers.index.lead') %></p>
 
+<%= render InterfaceBadgeComponent.new(version: interface_of(:data_services, @country)) %>
+
 <%# The country is not chosen: this evidence type is published by it, and
     asking another can only come back empty. %>
 <% if @refusal %>
@@ -117,6 +119,7 @@
     come back and the declared-versions column is what tells them apart. %>
 <%= render DirectoryQueryComponent.new(
       query: :data_services,
+      accept_version: interface_of(:data_services, @country),
       identifiers: { requirement: requirement.id, evidence_type: @evidence_type.id },
       parameters: {
         'evidence-type-classification' => @evidence_type.id,

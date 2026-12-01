@@ -38,5 +38,6 @@
 
 <%= render DirectoryQueryComponent.new(
       query: :requirements,
+      accept_version: interface_of(:requirements),
       identifiers: { requirement: @requirement.id },
     ) %>

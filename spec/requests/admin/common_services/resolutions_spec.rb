@@ -200,4 +200,52 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
     expect(response.parsed_body.css("a[href='#{admin_common_services_procedure_country_path('00', 'FR')}']"))
       .to be_present
   end
+
+  # Italy refuses `oots-cs:v2.0` on acceptance and answers `oots-cs:v1.2`: the
+  # cards of the two steps it answers say so, the requirements, read at home,
+  # do not. Every Italian answer is captured and verified for real.
+  context 'when the country asked answers under the fallback' do
+    before do
+      { 'eb' => %w[evidence-types-by-requirement eb_refus_version_it eb_evidence_types_it_v12],
+        'dsd' => %w[dataservices-by-evidencetype dsd_refus_version_it dsd_data_services_it_v12] }
+        .each do |service, (fragment, refusal, answer)|
+          stub_italian(service, fragment, 'oots-cs:v2.0', refusal, status: 400)
+          stub_italian(service, fragment, 'oots-cs:v1.2', answer)
+        end
+    end
+
+    def stub_italian(service, fragment, version, fixture, status: 200)
+      body, headers = common_services_answer(fixture)
+      stub_request(:get, "#{DirectoryStubs::ACCEPTANCE}/#{service}/rest/search")
+        .with(query: hash_including('queryId' => a_string_including(fragment), 'country-code' => 'IT'),
+          headers: { 'Accept-Version' => version })
+        .to_return(status:, body:, headers:)
+    end
+
+    def cards = response.parsed_body.css('main .fr-card')
+
+    def badge_of(card) = card.at_css('.fr-badge--no-icon')&.text&.strip
+
+    # CA22, CA23
+    it 'badges the two Italian steps with the fallback and the requirements read at home with the 2.0' do
+      get admin_common_services_resolution_path(procedure_code: '00', country_code: 'IT')
+
+      expect(response.parsed_body.at_css('main').text).to include("Agenzia per L'Italia Digitale")
+      expect(cards.map { |card| badge_of(card) }).to eq(['Common Services 2.0', 'Common Services 1.2', 'Common Services 1.2'])
+    end
+
+    it 'ends the query of each step with the version its answer came in' do
+      get admin_common_services_resolution_path(procedure_code: '00', country_code: 'IT')
+
+      versions = cards.map { |card| card.css('.fr-accordion p code').map(&:text).last }
+      expect(versions).to eq(%w[oots-cs:v2.0 oots-cs:v1.2 oots-cs:v1.2])
+    end
+  end
+
+  it 'badges every step answered under the version asked first with it' do
+    get admin_common_services_resolution_path(procedure_code: '00', country_code: 'FI')
+
+    expect(response.parsed_body.css('main .fr-card').map { |card| card.at_css('.fr-badge--no-icon')&.text&.strip })
+      .to eq(['Common Services 2.0'] * 3)
+  end
 end

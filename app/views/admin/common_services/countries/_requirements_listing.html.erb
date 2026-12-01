@@ -30,6 +30,7 @@
     the country. %>
 <%= render DirectoryQueryComponent.new(
       query: :evidence_types,
+      accept_version: interface_of(:evidence_types),
       parameters: { 'requirement-id' =>
         t('admin.common_services.swept', count: @swept.size) },
     ) %>

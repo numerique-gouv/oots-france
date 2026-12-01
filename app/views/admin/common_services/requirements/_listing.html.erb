@@ -38,13 +38,14 @@
 
 <p id="aucune-exigence" <%= 'hidden' if @requirements.any? %>><%= t('admin.common_services.requirements.empty') %></p>
 
-<%= render DirectoryQueryComponent.new(query: :requirements) %>
+<%= render DirectoryQueryComponent.new(query: :requirements, accept_version: interface_of(:requirements)) %>
 
 <%# One query per requirement on top of the catalogue's own: the Evidence
     Broker answers this one for a requirement at a time, and has none that
     names the countries of every requirement at once. %>
 <%= render DirectoryQueryComponent.new(
       query: :evidence_types,
+      accept_version: interface_of(:evidence_types),
       parameters: { 'requirement-id' =>
         t('admin.common_services.swept', count: @requirements.size) },
     ) %>
