@@ -1,8 +1,9 @@
 name: Tests unitaires
 
-# Style then the RSpec suite, on a bare runner: the ebMS transport is entirely
-# simulated there. The guard rail on real exchanges is the `e2e.yml` workflow,
-# and the one on message conformance is `schematron.yml`.
+# Three jobs side by side, on a bare runner where the ebMS transport is entirely
+# simulated: the quick checks (every migration replayed, RuboCop, i18n-tasks),
+# the RSpec suite and the Cucumber suite. The guard rail on real exchanges is
+# the `e2e.yml` workflow, and the one on message conformance is `schematron.yml`.
 
 on:
   push:
@@ -10,19 +11,36 @@ on:
   pull_request:
     branches: [ "main" ]
 
-jobs:
-  tests:
+# The older run of a PR's branch is abandoned, for the reason `e2e.yml` gives.
+# On `main` each merge commit must keep its own verdict: keyed on the branch,
+# the next merge would cancel the run of the previous one, so the group is the
+# commit.
+concurrency:
+  group: tests-${{ github.head_ref || github.sha }}
+  cancel-in-progress: true
 
+env:
+  # Read when the framework boots, so before `spec/support/` could set
+  # anything: they have to come from the process environment, like the
+  # database's own. Test values, with no other use.
+  CLE_CHIFFREMENT_JOURNAL: journal_cle_de_chiffrement_pour_integration_continue
+  CLE_CHIFFREMENT_DETERMINISTE_JOURNAL: journal_cle_deterministe_pour_integration_continue
+  SEL_DERIVATION_CLES_JOURNAL: journal_sel_de_derivation_pour_integration_continue
+  DUREE_RETENTION_JOURNAL_MOIS: 12
+  HOTE_BASE_DE_DONNEES: localhost
+  PORT_BASE_DE_DONNEES: 5432
+  UTILISATEUR_BASE_DE_DONNEES: oots_france
+  MOT_DE_PASSE_BASE_DE_DONNEES: oots_france
+  NOM_BASE_DE_DONNEES: oots_france
+
+jobs:
+  controles_rapides:
+    name: Contrôles rapides (migrations, RuboCop, i18n-tasks)
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        # To keep in step with `.ruby-version` and the `Dockerfile`'s `FROM`.
-        ruby-version: ['4.0.10']
-
-    # The suite touches the database: the state of the conversations lives there,
-    # and so does GoodJob's queue.
-    services:
+    # Every job touches the database: the migrations are replayed there, the
+    # state of the conversations lives there, and so does GoodJob's queue.
+    services: &postgres
       postgres:
         image: postgres:18-alpine
         env:
@@ -37,27 +55,14 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    env:
-      # Read when the framework boots, so before `spec/support/` could set
-      # anything: they have to come from the process environment, like the
-      # database's own. Test values, with no other use.
-      CLE_CHIFFREMENT_JOURNAL: journal_cle_de_chiffrement_pour_integration_continue
-      CLE_CHIFFREMENT_DETERMINISTE_JOURNAL: journal_cle_deterministe_pour_integration_continue
-      SEL_DERIVATION_CLES_JOURNAL: journal_sel_de_derivation_pour_integration_continue
-      DUREE_RETENTION_JOURNAL_MOIS: 12
-      HOTE_BASE_DE_DONNEES: localhost
-      PORT_BASE_DE_DONNEES: 5432
-      UTILISATEUR_BASE_DE_DONNEES: oots_france
-      MOT_DE_PASSE_BASE_DE_DONNEES: oots_france
-      NOM_BASE_DE_DONNEES: oots_france
-
     steps:
       - uses: actions/checkout@v7
 
-      - name: Installe Ruby ${{ matrix.ruby-version }}
-        uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: ${{ matrix.ruby-version }}
+          # In each of the three jobs, in step with `.ruby-version` and the
+          # `Dockerfile`'s `FROM`.
+          ruby-version: '4.0.10'
           # Installs the gems and caches them, with no separate step.
           bundler-cache: true
 
@@ -74,9 +79,6 @@ jobs:
           SCHEMA: ${{ runner.temp }}/schema_du_rejeu.rb
         run: bundle exec rails db:migrate
 
-      - name: Prépare la base de test
-        run: bundle exec rails db:test:prepare
-
       - run: bundle exec rubocop
 
       # Ni `normalize` ni `health` : voir `config/i18n-tasks.yml`.
@@ -84,7 +86,39 @@ jobs:
 
       - run: bundle exec i18n-tasks unused
 
+  rspec:
+    name: RSpec
+    runs-on: ubuntu-latest
+    services: *postgres
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+
+      - name: Prépare la base de test
+        run: bundle exec rails db:test:prepare
+
       - run: bundle exec rspec
+
+  cucumber:
+    name: Cucumber
+    runs-on: ubuntu-latest
+    services: *postgres
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+
+      - name: Prépare la base de test
+        run: bundle exec rails db:test:prepare
 
       # The browser the scenarios tagged `@javascript` are driven by comes from
       # the runner's own image, which ships Google Chrome and Chromium — so
