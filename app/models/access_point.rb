@@ -49,3 +49,5 @@ class AccessPoint
   # Ours, as the gateway knows it.
   def self.sender = new(**Settings.domibus_sender)
 end
+
+OFFENSE_JETABLE = 1 ;
