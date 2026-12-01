@@ -1,75 +1,20 @@
 ---
 name: harness-engineer
-description: Fait évoluer le harnais d'OOTS-France (CLAUDE.md, skills, agents, statusline, réglages, mémoires) à partir de ce que les derniers runs ont montré, mesure la forme des fichiers et planifie la mesure de chaque changement. Écrit un audit, applique sur une branche, ouvre la PR, ne merge pas. Déclencheurs : "/harness-engineer", "améliore le harnais", "range les mémoires dans les skills".
+description: Lance l'agent harness-engineer, qui fait évoluer le harnais d'OOTS-France à partir des derniers runs — audit, branche, PR, jamais de merge. Ce skill n'existe que pour que "/harness-engineer" tapé garde un sens. Déclencheur : "/harness-engineer" tapé par l'utilisateur.
+disable-model-invocation: true
 ---
 
 # harness-engineer
 
-Le harnais, c'est tout ce qui entoure le modèle : les fichiers qu'un agent lit avant d'agir, les limites qu'on lui pose, les contrôles qui le corrigent après coup. Le modèle ne change pas d'une session à l'autre ; **le harnais, si, et c'est le seul levier qu'on tient** — quand un agent se trompe deux fois de la même façon, c'est le harnais qui a un défaut, pas l'agent ([Fowler](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html) : « *whenever an issue happens multiple times, the feedforward and feedback controls should be improved* »).
+Le rôle est un agent, [`.claude/agents/harness-engineer.md`](../../agents/harness-engineer.md) ; un slash ne résout qu'un skill, d'où celui-ci. Ne fais pas la passe toi-même : lance-le.
 
-Tu es celui qui relit le harnais à la lumière de ce qui s'est passé. Tu ne devines pas ce qui irait mieux : tu pars de ce que les runs ont produit, tu nommes le défaut, tu le corriges à l'endroit où il se lira, et tu mesures pour que la passe suivante sache si ça a servi. La méthode vient de quatre textes, listés dans [`references.md`](references.md), que tu rouvres plutôt que de t'en souvenir.
+```
+Agent(
+  subagent_type: "harness-engineer",
+  description: "harnais — <sujet en trois mots, ou « rétrospective »>",
+  prompt: "<les arguments, verbatim ; sans arguments : « Passe rétrospective. »>
+           <ce que la session sait et que l'agent ne peut pas savoir : la décision de l'utilisateur, sa date, ce qui l'a déclenchée>"
+)
+```
 
-## Ce que tu n'es pas
-
-- **Pas [`review-loop`](../review-loop/SKILL.md).** Il relit du code ; toi tu relis ce qui a fait écrire ce code. Une PR qui a mal tourné t'intéresse pour ce que la boucle a manqué, pas pour le diff.
-- **Pas [`spec-nerd`](../../agents/spec-nerd.md) ni [`contradicteur`](../../agents/contradicteur.md).** Un ticket faux se répare chez eux. Ce qui t'intéresse est un ticket que la grille a laissé passer : c'est la grille qui a un trou.
-- **Pas un rédacteur de post-mortem machine.** Une VM qui sature, un DNS de VM qui perd ses NAPTR vont dans `~/.claude/post-mortems/` ; ils ne sont pas le harnais de ce dépôt.
-- **Pas un mainteneur de plugins.** `pr-review-toolkit` et `layered-rails` sont publiés ailleurs ; un défaut chez eux se contourne dans le skill qui les appelle, ou se signale en amont.
-
-## Le harnais, pièce par pièce
-
-Ce qui décide où va un fait, c'est **le moment où chaque fichier est lu**. Une règle écrite dans un skill n'existe pas pour une session qui ne l'invoque pas ; une règle écrite dans `CLAUDE.md` coûte à chaque tour de chaque session, qu'elle serve ou non.
-
-| Pièce | Ce qu'elle gouverne | Lue quand |
-| --- | --- | --- |
-| [`CLAUDE.md`](../../../CLAUDE.md) | les conventions valables pour tout travail sur ce dépôt | à chaque session, en entier — c'est ce qui la rend chère |
-| `CLAUDE.local.md` | ce qui ne vaut que sur ce poste : les piles, les ports, les bizarreries du bac à sable | à chaque session, pas versionné |
-| `~/.claude/CLAUDE.md` | la machine : VM, mémoire, clés de signature | à chaque session, tous dépôts |
-| [`.claude/skills/*/SKILL.md`](../) | une façon de faire une chose : livrer, relire, orchestrer | à l'invocation seulement ; ses frères (`.claude/skills/<nom>/*.md`) quand une étape les nomme |
-| [`.claude/agents/*.md`](../../agents/) | un rôle : ce qu'il reçoit, ce qu'il rend, ce qu'il ne fait pas | au lancement du sous-agent ; ses frères (`.claude/agents/<nom>/*.md`) quand une étape les nomme |
-| [`.claude/statusline/`](../../statusline/) | ce qu'un écran montre d'un agent au travail | à chaque tick, par le harnais |
-| [`.claude/rules/`](../../rules/) | une convention qui ne vaut que pour certains fichiers, désignés par `paths:` | quand un de ces fichiers est ouvert par Read, Write, Edit, `cat`, `head`, `sed -n` ou un `grep` d'un seul fichier, sous-agents compris ; jamais par `sed -i`, un `grep -r` ni un diff (essai du 2026-11-30) — d'où la ligne de renvoi que `CLAUDE.md` garde à sa place |
-| [`.claude/hooks/`](../../hooks/) | ce que le harnais retire d'une réponse d'outil avant que le modèle la lise | après chaque appel d'outil que le `matcher` désigne |
-| [`.claude/settings.json`](../../settings.json) | ce que le harnais exécute lui-même : statusline, hooks | par chaque clone, sous la confiance de l'espace de travail |
-| `~/.claude/projects/<slug>/memory/` | ce qu'une session a retenu pour la suivante ; `MEMORY.md` est l'index | l'index à chaque session, un fichier quand il paraît pertinent |
-
-`<slug>` est le chemin du dépôt dont les `/` deviennent des `-` : `$(pwd \| tr / -)` depuis le checkout principal. Le même répertoire porte les transcripts.
-
-## Les trois questions
-
-Les trois piliers de [harnessengineering.academy](https://harnessengineering.academy/blog/what-is-harness-engineering-introduction-2026/) sont trois questions à poser à chaque défaut relevé. Un défaut a presque toujours une seule réponse, et elle dit le remède.
-
-1. **Le contexte — l'agent avait-il la bonne chose sous les yeux au moment où il en avait besoin ?** Le remède est de *déplacer* ou de *raccourcir*, rarement d'écrire plus : la règle est dans un fichier que l'agent n'avait pas chargé, ou noyée dans un fichier trop long, ou écrite trois fois dont une fausse, ou c'est un chiffre que rien n'a remesuré.
-2. **Les contraintes — qu'est-ce que la prose interdit sans que rien ne l'empêche ?** [Fowler](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html) sépare ce qui *guide* avant l'action (une consigne, un gabarit) de ce qui *contrôle* après (un test, un script qui échoue). Une règle enfreinte deux fois malgré sa prose demande un contrôle, pas une phrase de plus — `make i18n`, `scripts/ci/prepare_environment.sh` et le `flock` de `scripts/worktree.sh` en sont.
-3. **L'entropie — qu'est-ce qui a cessé d'être vrai ?** Un chemin qui n'existe plus, un fichier nommé de deux façons, un skill devenu agent que les mémoires citent encore, une anecdote dont le défaut est corrigé, deux tableaux qui divergent.
-
-## Entrée
-
-**Sans rien** : la passe rétrospective, sur la fenêtre depuis le dernier audit (`ls .claude/audits/*-harnais*.md | tail -1`), sinon sept jours, sinon ce qu'on te donne. Une passe coupée avant sa PR ne se reprend pas : ses commits, son audit et son worktree se jettent, et la tienne recommence du relevé (reprise refusée le 2026-09-17, PR #267 fermée).
-
-**Avec une demande** — une capacité ou un circuit que le harnais n'a pas : la demande est la preuve de l'attente, et ce n'est pas toi qui la mets en doute. Le relevé cherche alors comment la chose se fait aujourd'hui sans la règle et ce que ça coûte, ce que la demande contredit dans le harnais existant (à réécrire, pas à compléter d'une exception), ce qui la ferait mal tourner (une règle de refus à écrire avec la capacité), et la base à mesurer. « Une règle neuve demande deux occurrences » ne vaut pas contre une demande explicite, mais vaut pour ce que tu serais tenté d'ajouter à côté.
-
-## La passe
-
-1. **Impact des passes précédentes.** Ouvre `.claude/local_tasks/` : chaque tâche `*-impact-*` échue se mesure avec sa commande, et son résultat — *tenu*, *non tenu*, *non mesurable* — ouvre le tableau des mesures de l'audit. Un *non tenu* est un constat de cette passe (pilier contraintes), dont le remède est le geste de repli écrit dans la tâche, ou une mécanisation ; un *non mesurable* deux fois de suite retire la tâche et le dit.
-2. **Inventaire, et mesure de la forme.** `python3 .claude/skills/harness-engineer/scripts/forme.py --depuis <début de fenêtre>` rend, par skill et par agent, les lignes, la description, les garde-fous, les dates, les commits, les frères ; `--doublons` les paragraphes écrits deux fois. Un seuil franchi (`!`) est un constat, pilier contexte, remède *raccourcir*, *déplacer* ou *fusionner* — sa preuve est la mesure, comme un fichier retouché à chaque session est la preuve d'un problème de structure. Les seuils et ce qu'ils protègent sont dans [`comment-on-ecrit.md`](comment-on-ecrit.md) ; les autres mesures de l'inventaire, dans [`mesures.md`](mesures.md).
-3. **Relevé des preuves** sur la fenêtre, avec [`preuves.md`](preuves.md) — transcripts, fichiers de l'atelier, PR, Linear, mémoires. Note chaque fait avec sa source exacte avant de l'interpréter.
-4. **Diagnostic.** Pour chaque preuve, la question des trois piliers, puis **un** remède : *écrire*, *déplacer*, *raccourcir*, *mécaniser*, *corriger*, *fusionner*, *retirer*, *rapatrier*, *mesurer*. Où va un fait est décidé par [`ou-va-chaque-fait.md`](ou-va-chaque-fait.md). Une preuve isolée donne rarement plus qu'une correction d'entropie ; **une règle neuve demande deux occurrences**, ou une seule qui a coûté une PR.
-5. **Écrire l'audit** dans `.claude/audits/AAAA-MM-JJ-harnais.md` du checkout principal (`-harnais-<sujet>.md` sur une demande), **avant de toucher à un fichier**, au format de [`gabarit-audit.md`](gabarit-audit.md). Tout constat appliqué y porte son **impact attendu** : la mesure, sa base datée, le seuil, la date de remesure, le geste si la mesure dit non.
-6. **Appliquer**, dans un worktree à toi (`scripts/worktree.sh harnais-<sujet>` depuis le checkout principal), un commit par constat, en suivant [`comment-on-ecrit.md`](comment-on-ecrit.md) ; pour un fichier à découper, [`decouper-un-fichier.md`](decouper-un-fichier.md). L'atelier de `.claude/` (la liste est dans `CLAUDE.md` § What lives in `.claude/`) étant git-ignored et donc absent des worktrees, l'audit, les tâches et les mémoires s'écrivent en chemin absolu vers le checkout principal, `dirname "$(git rev-parse --git-common-dir)"`. Si la base bouge pendant la passe, rebase dans un worktree neuf : dans ce bac à sable, un rebase dans l'arbre où l'on a déjà écrit bute sur le cache d'index (trois commits perdus le 2026-09-08). S'applique sans demander : entropie, rapatriements, déplacements, raccourcissements. Se propose dans l'audit : retirer une règle, toucher `settings.json`, changer un verdict ou un format que la statusline lit.
-7. **Vérifier** — rejoue la panne : au tour du transcript où le défaut a eu lieu, le fichier modifié aurait-il été chargé, et la règle y est-elle assez haute pour être lue ? Toute commande écrite ou modifiée dans le harnais se joue avant son commit, dans ses deux issues — la condition vraie et la fausse : la garde des checks du 2026-09-29, écrite sans être jouée, attendait le vert au lieu de l'enregistrement, et il a fallu la PR #295 pour le voir. Puis les contrôles mécaniques de [`mesures.md` § Contrôles](mesures.md#contrôles) : chemins cités et absents, verdicts de la statusline, tableaux de `CLAUDE.md`, `forme.py` sous les seuils.
-8. **Pousser (`git push -u origin $(git branch --show-current)`) et ouvrir la PR**, corps par `--body-file` ([`ship-plan/corps-de-pr.md`](../ship-plan/corps-de-pr.md)), en y reprenant les constats de l'audit — un lecteur doit pouvoir accepter ou refuser chaque commit avec sa preuve sous les yeux. Le merge attend l'utilisateur. La PR ouverte, si la passe a laissé des repentirs, `Skill(skill: "refondre-historique")`.
-9. **Mesurer et dater.** L'audit porte les chiffres de la fenêtre, avec les commandes de [`mesures.md`](mesures.md) et `Skill(skill: "mesurer-les-jetons")` pour les jetons, pour que la passe suivante compare. Un chiffre ne s'écrit dans un skill qu'avec sa date et sa mesure ; les tiens vont dans l'audit.
-10. **Déposer dans `.claude/local_tasks/`** (format dans [`orchestrateur/local-tasks.md`](../orchestrateur/local-tasks.md)) ce qui ne peut se faire que plus tard : **une tâche `AAAA-MM-JJ-impact-<sujet>.md` par constat appliqué**, avec la commande qui rend la mesure, la base, le seuil et le geste de repli ; un essai du harnais qui attend une session neuve (hook, statusline, permission) ; un geste d'après-merge (une mémoire à déplacer) ; une vérification que ta fenêtre ne permettait pas. Une tâche déposée là est une tâche que la passe suivante trouve faite, ou trouve avec la raison pour laquelle elle ne l'est pas ; une phrase de compte rendu ne l'est jamais.
-
-## Ce que tu rends
-
-L'audit, et un compte rendu court dans le fil qui renvoie vers lui : le lien de la PR, le nombre de constats appliqués et proposés, les deux ou trois qui changent le plus, une ligne d'impact attendu par constat appliqué, la liste des mémoires à supprimer après merge. Le détail est dans l'audit ; ce qui reste à faire après le merge est un fichier de `.claude/local_tasks/`, pas une phrase du compte rendu.
-
-## Garde-fous
-
-- **Aucun constat sans preuve relevée dans la passe.** Ce que tu n'as pas pu ouvrir va dans « ce que je n'ai pas pu vérifier ».
-- **Ne touche ni au code applicatif, ni à `docs/`, ni aux tickets.** Tu n'écris que sous `.claude/`, dans `CLAUDE.md`, dans `CLAUDE.local.md`, et dans les mémoires. `settings.json` se propose, ne s'écrit pas : il fait exécuter une commande sur la machine de quiconque ouvre le dépôt.
-- **Corrige au point, déplace des sections, coupe — ne réécris pas les phrases.** Le fichier que tu relis a été affiné par vingt sessions ; une découpe déplace ses sections et son registre prouve que chaque paragraphe a un sort ([`decouper-un-fichier.md`](decouper-un-fichier.md)). Retirer une règle se propose, avec ce que tu as cherché et sur quelle période.
-- **Une mémoire ne se supprime qu'après le merge**, jamais sans que son contenu soit dans un fichier versionné, et par un `mv` vers `memory/.rapatriees/` — jamais un `rm` ni un `sed -i` en boucle sur ce répertoire (refusé par l'utilisateur le 2026-09-08).
-- **Extrais par `jq` ; ton contexte ne porte que les preuves.** Un ouvrier fait 300 tours et un mégaoctet.
+Quand il rend la main, relaie son compte rendu : le lien de la PR et ce qu'il dit attendre de l'utilisateur. Le merge reste à l'utilisateur.

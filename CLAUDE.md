@@ -237,6 +237,7 @@ Rules:
 | [`contradicteur`](.claude/agents/contradicteur.md) | Reads one issue and reports what contradicts what, eight classes, each proven; proposes the correction, applies none. Read-only |
 | [`spec-nerd`](.claude/agents/spec-nerd.md) | Writes, completes and statuses the Linear issues against the TDD, through `tdd-nerd` and `contradicteur`; asks the user only what no chapter settles, in one batch |
 | [`ouvrier`](.claude/agents/ouvrier.md) | Delivers one ticket end to end in its own worktree — plan, implementation, PR, convergence — and never merges |
+| [`harness-engineer`](.claude/agents/harness-engineer.md) | Rereads the harness against the latest runs, measures its shape, fixes it where the rule will be read, and plans the measurement of each change. Audits, opens the PR, never merges; `/harness-engineer` launches it |
 
 | Skill | What it does |
 | --- | --- |
@@ -249,14 +250,13 @@ Rules:
 | [`mesurer-les-jetons`](.claude/skills/mesurer-les-jetons/SKILL.md) | Measures what an agent tree cost and what is left of the weekly budget, at the source |
 | [`orchestrateur`](.claude/skills/orchestrateur/SKILL.md) | The user's single point of contact with the fleet: picks the actionable issues, runs several `ouvrier` agents in parallel, sees each through to its PR, has the leftovers sorted |
 | [`stop-et-consigne`](.claude/skills/stop-et-consigne/SKILL.md) | Arrête toute la flotte d'une session d'orchestration et consigne sur disque de quoi reprendre à neuf |
-| [`harness-engineer`](.claude/skills/harness-engineer/SKILL.md) | Rereads the harness against the latest runs, measures its shape, fixes it where the rule will be read, and plans the measurement of each change. Writes an audit, opens the PR, never merges |
 
 Everything else under `.claude/` is workshop material and stays local: `plans/`, `audits/`, `reviews/`, `reprises/`, `etapes/`, `local_tasks/`, and `settings.local.json`. It is dated prose written for one moment of one task, and versioning it would age badly.
 
 Local does not mean arbitrary — the skills read these directories, so their shape is a convention like any other. A plan goes to `.claude/plans/AAAA-MM-JJ-<sujet>.md` — `<sujet>` starting with `oots-<n>-` for a ticket, which is what the `ouvrier` looks for — and is written **at the moment it is submitted for approval**, not after; a review to `.claude/reviews/`, an audit to `.claude/audits/`, same naming. One file per subject, keeping only the last revision: re-writing a plan overwrites its file, and a changed date renames it rather than leaving two versions side by side. `ship-plan` looks for the plan there, and finds nothing if it went elsewhere. A small follow-up that waits on a condition — a check to make in the first session after a merge, a memory to move once its PR is in — goes to `.claude/local_tasks/AAAA-MM-JJ-<sujet>.md`, which `orchestrateur` reads at the start of every run; [`orchestrateur/local-tasks.md`](.claude/skills/orchestrateur/local-tasks.md) owns the format.
 
 > [!IMPORTANT]
-> **A skill is read by whoever works here next, human or agent.** Keep them free of anything personal — an absolute path from one machine, a token, the name of a local VM. What a skill needs from the environment, it names as a variable or asks for. And it is written in plain words, a title saying what must be true and an abstract rule listing its cases — the rules, with the corrections that fixed them, are in [`harness-engineer/comment-on-ecrit.md`](.claude/skills/harness-engineer/comment-on-ecrit.md).
+> **A skill is read by whoever works here next, human or agent.** Keep them free of anything personal — an absolute path from one machine, a token, the name of a local VM. What a skill needs from the environment, it names as a variable or asks for. And it is written in plain words, a title saying what must be true and an abstract rule listing its cases — the rules, with the corrections that fixed them, are in [`harness-engineer/comment-on-ecrit.md`](.claude/agents/harness-engineer/comment-on-ecrit.md).
 
 ## Boundaries
 
