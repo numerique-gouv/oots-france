@@ -25,7 +25,7 @@ Ce que [`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/ski
 
 ## Les seuils, et ce qu'ils protègent
 
-`.claude/skills/harness-engineer/scripts/forme.py` les applique ; un `!` est un constat.
+`.claude/agents/harness-engineer/scripts/forme.py` les applique ; un `!` est un constat.
 
 | Seuil | Valeur | Ce qu'il protège |
 | --- | --- | --- |

@@ -52,7 +52,7 @@ Le repère : dès qu'une règle nomme une valeur qui traverse la frontière, dem
 
 ### 4. `RÈGLE ORPHELINE` — une exigence sans source et sans bénéfice pesé
 
-Une règle de gestion qu'aucun chapitre, aucune décision consignée et aucune contrainte du dépôt ne fonde, et dont le coût d'implémentation n'est pas mis en regard de ce qu'elle apporte. C'est l'invention que [`CLAUDE.md`](../../CLAUDE.md) proscrit, arrivée par le ticket plutôt que par le code.
+Une règle de gestion qu'aucun chapitre, aucune décision consignée et aucune contrainte du dépôt ne fonde, et dont le coût d'implémentation n'est pas mis en regard de ce qu'elle apporte. [`CLAUDE.md`](../../CLAUDE.md) demande d'un changement que les TDD ne fondent pas qu'il dise à qui il sert ; celle-ci est arrivée par le ticket sans le dire.
 
 > Une règle exigeait « un PDF propre à cette démarche, distinct de `drapeau.pdf` ». Aucun chapitre ne le demandait, et l'environnement n'a pas de moteur de rendu : l'implémentation a produit un binaire écrit à la main, que personne ne peut relire. La règle a été abandonnée après coup — après avoir été écrite, implémentée, testée et relue.
 

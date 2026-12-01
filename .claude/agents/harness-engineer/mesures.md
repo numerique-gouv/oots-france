@@ -13,8 +13,8 @@ Lu aux étapes 2, 7 et 9 de la passe, et à l'étape 6 par `decouper-un-fichier.
 ## La forme du harnais
 
 ```sh
-python3 .claude/skills/harness-engineer/scripts/forme.py --depuis "$DEPUIS"   # une ligne par skill et par agent, `!` sur un seuil franchi
-python3 .claude/skills/harness-engineer/scripts/forme.py --doublons           # les paragraphes présents dans deux fichiers
+python3 .claude/agents/harness-engineer/scripts/forme.py --depuis "$DEPUIS"   # une ligne par skill et par agent, `!` sur un seuil franchi
+python3 .claude/agents/harness-engineer/scripts/forme.py --doublons           # les paragraphes présents dans deux fichiers
 ```
 
 Les seuils qu'il applique sont ceux de `comment-on-ecrit.md` : 150 lignes, 400 caractères de description, 5 garde-fous, sommaire au-delà de 100 lignes pour un frère, et le plafond de `CLAUDE.md` en mots.
@@ -57,7 +57,7 @@ EOF
 
 ## Les jetons par poste
 
-Le skill [`mesurer-les-jetons`](../mesurer-les-jetons/SKILL.md) rend le coût d'un arbre d'agents et ce qu'il reste de la semaine. Pour l'audit, sa commande `neufs` s'applique à tous les transcripts de sous-agents de la fenêtre, groupés par `agentType` de leur `.meta.json` : ouvriers, relecteurs (`pr-review-toolkit:*` et `layered-rails:*`), spécification (`spec-nerd`, `tdd-nerd`, `contradicteur`), et les sessions dont une invite invoque `/harness-engineer`. Toute mesure est **dédoublonnée par `message.id`**, sinon elle compte chaque tour autant de fois qu'il est relu.
+Le skill [`mesurer-les-jetons`](../../skills/mesurer-les-jetons/SKILL.md) rend le coût d'un arbre d'agents et ce qu'il reste de la semaine. Pour l'audit, sa commande `neufs` s'applique à tous les transcripts de sous-agents de la fenêtre, groupés par `agentType` de leur `.meta.json` : ouvriers, relecteurs (`pr-review-toolkit:*` et `layered-rails:*`), spécification (`spec-nerd`, `tdd-nerd`, `contradicteur`), et les sessions dont une invite invoque `/harness-engineer`. Toute mesure est **dédoublonnée par `message.id`**, sinon elle compte chaque tour autant de fois qu'il est relu.
 
 ## M1 à M7 — l'impact d'une découpe
 
@@ -160,19 +160,19 @@ EOF
 À rejouer à l'étape 7, tous dans la passe :
 
 ```sh
-# chemins cités par le harnais et absents du dépôt — ce skill exclu, il cite des chemins morts en exemple ;
+# chemins cités par le harnais et absents du dépôt — cet agent exclu, il cite des chemins morts en exemple ;
 # les répertoires git-ignorés exclus aussi, absents d'un clone sans être morts ;
 # et ce qui suit un ~/ est un chemin du poste, pas du dépôt : il ne se cherche pas ici
-grep -ohE '(^|[^~/])(\.claude|scripts|docs)/[A-Za-z0-9À-ÿ_./-]+' CLAUDE.md .claude/agents/*.md .claude/agents/*/*.md \
-  $(ls .claude/skills/*/*.md | grep -v harness-engineer) \
+grep -ohE '(^|[^~/])(\.claude|scripts|docs)/[A-Za-z0-9À-ÿ_./-]+' CLAUDE.md \
+  $(ls .claude/agents/*.md .claude/agents/*/*.md .claude/skills/*/*.md | grep -v harness-engineer) \
   | sed -E 's/^[^.sd]//; s/[.,)]*$//' | sort -u | while read p; do [ -e "$p" ] || git check-ignore -q "$p" || echo "$p"; done
 # la même chose dans les mémoires — sans les chemins de ~/.claude, qui ne sont pas ceux du dépôt
 grep -ohE '(^|[^~/])\.claude/[A-Za-z0-9_./-]+' ~/.claude/projects/$(pwd | tr / -)/memory/*.md | sed -E 's/^[^.]//' | sort -u | while read p; do [ -e "$p" ] || echo "$p"; done
 # les chemins de ~/.claude que le harnais, CLAUDE.local.md et les mémoires citent, et que ce poste n'a pas : ce qu'un harnais venu d'un autre poste cite encore.
 # ~/.claude est le seul répertoire de l'hôte que la VM voit aussi ; un autre ~/ ne se vérifie que depuis l'hôte. Rejoué le 2026-11-16 sur 9f72f7f6 :
 # il sortait les ~/.claude/hooks/peon-quiet.sh que sept agents ont appelés en vain du 9 au 16 novembre
-grep -oHE '~/\.claude/[A-Za-z0-9_./-]+' CLAUDE.md CLAUDE.local.md .claude/agents/*.md .claude/agents/*/*.md \
-  $(ls .claude/skills/*/*.md | grep -v harness-engineer) ~/.claude/CLAUDE.md ~/.claude/projects/$(pwd | tr / -)/memory/*.md 2>/dev/null \
+grep -oHE '~/\.claude/[A-Za-z0-9_./-]+' CLAUDE.md CLAUDE.local.md \
+  $(ls .claude/agents/*.md .claude/agents/*/*.md .claude/skills/*/*.md | grep -v harness-engineer) ~/.claude/CLAUDE.md ~/.claude/projects/$(pwd | tr / -)/memory/*.md 2>/dev/null \
   | sed -E 's/[.,)]*$//' | sort -u | while IFS= read -r l; do p=${l#*:}; [ -e "${p/#\~/$HOME}" ] || echo "$l"; done
 # les verdicts que la statusline connaît sont ceux de l'ouvrier
 V='PLANIFIÉ|PLAN|ARBITRAGE|LIVRÉ|ÉCRAN|INTERROMPU|BLOQUÉ'   # la même alternance des deux côtés, sinon le contrôle invente un écart
@@ -185,7 +185,7 @@ for f in .claude/agents/*.md .claude/agents/*/*.md .claude/skills/*/*.md CLAUDE.
 # les frères sont liés à un niveau : un frère qui lie un autre frère
 grep -lE '\]\([a-z-]+\.md\)' .claude/skills/*/*.md .claude/agents/*/*.md | grep -v SKILL.md
 # la forme
-python3 .claude/skills/harness-engineer/scripts/forme.py
+python3 .claude/agents/harness-engineer/scripts/forme.py
 ```
 
 Un gabarit (`AAAA-MM-JJ-`, `OOTS-<n>`) sort naturellement du premier contrôle ; ce qui compte est un vrai chemin qui n'existe plus.

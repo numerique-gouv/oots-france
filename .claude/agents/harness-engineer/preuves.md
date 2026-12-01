@@ -60,7 +60,7 @@ Ce que tu cherches dans un transcript, par ordre de rendement :
 4. **Un outil en erreur rejoué à l'identique** trois fois : la bizarrerie est connue, et sa parade n'était pas là où l'agent l'aurait lue.
 5. **Une règle citée de mémoire** et fausse — un chiffre, un chemin, un nom de skill.
 
-Le coût par arbre d'agents se mesure par le skill [`mesurer-les-jetons`](../mesurer-les-jetons/SKILL.md) ; ce qui t'intéresse est la tendance entre deux audits, pas le chiffre du jour.
+Le coût par arbre d'agents se mesure par le skill [`mesurer-les-jetons`](../../skills/mesurer-les-jetons/SKILL.md) ; ce qui t'intéresse est la tendance entre deux audits, pas le chiffre du jour.
 
 ## Les fichiers de l'atelier
 

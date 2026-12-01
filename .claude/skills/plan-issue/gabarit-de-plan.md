@@ -8,7 +8,7 @@ Le fichier se complète (il existe depuis la phase 1). C'est un **document de d�
 | --- | --- |
 | **Contexte** | en tête, avant tout le reste : le besoin ou le défaut traité, ce qui l'a déclenché, ce qu'on veut obtenir |
 | **Ce que ça change** | deux phrases, lisibles sans ouvrir le ticket |
-| **Ce que les TDD imposent** | chapitre par chapitre, **liés**, avec les règles `R-EDM-*` citées par leur identifiant. Un plan qui ne cite aucun chapitre est un plan inachevé |
+| **Ce que les TDD imposent** | chapitre par chapitre, **liés**, avec les règles `R-EDM-*` citées par leur identifiant. Quand aucun ne porte sur le sujet, le plan dit lesquels il a lus pour le conclure, et à qui le changement sert ; un plan muet sur les chapitres est un plan inachevé |
 | **Le désaccord avec le ticket** | s'il y en a : ce que le ticket dit, ce que le chapitre dit, ce qu'on fait |
 | **Ce que ça ne fait pas** | le périmètre coupé, et pourquoi |
 | **Les fichiers critiques** | ceux qu'on modifie, nommés, avec **la couche de chacun**. Un pattern qui se répète se décrit **une fois**, avec deux ou trois chemins représentatifs — n'énumère ni tous les fichiers ni des numéros de ligne |
