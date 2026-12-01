@@ -58,6 +58,62 @@ RSpec.describe CommonServicesResponseParser do
       .to raise_error(CommonServicesError, /a répondu en oots-cs:v1.0/) { |error| expect(error.code).to be_nil }
   end
 
+  # Asked under the fallback, an answer must announce the fallback: chapter
+  # 3.6.2 §2.6 has the slot « declare the returned version ».
+  describe 'under the version an instance refusing the 2.0 is asked again under' do
+    let(:fallback) { CommonServicesSpecification::FALLBACK }
+
+    it 'reads an answer announcing it' do
+      body = common_services_answer('eb_evidence_types_it_v12').first
+
+      expect { described_class.new(body, specification: fallback) }.not_to raise_error
+    end
+
+    # CA10
+    it 'refuses a success announcing the 2.0, naming the 1.2 as expected' do
+      body = common_services_answer('eb_requirements_fr').first
+
+      expect { described_class.new(body, specification: fallback) }
+        .to raise_error(CommonServicesError, /a répondu en oots-cs:v2.0, et non en oots-cs:v1.2/)
+    end
+
+    it 'refuses a success announcing nothing' do
+      body = common_services_answer('eb_evidence_types_it_v12').first
+        .sub(%r{<rim:Slot name="SpecificationIdentifier">.*?</rim:Slot>}m, '')
+
+      expect { described_class.new(body, specification: fallback) }
+        .to raise_error(CommonServicesError, /une version sans nom, et non en oots-cs:v1.2/)
+    end
+
+    # CA25
+    it 'reads a refusal announcing it by its code' do
+      body = common_services_answer('dsd_aucun_service_it_v12').first
+
+      expect { described_class.new(body, specification: fallback) }
+        .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('DSD:ERR:0001') }
+    end
+
+    it 'reads a refusal announcing nothing by its code' do
+      body = common_services_answer('dsd_refus_version_it').first
+
+      expect { described_class.new(body, specification: fallback) }
+        .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('DSD:ERR:0003') }
+    end
+
+    it 'refuses a refusal announcing the 2.0, naming the 1.2 as expected' do
+      body = common_services_answer('dsd_aucun_service_it_v12').first.sub('oots-cs:v1.2', 'oots-cs:v2.0')
+
+      expect { described_class.new(body, specification: fallback) }
+        .to raise_error(CommonServicesError, /et non en oots-cs:v1.2/) { |error| expect(error.code).to be_nil }
+    end
+
+    it 'refuses under the 2.0 an answer announcing the 1.2' do
+      body = common_services_answer('eb_evidence_types_it_v12').first
+
+      expect { described_class.new(body) }.to raise_error(CommonServicesError, /a répondu en oots-cs:v1.2/)
+    end
+  end
+
   describe '.refusal?' do
     it 'is a RegRep refusal' do
       expect(described_class.refusal?(common_services_answer('eb_refus_version_it').first)).to be(true)

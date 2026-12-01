@@ -56,6 +56,7 @@
             admin_common_services_country_procedures_path(Settings.common_services_country_code)),
           procedure: link_to(@question.procedure_code,
             admin_common_services_procedure_path(@question.procedure_code))) %>
+    <%= render InterfaceBadgeComponent.new(version: interface_of(:requirements, Settings.common_services_country_code)) %>
 
     <% etape.with_list do %>
       <% if @lookup.requirements.blank? %>
@@ -86,6 +87,7 @@
 
       <%= render DirectoryQueryComponent.new(
             query: :requirements,
+            accept_version: interface_of(:requirements, Settings.common_services_country_code),
             parameters: { 'procedure-id' => @question.procedure_code,
                           'country-code' => Settings.common_services_country_code },
             embedded: true) %>
@@ -98,6 +100,7 @@
       <%= t('admin.common_services.resolutions.show.evidence_types.lead_html',
             country: link_to(wording.named_country(@question.country),
               admin_common_services_country_procedures_path(@question.country))) %>
+      <%= render InterfaceBadgeComponent.new(version: interface_of(:evidence_types, @question.country)) %>
 
       <% etape.with_list do %>
         <% if @lookup.evidence_type_lists.blank? %>
@@ -138,6 +141,7 @@
 
         <%= render DirectoryQueryComponent.new(
               query: :evidence_types,
+              accept_version: interface_of(:evidence_types, @question.country),
               parameters: { 'requirement-id' => @lookup.requirement.id, 'country-code' => @question.country },
               embedded: true) %>
       <% end %>
@@ -149,6 +153,7 @@
       <%= t('admin.common_services.resolutions.show.providers.lead_html',
             country: link_to(wording.named_country(@question.country),
               admin_common_services_country_procedures_path(@question.country))) %>
+      <%= render InterfaceBadgeComponent.new(version: interface_of(:data_services, @question.country)) %>
 
       <% etape.with_list do %>
         <% if @lookup.data_services.blank? %>
@@ -169,6 +174,7 @@
 
         <%= render DirectoryQueryComponent.new(
               query: :data_services,
+              accept_version: interface_of(:data_services, @question.country),
               parameters: { 'evidence-type-classification' => @lookup.evidence_type.id,
                             'country-code' => @question.country },
               embedded: true) %>

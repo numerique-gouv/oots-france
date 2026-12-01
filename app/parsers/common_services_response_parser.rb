@@ -21,7 +21,10 @@ class CommonServicesResponseParser
     response.present? && response['status'] != SUCCESS
   end
 
-  def initialize(body)
+  # `specification` is the version the query was asked under, which the answer
+  # must announce.
+  def initialize(body, specification: CommonServicesSpecification::IDENTIFIER)
+    @specification = specification
     @response = at(Nokogiri::XML(body), '/query:QueryResponse')
     raise CommonServicesError, I18n.t('parsers.common_services_response.not_a_query_response') if @response.nil?
 
@@ -59,16 +62,16 @@ class CommonServicesResponseParser
   # the same, and is read by its code too.
   def reject_unless_expected_version
     announced = text(response, "./rim:Slot[@name='SpecificationIdentifier']/rim:SlotValue/rim:Value")
-    return if announced == CommonServicesSpecification::IDENTIFIER
+    return if announced == @specification
     return if announced.blank? && attribute(response, 'status') != SUCCESS
 
     raise CommonServicesError,
       I18n.t('parsers.common_services_response.unexpected_version',
         announced: announced.presence || I18n.t('parsers.common_services_response.unnamed_version'),
-        expected: CommonServicesSpecification::IDENTIFIER)
+        expected: @specification)
   end
 
-  attr_reader :response
+  attr_reader :response, :specification
 
   def reject_unless_successful
     return if attribute(response, 'status') == SUCCESS

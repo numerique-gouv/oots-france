@@ -25,26 +25,26 @@ class CommonServicesQuery
     @signatures = {}
     @connection = connection
     @fresh = fresh
+    @asked = {}
   end
 
-  # Read and write rather than `fetch`, so that what is written is decided
-  # after the answer has been read: the parser is what tells a refusal from an
-  # answer, and a refusal must not be written. It arrives with the same 200 and
-  # the same valid signature as an answer, and cached it would keep serving a
-  # directory's passing failure for the whole freshness window, long after the
-  # directory recovered.
+  # Chapter 3.6.2 §2.6 has an instance supporting none of the versions asked
+  # for refuse by an invalid-request exception, and says nothing of what the
+  # client does next. Italy refuses `oots-cs:v2.0` that way on acceptance, by
+  # these codes, so a query refused by one of them under that version is asked
+  # once more under `FALLBACK` — never on a refusal whose signature did not
+  # check out, which raises without a code.
+  VERSION_REFUSED = %w[EB:ERR:0003 DSD:ERR:0003].freeze
+
   def search(parameters, parser:)
     instance = instance_for(parameters)
-    endpoint = url(instance)
-    key = cache_key(endpoint, parameters, parser)
-    cached = Rails.cache.read(key) unless @fresh
-    return parser.new(cached) if cached
+    specification = retained(instance) || CommonServicesSpecification::IDENTIFIER
 
-    body = read(parameters, instance:)
-    parsed = parser.new(body)
-    remember(endpoint, key, body)
+    ask(parameters, parser:, instance:, specification:)
+  rescue CommonServicesError => e
+    raise unless specification == CommonServicesSpecification::IDENTIFIER && e.code.in?(VERSION_REFUSED)
 
-    parsed
+    fall_back(parameters, parser:, instance:)
   end
 
   # The body the directory answers now, its signature checked, the cache
@@ -55,22 +55,75 @@ class CommonServicesQuery
   # refuse with a 400 carrying a signed RegRep refusal, which is then verified
   # and read like any other answer. Anything else under an error status — an
   # answer claiming success included — is an outage, and is never cached.
-  def read(parameters, instance: instance_for(parameters))
-    endpoint = url(instance)
-    body, headers = begin
-      response = connection.get(endpoint, parameters)
-      [response.body, response.headers]
-    rescue Faraday::Error => e
-      raise unreachable(endpoint, e) unless CommonServicesResponseParser.refusal?(e.response&.dig(:body))
-
-      [e.response[:body], e.response[:headers] || {}]
-    end
+  def read(parameters, instance: instance_for(parameters), specification: CommonServicesSpecification::IDENTIFIER)
+    body, headers = get(url(instance), parameters, specification)
 
     verify!(body, headers, instance)
     body
   end
 
+  # The version this object last asked the instance these parameters designate
+  # under, `IDENTIFIER` if it has not asked it yet.
+  def answered_under(parameters) = @asked.fetch(instance_key(parameters), CommonServicesSpecification::IDENTIFIER)
+
   private
+
+  def get(endpoint, parameters, specification)
+    response = connection.get(endpoint, parameters, 'Accept-Version' => specification)
+    [response.body, response.headers]
+  rescue Faraday::Error => e
+    raise unreachable(endpoint, e) unless CommonServicesResponseParser.refusal?(e.response&.dig(:body))
+
+    [e.response[:body], e.response[:headers] || {}]
+  end
+
+  # Read and write rather than `fetch`, so that what is written is decided
+  # after the answer has been read: the parser is what tells a refusal from an
+  # answer, and a refusal must not be written. It arrives with the same 200 and
+  # the same valid signature as an answer, and cached it would keep serving a
+  # directory's passing failure for the whole freshness window, long after the
+  # directory recovered.
+  def ask(parameters, parser:, instance:, specification:)
+    endpoint = url(instance)
+    key = cache_key(endpoint, parameters, parser, specification)
+    @asked[instance_key(parameters)] = specification
+    cached = Rails.cache.read(key) unless @fresh
+    return parser.new(cached, specification:) if cached
+
+    body = read(parameters, instance:, specification:)
+    parsed = parser.new(body, specification:)
+    remember(endpoint, key, body)
+
+    parsed
+  end
+
+  # The fallback is kept for the instance once it is understood — an answer
+  # read, or a refusal by any code but the version's — so that its next
+  # queries go straight to it. An answer refused for its signature or its
+  # version raises without a code, and keeps nothing.
+  def fall_back(parameters, parser:, instance:)
+    ask(parameters, parser:, instance:, specification: CommonServicesSpecification::FALLBACK).tap { retain(instance) }
+  rescue CommonServicesError => e
+    retain(instance) if e.code.present? && !e.code.in?(VERSION_REFUSED)
+    raise
+  end
+
+  # Per service and address, for as long as an answer is cached: past that,
+  # the instance is asked under `IDENTIFIER` again, in case it learnt it.
+  def retained(instance) = Rails.cache.read(retention_key(instance))
+
+  def retain(instance)
+    Rails.cache.write(retention_key(instance), CommonServicesSpecification::FALLBACK,
+      expires_in: Settings.common_services_cache_duration)
+  rescue StandardError => e
+    Rails.logger.warn(LogLine.t('clients.common_services_query.fallback_not_retained', url: url(instance), error: e.message))
+  end
+
+  def retention_key(instance) = "common_services/specification/#{url(instance)}"
+
+  # Which instance a query goes to, without resolving it: a page asks after a
+  # query whose instance the DNS may never have named.
+  def instance_key(parameters) = @instance ? :configured : (country_code(parameters).presence || Settings.common_services_country_code).upcase
 
   def instance_for(parameters)
     @instance || CommonServicesInstance.new(@service, country: country_code(parameters))
@@ -108,11 +161,12 @@ class CommonServicesQuery
   # answers both of its queries at one address — and one would then read back
   # what the other cached. Its two queries differ by their parameters today, so
   # this guards a shape rather than a live collision. The specification is
-  # there for another reason: a file store, which is what Rails falls back to,
+  # there for two reasons: a file store, which is what Rails falls back to,
   # outlives a deployment, and answers of a version no longer asked for must
-  # not.
-  def cache_key(url, parameters, parser)
-    seed = [url, parameters.sort, parser.name, CommonServicesSpecification::IDENTIFIER]
+  # not; and one instance answers in two versions, whose bodies differ in
+  # shape.
+  def cache_key(url, parameters, parser, specification)
+    seed = [url, parameters.sort, parser.name, specification]
 
     "common_services/#{Digest::SHA256.hexdigest(seed.to_json)}"
   end
@@ -121,7 +175,6 @@ class CommonServicesQuery
   def connection
     @connection ||= Faraday.new do |builder|
       builder.headers['Accept'] = CommonServicesSpecification::MEDIA_TYPE
-      builder.headers['Accept-Version'] = CommonServicesSpecification::IDENTIFIER
       builder.request :retry, max: 2, interval: 0.5, backoff_factor: 2
       builder.response :raise_error
       builder.options.timeout = Settings.common_services_timeout

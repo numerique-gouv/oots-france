@@ -224,12 +224,14 @@ RSpec.describe 'Admin::CommonServices::Providers' do
   end
 
   # Italy runs its own Data Service Directory, which refuses the interface
-  # `oots-cs:v2.0` on acceptance by a 400 under its own EdDSA signature: the
-  # page shows that refusal, verified against the certificate declared for
-  # Italy. Only the Evidence Broker's answer is made Italian by hand, and only
-  # its signature doubled.
+  # `oots-cs:v2.0` on acceptance by a 400 under its own EdDSA signature, and
+  # answers under `oots-cs:v1.2`: the page shows that answer, verified against
+  # the certificate declared for Italy, and says which interface it came in.
+  # Only the Evidence Broker's answer is made Italian by hand, and only its
+  # signature doubled.
   context 'when the type is published by Italy' do
     let(:italian_store) { Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s }
+    let(:italian_search) { "#{DirectoryStubs::ACCEPTANCE}/dsd/rest/search" }
 
     before do
       italian = common_services_answer('eb_evidence_types_fi').first
@@ -241,21 +243,70 @@ RSpec.describe 'Admin::CommonServices::Providers' do
         instance_double(CommonServicesSignature, verify!: true)
       end
 
-      refused, headers = common_services_answer('dsd_refus_version_it')
-      stub_request(:get, "#{DirectoryStubs::ACCEPTANCE}/dsd/rest/search")
-        .with(query: hash_including('country-code' => 'IT'))
-        .to_return(status: 400, body: refused, headers:)
+      stub_italian('oots-cs:v2.0', 'dsd_refus_version_it', status: 400)
+      stub_italian('oots-cs:v1.2', 'dsd_data_services_it_v12')
     end
 
-    it "shows the Italian directory's signed refusal" do
+    def stub_italian(version, fixture, status: 200)
+      answer, headers = common_services_answer(fixture)
+      stub_request(:get, italian_search)
+        .with(query: hash_including('country-code' => 'IT'), headers: { 'Accept-Version' => version })
+        .to_return(status:, body: answer, headers:)
+    end
+
+    def badge = response.parsed_body.at_css('main .fr-badge.fr-badge--sm.fr-badge--info.fr-badge--no-icon')
+
+    def accept_version_line = response.parsed_body.css('main .fr-accordion p code').map(&:text).last(2)
+
+    it 'shows what the Italian directory answers under the fallback, verified against its own certificate' do
       visit_providers
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include('DSD:ERR:0003')
-      expect(a_request(:get, "#{DirectoryStubs::ACCEPTANCE}/dsd/rest/search")
-        .with(query: hash_including('country-code' => 'IT'))).to have_been_made
+      expect(response.parsed_body.at_css('main').text).to include("Agenzia per L'Italia Digitale", 'apsdgit', 'oots-edm:v1.2')
+      expect(a_request(:get, italian_search).with(query: hash_including('country-code' => 'IT'),
+        headers: { 'Accept-Version' => 'oots-cs:v1.2' })).to have_been_made.once
       expect(CommonServicesSignature).to have_received(:new).with(trust_store_path: italian_store)
     end
+
+    it 'badges the answer with its interface between the lead and the first card, with no sentence' do
+      visit_providers
+
+      main = response.parsed_body.at_css('main')
+      expect(badge.text.strip).to eq('Common Services 1.2')
+      expect(badge.previous_element['class']).to include('fr-text--lead')
+      expect(badge.next_element['class']).to include('fr-card')
+      expect(main.css('.fr-badge--no-icon').size).to eq(1)
+    end
+
+    it 'says the same in English' do
+      get admin_common_services_requirement_evidence_type_providers_path(test_requirement, finnish_type, locale: 'en')
+      visit_providers
+
+      expect(response.parsed_body.at_css('html')['lang']).to eq('en')
+      expect(badge.text.strip).to eq('Common Services 1.2')
+    end
+
+    it 'ends the query performed with the version the answer came in' do
+      visit_providers
+
+      expect(accept_version_line).to eq(['Accept-Version', 'oots-cs:v1.2'])
+    end
+
+    it 'badges a refusal under the fallback above the alert saying the directory refused' do
+      stub_italian('oots-cs:v1.2', 'dsd_aucun_service_it_v12')
+
+      visit_providers
+
+      expect(response.body).to include('DSD:ERR:0001')
+      expect(badge.next_element['class']).to include('fr-alert')
+    end
+  end
+
+  it 'badges the version asked first, and ends the query with it, when the answer came under it' do
+    visit_providers
+
+    expect(response.parsed_body.at_css('main .fr-badge--no-icon').text.strip).to eq('Common Services 2.0')
+    expect(response.parsed_body.css('main .fr-accordion p code').map(&:text).last(2)).to eq(['Accept-Version', 'oots-cs:v2.0'])
   end
 
   # A link kept from another evidence type still carries its country in the

@@ -23,7 +23,7 @@ module Admin
       # around it — as the providers' page next door already does.
       rescue_from CommonServicesError, with: :render_refusal
 
-      helper_method :requirement, :country_names, :wording, :procedure_names
+      helper_method :requirement, :country_names, :wording, :procedure_names, :interface_of
 
       private
 
@@ -56,11 +56,19 @@ module Admin
           articles: code_lists.country_articles)
       end
 
-      def catalogue = @catalogue ||= Directories::Catalogue.new
+      # Through the page's own Evidence Broker, so that what it was asked is
+      # remembered in one place: `interface_of` reads it there.
+      def catalogue = @catalogue ||= Directories::Catalogue.new(evidence_broker:)
 
       def evidence_broker = @evidence_broker ||= EvidenceBrokerClient.new
 
       def data_service_directory = @data_service_directory ||= DataServiceDirectoryClient.new
+
+      # Without a country, the deployment's own instance.
+      def interface_of(query, country_code = nil)
+        client = query == :data_services ? data_service_directory : evidence_broker
+        client.interface(country_code:)
+      end
 
       def procedure_names = @procedure_names ||= code_lists.procedure_names(lang: I18n.locale)
 

@@ -115,7 +115,7 @@ RSpec.describe CommonServicesQuery do
       stubbed = stub_italy('eb_refus_version_it')
 
       expect { query.search(asked, parser:) }.to raise_error(CommonServicesError)
-      expect(stubbed).to have_been_requested
+      expect(stubbed).to have_been_requested.at_least_once
     end
 
     it "is the deployment's own when the query names no country" do
@@ -202,6 +202,233 @@ RSpec.describe CommonServicesQuery do
       expect { query.search({ queryId: 'une-requête', 'country-code': 'XX' }, parser:) }
         .to raise_error(CommonServicesError, /xx\.eb\.v1\.cs\.acc/)
       expect(a_request(:get, /.*/)).not_to have_been_made
+    end
+  end
+
+  # Chapter 3.6.2 §2.6 has an instance refuse the versions it does not support,
+  # and is silent on what the client does next: Italy's acceptance instance
+  # refuses `oots-cs:v2.0` and answers `oots-cs:v1.2`, and is asked again under
+  # it, once. Every answer here is captured and verified for real against the
+  # certificate declared for Italy.
+  describe 'the interface an instance refusing the 2.0 is asked again under' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    subject(:query) { described_class.new(CommonServicesInstance::EVIDENCE_BROKER) }
+
+    let(:parser) { EvidenceTypesResponseParser }
+    let(:asked) { { queryId: 'une-requête', 'country-code': 'IT' } }
+    let(:italian_search) { 'https://it.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search' }
+
+    before do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      allow(CommonServicesInstance).to receive(:new).and_wrap_original do |original, service, **options|
+        original.call(service, **options).tap do |instance|
+          allow(instance).to receive(:base_url).and_return("https://#{instance.name}/")
+        end
+      end
+    end
+
+    def answer_under(version, fixture, url: italian_search, country: 'IT', status: 200)
+      body, sent = block_given? ? yield(*common_services_answer(fixture)) : common_services_answer(fixture)
+      stub_request(:get, url)
+        .with(query: { queryId: 'une-requête', 'country-code' => country }, headers: { 'Accept-Version' => version })
+        .to_return(status:, body:, headers: sent)
+    end
+
+    def asked_under(version, url: italian_search)
+      a_request(:get, url).with(query: hash_including({}), headers: { 'Accept-Version' => version })
+    end
+
+    def refusing_the_2_0 = answer_under('oots-cs:v2.0', 'eb_refus_version_it', status: 400)
+
+    def answering_the_1_2 = answer_under('oots-cs:v1.2', 'eb_evidence_types_it_v12')
+
+    # CA1: the 2.0 alone, never a list, which Italy refuses too.
+    it 'asks under the 2.0 alone an instance nothing is retained for' do
+      answer_under('oots-cs:v2.0', 'eb_requirements_fr', url: 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+        country: 'FR')
+
+      query.search({ queryId: 'une-requête', 'country-code': 'FR' }, parser: RequirementsResponseParser)
+
+      expect(asked_under('oots-cs:v2.0', url: 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')).to have_been_made.once
+    end
+
+    # CA2, CA9: the same address, the same parameters, the 1.2; the caller
+    # receives what that answer publishes.
+    it 'asks the same question again under the 1.2, and hands back what that answer publishes' do
+      refusing_the_2_0
+      answering_the_1_2
+
+      read = query.search(asked, parser:)
+
+      expect(asked_under('oots-cs:v2.0')).to have_been_made.once
+      expect(asked_under('oots-cs:v1.2')).to have_been_made.once
+      expect(read.evidence_types.map(&:id))
+        .to eq(['https://sr.oots.tech.ec.europa.eu/evidencetypeclassifications/IT/e048a958-8adc-11ee-b9d1-0242ac120002'])
+    end
+
+    # CA2, for the other service.
+    it 'does the same for the Data Service Directory' do
+      directory = described_class.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY)
+      url = 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search'
+      answer_under('oots-cs:v2.0', 'dsd_refus_version_it', url:, status: 400)
+      answer_under('oots-cs:v1.2', 'dsd_data_services_it_v12', url:)
+
+      read = directory.search(asked, parser: DataServicesResponseParser)
+
+      expect(read.data_services.size).to eq(1)
+      expect(asked_under('oots-cs:v1.2', url:)).to have_been_made.once
+    end
+
+    # CA3: only a refusal whose signature checked out is one.
+    it 'asks nothing more when the refusal fails its signature' do
+      answer_under('oots-cs:v2.0', 'eb_refus_version_it', status: 400) do |body, sent|
+        header, _, signed = sent['oots-response-sig'].split('.')
+        [body, sent.merge('oots-response-sig' => "#{header}..#{signed.sub(/\A./) { |c| c == 'A' ? 'B' : 'A' }}")]
+      end
+
+      expect { query.search(asked, parser:) }.to raise_error(CommonServicesError, /Signature invalide/)
+      expect(asked_under('oots-cs:v1.2')).not_to have_been_made
+    end
+
+    # CA4: another refusal, or an outage, is no refusal of the version.
+    it 'asks nothing more on a refusal by another code' do
+      stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+        .with(query: { queryId: 'une-requête', 'country-code' => 'FR' })
+        .to_return(body: common_services_answer('eb_requirements_vides').first, headers: common_services_answer('eb_requirements_vides').last)
+      allow(CommonServicesSignature).to receive(:new).and_return(instance_double(CommonServicesSignature, verify!: true))
+
+      expect { query.search({ queryId: 'une-requête', 'country-code': 'FR' }, parser:) }
+        .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('EB:ERR:0001') }
+      expect(a_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search').with(query: hash_including({})))
+        .to have_been_made.once
+    end
+
+    it 'asks nothing more when the instance is down' do
+      stub_request(:get, italian_search).with(query: hash_including({})).to_return(status: 502, body: 'Bad Gateway')
+
+      expect { query.search(asked, parser:) }.to raise_error(CommonServicesError, /Annuaire injoignable/)
+      expect(asked_under('oots-cs:v1.2')).not_to have_been_made
+    end
+
+    # CA5: the 1.2 is the only earlier line this repository speaks.
+    it 'asks under no version but the 1.2' do
+      refusing_the_2_0
+      answering_the_1_2
+
+      query.search(asked, parser:)
+
+      expect(asked_under('oots-cs:v1.0')).not_to have_been_made
+      expect(asked_under('oots-cs:v1.1')).not_to have_been_made
+    end
+
+    # CA6: kept for the freshness of an answer, then the 2.0 again. Another
+    # question, so that the cache cannot answer it.
+    it 'goes straight to the 1.2 for as long as an answer is cached, then back to the 2.0' do
+      refusing_the_2_0
+      answering_the_1_2
+      query.search(asked, parser:)
+      other = asked.merge('requirement-id': 'une-autre')
+      stub_request(:get, italian_search).with(query: hash_including('requirement-id' => 'une-autre'))
+        .to_return(body: common_services_answer('eb_evidence_types_it_v12').first,
+          headers: common_services_answer('eb_evidence_types_it_v12').last)
+
+      query.search(other, parser:)
+      travel(Settings.common_services_cache_duration + 1.second) do
+        expect { described_class.new(CommonServicesInstance::EVIDENCE_BROKER).search(other, parser:) }
+          .to raise_error(CommonServicesError, /oots-cs:v1.2.*oots-cs:v2.0/)
+      end
+
+      expect(asked_under('oots-cs:v1.2')).to have_been_made.twice
+      expect(asked_under('oots-cs:v2.0')).to have_been_made.twice
+    end
+
+    # CA7: per service and address.
+    it 'keeps the 1.2 for that instance alone' do
+      refusing_the_2_0
+      answering_the_1_2
+      query.search(asked, parser:)
+      french = answer_under('oots-cs:v2.0', 'eb_requirements_fr', url: 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+        country: 'FR')
+      italian_directory = answer_under('oots-cs:v2.0', 'dsd_refus_version_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+        status: 400)
+      answer_under('oots-cs:v1.2', 'dsd_data_services_it_v12', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
+
+      query.search({ queryId: 'une-requête', 'country-code': 'FR' }, parser: RequirementsResponseParser)
+      described_class.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY).search(asked, parser: DataServicesResponseParser)
+
+      expect(french).to have_been_made.once
+      expect(italian_directory).to have_been_made.once
+    end
+
+    # CA8: once, and the second refusal is the caller's, nothing retained.
+    it 'hands back the refusal the second question received, and retains nothing' do
+      answer_under('oots-cs:v2.0', 'dsd_refus_version_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+        status: 400)
+      answer_under('oots-cs:v1.2', 'dsd_parametres_v12_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+        status: 400)
+      directory = described_class.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY)
+
+      expect { directory.search(asked, parser: DataServicesResponseParser) }
+        .to raise_error(CommonServicesError, /Bad Query Parameters|query parameters/) { |error| expect(error.code).to eq('DSD:ERR:0003') }
+      expect { directory.search(asked, parser: DataServicesResponseParser) }.to raise_error(CommonServicesError)
+
+      expect(asked_under('oots-cs:v2.0', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')).to have_been_made.twice
+    end
+
+    # RG6: a refusal by another code is an answer understood.
+    it 'retains the 1.2 on a refusal by another code' do
+      refusing_the_2_0
+      answer_under('oots-cs:v1.2', 'eb_aucun_type_it_v12')
+
+      2.times { expect { query.search(asked, parser:) }.to raise_error(CommonServicesError) { |e| expect(e.code).to eq('EB:ERR:0001') } }
+
+      expect(asked_under('oots-cs:v2.0')).to have_been_made.once
+    end
+
+    # CA11: refused for its digest, neither cached nor retained.
+    it 'caches and retains nothing of a 1.2 answer whose body was altered' do
+      refusing_the_2_0
+      answer_under('oots-cs:v1.2', 'eb_evidence_types_it_v12') { |body, sent| [body.sub('Certificato', 'Certificata'), sent] }
+
+      2.times { expect { query.search(asked, parser:) }.to raise_error(CommonServicesError) { |e| expect(e.code).to be_nil } }
+
+      expect(asked_under('oots-cs:v2.0')).to have_been_made.twice
+      expect(asked_under('oots-cs:v1.2')).to have_been_made.twice
+    end
+
+    # CA12: an answer cached under one version is not read back under the other.
+    it 'reads back from the cache only under the version the answer came in' do
+      refusing_the_2_0
+      answering_the_1_2
+      query.search(asked, parser:)
+      Rails.cache.delete_matched(%r{\Acommon_services/specification/})
+
+      expect { query.search(asked, parser:) }.not_to raise_error
+      expect(asked_under('oots-cs:v2.0')).to have_been_made.twice
+    end
+
+    it 'says which version each instance answered in' do
+      refusing_the_2_0
+      answering_the_1_2
+      query.search(asked, parser:)
+
+      expect(query.answered_under('country-code' => 'IT')).to eq('oots-cs:v1.2')
+      expect(query.answered_under('country-code' => 'FR')).to eq('oots-cs:v2.0')
+      expect(query.answered_under({})).to eq('oots-cs:v2.0')
+    end
+
+    # The page loads after the first read their answer from the cache.
+    it 'says the same of an answer read back from the cache' do
+      refusing_the_2_0
+      answering_the_1_2
+      query.search(asked, parser:)
+      again = described_class.new(CommonServicesInstance::EVIDENCE_BROKER)
+
+      again.search(asked, parser:)
+
+      expect(again.answered_under('country-code' => 'IT')).to eq('oots-cs:v1.2')
+      expect(asked_under('oots-cs:v1.2')).to have_been_made.once
     end
   end
 

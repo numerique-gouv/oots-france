@@ -979,6 +979,11 @@ fr:
       # L'identifiant seul se voit ; son intitulé n'est dit qu'aux lecteurs
       # d'écran, pour qui une valeur nue ne dirait pas ce qu'elle est.
       eidas_identifier_html: '<span class="fr-sr-only">Identifiant eIDAS :</span> %{value}'
+    # Le badge qui dit sous quelle interface un annuaire a répondu, 2.0 ou 1.2 :
+    # le nom de l'interface et son numéro, sans phrase, l'accordéon de la
+    # requête disant l'en-tête entier.
+    interface_badge:
+      label: Common Services %{version}
     # La pastille que porte l'identifiant d'un échange conduit en 1.2 : la
     # France se l'est attribué à l'ouverture et ne l'a émis dans aucun message.
     # Le sens dit ce que « Factice » seul laisserait croire — l'échange, lui, a
@@ -1120,6 +1125,7 @@ fr:
     common_services_query:
       unreachable: "Annuaire injoignable (%{url}) : %{error}."
       not_cached: "Réponse d'annuaire non mise en cache (%{url}) : %{error}"
+      fallback_not_retained: "Interface oots-cs:v1.2 non retenue pour l'annuaire (%{url}), dont chaque requête repartira sous oots-cs:v2.0 : %{error}"
     code_list:
       nothing_read: "Liste de codes lue sans y rien trouver (%{list}) : structure inattendue ?"
     api_particulier:

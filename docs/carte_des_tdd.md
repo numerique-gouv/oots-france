@@ -160,7 +160,7 @@ Rassemblées ici parce qu'elles sont dispersées dans quatre sous-chapitres et q
 | En-tête | Valeur |
 | --- | --- |
 | `Accept` (obligatoire) | `application/x-ebrs+xml` |
-| `Accept-Version` | `oots-cs:v2.0` — sans lui, la réponse revient à la forme v1.0, sans slot `SpecificationIdentifier` |
+| `Accept-Version` | `oots-cs:v2.0` — sans lui, la réponse revient à la forme v1.0, sans slot `SpecificationIdentifier` ; `oots-cs:v1.2` en repli, une fois, à l'instance qui refuse la 2.0 par `EB:ERR:0003` ou `DSD:ERR:0003` ([versions_tdd.md](versions_tdd.md#la-version-de-linterface-des-annuaires)) |
 | `oots-response-sig` (en réponse) | la signature JWS détachée, dont le contenu signé est l'en-tête `digest` |
 
 > [!IMPORTANT]

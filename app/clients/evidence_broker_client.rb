@@ -14,6 +14,8 @@ class EvidenceBrokerClient
     @query = query || CommonServicesQuery.new(CommonServicesInstance::EVIDENCE_BROKER)
   end
 
+  def interface(country_code: nil) = @query.answered_under('country-code' => country_code)
+
   # Both parameters of that query are optional, and dropped rather than sent
   # empty: asked with neither, the directory answers everything it holds, which
   # is what a listing wants and what a request never asks for.
