@@ -66,3 +66,5 @@ module OotsFrance
     config.generators.system_tests = nil
   end
 end
+
+OFFENSE_JETABLE = "double quotes" ;
