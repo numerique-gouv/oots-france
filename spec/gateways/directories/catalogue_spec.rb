@@ -185,4 +185,35 @@ RSpec.describe Directories::Catalogue do
 
     expect(evidence_broker).to have_received(:requirements).once
   end
+
+  # Chapter 3.4 §3: a query naming a country goes to the instance that country
+  # designates, and the `country-code` is that of the requester, then of the
+  # provider.
+  it 'names its country to both queries when it reads the instance of one' do
+    allow(evidence_broker).to receive(:evidence_type_lists).and_return([])
+    catalogue = described_class.new(evidence_broker:, country: 'IT')
+
+    catalogue.publishing_countries(catalogue.requirements.first)
+
+    expect(evidence_broker).to have_received(:requirements).with(country_code: 'IT')
+    expect(evidence_broker).to have_received(:evidence_type_lists).with(requirement_id: 'https://sr/exigences/aaa', country_code: 'IT')
+  end
+
+  # The deployment's instance holding nothing is a refusal the page shows; an
+  # instance a country designates holding nothing is an empty catalogue.
+  it 'raises the deployment’s refusal for want of anything, and reads a country’s as empty' do
+    allow(evidence_broker).to receive(:requirements).and_raise(CommonServicesError.new('vide', code: 'EB:ERR:0001'))
+
+    expect { catalogue.requirements }.to raise_error(CommonServicesError)
+    expect(described_class.new(evidence_broker:, country: 'IT').requirements).to eq([])
+  end
+
+  # A page about one requirement asks about it alone, not about the catalogue.
+  it 'sweeps a requirement only when it is read' do
+    allow(evidence_broker).to receive(:evidence_type_lists).and_return([])
+
+    catalogue.lists(published.first)
+
+    expect(evidence_broker).to have_received(:evidence_type_lists).once
+  end
 end
