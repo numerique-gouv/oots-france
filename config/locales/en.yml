@@ -853,6 +853,7 @@ en:
     common_services_query:
       unreachable: "Directory unreachable (%{url}): %{error}."
       not_cached: "Directory response not cached (%{url}): %{error}"
+      fallback_not_retained: "Interface oots-cs:v1.2 not retained for the directory (%{url}), every query to which will start under oots-cs:v2.0 again: %{error}"
     code_list:
       nothing_read: "Code list read without finding anything (%{list}): unexpected structure?"
     api_particulier:

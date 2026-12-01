@@ -13,6 +13,8 @@ class DataServiceDirectoryClient
     @query = query || CommonServicesQuery.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY)
   end
 
+  def interface(country_code: nil) = @query.answered_under('country-code' => country_code)
+
   # Everything the directory publishes about the pairing: what a request adopts
   # into its `DataServiceEvidenceType`, the organisations delivering it, and the
   # level of assurance no message carries but an operator reads.

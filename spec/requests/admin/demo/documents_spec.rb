@@ -181,7 +181,7 @@ RSpec.describe 'Admin::Demo::Documents' do
     it 'says the country could not answer when the refusal is not a missing entry' do
       refused, = common_services_answer('dsd_aucun_service_fr')
       stub_directory_signature
-      stub_directory_body('dsd', 'dataservices-by-evidencetype', refused.sub('DSD:ERR:0001', 'DSD:ERR:0003'))
+      stub_directory_body('dsd', 'dataservices-by-evidencetype', refused.sub('DSD:ERR:0001', 'DSD:ERR:0002'))
 
       get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
 

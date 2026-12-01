@@ -270,4 +270,54 @@ RSpec.describe DataServicesResponseParser do
         .to eq([%w[1254f10f-406e-4f28-b1ba-d107b93fa264 TC03]])
     end
   end
+
+  # Read against Italy's acceptance answer, captured under the 1.2 line, which
+  # publishes what the 2.0 removed and not what it added (chapter 3.1.3 v1.2.3).
+  describe 'an answer in the 1.2 line' do
+    let(:italian) { common_services_answer('dsd_data_services_it_v12').first }
+    let(:fallback) { CommonServicesSpecification::FALLBACK }
+    let(:read) { described_class.new(italian, specification: fallback) }
+
+    # CA17
+    it 'reads the service, its provider, its access point and the versions it declares' do
+      provider = read.providers.first
+
+      expect(read.data_services.size).to eq(1)
+      expect([provider.identifier.id, provider.access_point.id]).to eq(%w[agid apsdgit])
+      expect(provider.access_point.conforms_to).to include('oots-edm:v1.2')
+    end
+
+    it 'reads nothing of what the 2.0 removed' do
+      expect([read.data_services, read.providers].inspect).not_to include('ITI43')
+    end
+
+    # CA15
+    it 'gives no distribution a language' do
+      expect(read.data_services.first.distributions.map(&:language)).to all(be_nil)
+    end
+
+    # CA18: a jurisdiction to determine is no question this client asks.
+    # Shaped on the example published with the 1.2.5, « 4.4.3. Query Error
+    # Response of the DSD - Birth Certificate - DSD-ERR005 - Jurisdiction
+    # Determination ».
+    it 'hands back a refusal asking for a jurisdiction as a refusal with no question' do
+      refused = common_services_answer('dsd_aucun_service_it_v12').first.sub(%r{<rs:Exception .*?/>}m, <<~XML)
+        <rs:Exception xsi:type="rs:ObjectNotFoundExceptionType" severity="urn:sr.oots.tech.ec.europa.eu:codes:ErrorSeverity:DSDErrorResponse:AdditionalInput" message="The query requires the included extra attributes to be provided by the user." code="DSD:ERR:0005">
+          <rim:Slot name="JurisdictionDetermination">
+            <rim:SlotValue xsi:type="rim:AnyValueType">
+              <sdg:EvidenceProviderJurisdictionDetermination>
+                <sdg:JurisdictionContextId>5ce148b9-5578-4049-aecf-af7bb55714b5</sdg:JurisdictionContextId>
+                <sdg:JurisdictionContext lang="EN">Place Of Birth</sdg:JurisdictionContext>
+                <sdg:JurisdictionLevel>LAU</sdg:JurisdictionLevel>
+              </sdg:EvidenceProviderJurisdictionDetermination>
+            </rim:SlotValue>
+          </rim:Slot>
+        </rs:Exception>
+      XML
+
+      expect { described_class.new(refused, specification: fallback) }.to raise_error(CommonServicesError) { |error|
+        expect([error.code, error.classifications]).to eq(['DSD:ERR:0005', []])
+      }
+    end
+  end
 end

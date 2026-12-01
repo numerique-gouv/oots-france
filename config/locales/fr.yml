@@ -1120,6 +1120,7 @@ fr:
     common_services_query:
       unreachable: "Annuaire injoignable (%{url}) : %{error}."
       not_cached: "Réponse d'annuaire non mise en cache (%{url}) : %{error}"
+      fallback_not_retained: "Interface oots-cs:v1.2 non retenue pour l'annuaire (%{url}), dont chaque requête repartira sous oots-cs:v2.0 : %{error}"
     code_list:
       nothing_read: "Liste de codes lue sans y rien trouver (%{list}) : structure inattendue ?"
     api_particulier:

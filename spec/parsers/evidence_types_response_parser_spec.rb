@@ -175,4 +175,54 @@ RSpec.describe EvidenceTypesResponseParser do
   def with_first_list(source = body, &)
     source.sub(%r{(<sdg:EvidenceTypeList>.*?</sdg:EvidenceTypeList>)}m) { yield(Regexp.last_match(1)) }
   end
+
+  # The 1.2 line carries the jurisdiction on each type and not on the list,
+  # and publishes neither a match type nor a structured format (chapter 3.2.3
+  # v1.2.3). Read against Italy's acceptance answer, captured under it.
+  describe 'an answer in the 1.2 line' do
+    let(:italian) { common_services_answer('eb_evidence_types_it_v12').first }
+
+    def lists(body) = described_class.new(body, specification: CommonServicesSpecification::FALLBACK).evidence_type_lists
+
+    def typed(country) = "<sdg:Jurisdiction>\n                  <sdg:AdminUnitLevel1>#{country}</sdg:AdminUnitLevel1>"
+
+    # CA9
+    it 'reads the evidence types it publishes' do
+      expect(lists(italian).flat_map(&:evidence_types).map(&:descriptions))
+        .to eq([{ 'IT' => 'Certificato di cittadinanza del genitore', 'EN' => 'Certificate of citizenship of parent' }])
+    end
+
+    # CA13
+    it 'gives a combination the country its types name' do
+      expect(lists(italian).map(&:country)).to eq(['IT'])
+    end
+
+    # CA14
+    it 'gives none to a combination whose types name two' do
+      type = italian[%r{<sdg:EvidenceType>.*?</sdg:EvidenceType>}m]
+      austrian = type.sub('<sdg:AdminUnitLevel1>IT</sdg:AdminUnitLevel1>', '<sdg:AdminUnitLevel1>AT</sdg:AdminUnitLevel1>')
+
+      expect(lists(italian.sub(type, type + austrian)).map(&:country)).to eq([nil])
+    end
+
+    # CA15
+    it 'leaves empty what the 1.2 does not publish' do
+      list = lists(italian).first
+
+      expect([list.match_type, list.match_descriptions]).to eq([nil, {}])
+      expect(list.evidence_types.first.distribution_formats).to eq([EvidenceType::PDF])
+    end
+
+    # CA16: the 1.2 has no `NoMatch` to say an emptiness is meant.
+    it 'refuses as unreadable a combination without any type' do
+      empty = italian.sub(%r{<sdg:EvidenceType>.*?</sdg:EvidenceType>}m, '')
+
+      expect { lists(empty) }.to raise_error(CommonServicesError, /rien n'y était lisible/)
+    end
+
+    it 'reads the country off the list, as the 2.0 has it, under the 2.0' do
+      expect(described_class.new(common_services_answer('eb_evidence_types_fr').first).evidence_type_lists.map(&:country))
+        .to eq(['FR'])
+    end
+  end
 end

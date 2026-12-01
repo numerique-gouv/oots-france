@@ -58,12 +58,24 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
   def build_list(found)
     EvidenceTypeList.new(
       id: text(found, './sdg:Identifier'),
-      country: text(found, './sdg:Jurisdiction/sdg:AdminUnitLevel1').presence,
+      country: list_country(found),
       descriptions: by_language(all(found, './sdg:Name')),
       match_type: text(found, './sdg:MatchType').presence,
       match_descriptions: by_language(all(found, './sdg:MatchDescription')),
       evidence_types: all(found, './sdg:EvidenceType').map { |type| build(type) },
     )
+  end
+
+  # The 1.2 line carries the jurisdiction on each `sdg:EvidenceType` and not on
+  # the list, the reverse of 2.0 ([chapter 3.2.3 of
+  # the TDD v1.2.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/920061705)): a combination is then
+  # the country's that all its types name, and none if they name several or
+  # none.
+  def list_country(found)
+    return text(found, './sdg:Jurisdiction/sdg:AdminUnitLevel1').presence unless specification == CommonServicesSpecification::FALLBACK
+
+    named = all(found, './sdg:EvidenceType').map { |type| text(type, './sdg:Jurisdiction/sdg:AdminUnitLevel1').presence }.uniq
+    named.first if named.one?
   end
 
   # `StructuredEvidenceTypeDistribution` names the format only for a structured
