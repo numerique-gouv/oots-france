@@ -186,14 +186,19 @@ RSpec.describe CommonServicesInstance do
       expect(certificates(nil)).to eq(Settings.common_services_certificates)
     end
 
-    it 'declare nothing for the Italian production instance' do
+    it 'are those declared for Italy in production, the deployment exchanging there' do
       allow(Settings).to receive(:common_services_environment).and_return('prod')
 
-      expect(certificates('IT')).to eq(Settings.common_services_certificates)
+      expect(certificates('IT')).to eq(Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s)
     end
 
-    it "are the Commission's production ones for the production instance" do
+    it 'are those declared for Italy on the production instance, whatever the environment configured' do
       expect(certificates('IT', environment: described_class::PRODUCTION))
+        .to eq(Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s)
+    end
+
+    it "are the Commission's production ones for a country that declares none" do
+      expect(certificates('FR', environment: described_class::PRODUCTION))
         .to eq(Rails.root.join('config/certificats/services_communs_prod.pem').to_s)
     end
 
