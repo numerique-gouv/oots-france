@@ -20,6 +20,8 @@
   <p class="fr-col-12 fr-col-md-8"><em><%= @requirement.detail %></em></p>
 <% end %>
 
+<%= render 'admin/common_services/instance_failures' %>
+
 <h2 class="fr-h5 fr-mt-6w"><%= t('admin.common_services.requirements.show.by_country') %></h2>
 
 <%# This is the very principle of OOTS, and why this list is not bounded to the
@@ -65,7 +67,6 @@
     space. %>
 <%= render DirectoryQueryComponent.new(
       query: :evidence_types,
-      accept_version: interface_of(:evidence_types),
+      asked: asked_about_requirement,
       identifiers: { requirement: @requirement.id },
-      parameters: { 'requirement-id' => @requirement.id },
     ) %>

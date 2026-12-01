@@ -7,6 +7,8 @@
 
 <h1 class="fr-h3"><%= wording.full_named_procedure(@procedure.code) %></h1>
 
+<%= render 'admin/common_services/instance_failures' %>
+
 <p class="fr-text--sm fr-mb-2w">
   <%= t('admin.common_services.procedures.show.declared_by', count: @procedure.countries.size) %>
 </p>
@@ -27,4 +29,4 @@
   <% end %>
 <% end %>
 
-<%= render DirectoryQueryComponent.new(query: :requirements, accept_version: interface_of(:requirements)) %>
+<%= render DirectoryQueryComponent.new(query: :requirements, asked: asked_of) %>

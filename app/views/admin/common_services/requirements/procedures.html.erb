@@ -12,6 +12,8 @@
 
 <p class="fr-col-12 fr-col-md-8"><%= t('admin.common_services.requirements.procedures.lead_html') %></p>
 
+<%= render 'admin/common_services/instance_failures' %>
+
 <%# One card per procedure and not per declaration: one requirement is
     declared under one code by dozens of countries. %>
 <% @requirement.reference_frameworks.group_by(&:procedure_code).each do |code, declared| %>
@@ -38,6 +40,6 @@
 
 <%= render DirectoryQueryComponent.new(
       query: :requirements,
-      accept_version: interface_of(:requirements),
+      asked: asked_of,
       identifiers: { requirement: @requirement.id },
     ) %>

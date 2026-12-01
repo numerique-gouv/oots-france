@@ -33,7 +33,6 @@
 
 <%= render DirectoryQueryComponent.new(
       query: :evidence_types,
-      accept_version: interface_of(:evidence_types),
+      asked: asked_about_requirement,
       identifiers: { requirement: @requirement.id },
-      parameters: { 'requirement-id' => @requirement.id },
     ) %>

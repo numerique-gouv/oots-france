@@ -1,0 +1,8 @@
+<%# The other countries are shown: one member state's instance being down is
+    no reason to hide what every other publishes. %>
+<% instance_failures.each do |code, error| %>
+  <%= dsfr_alert(type: :warning,
+        title: t('admin.common_services.instance_failures.title', country: wording.of_country(code))) do %>
+    <%= error.message %>
+  <% end %>
+<% end %>

@@ -15,21 +15,30 @@ class DirectoryQueryComponent < ViewComponent::Base
     data_services: DataServiceDirectoryClient::DATA_SERVICES_QUERY,
   }.freeze
 
+  # What one instance was asked. `address` is where, shown whenever the block
+  # carries one, which a block built from a catalogue always does;
+  # `accept_version` is the version its answer came back in, which
+  # the query sends as a header and not as a parameter (chapter 3.6.2 §2.6).
+  Asked = Data.define(:address, :parameters, :accept_version) do
+    def initialize(accept_version:, parameters: {}, address: nil)
+      super(address:, accept_version:, parameters: parameters.compact_blank)
+    end
+  end
+
   # `embedded` for the one that closes a card's footer rather than a page: it
   # ranges itself on the entries above rather than standing apart from them.
   #
-  # `accept_version` is the version the answer on the page came back in, which
-  # the query sends as a header and not as a parameter (chapter 3.6.2 §2.6).
-  def initialize(query:, accept_version:, parameters: {}, identifiers: {}, embedded: false)
+  # `asked` holds one block per instance; `accept_version` and `parameters`
+  # are the one block of a page asking a single instance.
+  def initialize(query:, asked: nil, accept_version: nil, parameters: {}, identifiers: {}, embedded: false)
     @query_id = QUERIES.fetch(query)
-    @accept_version = accept_version
-    @parameters = parameters.compact_blank
+    @asked = asked || [Asked.new(accept_version:, parameters:)]
     @identifiers = identifiers.compact_blank
     @embedded = embedded
     super()
   end
 
-  attr_reader :query_id, :parameters, :identifiers, :accept_version
+  attr_reader :query_id, :asked, :identifiers
 
   def classes = @embedded ? %w[card-list__query] : %w[fr-mt-10w]
 end

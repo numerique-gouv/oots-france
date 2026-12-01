@@ -10,15 +10,19 @@ module Admin
           .sort_by { |code, _| wording.named_or_code(code) }
       end
 
+      # The pages about one country read it where it publishes: its own
+      # instance, when it runs one.
       def show
         @country = params[:code]
-        @procedures = catalogue.procedures_in(@country)
+        scope_to_country(@country)
+        @procedures = @country_catalogue.procedures_in(@country)
       end
 
       # This country as a requester.
       def procedures
         @country = params[:country_code]
-        @procedures = catalogue.procedures_in(@country)
+        scope_to_country(@country)
+        @procedures = @country_catalogue.procedures_in(@country)
 
         found!(@procedures.presence)
       end
@@ -27,12 +31,16 @@ module Admin
       # takes belongs to the catalogue, which knows what a refusal is worth —
       # and it is why the page is served in two parts, `listing_asked?` saying which.
       # The country is read either way: the heading names it from the start.
+      #
+      # A country running its own instance is swept there, with its
+      # `country-code`, on the requirements that instance gives and on no other.
       def requirements
         @country = params[:country_code]
         return unless listing_asked?
 
-        @swept = catalogue.requirements
-        @published = catalogue.published_in(@country)
+        scope_to_country(@country)
+        @swept = { @country_catalogue => @country_catalogue.asked_count }
+        @published = @country_catalogue.published_in(@country)
         render_fragment 'requirements_listing'
       rescue CommonServicesError => e
         render_refusal(e, listing: true)

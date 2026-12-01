@@ -13,7 +13,7 @@ module Admin
     # and hands that same country to the Data Service Directory.
     class ProvidersController < BaseController
       def index
-        @list = found!(publishing_list)
+        @list = found!(catalogue.publishing_list(requirement.uuid, params[:id]))
         @evidence_type = @list.evidence_types.find { |type| type.uuid == params[:id] }
         @country = @list.country
 
@@ -21,10 +21,6 @@ module Admin
       end
 
       private
-
-      def publishing_list
-        evidence_type_lists.find { |list| list.evidence_types.any? { |type| type.uuid == params[:id] } }
-      end
 
       def ask_the_directory
         @data_services = data_service_directory.data_services(

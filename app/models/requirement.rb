@@ -57,6 +57,11 @@ class Requirement
     @reference_frameworks.each { |framework| framework.requirement = self }
   end
 
+  # The same requirement under other declarations: what is left of it once the
+  # declarations of some jurisdictions are set aside, or what several instances
+  # of the Evidence Broker declare under it between them.
+  def with_declarations(reference_frameworks) = self.class.new(id:, descriptions:, details:, reference_frameworks:)
+
   def detail = in_preferred_language(details)
 
   def detail_language = chosen_language_in(details)

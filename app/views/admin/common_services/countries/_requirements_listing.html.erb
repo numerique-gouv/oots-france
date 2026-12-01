@@ -26,11 +26,9 @@
   <%= t('admin.common_services.requirements.empty') %>
 </p>
 
-<%# One query per requirement: the Evidence Broker has none that starts from
-    the country. %>
+<%# One query per requirement: `requirement-id` is the only mandatory
+    parameter of the evidence types query (chapter 3.2.4). %>
 <%= render DirectoryQueryComponent.new(
       query: :evidence_types,
-      accept_version: interface_of(:evidence_types),
-      parameters: { 'requirement-id' =>
-        t('admin.common_services.swept', count: @swept.size) },
+      asked: asked_swept(@swept),
     ) %>

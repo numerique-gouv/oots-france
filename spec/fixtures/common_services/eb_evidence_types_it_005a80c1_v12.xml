@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8'?><query:QueryResponse xmlns="urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0" xmlns:lcm="urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0" xmlns:query="urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0" xmlns:rim="urn:oasis:names:tc:ebxml-regrep:xsd:rim:4.0" xmlns:rs="urn:oasis:names:tc:ebxml-regrep:xsd:rs:4.0" xmlns:sdg="http://data.europa.eu/p4s" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" status="urn:oasis:names:tc:ebxml-regrep:ResponseStatusType:Success" totalResultCount="1">
+  <rim:Slot name="SpecificationIdentifier">
+    <rim:SlotValue xsi:type="rim:StringValueType">
+      <rim:Value>oots-cs:v1.2</rim:Value>
+    </rim:SlotValue>
+  </rim:Slot>
+  <rim:RegistryObjectList>
+    <rim:RegistryObject id="urn:uuid:51726411-bed9-464a-94aa-031055ef16de">
+      <rim:Slot name="Requirement">
+        <rim:SlotValue xsi:type="rim:AnyValueType">
+          <sdg:Requirement>
+            <sdg:Identifier>https://sr.oots.tech.ec.europa.eu/requirements/005a80c1-f2d5-3cdb-bc65-2a085600fbde</sdg:Identifier>
+            <sdg:Name lang="IT">Prova che attesti la nascita del figlio</sdg:Name>
+            <sdg:Name lang="EN">Proof of birth of child</sdg:Name>
+            <sdg:Description lang="IT">Richiesta di prove riguardanti la nascita del figlio della persona (soggetto delle prove). Fa riferimento alla descrizione del documento pubblico di nascita del REGOLAMENTO (UE) 2016/119 (https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R1191&amp;from=EN#d1e41-20-1: Allegato I).</sdg:Description>
+            <sdg:ReferenceFramework>
+              <sdg:Identifier>2b3cf298-ceea-11ed-afa1-0242ac120002</sdg:Identifier>
+              <sdg:RelatedTo>
+                <sdg:Identifier>U1</sdg:Identifier>
+              </sdg:RelatedTo>
+              <sdg:Jurisdiction>
+                <sdg:AdminUnitLevel1>IT</sdg:AdminUnitLevel1>
+              </sdg:Jurisdiction>
+            </sdg:ReferenceFramework>
+            <sdg:EvidenceTypeList>
+              <sdg:Identifier>f8094eda-2bf8-46ef-b012-f9ea411ef982</sdg:Identifier>
+              <sdg:Name lang="IT">Nascita del figlio</sdg:Name>
+              <sdg:Name lang="EN">Birth of child</sdg:Name>
+              <sdg:EvidenceType>
+                <sdg:EvidenceTypeClassification>https://sr.oots.tech.ec.europa.eu/evidencetypeclassifications/IT/d161d464-8adc-11ee-b9d1-0242ac120002</sdg:EvidenceTypeClassification>
+                <sdg:Title lang="IT">Certificato di nascita del figlio</sdg:Title>
+                <sdg:Title lang="EN">Certificate of birth of child</sdg:Title>
+                <sdg:Description lang="IT">Prova che certifica la nascita del figlio</sdg:Description>
+                <sdg:Description lang="EN">Evidence proofing the birth of child</sdg:Description>
+                <sdg:Jurisdiction>
+                  <sdg:AdminUnitLevel1>IT</sdg:AdminUnitLevel1>
+                </sdg:Jurisdiction>
+              </sdg:EvidenceType>
+            </sdg:EvidenceTypeList>
+          </sdg:Requirement>
+        </rim:SlotValue>
+      </rim:Slot>
+    </rim:RegistryObject>
+  </rim:RegistryObjectList>
+</query:QueryResponse>

@@ -6,6 +6,8 @@
 
 <p class="fr-col-12 fr-col-md-8"><%= t('admin.common_services.countries.index.lead') %></p>
 
+<%= render 'admin/common_services/instance_failures' %>
+
 <%= dsfr_callout(title: t('admin.common_services.countries.index.roles.title')) do %>
   <%= t('admin.common_services.countries.index.roles.body_html') %>
 <% end %>
@@ -55,4 +57,4 @@
 
 <p id="aucun-pays" <%= 'hidden' if @procedures.any? %>><%= t('admin.common_services.countries.index.empty') %></p>
 
-<%= render DirectoryQueryComponent.new(query: :requirements, accept_version: interface_of(:requirements)) %>
+<%= render DirectoryQueryComponent.new(query: :requirements, asked: asked_of) %>

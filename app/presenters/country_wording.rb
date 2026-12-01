@@ -17,6 +17,11 @@ class CountryWording
   PREPOSITIONS = { 'la' => 'en', 'l' => 'en', 'le' => 'au', 'les' => 'aux' }.freeze
   DEFAULT_PREPOSITION = 'à'.freeze
 
+  # « de la Belgique », « de l'Italie », « du Luxembourg », « des Pays-Bas »,
+  # « de Chypre »: the article contracts with the preposition, or elides.
+  OF = { 'la' => 'de la ', 'l' => "de l'", 'le' => 'du ', 'les' => 'des ' }.freeze
+  DEFAULT_OF = 'de '.freeze
+
   def initialize(names:, articles:)
     @names = names
     @articles = articles
@@ -29,7 +34,11 @@ class CountryWording
 
   def in(code)
     I18n.t('presenters.country_wording.in',
-      preposition: PREPOSITIONS.fetch(article(code).delete("'’"), DEFAULT_PREPOSITION), country: named(code))
+      preposition: PREPOSITIONS.fetch(article_key(code), DEFAULT_PREPOSITION), country: named(code))
+  end
+
+  def of(code)
+    I18n.t('presenters.country_wording.of', of: OF.fetch(article_key(code), DEFAULT_OF), country: named(code))
   end
 
   def by(code) = I18n.t('presenters.country_wording.by', country: attributed(code)).squish
@@ -45,6 +54,8 @@ class CountryWording
   private
 
   def article(code) = I18n.locale == :fr ? @articles[code].to_s : ''
+
+  def article_key(code) = article(code).delete("'’")
 
   # « par la Pologne », « par l'Autriche », « par Chypre »: the elided article
   # sticks to the name.
