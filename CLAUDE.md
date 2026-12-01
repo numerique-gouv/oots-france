@@ -143,7 +143,7 @@ bundle exec rspec spec/builders/evidence_request_builder_spec.rb   # a single fi
 
 Running the suite outside Docker needs a reachable database. `docker compose up -d postgres` publishes one on `PORT_POSTGRES`, which `.env.template` sets to 5433, and `HOTE_BASE_DE_DONNEES=localhost PORT_BASE_DE_DONNEES=5433` points the suite at it.
 
-CI (GitHub Actions) runs RuboCop, RSpec and Cucumber (`tests.yml`), plus CodeQL, the end-to-end suite (`e2e.yml`) and the Schematron validation (`schematron.yml`). The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception — Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
+CI (GitHub Actions) replays every migration on an empty database, then runs RuboCop, RSpec and Cucumber (`tests.yml`), plus CodeQL, the end-to-end suite (`e2e.yml`) and the Schematron validation (`schematron.yml`). The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception — Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
 
 > [!IMPORTANT]
 > **Ruby 4.0.10 is required**, and pinned in six places that must stay in step: `.ruby-version`, `ruby '4.0.10'` in the `Gemfile`, `FROM ruby:4.0.10-slim` in the `Dockerfile`, and the `ruby-version` of all three workflows — `tests.yml`, `e2e.yml` and `schematron.yml`. `grep -rn '4\.0\.10' --exclude-dir=vendor --exclude-dir=.worktrees` finds the lot, along with what follows them: `Gemfile.lock` and the mentions of the image in `docs/securite_transport.md` and `config/initializers/tls_profile.rb`.

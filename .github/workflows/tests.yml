@@ -61,6 +61,19 @@ jobs:
           # Installs the gems and caches them, with no separate step.
           bundler-cache: true
 
+      # On a database without `schema_migrations`, `db:migrate` loads the schema
+      # file instead of running a single migration whenever that file exists
+      # (`ActiveRecord::Tasks::DatabaseTasks.initialize_database`, Rails 8.1).
+      # `SCHEMA` names a file that does not exist yet, so every migration runs
+      # and passes through `strong_migrations` as it will on a server; the dump
+      # written afterwards lands there too, leaving `db/schema.rb` alone.
+      - name: Joue toutes les migrations sur une base vide
+        env:
+          RAILS_ENV: test
+          NOM_BASE_DE_DONNEES: oots_france_rejeu
+          SCHEMA: ${{ runner.temp }}/schema_du_rejeu.rb
+        run: bundle exec rails db:migrate
+
       - name: Prépare la base de test
         run: bundle exec rails db:test:prepare
 
