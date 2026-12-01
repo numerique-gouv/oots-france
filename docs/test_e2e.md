@@ -242,7 +242,7 @@ C'est ce que les deux variables d'adresse court-circuitaient ; le [README](../RE
 La signature détachée `oots-response-sig` du [chapitre 3.6.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932954) est vérifiée sur chaque réponse, contre `config/certificats/services_communs_acc.pem` : la chaîne `EC-OOTS-CS-ACC` → `CommisSign - 2 test` → `European Commission Root CA - 2 test`. Le contrôle porte donc sur la racine qui fait foi, et non plus sur une racine que le test s'était donnée.
 
 > [!IMPORTANT]
-> **Vérifier à la main demande l'en-tête `Accept-Version`.** L'annuaire rend les identifiants sous une forme qui dépend de la version demandée, à la même adresse : en `oots-cs:v2.0`, celle que `CommonServicesQuery` pose sur chaque appel, ils portent le segment d'environnement (`https://sr.acc.oots.tech.ec.europa.eu/…`) ; en `oots-cs:v1.0`, et **sans en-tête**, ils ne le portent pas. Un `curl` nu lit donc la v1 et fait conclure à tort que le dépôt écrit la mauvaise forme.
+> **Vérifier à la main demande l'en-tête `Accept-Version`.** L'annuaire rend les identifiants sous une forme qui dépend de la version demandée, à la même adresse : en `oots-cs:v2.0`, celle que `CommonServicesQuery` pose d'abord sur chaque appel ([repli en 1.2](versions_tdd.md#la-version-de-linterface-des-annuaires)), ils portent le segment d'environnement (`https://sr.acc.oots.tech.ec.europa.eu/…`) ; en `oots-cs:v1.0`, et **sans en-tête**, ils ne le portent pas. Un `curl` nu lit donc la v1 et fait conclure à tort que le dépôt écrit la mauvaise forme.
 
 ```sh
 curl -sG 'https://query.cs.acc.oots.tech.ec.europa.eu/eb/rest/search' \

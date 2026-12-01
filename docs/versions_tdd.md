@@ -37,6 +37,16 @@ Autrement dit, le requêtant interroge le DSD, y lit les versions que sa cible s
 > [!NOTE]
 > Sur l'environnement d'acceptation, la **Lituanie** et la **Finlande** déclarent `oots-edm:v2.0` — la seconde par un service nommé « Finland OOTS DEV TDD 2.0.0 » —, et la **France** déclare les deux lignes, `oots-edm:v1.2` et `oots-edm:v2.0`, sur son `AP_FR_01` depuis le 2026-09-16. Les autres États membres y sont encore en v1.x. Le choix de la 2.0 a donc de quoi se tester avec de vrais correspondants.
 
+## La version de l'interface des annuaires
+
+Les Common Services ont leur propre version, distincte de celle des messages : l'en-tête `Accept-Version` d'une requête dit sous laquelle elle attend sa réponse, et la réponse la redit dans son slot `SpecificationIdentifier` ([chapitre 3.6.2 § 2.6](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932954)). `CommonServicesSpecification` porte les deux que ce dépôt parle.
+
+**Chaque requête part d'abord sous `oots-cs:v2.0` seule**, jamais sous une liste : le § 2.6 permet d'en annoncer plusieurs, et l'instance italienne d'acceptation refuse la liste comme elle refuse la 2.0. Le chapitre fait refuser par une exception de requête invalide la requête dont aucune version n'est servie, et ne dit pas ce que le client fait ensuite. Ce dépôt, sur la décision de l'utilisateur du 2026-11-30 ([OOTS-335](https://linear.app/pole-api/issue/OOTS-335)), la **repose une fois sous `oots-cs:v1.2`** quand l'instance la refuse par `EB:ERR:0003` ou `DSD:ERR:0003`, refus dont la signature a été vérifiée — un `ERR:0003` dû à un vrai paramètre fautif est alors refusé une seconde fois, le `detail` qui les distingue étant du texte libre, et si la seconde réponse est un refus d'un autre code, la 1.2 est retenue pour une instance qui parle pourtant la 2.0, jusqu'à la fin du délai ci-dessous. L'appelant reçoit la réponse à la question reposée, son refus compris. Quand cette réponse est lue — un succès, ou un refus d'un autre code —, `CommonServicesQuery` retient la 1.2 pour cette instance, ce service à cette adresse, pendant `DUREE_CACHE_SERVICES_COMMUNS` : ses requêtes suivantes y partent directement, et la première passé ce délai repart sous la 2.0. Une réponse refusée pour sa signature, son `digest` ou sa version ne fait rien retenir.
+
+Une réponse 1.2 se lit avec les mêmes parsers, la version attendue dans le slot étant celle demandée. Ses différences avec la 2.0 tiennent à ce qu'elle publie : la juridiction d'une combinaison est portée par chacun de ses types, et la combinaison prend le pays qu'ils nomment tous, aucun s'ils en nomment plusieurs ; ni type de correspondance, ni format structuré, ni langue de distribution ne s'y lisent, et une combinaison sans type reste une réponse illisible, la 1.2 n'ayant pas de `NoMatch`. Ce qu'elle publie et que la 2.0 a retiré — `sdg:Transformation`, la détermination de juridiction, `sdg:AdminUnitLevel2` et `3` — n'est pas lu, et un `DSD:ERR:0005` qui demande une juridiction reste un refus. La console dit sous quelle interface chaque réponse a été obtenue ([espace_administration.md](espace_administration.md#les-pages-des-annuaires-centraux)).
+
+La soumission LCM et la copie des annuaires de production ne connaissent que la 2.0.
+
 ## Le passage de v1.x à v2.0
 
 ### Ce que la Commission a effectivement décidé
