@@ -91,6 +91,21 @@ jobs:
       - name: Démarre Domibus
         run: docker compose up --detach domibus
 
+      # The tag is the one `docker-compose.yml` gives `web`, `worker` and
+      # `fake-france-connect`, read rather than copied, so that they start the
+      # image built below without building it again.
+      - name: Lit le nom de l'image de l'application
+        id: image
+        # `jq -e` fails on a missing name: an empty tag would only make the
+        # later `docker compose run web` rebuild the image, uncached and unseen.
+        run: |
+          set -o pipefail
+          nom=$(docker compose config --format json | jq -er .services.web.image)
+          echo "nom=$nom" >> "$GITHUB_OUTPUT"
+
+      # Only the `docker-container` driver can export to the `gha` cache.
+      - uses: docker/setup-buildx-action@v4
+
       - name: Construit l'image de l'application
         # While Tomcat deploys the webapp, which takes 35 to 45 s: building here
         # fills that dead time, and the wait that follows is shortened by as much.
@@ -99,7 +114,19 @@ jobs:
         # created and opens to itself alone: see the `.dockerignore` comment,
         # whose re-inclusion patterns stay free of wildcards so that BuildKit can
         # prune the branch.
-        run: docker compose build web
+        #
+        # The layers come back from the GitHub Actions cache, a branch reading
+        # its own and those of `main`; BuildKit resolves the `FROM` at the
+        # registry on every build, so a new base image invalidates them. A cache
+        # missing on import is a mere warning, and a failed export is ignored:
+        # either way the image is built, only slower.
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.image.outputs.nom }}
+          cache-from: type=gha,scope=e2e-web
+          cache-to: type=gha,scope=e2e-web,ignore-error=true
 
       - name: Attend que Domibus réponde
         run: scripts/ci/wait_for_domibus.sh
