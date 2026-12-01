@@ -89,6 +89,13 @@ class CommonServicesInstance
     Settings.common_services_certificates
   end
 
+  # A resolver timing out on this record, as the `DnsFailure` a reader that
+  # sets the country aside expects: `records` rescues `ResolvError` alone, and
+  # `Resolv::ResolvTimeout` is not one.
+  def timed_out(error)
+    DnsFailure.new(I18n.t('clients.common_services_instance.dns_failure', name:, error: "#{error.class}: #{error.message}"))
+  end
+
   # The record as DNS answers it now, past the cache `base_url` puts in front.
   def resolve
     record = preferred(records)

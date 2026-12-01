@@ -278,8 +278,7 @@ RSpec.describe CommonServicesQuery do
         .to eq(['https://sr.oots.tech.ec.europa.eu/evidencetypeclassifications/IT/e048a958-8adc-11ee-b9d1-0242ac120002'])
     end
 
-    # OOTS-337: what a copy of the directories keeps, the refusal replaced
-    # by the answer that followed it.
+    # OOTS-337: the refusal, then the answer that followed it.
     it 'tells its recorder each body it read, with the version it was answered under, before parsing it' do
       refusing_the_2_0
       answering_the_1_2

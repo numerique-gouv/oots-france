@@ -17,6 +17,22 @@ RSpec.describe DirectorySnapshotting::Take do
     expect(DirectorySnapshot.current.answers.count).to eq(snapshot_answers.size)
   end
 
+  # OOTS-337, CA10: a member state's own instance failing is no failure of
+  # the copy.
+  it 'takes the copy without a member state whose own instance answers 504, and keeps why' do
+    serve_production_directories(snapshot_answers(italy: true), italian: italian_answers)
+    stub_request(:get, %r{\A#{DirectorySnapshots::ITALY}/eb/}o).to_return(status: 504)
+    allow(Rails.logger).to receive(:warn)
+
+    expect(described_class.call(clock:)).to be_success
+    expect(Rails.logger).to have_received(:warn).with(/prise sans IT, dont l'instance n'a pas pu être lue : .*servizisdg/)
+
+    expect(DirectorySnapshot.current).to have_attributes(taken_at: night, own_instances: %w[IT])
+    expect(DirectorySnapshot.current.absences.map(&:code)).to eq(%w[IT])
+    expect(DirectorySnapshot.current.absences.first.failure_detail).to include('servizisdg.gov.it')
+    expect(DirectorySnapshot.current.answers.count).to eq(snapshot_answers(italy: true).size)
+  end
+
   # CA8
   shared_examples 'a failed update' do |detail|
     it 'leaves the copy and its date as they were, and records why' do
@@ -77,10 +93,10 @@ RSpec.describe DirectorySnapshotting::Take do
 
   context 'when the Data Service Directory refuses one country by another code' do
     before do
-      refused = common_services_answer('dsd_aucun_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0003')
+      refused = common_services_answer('dsd_aucun_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0004')
       serve_production_directories(snapshot_answers(data_services: { '19f0783e' => refused }))
     end
 
-    it_behaves_like 'a failed update', failure_code: 'DSD:ERR:0003'
+    it_behaves_like 'a failed update', failure_code: 'DSD:ERR:0004'
   end
 end

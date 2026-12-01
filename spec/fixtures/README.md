@@ -101,7 +101,7 @@ Produit par les constructeurs de `test/constructeurs/`. C'est un corpus de **non
 
 ## `common_services/` — ce que les annuaires centraux répondent vraiment
 
-Vingt-huit réponses capturées sur l'**environnement d'acceptation** des Common Services, qui est public — dix-huit de l'instance de la Commission, dix de l'instance italienne —, chacune accompagnée d'un fichier `.headers` portant ses deux en-têtes de signature (`digest` et `oots-response-sig`), et une liste de codes que l'une d'elles adresse. Elles font foi au même titre qu'`incoming/reel/` : c'est sur elles que se lisent la forme réelle des réponses RegRep des annuaires et le mécanisme de signature du chapitre 3.6.2.
+Des réponses capturées sur l'**environnement d'acceptation** des Common Services, qui est public — de l'instance de la Commission et de l'instance italienne —, et deux de l'instance italienne de **production**, chacune accompagnée d'un fichier `.headers` portant ses deux en-têtes de signature (`digest` et `oots-response-sig`), et une liste de codes que l'une d'elles adresse. Elles font foi au même titre qu'`incoming/reel/` : c'est sur elles que se lisent la forme réelle des réponses RegRep des annuaires et le mécanisme de signature du chapitre 3.6.2.
 
 | Fichier | Contenu |
 | --- | --- |

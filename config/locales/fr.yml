@@ -1325,6 +1325,8 @@ fr:
       # d'aucune d'entre elles en particulier.
       catalogue:
         swept: "%{error} (exigence %{requirement})"
+      production_sweep:
+        no_country_codes: "Liste des codes de pays illisible : la copie ne peut pas savoir quels États membres tiennent leur propre instance."
       # Ce que la lecture de la déclaration française rend quand un annuaire
       # refuse autrement que par « rien de publié », ou ne répond pas : la
       # question est nommée par ses paramètres, une par exigence du catalogue
@@ -2396,6 +2398,7 @@ fr:
     directory_snapshotting:
       take:
         failed: "Copie des annuaires de production non reprise, la précédente reste en place : %{error}"
+        absent: "Copie des annuaires de production prise sans %{country}, dont l'instance n'a pas pu être lue : %{error}"
     directory_lookup:
       fetch_providers:
         malformed_question: "Question du Data Service Directory non conforme, pas posée (%{id}) : %{errors}"
@@ -2696,6 +2699,11 @@ fr:
         Dernière tentative échouée le %{date}, sans code de refus d'un annuaire : injoignable,
         réponse illisible ou mal signée, ou truststore illisible.
       refresh: Mettre à jour
+      # Une alerte par État membre dont l'instance des annuaires n'a pas pu
+      # être lue pendant la mise à jour : la copie a été prise sans lui.
+      absent: >-
+        %{country} : l'instance des annuaires de ce pays n'a pas pu être lue le %{date}. Ce qu'elle
+        publie ne figure pas sur cette page.
     summary:
       counts: "%{evidence_types} référencés par %{countries} pour cette exigence."
       evidence_types:

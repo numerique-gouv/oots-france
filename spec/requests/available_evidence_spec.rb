@@ -324,6 +324,156 @@ RSpec.describe 'AvailableEvidence' do
     end
   end
 
+  # OOTS-337: Italy runs its own production instance.
+  describe 'a member state read from its own instance' do
+    let(:absent_italy) { { 'IT' => CommonServicesError.new('Service italien injoignable') } }
+    let(:requirements_of_italy) { DirectorySnapshot::Answer.key({ queryId: EvidenceBrokerClient::REQUIREMENTS_QUERY, 'country-code': 'IT' }) }
+
+    before do
+      stub_code_list(
+        countries: { 'AT' => 'Autriche (l’)', 'EL' => 'Grèce (la)', 'FI' => 'Finlande (la)', 'FR' => 'France (la)', 'IT' => 'Italie (l’)' },
+        country_names: { 'AT' => 'Austria', 'EL' => 'Greece', 'FI' => 'Finland', 'FR' => 'France', 'IT' => 'Italy' },
+      )
+      allow(Resolv::DNS).to receive(:open).and_raise('the page resolves no record')
+    end
+
+    # Read from the last response: `page` keeps the first one of an example.
+    def alerts = response.parsed_body.css('.fr-alert.fr-alert--warning.fr-alert--sm[id^="absence-"]')
+
+    def countries_shown = response.parsed_body.css('#detail-par-pays tbody th').map { it.text.squish }
+
+    # CA2, CA5, CA18: its types, read under `oots-cs:v1.2`, and not those the
+    # deployment's instance holds on it.
+    it "shows on Italy's line the types of its own instance" do
+      take_snapshot(italy: true)
+      get available_evidence_path(requirement_uuid)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.css('#detail-par-pays tbody th').map { it.text.squish })
+        .to eq(['🇦🇹 Autriche', '🇫🇮 Finlande', '🇫🇷 France', '🇬🇷 Grèce', '🇮🇹 Italie'])
+      expect(rows_of('Italie').text).to include('Projectathon Evidence Type', "Agenzia per L'Italia Digitale")
+      expect(page.at_css('main').text).not_to include('0a1b2c3d')
+      expect(alerts).to be_empty
+    end
+
+    # CA3, CA15
+    it 'lists a requirement Italy alone publishes, whose page answers' do
+      take_snapshot(italy: true)
+      get available_evidence_index_path
+
+      card = page.css('#liste-exigences .fr-card').find { it.text.include?('Proof of birth of child') }
+      expect(card.text).to include('Italie')
+      expect(alerts).to be_empty
+
+      get available_evidence_path(italian_only_uuid)
+      expect(response).to have_http_status(:ok)
+      expect(countries_shown).to eq(['🇮🇹 Italie'])
+    end
+
+    # The deployment's instance refuses by `EB:ERR:0001` a requirement Italy
+    # publishes: the page shows Italy's line, not « nothing published ».
+    it "shows Italy's lists for a requirement the deployment's instance holds nothing on" do
+      moved = DirectorySnapshots::ITALIAN_ONLY_REQUIREMENT.sub(italian_only_uuid, empty_requirement_uuid)
+      italian = italian_answers.transform_values { it.gsub(DirectorySnapshots::ITALIAN_ONLY_REQUIREMENT, moved) }
+      italian[evidence_types_key(moved, country: 'IT')] =
+        italian.delete(evidence_types_key(DirectorySnapshots::ITALIAN_ONLY_REQUIREMENT, country: 'IT'))
+      take_snapshot(italy: true, italian:)
+
+      get available_evidence_path(empty_requirement_uuid)
+
+      expect(response).to have_http_status(:ok)
+      expect(countries_shown).to eq(['🇮🇹 Italie'])
+      expect(response.parsed_body.at_css('main').text).not_to include('EB:ERR:0001')
+    end
+
+    context 'when the copy was taken without Italy' do
+      before { take_snapshot(italy: true, italian: {}, absences: absent_italy) }
+
+      # CA12, CA13
+      it 'says so to a visitor, in French and in English, without the error' do
+        get available_evidence_index_path
+
+        expect(alerts.map { it.text.squish }).to eq([
+          "Italie : l'instance des annuaires de ce pays n'a pas pu être lue le 8 novembre 2026. " \
+          'Ce qu\'elle publie ne figure pas sur cette page.',
+        ])
+        expect(page.at_css('main').text).not_to include('injoignable')
+
+        get available_evidence_index_path(locale: 'en')
+        follow_redirect!
+        expect(alerts.first.text.squish).to start_with("Italy: this country's instance of the directories could not be read on")
+      end
+
+      it 'says it on the page of a requirement too' do
+        get available_evidence_path(requirement_uuid)
+
+        expect(alerts.size).to eq(1)
+      end
+
+      # CA13
+      it 'tells the administrator what made the reading fail' do
+        sign_in_as_administrator
+        get available_evidence_index_path
+
+        expect(alerts.first.text).to include('Service italien injoignable')
+      end
+
+      # CA14: nor what the deployment's instance holds on it.
+      it 'shows no line for Italy, and counts it nowhere' do
+        get available_evidence_path(requirement_uuid)
+
+        expect(page.css('#detail-par-pays tbody th').map { it.text.squish })
+          .to eq(['🇦🇹 Autriche', '🇫🇮 Finlande', '🇫🇷 France', '🇬🇷 Grèce'])
+        expect(page.at_css('main').text.squish).to include('référencés par 3 pays')
+      end
+    end
+
+    # CA19: Italy's Evidence Broker answered, its Data Service Directory did
+    # not; what it gave is in the copy, and nothing of it is shown.
+    context 'when the copy keeps what Italy answered, without Italy' do
+      before { take_snapshot(italy: true, absences: absent_italy) }
+
+      it 'names Italy on no line, no card and no choice of country' do
+        get available_evidence_index_path
+
+        expect(response.parsed_body.css('#liste-exigences [data-filter-keys]').pluck('data-filter-keys').join(' ')).not_to include('IT')
+        expect(response.parsed_body.css('#filtre-pays option').pluck('value')).not_to include('IT')
+        card = response.parsed_body.css('#liste-exigences .fr-card').find { it.text.include?('Proof of birth of child') }
+        expect(card.text).to include('Aucun pays')
+
+        get available_evidence_path(requirement_uuid)
+        expect(countries_shown).not_to include('🇮🇹 Italie')
+      end
+    end
+
+    # CA17
+    context 'when Italy failed after giving its requirements' do
+      before { take_snapshot(italy: true, italian: italian_answers.slice(requirements_of_italy), absences: absent_italy) }
+
+      it 'keeps them listed, without any country, under the alert' do
+        get available_evidence_index_path
+
+        card = page.css('#liste-exigences .fr-card').find { it.text.include?('Proof of birth of child') }
+        expect(card.text).to include('Aucun pays')
+        expect(alerts.size).to eq(1)
+
+        get available_evidence_path(italian_only_uuid)
+        expect(response).to have_http_status(:ok)
+        expect(countries_shown).to be_empty
+        expect(alerts.size).to eq(1)
+      end
+    end
+
+    # CA21: Austria runs no instance of its own.
+    it 'sets aside a country whose record could not be resolved, and says so' do
+      take_snapshot(absences: { 'AT' => CommonServicesError.new('Résolution DNS impossible') })
+      get available_evidence_path(requirement_uuid)
+
+      expect(page.css('#detail-par-pays tbody th').map { it.text.squish }).not_to include('🇦🇹 Autriche')
+      expect(alerts.map { it.text.squish.split(' :').first }).to eq(['Autriche'])
+    end
+  end
+
   describe 'POST /justificatifs_disponibles/mise_a_jour' do
     # CA9
     it 'refuses a visitor without a session, and enqueues nothing' do

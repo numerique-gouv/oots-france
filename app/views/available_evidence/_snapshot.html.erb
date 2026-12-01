@@ -14,6 +14,18 @@
   <% end %>
 </div>
 
+<% Array(snapshot&.absences).each do |absence| %>
+  <%= dsfr_alert(type: :warning, size: :sm, html_attributes: { class: 'fr-mb-2w', id: "absence-#{absence.code.downcase}" }) do %>
+    <p>
+      <%= t('available_evidence.snapshot.absent', country: country_names[absence.code].presence || absence.code,
+            date: l(snapshot.taken_at.to_date, format: :long)) %>
+      <% if named_administrator? %>
+        <br><span class="fr-text--xs"><%= absence.failure_detail %></span>
+      <% end %>
+    </p>
+  <% end %>
+<% end %>
+
 <% if last_failure %>
   <%= dsfr_alert(type: :warning, size: :sm, html_attributes: { class: 'fr-mb-4w', id: 'echec-mise-a-jour' }) do %>
     <p>

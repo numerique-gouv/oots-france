@@ -982,6 +982,8 @@ en:
     directories:
       catalogue:
         swept: "%{error} (requirement %{requirement})"
+      production_sweep:
+        no_country_codes: "Country code list unreadable: the copy cannot tell which member states run their own instance."
       french_declaration:
         evidence_broker: "Evidence Broker: %{error} (%{question})"
         data_service_directory: "Data Service Directory: %{error} (%{question})"
@@ -1712,6 +1714,7 @@ en:
     directory_snapshotting:
       take:
         failed: "Copy of the production directories not refreshed, the previous one stays: %{error}"
+        absent: "Copy of the production directories taken without %{country}, whose instance could not be read: %{error}"
     directory_lookup:
       fetch_providers:
         malformed_question: "Non-compliant Data Service Directory question, not asked (%{id}): %{errors}"
@@ -1898,6 +1901,9 @@ en:
         Last attempt failed on %{date}, with no refusal code from a directory: unreachable, an
         unreadable or badly signed answer, or an unreadable trust store.
       refresh: Update
+      absent: >-
+        %{country}: this country's instance of the directories could not be read on %{date}. What it
+        publishes is not shown on this page.
     summary:
       counts: "%{evidence_types} referenced by %{countries} for this requirement."
       evidence_types:

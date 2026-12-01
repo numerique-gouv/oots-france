@@ -27,10 +27,14 @@ module Directories
     # those of the code list, or those the deployment's instance declares when
     # the list cannot be read: an empty list would otherwise show what the
     # Commission still holds on a country, without a word.
-    def initialize(evidence_broker: nil, country_codes: -> { [] })
+    #
+    # `own_instances` tells which countries run one in place of resolving their
+    # records — what a copy of the directories kept of them —, and `home` is
+    # the deployment's catalogue when the caller reads it too.
+    def initialize(evidence_broker: nil, country_codes: -> { [] }, own_instances: nil, home: nil)
       @evidence_broker = evidence_broker || EvidenceBrokerClient.new
-      @home = Catalogue.new(evidence_broker: @evidence_broker)
-      @own = OwnInstances.new(country_codes: -> { country_codes.call.presence || @home.countries })
+      @home = home || Catalogue.new(evidence_broker: @evidence_broker)
+      @own = own_instances || OwnInstances.new(country_codes: -> { country_codes.call.presence || @home.countries })
       @own_catalogues = {}
       @failed = {}
     end
@@ -64,6 +68,19 @@ module Directories
     # refusal reaching the page; an instance of a member state is asked as a
     # sweep is, and its refusal sets it aside.
     def lists(uuid) = home_lists(uuid, strict: true) + own_lists(uuid)
+
+    # Every list of one requirement, `NoMatch` included, the countries whose
+    # instance could not be read set aside; `nil` when the deployment's
+    # instance refuses by `EB:ERR:0001` and no instance of a member state
+    # publishes anything on it either.
+    def lists_or_nothing(uuid)
+      home = home_lists_or_nothing(uuid)
+      own = own_lists(uuid)
+      return if home.nil? && own.empty?
+
+      failed = failures.keys
+      (Array(home) + own).reject { |list| list.country.in?(failed) }
+    end
 
     # What a page about one country reads: its own instance if it runs one, the
     # deployment's otherwise. Raises the error of its record when unreadable.
@@ -159,6 +176,14 @@ module Directories
 
       lists = strict ? @evidence_broker.evidence_type_lists(requirement_id: found.id) : @home.lists(found)
       lists.reject { |list| list.country.in?(@own.codes) }
+    end
+
+    def home_lists_or_nothing(uuid)
+      home_lists(uuid, strict: true)
+    rescue CommonServicesError => e
+      raise unless e.code == Catalogue::EMPTY_RESULT_SET
+
+      nil
     end
 
     def own_lists(uuid)
