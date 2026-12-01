@@ -1,5 +1,5 @@
 # The version is pinned to an exact patch, and must stay in step with
-# `.ruby-version` and the matrix of `.github/workflows/tests.yml`. A floating
+# `.ruby-version` and the `ruby-version` of the workflows. A floating
 # `ruby:4.0` would let a cached image drift far behind continuous integration,
 # and the symptom would be a local `make e2e` failing on a Ruby the workflow
 # never exercises. After any bump here: `docker compose build --pull web`.
