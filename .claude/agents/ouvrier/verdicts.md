@@ -49,7 +49,7 @@ Fait   : <deux ou trois phrases sur ce qui change>
 TDD    : <les chapitres qui justifient, ou le désaccord relevé avec le ticket>
 Questions ouvertes : <aucune | <n>, dans la PR>
 Reliquats : <aucun | <n>, dans la PR — une ligne chacun : quoi, et le chapitre
-            qui le nomme ou « rien ne le nomme »>
+            qui le nomme ou à qui il sert>
 Worktree : <chemin>  (à supprimer après merge)
 ```
 
