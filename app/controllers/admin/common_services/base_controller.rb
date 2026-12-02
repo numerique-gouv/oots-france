@@ -10,15 +10,16 @@ module Admin
     #
     # A directory refusing is information here, not a failure — showing it is
     # what these pages are for — so a refusal is rendered rather than raised:
-    # the section's own page, the fragment alone on the two served in two parts,
+    # the section's own page, the fragment alone on the three served in two parts,
     # or the page being read where it keeps a rescue of its own. A directory
     # unreachable is a failure, and says so in its status.
     #
     # The access points pages sit here too, beside the directories, but read
     # the gateway and not the Common Services: `ReadsPmodeParties` says how they
-    # fail.
+    # fail. The list of France's declaration reads the directories from a
+    # section of its own, and inherits from here for that reason.
     class BaseController < Admin::BaseController
-      # This answers for every page of the section. The two served in two parts
+      # This answers for every page of the section. The three served in two parts
       # rescue for themselves, having made room for an answer with no page
       # around it — as the providers' page next door already does.
       rescue_from CommonServicesError, with: :render_refusal
@@ -28,7 +29,7 @@ module Admin
 
       private
 
-      # The two pages that sweep the catalogue are served in two parts: without
+      # The three pages that sweep the catalogue are served in two parts: without
       # this parameter, the page is its heading and the place
       # `DeferredContentComponent` holds, and nothing goes out to the
       # directories; with it, the sweep runs and only the listing comes back,

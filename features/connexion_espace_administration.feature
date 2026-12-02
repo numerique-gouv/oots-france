@@ -1,7 +1,7 @@
 # language: fr
 Fonctionnalité: Se connecter à l'espace d'administration
 
-  L'espace d'administration est réservé aux agents qui s'identifient par ProConnect avec une adresse d'un domaine admis, ou une adresse que l'équipe qui exploite le service a invitée. Chacune de ses pages demande à l'agent de se connecter, y compris le tableau de bord des jobs. Tout agent connecté lit les annuaires et joue la démarche de démonstration ; le journal des événements, le tableau de bord des jobs et les points d'accès sont réservés aux administrateurs que l'équipe qui exploite le service a nommés. Les scénarios jouent ProConnect eux-mêmes et ne sortent pas vers le réseau : docs/test_e2e.md dit comment.
+  L'espace d'administration est réservé aux agents qui s'identifient par ProConnect avec une adresse d'un domaine admis, ou une adresse que l'équipe qui exploite le service a invitée. Chacune de ses pages demande à l'agent de se connecter, y compris le tableau de bord des jobs. Tout agent connecté lit la déclaration française et les annuaires, et joue la démarche de démonstration ; le journal des événements, le tableau de bord des jobs et les points d'accès sont réservés aux administrateurs que l'équipe qui exploite le service a nommés. Les scénarios jouent ProConnect eux-mêmes et ne sortent pas vers le réseau : docs/test_e2e.md dit comment.
 
   Scénario: sans connexion, le journal des événements n'est pas lisible
     Étant donné un échange en échec avec l'Allemagne
@@ -19,10 +19,10 @@ Fonctionnalité: Se connecter à l'espace d'administration
     Quand il ouvre le journal des événements
     Alors la page de connexion s'affiche
 
-  Scénario: une adresse invitée n'ouvre que les annuaires et la démarche
+  Scénario: une adresse invitée n'ouvre que la déclaration française, les annuaires et la démarche
     Étant donné l'adresse "partenaire@exemple.fr" invitée
     Quand l'invité s'identifie par ProConnect avec l'adresse "partenaire@exemple.fr"
-    Alors la page offre les tuiles "Annuaires centraux et Démarche de démonstration"
+    Alors la page offre les tuiles "Déclaration française et Annuaires centraux et Démarche de démonstration"
     Quand l'agent ouvre l'accueil des annuaires
     Alors la page n'offre pas la carte des points d'accès
     Quand l'agent ouvre "le journal des événements" par son adresse
@@ -32,7 +32,7 @@ Fonctionnalité: Se connecter à l'espace d'administration
     Étant donné l'adresse "Partenaire@Exemple.fr" invitée
     Et l'adresse "Partenaire@Exemple.fr" invitée
     Quand l'invité s'identifie par ProConnect avec l'adresse "partenaire@exemple.fr"
-    Alors la page offre les tuiles "Annuaires centraux et Démarche de démonstration"
+    Alors la page offre les tuiles "Déclaration française et Annuaires centraux et Démarche de démonstration"
     Et l'adresse "partenaire@exemple.fr" n'est invitée qu'une fois
 
   Scénario: un invité dont l'invitation est retirée est renvoyé à la connexion, puis refusé
@@ -58,10 +58,10 @@ Fonctionnalité: Se connecter à l'espace d'administration
     Quand il ouvre le journal des événements
     Alors la page de connexion s'affiche
 
-  Scénario: un agent que personne n'a nommé administrateur ne se voit offrir que les annuaires et la démarche
+  Scénario: un agent que personne n'a nommé administrateur ne se voit offrir que la déclaration française, les annuaires et la démarche
     Étant donné un agent connecté à l'espace d'administration
     Quand l'agent ouvre l'accueil de l'espace d'administration
-    Alors la page offre les tuiles "Annuaires centraux et Démarche de démonstration"
+    Alors la page offre les tuiles "Déclaration française et Annuaires centraux et Démarche de démonstration"
     Et l'en-tête offre les liens "Annuaires et Démo" seulement
     Quand l'agent ouvre l'accueil des annuaires
     Alors la page n'offre pas la carte des points d'accès

@@ -766,6 +766,8 @@ en:
     deferred_content:
       no_script: This page loads its content with JavaScript, and JavaScript is disabled.
       failed: The content of this page could not be loaded. Reload the page to try again.
+    declaration_breadcrumbs:
+      declaration: French declaration
     directory_breadcrumbs:
       directories: Common Services
     directory_query:
@@ -2108,10 +2110,29 @@ en:
         body: >-
           This page is reserved for administrators appointed by the team that runs the service.
           Ask it to appoint you as an administrator.
+    declaration:
+      home:
+        show:
+          title: French declaration
+          requirements_title: European requirements
+          requirements_description: And the French evidence declared to match them
+          procedures_title: French procedures
+          procedures_description: The procedures France declares, and the evidence they require
+      requirements:
+        index:
+          title: European requirements
+          crumb: European requirements
+          search: Search for a requirement, an evidence type
+          loading: Loading every requirement and the French evidence, please wait.
+        listing:
+          none_declared: No French evidence is declared for this requirement.
     home:
       show:
         heading: Administration
         tiles:
+          declaration: >-
+            What France declares to the Common Services: the evidence it issues for each European
+            requirement.
           journal: >-
             The trace of every request, response and refusal, kept for twelve months. Carries
             personal data.

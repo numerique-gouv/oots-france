@@ -998,6 +998,8 @@ fr:
     deferred_content:
       no_script: Cette page charge son contenu en JavaScript, et celui-ci est désactivé.
       failed: Le contenu de cette page n'a pas pu être chargé. Rechargez la page pour réessayer.
+    declaration_breadcrumbs:
+      declaration: Déclaration française
     directory_breadcrumbs:
       directories: Annuaires centraux
     directory_query:
@@ -2988,10 +2990,32 @@ fr:
         body: >-
           Cette page est réservée aux administrateurs nommés par l'équipe qui exploite le service.
           Demandez-lui d'être nommé administrateur.
+    # Ce que la France déclare aux annuaires, lu dans les annuaires et nulle
+    # part ailleurs.
+    declaration:
+      home:
+        show:
+          title: Déclaration française
+          requirements_title: Exigences européennes
+          requirements_description: Et les justificatifs français qui sont déclarés pour leur correspondre
+          procedures_title: Démarches françaises
+          procedures_description: Les démarches que la France déclare, et les justificatifs qu'elles requièrent
+      requirements:
+        index:
+          title: Exigences européennes
+          crumb: Exigences européennes
+          search: Rechercher une exigence, un type de justificatif
+          # La page balaye le catalogue avant de pouvoir écrire une seule carte.
+          loading: Chargement de toutes les exigences et des justificatifs français, veuillez patienter.
+        listing:
+          none_declared: Aucun justificatif français n'est déclaré pour cette exigence.
     home:
       show:
         heading: Administration
         tiles:
+          declaration: >-
+            Ce que la France déclare aux annuaires centraux : les justificatifs qu'elle délivre pour chaque
+            exigence européenne.
           journal: >-
             La trace de chaque requête, réponse et refus, conservée douze mois. Porte des
             données personnelles.

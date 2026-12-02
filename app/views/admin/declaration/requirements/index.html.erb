@@ -1,0 +1,10 @@
+<% content_for :title, t('admin.declaration.requirements.index.title') %>
+
+<%= render DeclarationBreadcrumbsComponent.new(trail: [[t('admin.declaration.requirements.index.crumb'), nil]]) %>
+
+<h1 class="fr-h3"><%= t('admin.declaration.requirements.index.title') %></h1>
+
+<%= render DeferredContentComponent.new(
+      url: admin_declaration_requirements_path(listing: 1),
+      message: t('admin.declaration.requirements.index.loading'),
+    ) %>
