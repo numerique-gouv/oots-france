@@ -109,6 +109,13 @@ ignore_unused:
   - controllers.admin.demo.identifications.not_closed
   - controllers.france_connect.signed_out
   - available_evidence.refreshes.create.{launched,already_running}
+  # The notices of the declaration's gestures, which the flash carries as keys.
+  - admin.french_declaration.answers.{create.answered,destroy.detached}
+  - admin.french_declaration.combinations.{create.saved,update.saved,destroy.removed}
+  - admin.french_declaration.comparisons.create.{launched,already_running}
+  - admin.french_declaration.evidence_types.{create.declared,update.revised,destroy.withdrawn}
+  - admin.french_declaration.no_matches.{create.declared,destroy.withdrawn}
+  - admin.french_declaration.procedures.{save.saved,destroy.removed}
   - components.directory_query.identifiers.*
   # Looked up by a key composed of the field name read off the subject, falling
   # back on that name when no wording translates it.
