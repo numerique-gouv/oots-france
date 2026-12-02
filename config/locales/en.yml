@@ -2389,7 +2389,6 @@ en:
             This country as a <strong>provider</strong>: the requirements for which it publishes an evidence type, whichever
             country imposes them. This is what a correspondent obtains by sending it a request.
           search: Search a requirement, an evidence type
-          card: What satisfies this requirement %{country}.
           loading: Loading all the evidence published by this country, please wait.
       declarations:
         role_html: "%{country}, as a <strong>requester</strong>"

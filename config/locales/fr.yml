@@ -3362,7 +3362,6 @@ fr:
             Ce pays en <strong>fournisseur</strong> : les exigences pour lesquelles il publie un type de justificatif, quel que
             soit le pays qui les impose. C'est ce qu'un correspondant obtient en lui adressant une requête.
           search: Rechercher une exigence, un type de justificatif
-          card: Ce qui satisfait cette exigence %{country}.
           # Comme celle de la liste des exigences, et pour la même raison : la
           # page balaye le catalogue avant de pouvoir écrire une seule ligne.
           loading: Chargement de tous les justificatifs publiés par ce pays, veuillez patienter.

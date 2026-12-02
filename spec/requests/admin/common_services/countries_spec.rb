@@ -174,6 +174,15 @@ RSpec.describe 'Admin::CommonServices::Countries' do
           'requirement-id' => a_string_including('requirements')))).not_to have_been_made
     end
 
+    it 'gives each card nothing between the requirement and what satisfies it' do
+      get admin_common_services_country_requirements_path('FR', listing: 1)
+
+      cards = response.parsed_body.css('#exigences-satisfaites .fr-card')
+      expect(cards).not_to be_empty
+      expect(cards.css('.fr-card__desc')).to be_empty
+      expect(cards).to all(satisfy { |card| card.classes.include?('card--dense') })
+    end
+
     it 'shows nothing for a country that publishes nothing' do
       get admin_common_services_country_requirements_path('LT', listing: 1)
 
