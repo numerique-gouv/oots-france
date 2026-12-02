@@ -10,6 +10,7 @@ module DeclarationKeeping
 
       declaration = reading.read
       declaration.persist!
+      context.kept = declaration.entries.any?
       context.missing = declaration.missing
     rescue CommonServicesError, ConfigurationError => e
       fail_with_error(:common_services_refused, errors: [e.message])

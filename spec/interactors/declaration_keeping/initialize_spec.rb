@@ -7,6 +7,7 @@ RSpec.describe DeclarationKeeping::Initialize do
 
   it 'keeps in the base what the directories publish for France, and nothing else' do
     expect(outcome).to be_a_success
+    expect(outcome.kept).to be(true)
 
     expect(Declaration.load.difference(french_directories(answers).read)).to be_none
     expect(Declared::ReferenceFramework.count).to eq(2)
@@ -63,6 +64,7 @@ RSpec.describe DeclarationKeeping::Initialize do
 
     it 'keeps nothing, and names every kind of object the submission demands' do
       expect(outcome.missing.map(&:rule)).to match_array(Declaration::REQUIRED_KINDS.values)
+      expect(outcome.kept).to be(false)
       expect(Declaration).not_to be_kept
     end
   end

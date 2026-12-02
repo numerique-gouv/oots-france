@@ -75,7 +75,8 @@ class CreateDeclaredTables < ActiveRecord::Migration[8.1]
   private
 
   # The `id` in `urn:uuid:` each object carries in the submission, drawn once by
-  # the base and kept: the directories' query interface returns none stable.
+  # the base and kept: the TDD do not promise that the `id` an answer gives an object
+  # stays the same.
   def create_declared(name, &)
     create_table(:"declared_#{name}") do |table|
       table.uuid :registry_object_id, null: false, default: -> { 'gen_random_uuid()' }, index: { unique: true }

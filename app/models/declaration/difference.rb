@@ -6,8 +6,8 @@ class Declaration
   # published.
   #
   # Objects are matched by business identifier, never by `registry_object_id`:
-  # the directories' query interface returns no stable `id`, and the base's is
-  # its own.
+  # the TDD promise nothing of the `id` an answer gives an object staying the
+  # same, and the base's is its own.
   class Difference < Data.define(:added, :changed, :removed)
     # One object present on both sides, and the elements whose value differs,
     # each as `[published, declared]`.

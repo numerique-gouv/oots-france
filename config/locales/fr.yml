@@ -1329,15 +1329,16 @@ fr:
         no_country_codes: "Liste des codes de pays illisible : la copie ne peut pas savoir quels États membres tiennent leur propre instance."
       # Ce que la lecture de la déclaration française rend quand un annuaire
       # refuse autrement que par « rien de publié », ou ne répond pas : la
-      # question est nommée par ses paramètres, une par exigence du catalogue
-      # étant posée. `inconsistent` : deux réponses publient le même objet
-      # différemment.
+      # question est nommée par ses paramètres, qu'elle porte sur une exigence
+      # ou sur un type de justificatif. `inconsistent` : deux réponses publient
+      # le même objet différemment. `unasked_requirement`, `unasked_service` : la
+      # réponse porte sur autre chose que ce qui était demandé.
       french_declaration:
         evidence_broker: "Evidence Broker : %{error} (%{question})"
         data_service_directory: "Data Service Directory : %{error} (%{question})"
         inconsistent: Les annuaires publient « %{key} » de deux façons différentes
         unasked_requirement: L'Evidence Broker répond sur l'exigence « %{answered} » à une question sur « %{asked} »
-        unasked: Le Data Service Directory répond pour « %{asked} » par le service « %{service} » d'un autre type, « %{evidence_type} »
+        unasked_service: Le Data Service Directory répond pour « %{asked} » par le service « %{service} » d'un autre type, « %{evidence_type} »
       common_services:
         no_evidence_type: Aucun type de justificatif pour la démarche « %{procedure} » dans le pays « %{country} »
         no_provider: Aucun fournisseur pour le type de justificatif « %{evidence_type} » dans le pays « %{country} »

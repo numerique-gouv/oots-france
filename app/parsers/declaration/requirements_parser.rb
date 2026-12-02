@@ -22,10 +22,8 @@ class Declaration
     # submission carry nothing else there, so a title read beside it is not
     # held.
     def read_framework(found, requirement)
-      identifier = required(text(found, './sdg:Identifier'), 'Identifier', owner: 'sdg:ReferenceFramework')
-
       ReferenceFramework.new(
-        identifier:,
+        identifier: identifier(found, owner: 'sdg:ReferenceFramework'),
         titles: wordings(found, 'Title'),
         descriptions: wordings(found, 'Description'),
         procedure_code: text(found, './sdg:RelatedTo/sdg:Identifier').presence,

@@ -10,17 +10,17 @@ module Directories
   # other refusal, and any outage, is raised naming the directory and the
   # question — a difference believed empty would have France submit blind.
   #
-  # Read past the cache, for the same reason.
+  # Read past the cache, for the same reason; and from France's instances
+  # whatever country the deployment's queries default to, the catalogue naming
+  # none — another instance's catalogue would leave France's requirements
+  # unswept.
   class FrenchDeclaration
     COUNTRY = Declaration::COUNTRY
 
     def initialize(evidence_broker: nil, data_service_directory: nil)
-      @evidence_broker = evidence_broker ||
-                         EvidenceBrokerClient.new(query: CommonServicesQuery.new(CommonServicesInstance::EVIDENCE_BROKER, fresh: true))
+      @evidence_broker = evidence_broker || EvidenceBrokerClient.new(query: french_query(CommonServicesInstance::EVIDENCE_BROKER))
       @data_service_directory = data_service_directory ||
-                                DataServiceDirectoryClient.new(
-                                  query: CommonServicesQuery.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY, fresh: true),
-                                )
+                                DataServiceDirectoryClient.new(query: french_query(CommonServicesInstance::DATA_SERVICE_DIRECTORY))
     end
 
     def read
@@ -38,6 +38,8 @@ module Directories
     end
 
     private
+
+    def french_query(service) = CommonServicesQuery.new(service, instance: CommonServicesInstance.new(service, country: COUNTRY), fresh: true)
 
     # The catalogue, and whatever requirement a French procedure declares that
     # the catalogue would leave out: each its own question.
@@ -65,7 +67,7 @@ module Directories
       asking(:data_service_directory, 'evidence-type-classification': classification, 'country-code': COUNTRY) do
         readings = @data_service_directory.data_services(evidence_type_classification: classification, country_code: COUNTRY,
           parser: Declaration::DataServicesParser)
-        readings.each { |reading| reject_unasked(reading.data_service, classification) }
+        readings.each { |reading| reject_unasked_service(reading.data_service, classification) }
         readings
       end || []
     end
@@ -96,7 +98,7 @@ module Directories
     # A procedure declaring several requirements comes back once under each.
     def merged_frameworks(frameworks)
       merged(frameworks, except: :requirements).map do |framework|
-        framework.with(requirements: frameworks.select { |same| same.key == framework.key }.flat_map(&:requirements).uniq.sort)
+        framework.with(requirements: frameworks.select { |same| same.key == framework.key }.flat_map(&:requirements))
       end
     end
 
@@ -111,16 +113,16 @@ module Directories
     end
 
     def reject_unasked_requirement(requirement, asked)
-      return if requirement.nil? || requirement.key == asked
+      return if requirement.key == asked
 
       raise CommonServicesError, I18n.t('gateways.directories.french_declaration.unasked_requirement', answered: requirement.key, asked:)
     end
 
-    def reject_unasked(service, classification)
+    def reject_unasked_service(service, classification)
       return if service.evidence_type == classification
 
       raise CommonServicesError,
-        I18n.t('gateways.directories.french_declaration.unasked', service: service.key, evidence_type: service.evidence_type, asked: classification)
+        I18n.t('gateways.directories.french_declaration.unasked_service', service: service.key, evidence_type: service.evidence_type, asked: classification)
     end
 
     # The question is named by the parameters it was asked with, as the

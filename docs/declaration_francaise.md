@@ -19,7 +19,7 @@ Sept tables `declared_*`, une par sorte d'objet que porte une soumission combin�
 | Fournisseur — `EvidenceProvider` | son identifiant et son `schemeID` | noms, adresse, juridiction |
 | Point d'accès — `AccessService` | son identifiant et son `schemeID` | noms, versions de l'EDM parlées |
 
-Chaque objet reçoit de la base, une fois pour toutes, l'`id` en `urn:uuid:` qu'il porte dans le message (`registry_object_id`) : l'interface de requête des annuaires ne rend pas d'`id` stable. Les liens, eux, passent par ce qui nomme chaque objet dans les annuaires, et c'est ce qui rend la base comparable à ce qu'ils publient.
+Chaque objet reçoit de la base, une fois pour toutes, l'`id` en `urn:uuid:` qu'il porte dans le message (`registry_object_id`) : les réponses des annuaires donnent bien un `id` à chaque objet ([3.2.4 §4.2.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932939), [3.1.4 §4.3.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932957)), mais les TDD ne promettent rien de sa stabilité d'une requête à l'autre. Les liens, eux, passent par ce qui nomme chaque objet dans les annuaires, et c'est ce qui rend la base comparable à ce qu'ils publient.
 
 Le code : `Declaration` est la valeur que l'application lit et écrit, `Declared::*` les tables qui la stockent, `Directories::FrenchDeclaration` la lecture des annuaires.
 
@@ -29,7 +29,7 @@ Le code : `Declaration` est la valeur que l'application lit et écrit, `Declared
 docker compose exec web bin/rails declaration:initialize
 ```
 
-La commande lit ce que les annuaires que le déploiement interroge publient pour `FR` et l'écrit en base. L'Evidence Broker ne se questionne pas par pays fournisseur : elle balaie donc le catalogue des exigences une à une, puis demande au Data Service Directory les services de chaque type français. `EB:ERR:0001` et `DSD:ERR:0001` disent « rien de publié ici » ; tout autre refus, et toute panne, arrête la commande en nommant l'annuaire et la question.
+La commande lit ce que les instances de la France de l'Evidence Broker et du Data Service Directory publient pour `FR`, dans l'environnement du déploiement et quel que soit `PAYS_SERVICES_COMMUNS`, et l'écrit en base. L'Evidence Broker ne se questionne pas par pays fournisseur : elle balaie donc le catalogue des exigences une à une, puis demande au Data Service Directory les services de chaque type français. `EB:ERR:0001` et `DSD:ERR:0001` disent « rien de publié ici » ; tout autre refus, et toute panne, arrête la commande en nommant l'annuaire et la question.
 
 Elle refuse de tourner sur une base qui porte déjà une déclaration : la base devient la source, et une relecture des annuaires ne doit pas l'effacer par mégarde.
 
@@ -39,7 +39,7 @@ Elle n'invente rien. Ce que la soumission exige et que les annuaires ne publient
 > Ce que publie un annuaire et que la base ne sait pas tenir fait **échouer** l'initialisation en le nommant, plutôt que de se perdre : les classifications de fournisseur (`sdg:EvidenceProviderClassification`), les juridictions additionnelles, une description de fournisseur, plusieurs points d'accès pour un service, deux intitulés d'une même langue, un objet sans identifiant, le même objet publié différemment par deux réponses. La France n'en publie aucun ; le jour où elle le fera, la table concernée gagnera une colonne.
 
 > [!WARNING]
-> Un service de données que la France publierait pour un type de justificatif hors de toute combinaison française **n'est pas lu** : le Data Service Directory ne se questionne que par type, et seules les combinaisons disent quels types demander. Une soumission le retirerait sans que l'écart l'ait montré.
+> Ce que la France publierait hors du chemin des questions **n'est pas lu**, et une soumission le retirerait sans que l'écart l'ait montré : un type de justificatif hors de toute combinaison française (l'Evidence Broker ne rend un type que dans une combinaison), un service de données pour un tel type (le Data Service Directory ne se questionne que par type, et seules les combinaisons disent quels types demander), un fournisseur ou un point d'accès sans service de données (le Data Service Directory ne les rend qu'à travers un service). Ce sont les états intermédiaires de la saisie à la main que décrit [configurer_les_annuaires_via_l_interface.md](configurer_les_annuaires_via_l_interface.md) : initialiser à mi-chemin garde une base sans eux, et comparer à mi-chemin rend un écart vide qui n'en est pas un.
 
 ## La validation du message
 

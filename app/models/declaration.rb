@@ -8,9 +8,10 @@
 # §5.2 and 3.1.6 §6.3), each object linked to the others by what identifies it
 # in the directories — a requirement's address, an evidence type's
 # classification, a provider's identifier and scheme —, never by the
-# `registry_object_id` the base gives it: the query interface returns no stable
-# `id`, so only the business identifier compares the base with what the
-# directories publish.
+# `registry_object_id` the base gives it: chapters 3.2.4 and 3.1.4 give each
+# object of an answer an `id` and promise nothing of it staying the same, so
+# only the business identifier compares the base with what the directories
+# publish.
 #
 # A value that never touches the base, except to be loaded from it and
 # persisted to it: `scripts/validate_schematron.sh` renders a submission from
