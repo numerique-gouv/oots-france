@@ -49,7 +49,7 @@ namespace :declaration do
     file = arguments[:file]
     raise ArgumentError, 'Usage : rake "declaration:submission[fichier]"' if file.blank?
 
-    abort 'Aucune déclaration en base : lancer declaration:initialize.' unless Declaration.kept?
+    abort I18n.t('interactors.failures.declaration_not_kept') unless Declaration.kept?
 
     declaration = Declaration.load
     File.write(file, SubmitObjectsRequestBuilder.new(declaration:).render)

@@ -67,7 +67,7 @@ module Directories
       asking(:data_service_directory, 'evidence-type-classification': classification, 'country-code': COUNTRY) do
         readings = @data_service_directory.data_services(evidence_type_classification: classification, country_code: COUNTRY,
           parser: Declaration::DataServicesParser)
-        readings.each { |reading| reject_unasked(reading.data_service, classification) }
+        readings.each { |reading| reject_unasked_service(reading.data_service, classification) }
         readings
       end || []
     end
@@ -98,7 +98,7 @@ module Directories
     # A procedure declaring several requirements comes back once under each.
     def merged_frameworks(frameworks)
       merged(frameworks, except: :requirements).map do |framework|
-        framework.with(requirements: frameworks.select { |same| same.key == framework.key }.flat_map(&:requirements).uniq.sort)
+        framework.with(requirements: frameworks.select { |same| same.key == framework.key }.flat_map(&:requirements))
       end
     end
 
@@ -113,16 +113,16 @@ module Directories
     end
 
     def reject_unasked_requirement(requirement, asked)
-      return if requirement.nil? || requirement.key == asked
+      return if requirement.key == asked
 
       raise CommonServicesError, I18n.t('gateways.directories.french_declaration.unasked_requirement', answered: requirement.key, asked:)
     end
 
-    def reject_unasked(service, classification)
+    def reject_unasked_service(service, classification)
       return if service.evidence_type == classification
 
       raise CommonServicesError,
-        I18n.t('gateways.directories.french_declaration.unasked', service: service.key, evidence_type: service.evidence_type, asked: classification)
+        I18n.t('gateways.directories.french_declaration.unasked_service', service: service.key, evidence_type: service.evidence_type, asked: classification)
     end
 
     # The question is named by the parameters it was asked with, as the

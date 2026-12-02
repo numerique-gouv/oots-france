@@ -13,7 +13,7 @@ class Declaration
     def read = records(DataServicesResponseParser::DATA_SERVICE).map { |found| read_service(found) }
 
     def read_service(found)
-      identifier = required(text(found, './sdg:Identifier'), 'Identifier', owner: 'sdg:DataServiceEvidenceType')
+      identifier = identifier(found, owner: 'sdg:DataServiceEvidenceType')
       reject_unheld(found, owner: identifier)
 
       access = at(found, './sdg:AccessService')
@@ -76,9 +76,7 @@ class Declaration
 
     # An access point and a provider are named by an identifier and its scheme together.
     def party(found, owner:)
-      identifier = at(found, './sdg:Identifier')
-
-      [required(identifier&.text&.strip, 'Identifier', owner:), required(attribute(identifier, 'schemeID'), 'Identifier/@schemeID', owner:)]
+      [identifier(found, owner:), required(attribute(at(found, './sdg:Identifier'), 'schemeID'), 'Identifier/@schemeID', owner:)]
     end
   end
 end

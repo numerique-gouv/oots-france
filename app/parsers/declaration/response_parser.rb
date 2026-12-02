@@ -93,6 +93,8 @@ class Declaration
 
     # What names an object in the directories, without which the base can
     # neither hold it nor tell it from another.
+    def identifier(found, owner:) = required(text(found, './sdg:Identifier'), 'Identifier', owner:)
+
     def required(value, element, owner:)
       return value if value.present?
 
@@ -103,9 +105,10 @@ class Declaration
     # would be removed by a submission.
     def records(path)
       found = super
-      return found if found.size == registry_objects.size && registry_objects.all? { |object| single_record?(object) }
+      unread = registry_objects.count { |object| !single_record?(object) || at(object, path).nil? }
+      return found if unread.zero?
 
-      raise CommonServicesError, I18n.t('parsers.declaration.response.unread', count: registry_objects.count { |object| !single_record?(object) || at(object, path).nil? })
+      raise CommonServicesError, I18n.t('parsers.declaration.response.unread', count: unread)
     end
 
     def single_record?(object) = object.element_children.one? && all(object, './rim:Slot/rim:SlotValue/*').one?
@@ -113,13 +116,12 @@ class Declaration
     # Both Evidence Broker queries carry the requirement whole.
     def read_requirement(found)
       Requirement.new(
-        identifier: required(text(found, './sdg:Identifier'), 'Identifier', owner: 'sdg:Requirement'),
+        identifier: identifier(found, owner: 'sdg:Requirement'),
         names: wordings(found, 'Name'),
         descriptions: wordings(found, 'Description'),
       )
     end
 
-    # Read the same in every directory answer, whatever object it belongs to.
     def wordings(node, element) = by_language(all(node, "./sdg:#{element}"))
 
     def texts(node, element) = all(node, "./sdg:#{element}").map { |found| found.text.strip }

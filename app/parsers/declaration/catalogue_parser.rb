@@ -9,6 +9,6 @@ class Declaration
 
     private
 
-    def read = records(REQUIREMENT).map { |found| required(text(found, './sdg:Identifier'), 'Identifier', owner: 'sdg:Requirement') }
+    def read = records(REQUIREMENT).map { |found| identifier(found, owner: 'sdg:Requirement') }
   end
 end

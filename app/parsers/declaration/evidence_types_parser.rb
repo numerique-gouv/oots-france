@@ -32,10 +32,8 @@ class Declaration
     end
 
     def read_list(found)
-      identifier = required(text(found, './sdg:Identifier'), 'Identifier', owner: 'sdg:EvidenceTypeList')
-
       EvidenceTypeList.new(
-        identifier:,
+        identifier: identifier(found, owner: 'sdg:EvidenceTypeList'),
         names: wordings(found, 'Name'),
         match_type: text(found, './sdg:MatchType').presence,
         match_descriptions: wordings(found, 'MatchDescription'),
