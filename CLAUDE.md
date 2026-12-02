@@ -235,6 +235,7 @@ Rules:
 | [`contradicteur`](.claude/agents/contradicteur.md) | Reads one issue and reports what contradicts what, eight classes, each proven; proposes the correction, applies none. Read-only |
 | [`spec-nerd`](.claude/agents/spec-nerd.md) | Writes, completes and statuses the Linear issues against the TDD, through `tdd-nerd` and `contradicteur`; asks the user only what no chapter settles, in one batch |
 | [`ouvrier`](.claude/agents/ouvrier.md) | Delivers one ticket end to end in its own worktree — plan, implementation, PR, convergence — and never merges |
+| [`designer-ux`](.claude/agents/designer-ux.md) | Draws the mockups of a workstream from the existing screens, publishes them as a claude.ai artifact and handles the user's comments on it; writes no code. Launched by `orchestrateur` |
 | [`harness-engineer`](.claude/agents/harness-engineer.md) | Rereads the harness against the latest runs, measures its shape, fixes it where the rule will be read, and plans the measurement of each change. Audits, opens the PR, never merges; `/harness-engineer` launches it |
 
 | Skill | What it does |
