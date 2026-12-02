@@ -1,0 +1,24 @@
+<%# Requirements are chosen from the Evidence Broker's catalogue, narrowed by
+    a search, and never typed (R-EB-SUB-C012). %>
+<% errors = local_assigns[:errors] || [] %>
+<fieldset class="fr-fieldset requirement-choice <%= 'fr-fieldset--error' if errors.any? %>">
+  <legend class="fr-fieldset__legend"><%= legend %>
+    <% if local_assigns[:hint] %><span class="fr-hint-text"><%= hint %></span><% end %>
+  </legend>
+  <div class="fr-fieldset__element">
+    <%= render SearchFieldComponent.new(label: t('admin.french_declaration.requirement_choice.search'), id: "#{id}-recherche",
+          entries: "##{id} > *") %>
+  </div>
+  <div class="fr-fieldset__element requirement-choice__list" id="<%= id %>">
+    <% offered.each do |requirement| %>
+      <div class="fr-checkbox-group fr-checkbox-group--sm">
+        <% box = "#{id}-#{requirement.uuid}" %>
+        <%= check_box_tag "#{form.object_name}[#{field}][]", requirement.identifier, selected.include?(requirement.identifier), id: box %>
+        <label class="fr-label" for="<%= box %>"><%= requirement.label %></label>
+      </div>
+    <% end %>
+  </div>
+  <% errors.each do |message| %>
+    <p class="fr-error-text fr-fieldset__element"><%= message %></p>
+  <% end %>
+</fieldset>

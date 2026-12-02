@@ -1,0 +1,43 @@
+<% limit = FrenchDeclaration::EvidenceTypeForm::DESCRIPTION_LIMIT %>
+<%= render 'admin/french_declaration/field', form:, model:, attribute: :title_en, required: true %>
+<%= render 'admin/french_declaration/field', form:, model:, attribute: :title_fr %>
+<%= render 'admin/french_declaration/field', form:, model:, attribute: :description_en, multiline: true,
+      hint: t('admin.french_declaration.evidence_type_fields.limit', count: limit) %>
+<%= render 'admin/french_declaration/field', form:, model:, attribute: :description_fr, multiline: true,
+      hint: t('admin.french_declaration.evidence_type_fields.limit', count: limit) %>
+
+<% format_errors = model.errors.full_messages_for(:formats) %>
+<fieldset class="fr-fieldset <%= 'fr-fieldset--error' if format_errors.any? %>">
+  <legend class="fr-fieldset__legend"><%= model.class.human_attribute_name(:formats) %> *
+    <span class="fr-hint-text"><%= t('admin.french_declaration.evidence_type_fields.formats_hint') %></span>
+  </legend>
+  <% %w[application/pdf application/json application/xml image/png image/jpeg image/svg+xml].each do |format| %>
+    <div class="fr-fieldset__element fr-fieldset__element--inline">
+      <div class="fr-checkbox-group">
+        <% id = "#{form.object_name}-format-#{format.parameterize}" %>
+        <%= check_box_tag "#{form.object_name}[formats][]", format, model.formats.include?(format), id: %>
+        <label class="fr-label" for="<%= id %>"><%= OotsMediaType::EXTENSIONS.fetch(format).upcase %></label>
+      </div>
+    </div>
+  <% end %>
+  <% format_errors.each do |message| %>
+    <p class="fr-error-text fr-fieldset__element"><%= message %></p>
+  <% end %>
+</fieldset>
+
+<% level_errors = model.errors.full_messages_for(:level_of_assurance) %>
+<fieldset class="fr-fieldset <%= 'fr-fieldset--error' if level_errors.any? %>">
+  <legend class="fr-fieldset__legend"><%= model.class.human_attribute_name(:level_of_assurance) %> *</legend>
+  <% NaturalPerson::LEVELS_OF_ASSURANCE.each do |level| %>
+    <div class="fr-fieldset__element fr-fieldset__element--inline">
+      <div class="fr-radio-group">
+        <% id = "#{form.object_name}-niveau-#{level.downcase}" %>
+        <%= radio_button_tag "#{form.object_name}[level_of_assurance]", level, model.level_of_assurance == level, id: %>
+        <label class="fr-label" for="<%= id %>"><%= t("admin.french_declaration.levels.#{level}") %></label>
+      </div>
+    </div>
+  <% end %>
+  <% level_errors.each do |message| %>
+    <p class="fr-error-text fr-fieldset__element"><%= message %></p>
+  <% end %>
+</fieldset>

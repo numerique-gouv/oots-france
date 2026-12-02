@@ -1,0 +1,5 @@
+<%= render 'admin/french_declaration/header', title: t('admin.french_declaration.procedures.new.title'), current: :procedures,
+      trail: [[t('admin.french_declaration.procedures.index.title'), admin_french_declaration_procedures_path],
+              [t('admin.french_declaration.procedures.new.title'), nil]] %>
+
+<%= render 'admin/french_declaration/procedures/form', url: admin_french_declaration_procedures_path, method: :post %>

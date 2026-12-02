@@ -1,0 +1,4 @@
+<%= render 'admin/french_declaration/header', title: procedure.label, current: :procedures,
+      trail: [[t('admin.french_declaration.procedures.index.title'), admin_french_declaration_procedures_path], [procedure.label, nil]] %>
+
+<%= render 'admin/french_declaration/procedures/form', url: admin_french_declaration_procedure_path(procedure), method: :patch %>

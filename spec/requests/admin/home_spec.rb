@@ -9,6 +9,7 @@ RSpec.describe 'Admin::Home' do
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.css("a[href='#{admin_common_services_root_path}']")).not_to be_empty
+      expect(response.parsed_body.css("a[href='#{admin_french_declaration_root_path}']")).not_to be_empty
       expect(response.parsed_body.css("a[href='#{admin_journal_root_path}']")).not_to be_empty
       expect(response.parsed_body.css("a[href='#{admin_jobs_path}']")).not_to be_empty
       expect(response.parsed_body.css("a[href='#{admin_demo_root_path}']")).not_to be_empty
@@ -36,11 +37,11 @@ RSpec.describe 'Admin::Home' do
   describe 'GET /admin for an agent nobody named administrator' do
     before { sign_in }
 
-    it 'offers the directories and the demonstration, and nothing else' do
+    it 'offers the directories, the declaration and the demonstration, and nothing else' do
       get admin_root_path
 
       tiles = response.parsed_body.css('.fr-tile a').pluck('href')
-      expect(tiles).to eq([admin_common_services_root_path, admin_demo_root_path])
+      expect(tiles).to eq([admin_common_services_root_path, admin_french_declaration_root_path, admin_demo_root_path])
     end
 
     it 'leaves the journal and the jobs out of the header' do

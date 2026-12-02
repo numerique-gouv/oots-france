@@ -1088,3 +1088,82 @@ if Rails.env.development?
 
   puts "#{ConnectivityTest.count} tests de connectivité, un par issue réglée, l'échec avec et sans code."
 end
+
+# A French declaration the pages of `/admin/declaration` show every state of:
+# an evidence type delivering two formats that meets a requirement alone, a
+# combination of two, a requirement France declares no evidence for, two
+# procedures — one under the test code `00` —, requirements of the acceptance
+# catalogue but one, carried by a procedure, that the Evidence Broker does not
+# publish, the provider and the access point, and a comparison kept as the
+# console keeps it, where one evidence type is not published. Written once:
+# from then on the base is the declaration, and the console changes it.
+if Rails.env.development? && !Declaration.kept?
+  catalogue = 'https://sr.acc.oots.tech.ec.europa.eu/requirements'
+  classifications = 'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/FR'
+  enrolment = "#{catalogue}/2d21a531-d30e-4e30-9e5e-b53d6aedb30b"
+  admission = "#{catalogue}/faf3d40a-3080-40aa-9598-340abe7bf118"
+  test_requirement = "#{catalogue}/00000000-0000-0000-0000-000000000000"
+  unpublished = "#{catalogue}/5eed0000-0000-4000-8000-000000000001"
+  student_status = "#{classifications}/5eed0000-0000-4000-8000-0000000000a1"
+  attestation = "#{classifications}/5eed0000-0000-4000-8000-0000000000a2"
+  provider = ['urn:cef.eu:names:identifier:EAS:0009', '13002526500013']
+  access_service = ['urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR', 'AP_FR_01']
+
+  requirement = ->(identifier, name) { Declaration::Requirement.new(identifier:, names: { 'EN' => name }, descriptions: {}) }
+  list = lambda do |identifier, requirement_identifier, types, names: {}, match_type: nil|
+    Declaration::EvidenceTypeList.new(identifier:, names:, match_type:, match_descriptions: {}, country: 'FR',
+      requirement: requirement_identifier, evidence_types: types)
+  end
+  service = lambda do |identifier, type, titles, formats|
+    Declaration::DataService.new(
+      identifier:, evidence_type: type, titles:, descriptions: {}, level_of_assurance: 'Substantial', notes: {},
+      distributions: formats.map { |format| { 'format' => format, 'languages' => [], 'conforms_to' => nil } },
+      evidence_provider: provider, access_service:,
+    )
+  end
+
+  Declaration.new(
+    requirements: [
+      requirement.call(enrolment, 'Proof of enrolment in academic tertiary education'),
+      requirement.call(admission, 'Proof of admission to tertiary education'),
+      requirement.call(test_requirement, '(TEST) Test Requirement'),
+      requirement.call(unpublished, '(SEMÉE) Exigence que l’Evidence Broker ne publie pas'),
+    ],
+    evidence_types: [
+      Declaration::EvidenceType.new(classification: student_status, titles: { 'EN' => 'Student status', 'FR' => 'Statut étudiant' },
+        descriptions: {}, distributions: []),
+      Declaration::EvidenceType.new(classification: attestation, titles: { 'EN' => 'Certificate of enrolment', 'FR' => "Attestation d'inscription" },
+        descriptions: {}, distributions: []),
+    ],
+    evidence_type_lists: [
+      list.call('5eed0000-0000-4000-8000-0000000000b1', enrolment, [student_status], names: { 'EN' => 'Student status' }),
+      list.call('5eed0000-0000-4000-8000-0000000000b2', admission, [student_status, attestation], names: { 'EN' => 'Status and certificate' }),
+      list.call('5eed0000-0000-4000-8000-0000000000b3', test_requirement, [], match_type: 'NoMatch'),
+    ],
+    reference_frameworks: [
+      Declaration::ReferenceFramework.new(identifier: '5eed0000-0000-4000-8000-0000000000c1', titles: { 'EN' => 'Applying for a study grant' },
+        descriptions: {}, procedure_code: 'T1', country: 'FR', requirements: [enrolment, admission]),
+      Declaration::ReferenceFramework.new(identifier: '5eed0000-0000-4000-8000-0000000000c2', titles: { 'EN' => 'Test procedure' },
+        descriptions: {}, procedure_code: '00', country: 'FR', requirements: [test_requirement, unpublished]),
+    ],
+    data_services: [
+      service.call('5eed0000-0000-4000-8000-0000000000d1', student_status, { 'FR' => 'Statut étudiant (MESRI)' }, %w[application/pdf application/json]),
+      service.call('5eed0000-0000-4000-8000-0000000000d2', attestation, { 'FR' => "Attestation d'inscription" }, %w[application/pdf]),
+    ],
+    evidence_providers: [
+      Declaration::EvidenceProvider.new(identifier: provider.last, scheme_id: provider.first,
+        names: { 'FR' => "Ministère de l'Enseignement supérieur et de la Recherche" },
+        address: { 'PostCode' => '75005', 'PostCityName' => 'Paris', 'AdminUnitLevel1' => 'FR' }, country: 'FR'),
+    ],
+    access_services: [
+      Declaration::AccessService.new(identifier: access_service.last, scheme_id: access_service.first, names: { 'EN' => 'AP_FR_01' },
+        conforms_to: %w[oots-edm:v1.2 oots-edm:v2.0]),
+    ],
+  ).persist!
+
+  DeclarationComparison.create!(read_at: Time.zone.parse('2026-12-02 14:02'),
+    differences: [{ 'group' => 'added', 'kind' => 'evidence_types', 'key' => attestation },
+                  { 'group' => 'added', 'kind' => 'data_services', 'key' => '5eed0000-0000-4000-8000-0000000000d2' }])
+
+  puts 'Une déclaration française, et une lecture de l’écart où un justificatif n’est pas publié.'
+end

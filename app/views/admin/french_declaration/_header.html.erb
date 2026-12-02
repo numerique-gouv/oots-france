@@ -1,0 +1,27 @@
+<%# What every page of the declaration opens with: where it stands, which
+    environment the declaration is that of, how it stands against what the
+    directories publish, and the three listings it is kept from. %>
+<% content_for :title, title %>
+<%= render DeclarationBreadcrumbsComponent.new(trail:) %>
+
+<% environment = Settings.common_services_environment %>
+<p class="fr-badge fr-badge--info fr-badge--no-icon fr-mb-1w">
+  <%= { 'acc' => t('admin.french_declaration.header.environments.acc'),
+        'prod' => t('admin.french_declaration.header.environments.prod') }.fetch(environment, environment) %>
+</p>
+<h1><%= title %></h1>
+
+<%= render 'admin/french_declaration/gap' %>
+
+<nav class="declaration-nav fr-mb-4w" aria-label="<%= t('admin.french_declaration.header.navigation') %>">
+  <ul class="fr-btns-group fr-btns-group--inline-sm">
+    <% { requirements: admin_french_declaration_root_path, procedures: admin_french_declaration_procedures_path,
+         parties: admin_french_declaration_parties_path }.each do |section, path| %>
+      <li>
+        <%= link_to t("admin.french_declaration.header.sections.#{section}"), path,
+              class: ['fr-btn', 'fr-btn--sm', section == current ? 'fr-btn--secondary' : 'fr-btn--tertiary-no-outline'],
+              aria: { current: (section == current ? 'page' : nil) } %>
+      </li>
+    <% end %>
+  </ul>
+</nav>

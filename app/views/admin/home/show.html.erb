@@ -2,9 +2,9 @@
 
 <h1><%= t('admin.home.show.heading') %></h1>
 
-<%# Two tiles for an agent nobody named administrator, four otherwise: the
-    columns widen so that two do not leave half a row empty. %>
-<% column = named_administrator? ? 'fr-col-md-3' : 'fr-col-md-6' %>
+<%# Three tiles for an agent nobody named administrator, five otherwise: the
+    columns narrow so that a row holds three. %>
+<% column = 'fr-col-md-4' %>
 
 <div class="fr-grid-row fr-grid-row--gutters">
   <div class="fr-col-12 <%= column %>">
@@ -12,6 +12,13 @@
           title: t('components.directory_breadcrumbs.directories'),
           url: admin_common_services_root_path,
           description: t('admin.home.show.tiles.common_services'),
+        ) %>
+  </div>
+  <div class="fr-col-12 <%= column %>">
+    <%= dsfr_tile(
+          title: t('components.declaration_breadcrumbs.declaration'),
+          url: admin_french_declaration_root_path,
+          description: t('admin.home.show.tiles.declaration'),
         ) %>
   </div>
   <% if named_administrator? %>

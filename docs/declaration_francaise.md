@@ -61,4 +61,6 @@ Rend, objet par objet, ce qu'une soumission de la base changerait à ce que les 
 
 Les annuaires sont lus **sans le cache** des réponses (`DUREE_CACHE_SERVICES_COMMUNS`) : un écart calculé sur des réponses vieilles d'une heure ferait soumettre à l'aveugle. Pour la même raison, un annuaire qui refuse autrement que par « rien de publié », ou qui ne répond pas, fait échouer la commande avec son motif, sans rendre aucun écart, pas même vide.
 
-D'ici la page de la console qui la remplacera, la déclaration ne se modifie qu'à la console Rails de l'exploitant.
+La même lecture se lance depuis la console d'opérateur, par « Lire l'écart », en job de fond (`CompareDeclarationJob`, un seul à la fois) : `DeclarationKeeping::KeepComparison` garde en table `declaration_comparisons` la dernière, ou le refus qui l'a arrêtée, avec son heure — de chaque objet qu'une soumission ajouterait, modifierait ou retirerait, son groupe, sa sorte et ce qui le nomme, sans les éléments que la commande détaille. Les pages de la déclaration l'affichent jusqu'à la lecture suivante, sans jamais la relancer ([espace_administration.md](espace_administration.md#la-déclaration-française)).
+
+La déclaration se modifie depuis la console d'opérateur, sous `/admin/declaration`, par un administrateur nommé ([espace_administration.md](espace_administration.md#la-déclaration-française)) ; chaque geste laisse la base cohérente, sans exigence que rien ne nomme ni justificatif hors de toute combinaison.

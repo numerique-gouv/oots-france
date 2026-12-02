@@ -1,0 +1,52 @@
+<%= render 'admin/french_declaration/header', title: t('admin.french_declaration.requirements.index.title'), trail: [], current: :requirements %>
+
+<p class="fr-col-12 fr-col-md-8"><%= t('admin.french_declaration.requirements.index.lead') %></p>
+
+<% if catalogue_failure %>
+  <%= dsfr_alert(type: :warning, title: t('admin.french_declaration.catalogue_unread'), html_attributes: { class: 'fr-mb-4w' }) do %>
+    <%= catalogue_failure.message %>
+  <% end %>
+<% end %>
+
+<%= render SearchFieldComponent.new(
+      label: t('admin.french_declaration.requirements.index.search'),
+      id: 'recherche-exigence-declaree',
+      entries: '#exigences-declarees > *',
+      tally: '#decompte-exigences-declarees',
+      empty: '#aucune-exigence-declaree',
+      choice: { id: 'etat-exigence', label: t('admin.french_declaration.requirements.index.state'),
+                all: t('admin.french_declaration.requirements.index.states.all'),
+                options: [[t('admin.french_declaration.requirements.index.states.declared'), 'declared'],
+                          [t('admin.french_declaration.requirements.index.states.undeclared'), 'undeclared']] },
+    ) %>
+
+<%= render 'admin/common_services/results_count', id: 'decompte-exigences-declarees', count: @requirements.size %>
+
+<ul id="exigences-declarees" class="declared-requirements fr-raw-list">
+  <% @requirements.each do |requirement| %>
+    <li data-filter-keys="<%= requirement.state %>" class="declared-requirements__row">
+      <p class="fr-mb-1v">
+        <%= link_to requirement.label, admin_french_declaration_requirement_path(requirement.uuid), class: 'fr-link' %>
+      </p>
+      <ul class="fr-badges-group">
+        <% if requirement.no_match? %>
+          <li><span class="fr-badge fr-badge--sm fr-badge--no-icon"><%= t('admin.french_declaration.requirements.no_match') %></span></li>
+        <% elsif requirement.answered? %>
+          <li><span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">
+            <%= t('admin.french_declaration.requirements.index.answers', count: requirement.singles.size + requirement.compounds.size) %>
+          </span></li>
+        <% end %>
+        <% requirement.procedures.each do |procedure| %>
+          <li><span class="fr-badge fr-badge--sm fr-badge--blue-ecume">
+            <%= t('admin.french_declaration.requirements.index.procedure', code: procedure.procedure_code) %>
+          </span></li>
+        <% end %>
+        <% if requirement.unpublished? %>
+          <li><span class="fr-badge fr-badge--sm fr-badge--warning"><%= t('admin.french_declaration.requirements.unpublished') %></span></li>
+        <% end %>
+      </ul>
+    </li>
+  <% end %>
+</ul>
+
+<p id="aucune-exigence-declaree" <%= 'hidden' if @requirements.any? %>><%= t('admin.french_declaration.requirements.index.empty') %></p>

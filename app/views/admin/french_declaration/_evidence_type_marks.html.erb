@@ -1,0 +1,8 @@
+<%# What the last comparison says of one evidence type and its data service. %>
+<% if comparison && !comparison.failed? %>
+  <% if comparison.unpublished?(evidence_type.classification, evidence_type.data_service&.identifier) %>
+    <span class="fr-badge fr-badge--sm fr-badge--new"><%= t('admin.french_declaration.marks.unpublished') %></span>
+  <% elsif comparison.published_otherwise?(evidence_type.classification, evidence_type.data_service&.identifier) %>
+    <span class="fr-badge fr-badge--sm fr-badge--warning"><%= t('admin.french_declaration.marks.published_otherwise') %></span>
+  <% end %>
+<% end %>

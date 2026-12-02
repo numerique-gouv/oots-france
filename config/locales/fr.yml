@@ -25,6 +25,22 @@ fr:
     # ce qui s'affiche ne l'est pas. Sans ces traductions, un message mêlerait
     # les deux langues — « Country doit être un code pays ».
     attributes:
+      french_declaration/evidence_type_form:
+        title_en: Nom (anglais)
+        title_fr: Nom (français)
+        description_en: Description (anglais)
+        description_fr: Description (français)
+        formats: Formats délivrés
+        level_of_assurance: Niveau de garantie
+        requirements: Exigences
+      french_declaration/combination_form:
+        name_en: Nom de la combinaison (anglais)
+        evidence_type_ids: Justificatifs exigés ensemble
+      french_declaration/procedure_form:
+        procedure_code: Code de démarche
+        title_en: Intitulé (anglais)
+        title_fr: Intitulé (français)
+        requirements: Exigences sur lesquelles elle repose
       address:
         country: Le pays
       ebms_identity:
@@ -98,6 +114,27 @@ fr:
         france_connect: Le FranceConnect+ ayant attesté l'identité
     errors:
       models:
+        # Les règles des TDD que le formulaire d'un justificatif applique : un
+        # format structuré sans modèle de données n'est admis qu'à côté d'un PDF
+        # ou d'une image (R-DSD-SUB_RF-C038 et C040).
+        french_declaration/evidence_type_form:
+          attributes:
+            formats:
+              blank: doit en compter un au moins
+              inclusion: ne sont pas tous des formats de la liste OOTSMediaTypes
+              structured_alone: "JSON ou XML ne se déclarent qu'avec un PDF ou une image, faute de modèle de données (%{rules})"
+            level_of_assurance:
+              inclusion: doit être choisi
+        french_declaration/combination_form:
+          attributes:
+            evidence_type_ids:
+              too_short: doivent être deux au moins
+        french_declaration/procedure_form:
+          attributes:
+            procedure_code:
+              inclusion: doit être pris dans la liste des démarches
+            requirements:
+              too_short: doivent compter une exigence au moins
         address:
           attributes:
             country:
@@ -689,6 +726,7 @@ fr:
     # L'entête et le pied de page le disent tous les deux.
     logo_html: République<br>Française
     entete:
+      declaration: Déclaration française
       tagline: Échange de justificatifs entre administrations européennes
       # Le service n'est pas homologué : toutes les pages le disent.
       badge: Préproduction
@@ -1000,6 +1038,8 @@ fr:
       failed: Le contenu de cette page n'a pas pu être chargé. Rechargez la page pour réessayer.
     directory_breadcrumbs:
       directories: Annuaires centraux
+    declaration_breadcrumbs:
+      declaration: Déclaration française
     directory_query:
       section: Requête effectuée
       identifiers_title: Identifiants
@@ -2425,6 +2465,12 @@ fr:
       # source ensuite, et une relecture des annuaires ne doit pas l'effacer.
       declaration_already_kept: La déclaration française est déjà en base
       declaration_not_kept: Aucune déclaration française en base, à initialiser d'abord
+      # Les refus des gestes de la console sur la déclaration française.
+      requirement_unpublished: L'Evidence Broker ne publie pas cette exigence
+      requirement_answered_by_no_match: La France a déclaré qu'aucun justificatif français ne répond à cette exigence
+      requirement_already_answered: Des justificatifs répondent déjà à cette exigence
+      declaration_parties_ambiguous: La déclaration doit porter un seul fournisseur et un seul point d'accès pour qu'un justificatif nouveau s'y rattache
+      evidence_type_in_compound: Ce justificatif figure dans une combinaison de plusieurs justificatifs, à modifier d'abord
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
       # d'administration : l'agent identifié ni dans un domaine admis ni
       # invité, et le retour qui ne vérifie pas. La page de connexion dit les
@@ -2988,10 +3034,166 @@ fr:
         body: >-
           Cette page est réservée aux administrateurs nommés par l'équipe qui exploite le service.
           Demandez-lui d'être nommé administrateur.
+    # La déclaration française : partir d'une exigence européenne et dire ce
+    # qui y répond en France. `docs/espace_administration.md` décrit ces pages.
+    french_declaration:
+      catalogue_unread: Le catalogue de l'Evidence Broker n'a pas pu être lu ; seules les exigences de la déclaration s'affichent
+      refused: Le formulaire n'a pas été enregistré
+      save: Enregistrer
+      cancel: Annuler
+      edit: Modifier
+      remove: Retirer
+      header:
+        environments:
+          acc: Acceptation
+          prod: Production
+        navigation: Parties de la déclaration
+        sections:
+          requirements: Exigences
+          procedures: Démarches
+          parties: Fournisseur et point d'accès
+      gap:
+        never_read: L'écart avec les annuaires n'a jamais été lu
+        failed: "Lecture de l'écart échouée le %{at}"
+        up_to_date: "Lu le %{at} — à jour avec les annuaires"
+        differences:
+          one: "Lu le %{at} — %{count} écart avec ce que les annuaires publient"
+          other: "Lu le %{at} — %{count} écarts avec ce que les annuaires publient"
+        read: Lire l'écart
+      marks:
+        unpublished: Non publié
+        published_otherwise: Publié autrement
+      levels:
+        Low: Faible
+        Substantial: Substantiel
+        High: Élevé
+      evidence_type_fields:
+        limit: "%{count} caractères au plus"
+        formats_hint: JSON et XML s'accompagnent d'un PDF ou d'une image
+      combination_fields:
+        hint: Deux au moins, exigés ensemble
+      requirement_choice:
+        search: Rechercher une exigence
+      confirmation:
+        departing: Quittent la déclaration, avec leur service de données
+        confirm: Confirmer le retrait
+      requirements:
+        no_match: Aucun justificatif français n'y répond
+        unpublished: Non publiée par l'Evidence Broker
+        index:
+          title: Exigences européennes
+          lead: >-
+            La France ne crée pas d'exigence : elle déclare ce qui répond en France à chacune de celles
+            que l'Evidence Broker publie. Ouvrez une exigence pour y déclarer un justificatif.
+          search: Rechercher une exigence
+          state: Déclaration de la France
+          states:
+            all: Toutes les exigences
+            declared: Où la France a déclaré
+            undeclared: Sans déclaration française
+          answers:
+            one: "%{count} réponse française"
+            other: "%{count} réponses françaises"
+          procedure: "Démarche %{code}"
+          empty: Aucune exigence ne correspond.
+        show:
+          answers: Ce qui y répond en France
+          alternatives: "Au choix :"
+          alone: Seul
+          together:
+            one: "%{count} justificatif"
+            other: "%{count} justificatifs ensemble"
+          detach: Retirer de cette exigence
+          nothing: La France n'y a rien déclaré.
+          no_match_lead: La France déclare n'avoir aucun justificatif qui réponde à cette exigence.
+          withdraw_no_match: Retirer cette déclaration
+          procedures: Démarches françaises qui reposent sur elle
+          no_procedure: Aucune démarche française ne repose sur elle.
+          declare: Déclarer ce qui y répond
+        gestures:
+          existing: Un justificatif déjà déclaré y répond seul
+          add: Ajouter
+          new_evidence_type: Un nouveau justificatif y répond seul
+          also_meets: Il répond aussi seul à
+          also_meets_hint: Facultatif — cette exigence-ci est déjà retenue
+          combination: Plusieurs justificatifs y répondent ensemble
+          no_match_lead: Si aucun justificatif français ne répond à cette exigence, la France peut le déclarer.
+          no_match: Déclarer qu'aucun justificatif français n'y répond
+      evidence_types:
+        create:
+          declared: Justificatif déclaré.
+        update:
+          revised: Justificatif modifié.
+        edit:
+          title: "Modifier %{name}"
+          lead: Ses exigences se tiennent depuis la page de chacune d'elles.
+          advanced: Avancé
+          classification: Classification
+          service: Identifiant du service de données
+          withdraw_title: Retirer de la déclaration
+          withdraw_lead: Le justificatif, son service de données et les combinaisons où il répond seul quittent la déclaration.
+          withdraw: Retirer de la déclaration
+        destroy:
+          confirm: "Retirer %{name} de la déclaration ?"
+          withdrawn: Justificatif retiré de la déclaration.
+      answers:
+        create:
+          answered: Le justificatif répond désormais à cette exigence.
+        destroy:
+          confirm: "Retirer %{name} de %{requirement} ?"
+          detached: Le justificatif ne répond plus à cette exigence.
+      combinations:
+        create:
+          saved: Combinaison enregistrée.
+        update:
+          saved: Combinaison modifiée.
+          confirm: "Modifier %{name} ?"
+        destroy:
+          confirm: "Retirer %{name} ?"
+          removed: Combinaison retirée.
+      no_matches:
+        create:
+          declared: Déclaré qu'aucun justificatif français n'y répond.
+        destroy:
+          withdrawn: Déclaration retirée.
+      procedures:
+        index:
+          title: Démarches françaises
+          lead: Les démarches que la France déclare, et les exigences européennes sur lesquelles chacune repose.
+          add: Ajouter une démarche
+          empty: La France ne déclare aucune démarche.
+          rests_on: "Repose sur :"
+        new:
+          title: Nouvelle démarche
+        form:
+          test_code: code d'essai
+        save:
+          saved: Démarche enregistrée.
+        destroy:
+          confirm: "Retirer la démarche %{name} ?"
+          removed: Démarche retirée.
+      parties:
+        show:
+          title: Fournisseur et point d'accès
+          lead: Ce que la déclaration porte du fournisseur et du point d'accès de la France, tels que l'initialisation les a lus des annuaires. Ils ne se modifient pas ici.
+          providers: Fournisseur
+          access_services: Point d'accès
+          none: Aucun.
+          identifier: Identifiant
+          address: Adresse
+          versions: Versions annoncées
+          no_version: Aucune
+      comparisons:
+        create:
+          launched: La lecture de l'écart est lancée ; rechargez la page dans quelques minutes pour voir son heure.
+          already_running: Une lecture de l'écart est déjà en cours.
     home:
       show:
         heading: Administration
         tiles:
+          declaration: >-
+            Ce que la France déclare aux annuaires : pour chaque exigence européenne, les justificatifs
+            français qui y répondent, et les démarches françaises.
           journal: >-
             La trace de chaque requête, réponse et refus, conservée douze mois. Porte des
             données personnelles.

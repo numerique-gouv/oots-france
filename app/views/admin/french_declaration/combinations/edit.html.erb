@@ -1,0 +1,14 @@
+<%= render 'admin/french_declaration/header', title: combination.label, current: :requirements,
+      trail: [[t('admin.french_declaration.requirements.index.title'), admin_french_declaration_root_path],
+              [requirement.label, admin_french_declaration_requirement_path(requirement.uuid)],
+              [combination.label, nil]] %>
+
+<%= render 'admin/erreurs', errors: @form.errors, title: t('admin.french_declaration.refused') %>
+
+<%= form_with model: @form, scope: :combination, url: admin_french_declaration_requirement_combination_path(requirement.uuid, combination), method: :patch do |form| %>
+  <%= render 'admin/french_declaration/combination_fields', form:, model: @form %>
+  <ul class="fr-btns-group fr-btns-group--inline-md">
+    <li><%= form.submit t('admin.french_declaration.save'), class: 'fr-btn' %></li>
+    <li><%= link_to t('admin.french_declaration.cancel'), admin_french_declaration_requirement_path(requirement.uuid), class: 'fr-btn fr-btn--secondary' %></li>
+  </ul>
+<% end %>

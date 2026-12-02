@@ -1,0 +1,37 @@
+<%= render 'admin/french_declaration/header', title: evidence_type.label, current: :requirements,
+      trail: [[t('admin.french_declaration.requirements.index.title'), admin_french_declaration_root_path],
+              [t('admin.french_declaration.evidence_types.edit.title', name: evidence_type.label), nil]] %>
+
+<p class="fr-col-12 fr-col-md-8"><%= t('admin.french_declaration.evidence_types.edit.lead') %></p>
+
+<%= render 'admin/erreurs', errors: @form.errors, title: t('admin.french_declaration.refused') %>
+
+<%= form_with model: @form, scope: :evidence_type, url: admin_french_declaration_evidence_type_path(evidence_type, from: origin), method: :patch do |form| %>
+  <%= render 'admin/french_declaration/evidence_type_fields', form:, model: @form %>
+
+  <section class="fr-accordion fr-mb-4w">
+    <h2 class="fr-accordion__title">
+      <button type="button" class="fr-accordion__btn" aria-expanded="false" aria-controls="justificatif-avance">
+        <%= t('admin.french_declaration.evidence_types.edit.advanced') %>
+      </button>
+    </h2>
+    <div class="fr-collapse" id="justificatif-avance">
+      <dl>
+        <dt><%= t('admin.french_declaration.evidence_types.edit.classification') %></dt>
+        <dd><code><%= evidence_type.classification %></code></dd>
+        <dt><%= t('admin.french_declaration.evidence_types.edit.service') %></dt>
+        <dd><code><%= evidence_type.data_service&.identifier %></code></dd>
+      </dl>
+    </div>
+  </section>
+
+  <ul class="fr-btns-group fr-btns-group--inline-md">
+    <li><%= form.submit t('admin.french_declaration.save'), class: 'fr-btn' %></li>
+    <li><%= link_to t('admin.french_declaration.cancel'), destination, class: 'fr-btn fr-btn--secondary' %></li>
+  </ul>
+<% end %>
+
+<h2 class="fr-h5 fr-mt-6w"><%= t('admin.french_declaration.evidence_types.edit.withdraw_title') %></h2>
+<p><%= t('admin.french_declaration.evidence_types.edit.withdraw_lead') %></p>
+<%= button_to t('admin.french_declaration.evidence_types.edit.withdraw'), admin_french_declaration_evidence_type_path(evidence_type, from: origin),
+      method: :delete, class: 'fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left' %>

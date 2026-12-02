@@ -19,6 +19,22 @@ en:
               format: must be an http or https address
   activemodel:
     attributes:
+      french_declaration/evidence_type_form:
+        title_en: Name (English)
+        title_fr: Name (French)
+        description_en: Description (English)
+        description_fr: Description (French)
+        formats: Formats delivered
+        level_of_assurance: Level of assurance
+        requirements: Requirements
+      french_declaration/combination_form:
+        name_en: Name of the combination (English)
+        evidence_type_ids: Evidence types required together
+      french_declaration/procedure_form:
+        procedure_code: Procedure code
+        title_en: Title (English)
+        title_fr: Title (French)
+        requirements: Requirements it rests on
       address:
         country: Country
       ebms_identity:
@@ -89,6 +105,24 @@ en:
         france_connect: FranceConnect+ that attested the identity
     errors:
       models:
+        french_declaration/evidence_type_form:
+          attributes:
+            formats:
+              blank: must count one at least
+              inclusion: are not all formats of the OOTSMediaTypes list
+              structured_alone: "JSON or XML are only declared with a PDF or an image, without a data model (%{rules})"
+            level_of_assurance:
+              inclusion: must be chosen
+        french_declaration/combination_form:
+          attributes:
+            evidence_type_ids:
+              too_short: must be two at least
+        french_declaration/procedure_form:
+          attributes:
+            procedure_code:
+              inclusion: must be taken from the list of procedures
+            requirements:
+              too_short: must count one requirement at least
         address:
           attributes:
             country:
@@ -613,6 +647,7 @@ en:
       demonstration_notice: Demonstration — fictitious data
     logo_html: République<br>Française
     entete:
+      declaration: French declaration
       tagline: Exchange of evidence between European administrations
       badge: Pre-production
       contact: Contact
@@ -768,6 +803,8 @@ en:
       failed: The content of this page could not be loaded. Reload the page to try again.
     directory_breadcrumbs:
       directories: Common Services
+    declaration_breadcrumbs:
+      declaration: French declaration
     directory_query:
       section: Query performed
       identifiers_title: Identifiers
@@ -1730,6 +1767,11 @@ en:
       common_services_refused: The directory refused
       declaration_already_kept: The French declaration is already in the database
       declaration_not_kept: No French declaration in the database, initialise it first
+      requirement_unpublished: The Evidence Broker does not publish this requirement
+      requirement_answered_by_no_match: France declared that no French evidence meets this requirement
+      requirement_already_answered: Evidence already meets this requirement
+      declaration_parties_ambiguous: The declaration must hold a single provider and a single access point for a new evidence type to attach to them
+      evidence_type_in_compound: This evidence type is part of a combination of several, to change first
       agent_refused: The agent's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_evidence_empty: The evidence delivered contained no bytes
@@ -2108,10 +2150,164 @@ en:
         body: >-
           This page is reserved for administrators appointed by the team that runs the service.
           Ask it to appoint you as an administrator.
+    french_declaration:
+      catalogue_unread: The Evidence Broker's catalogue could not be read; only the declaration's requirements are shown
+      refused: The form was not saved
+      save: Save
+      cancel: Cancel
+      edit: Edit
+      remove: Remove
+      header:
+        environments:
+          acc: Acceptance
+          prod: Production
+        navigation: Parts of the declaration
+        sections:
+          requirements: Requirements
+          procedures: Procedures
+          parties: Provider and access point
+      gap:
+        never_read: The difference with the directories has never been read
+        failed: "Reading of the difference failed on %{at}"
+        up_to_date: "Read on %{at} — up to date with the directories"
+        differences:
+          one: "Read on %{at} — %{count} difference with what the directories publish"
+          other: "Read on %{at} — %{count} differences with what the directories publish"
+        read: Read the difference
+      marks:
+        unpublished: Not published
+        published_otherwise: Published otherwise
+      levels:
+        Low: Low
+        Substantial: Substantial
+        High: High
+      evidence_type_fields:
+        limit: "%{count} characters at most"
+        formats_hint: JSON and XML come with a PDF or an image
+      combination_fields:
+        hint: Two at least, required together
+      requirement_choice:
+        search: Search for a requirement
+      confirmation:
+        departing: Leaving the declaration, with their data service
+        confirm: Confirm the removal
+      requirements:
+        no_match: No French evidence meets it
+        unpublished: Not published by the Evidence Broker
+        index:
+          title: European requirements
+          lead: >-
+            France creates no requirement: it declares what meets, in France, each of those the
+            Evidence Broker publishes. Open a requirement to declare evidence for it.
+          search: Search for a requirement
+          state: France's declaration
+          states:
+            all: All requirements
+            declared: Where France declared
+            undeclared: Without a French declaration
+          answers:
+            one: "%{count} French answer"
+            other: "%{count} French answers"
+          procedure: "Procedure %{code}"
+          empty: No requirement matches.
+        show:
+          answers: What meets it in France
+          alternatives: "Any of:"
+          alone: Alone
+          together:
+            one: "%{count} evidence type"
+            other: "%{count} evidence types together"
+          detach: Remove from this requirement
+          nothing: France has declared nothing for it.
+          no_match_lead: France declares it has no evidence meeting this requirement.
+          withdraw_no_match: Withdraw this declaration
+          procedures: French procedures resting on it
+          no_procedure: No French procedure rests on it.
+          declare: Declare what meets it
+        gestures:
+          existing: Evidence already declared meets it alone
+          add: Add
+          new_evidence_type: New evidence meets it alone
+          also_meets: It also meets alone
+          also_meets_hint: Optional — this requirement is already chosen
+          combination: Several evidence types meet it together
+          no_match_lead: If no French evidence meets this requirement, France can declare so.
+          no_match: Declare that no French evidence meets it
+      evidence_types:
+        create:
+          declared: Evidence declared.
+        update:
+          revised: Evidence changed.
+        edit:
+          title: "Edit %{name}"
+          lead: Its requirements are kept from the page of each of them.
+          advanced: Advanced
+          classification: Classification
+          service: Identifier of the data service
+          withdraw_title: Remove from the declaration
+          withdraw_lead: The evidence type, its data service and the combinations where it meets alone leave the declaration.
+          withdraw: Remove from the declaration
+        destroy:
+          confirm: "Remove %{name} from the declaration?"
+          withdrawn: Evidence removed from the declaration.
+      answers:
+        create:
+          answered: The evidence now meets this requirement.
+        destroy:
+          confirm: "Remove %{name} from %{requirement}?"
+          detached: The evidence no longer meets this requirement.
+      combinations:
+        create:
+          saved: Combination saved.
+        update:
+          saved: Combination changed.
+          confirm: "Change %{name}?"
+        destroy:
+          confirm: "Remove %{name}?"
+          removed: Combination removed.
+      no_matches:
+        create:
+          declared: Declared that no French evidence meets it.
+        destroy:
+          withdrawn: Declaration withdrawn.
+      procedures:
+        index:
+          title: French procedures
+          lead: The procedures France declares, and the European requirements each rests on.
+          add: Add a procedure
+          empty: France declares no procedure.
+          rests_on: "Rests on:"
+        new:
+          title: New procedure
+        form:
+          test_code: test code
+        save:
+          saved: Procedure saved.
+        destroy:
+          confirm: "Remove the procedure %{name}?"
+          removed: Procedure removed.
+      parties:
+        show:
+          title: Provider and access point
+          lead: What the declaration holds of France's provider and access point, as the initialisation read them from the directories. They are not changed here.
+          providers: Provider
+          access_services: Access point
+          none: None.
+          identifier: Identifier
+          address: Address
+          versions: Versions announced
+          no_version: None
+      comparisons:
+        create:
+          launched: The reading of the difference is launched; reload the page in a few minutes to see its time.
+          already_running: A reading of the difference is already running.
     home:
       show:
         heading: Administration
         tiles:
+          declaration: >-
+            What France declares to the directories: for each European requirement, the French evidence
+            meeting it, and the French procedures.
           journal: >-
             The trace of every request, response and refusal, kept for twelve months. Carries
             personal data.

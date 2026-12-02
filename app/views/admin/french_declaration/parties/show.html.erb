@@ -1,0 +1,36 @@
+<%= render 'admin/french_declaration/header', title: t('admin.french_declaration.parties.show.title'), current: :parties,
+      trail: [[t('admin.french_declaration.parties.show.title'), nil]] %>
+
+<p class="fr-col-12 fr-col-md-8"><%= t('admin.french_declaration.parties.show.lead') %></p>
+
+<h2 class="fr-h4"><%= t('admin.french_declaration.parties.show.providers') %></h2>
+<% if @providers.empty? %>
+  <p><%= t('admin.french_declaration.parties.show.none') %></p>
+<% end %>
+<% @providers.each do |provider| %>
+  <%= render CardComponent.new(title: Declared::Worded.pick(provider.names) || provider.identifier, heading_level: 3, dense: true) do %>
+    <dl>
+      <dt><%= t('admin.french_declaration.parties.show.identifier') %></dt>
+      <dd><code><%= provider.scheme_id %></code> <code><%= provider.identifier %></code></dd>
+      <% if provider.address.any? %>
+        <dt><%= t('admin.french_declaration.parties.show.address') %></dt>
+        <dd><%= provider.address.values_at(*Declaration::EvidenceProvider::ADDRESS_LINES).compact.join(', ') %></dd>
+      <% end %>
+    </dl>
+  <% end %>
+<% end %>
+
+<h2 class="fr-h4"><%= t('admin.french_declaration.parties.show.access_services') %></h2>
+<% if @access_services.empty? %>
+  <p><%= t('admin.french_declaration.parties.show.none') %></p>
+<% end %>
+<% @access_services.each do |access_service| %>
+  <%= render CardComponent.new(title: Declared::Worded.pick(access_service.names) || access_service.identifier, heading_level: 3, dense: true) do %>
+    <dl>
+      <dt><%= t('admin.french_declaration.parties.show.identifier') %></dt>
+      <dd><code><%= access_service.scheme_id %></code> <code><%= access_service.identifier %></code></dd>
+      <dt><%= t('admin.french_declaration.parties.show.versions') %></dt>
+      <dd><%= access_service.conforms_to.join(', ').presence || t('admin.french_declaration.parties.show.no_version') %></dd>
+    </dl>
+  <% end %>
+<% end %>

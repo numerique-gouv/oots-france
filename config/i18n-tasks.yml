@@ -66,6 +66,13 @@ ignore_unused:
   - activemodel.attributes.natural_person.{level_of_assurance,family_name,given_name,date_of_birth,place_of_birth,gender}
   - activemodel.attributes.legal_person.{legal_name,eidas_identifier}
   - activemodel.attributes.evidence_type.{id,distribution_formats}
+  - activemodel.attributes.french_declaration/evidence_type_form.{title_en,title_fr,description_en,description_fr,formats,level_of_assurance,requirements}
+  - activemodel.attributes.french_declaration/combination_form.{name_en,evidence_type_ids}
+  - activemodel.attributes.french_declaration/procedure_form.{procedure_code,title_en,title_fr,requirements}
+  - activemodel.errors.models.french_declaration/evidence_type_form.attributes.formats.{blank,inclusion,structured_alone}
+  - activemodel.errors.models.french_declaration/evidence_type_form.attributes.level_of_assurance.inclusion
+  - activemodel.errors.models.french_declaration/combination_form.attributes.evidence_type_ids.too_short
+  - activemodel.errors.models.french_declaration/procedure_form.attributes.{procedure_code.inclusion,requirements.too_short}
   - activemodel.attributes.requirement.id
   - activemodel.attributes.data_service.{id,evidence_type_classification,distribution_format,distribution_language,distribution_conforms_to}
   - activemodel.attributes.evidence_provider_classification.{id,scheme_id,type,value_expression}
@@ -102,6 +109,13 @@ ignore_unused:
   - controllers.admin.demo.identifications.not_closed
   - controllers.france_connect.signed_out
   - available_evidence.refreshes.create.{launched,already_running}
+  # The notices of the declaration's gestures, which the flash carries as keys.
+  - admin.french_declaration.answers.{create.answered,destroy.detached}
+  - admin.french_declaration.combinations.{create.saved,update.saved,destroy.removed}
+  - admin.french_declaration.comparisons.create.{launched,already_running}
+  - admin.french_declaration.evidence_types.{create.declared,update.revised,destroy.withdrawn}
+  - admin.french_declaration.no_matches.{create.declared,destroy.withdrawn}
+  - admin.french_declaration.procedures.{save.saved,destroy.removed}
   - components.directory_query.identifiers.*
   # Looked up by a key composed of the field name read off the subject, falling
   # back on that name when no wording translates it.

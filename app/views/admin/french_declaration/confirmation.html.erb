@@ -1,0 +1,20 @@
+<%= render 'admin/french_declaration/header', title:, current: :requirements, trail: [[title, nil]] %>
+
+<% if departing.any? %>
+  <%= dsfr_alert(type: :warning, title: t('admin.french_declaration.confirmation.departing'), html_attributes: { class: 'fr-mb-4w' }) do %>
+    <%= safe_join(departing.map(&:label), tag.br) %>
+  <% end %>
+<% end %>
+
+<%= form_with url:, method:, class: 'fr-mb-4w' do |form| %>
+  <%= hidden_field_tag :confirmed, '1' %>
+  <% fields.each do |name, value| %>
+    <% Array(value).each do |each_value| %>
+      <%= hidden_field_tag name, each_value, id: nil %>
+    <% end %>
+  <% end %>
+  <ul class="fr-btns-group fr-btns-group--inline-md">
+    <li><%= form.submit t('admin.french_declaration.confirmation.confirm'), class: 'fr-btn' %></li>
+    <li><%= link_to t('admin.french_declaration.cancel'), back, class: 'fr-btn fr-btn--secondary' %></li>
+  </ul>
+<% end %>

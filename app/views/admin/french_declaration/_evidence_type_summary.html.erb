@@ -1,0 +1,10 @@
+<%# The formats and the level a data service declares, in one line. %>
+<% service = evidence_type.data_service %>
+<% if service %>
+  <p class="fr-text--sm fr-mb-0">
+    <%= safe_join(service.formats.map { |format| OotsMediaType::EXTENSIONS.fetch(format, format).upcase }, ' · ') %>
+    <% if service.level_of_assurance.present? %>
+      · <%= t("admin.french_declaration.levels.#{service.level_of_assurance}") %>
+    <% end %>
+  </p>
+<% end %>

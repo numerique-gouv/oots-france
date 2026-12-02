@@ -1,0 +1,94 @@
+<%= render 'admin/french_declaration/header', title: @requirement.label, current: :requirements,
+      trail: [[t('admin.french_declaration.requirements.index.title'), admin_french_declaration_root_path], [@requirement.label, nil]] %>
+
+<% if @requirement.description.present? %>
+  <p class="fr-col-12 fr-col-md-8"><em><%= @requirement.description %></em></p>
+<% end %>
+<% if @requirement.unpublished? %>
+  <p><span class="fr-badge fr-badge--warning"><%= t('admin.french_declaration.requirements.unpublished') %></span></p>
+<% end %>
+<% if catalogue_failure %>
+  <%= dsfr_alert(type: :warning, title: t('admin.french_declaration.catalogue_unread'), size: :md, html_attributes: { class: 'fr-mb-4w' }) %>
+<% end %>
+
+<h2 class="fr-h4 fr-mt-4w"><%= t('admin.french_declaration.requirements.show.answers') %></h2>
+
+<% if @requirement.no_match? %>
+  <div class="fr-callout fr-mb-4w">
+    <p class="fr-callout__title"><%= t('admin.french_declaration.requirements.no_match') %></p>
+    <p class="fr-callout__text"><%= t('admin.french_declaration.requirements.show.no_match_lead') %></p>
+    <% if named_administrator? %>
+      <%= button_to t('admin.french_declaration.requirements.show.withdraw_no_match'),
+            admin_french_declaration_requirement_no_match_path(@requirement.uuid), method: :delete,
+            class: 'fr-btn fr-btn--sm fr-btn--secondary' %>
+    <% end %>
+  </div>
+<% elsif !@requirement.answered? %>
+  <p><%= t('admin.french_declaration.requirements.show.nothing') %></p>
+<% else %>
+  <p class="fr-mb-2w"><%= t('admin.french_declaration.requirements.show.alternatives') %></p>
+  <% @requirement.singles.each do |evidence_type| %>
+    <%= render CardComponent.new(title: evidence_type.label, heading_level: 3, dense: true) do |card| %>
+      <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-mb-1w"><%= t('admin.french_declaration.requirements.show.alone') %></p>
+      <%= render 'admin/french_declaration/evidence_type_marks', evidence_type: %>
+      <%= render 'admin/french_declaration/evidence_type_summary', evidence_type: %>
+      <% if named_administrator? %>
+        <% card.with_list do %>
+          <ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">
+            <li><%= link_to t('admin.french_declaration.edit'), edit_admin_french_declaration_evidence_type_path(evidence_type, from: @requirement.uuid),
+                      class: 'fr-btn fr-btn--tertiary' %></li>
+            <li><%= button_to t('admin.french_declaration.requirements.show.detach'),
+                      admin_french_declaration_requirement_answer_path(@requirement.uuid, evidence_type), method: :delete,
+                      class: 'fr-btn fr-btn--tertiary-no-outline' %></li>
+          </ul>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% @requirement.compounds.each do |combination| %>
+    <%= render CardComponent.new(title: combination.label, heading_level: 3, dense: true) do |card| %>
+      <p class="fr-badge fr-badge--sm fr-badge--purple-glycine fr-badge--no-icon fr-mb-1w">
+        <%= t('admin.french_declaration.requirements.show.together', count: combination.evidence_types.size) %>
+      </p>
+      <ul>
+        <% combination.evidence_types.each do |evidence_type| %>
+          <li>
+            <%= evidence_type.label %>
+            <%= render 'admin/french_declaration/evidence_type_marks', evidence_type: %>
+            <% if named_administrator? %>
+              <%= link_to t('admin.french_declaration.edit'), edit_admin_french_declaration_evidence_type_path(evidence_type, from: @requirement.uuid),
+                    class: 'fr-link fr-link--sm fr-ml-1w' %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if named_administrator? %>
+        <% card.with_list do %>
+          <ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">
+            <li><%= link_to t('admin.french_declaration.edit'), edit_admin_french_declaration_requirement_combination_path(@requirement.uuid, combination),
+                      class: 'fr-btn fr-btn--tertiary' %></li>
+            <li><%= button_to t('admin.french_declaration.remove'),
+                      admin_french_declaration_requirement_combination_path(@requirement.uuid, combination), method: :delete,
+                      class: 'fr-btn fr-btn--tertiary-no-outline' %></li>
+          </ul>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<h2 class="fr-h4 fr-mt-4w"><%= t('admin.french_declaration.requirements.show.procedures') %></h2>
+<% if @requirement.procedures.any? %>
+  <ul>
+    <% @requirement.procedures.each do |procedure| %>
+      <li><strong><%= procedure.procedure_code %></strong> — <%= procedure.label %></li>
+    <% end %>
+  </ul>
+<% else %>
+  <p><%= t('admin.french_declaration.requirements.show.no_procedure') %></p>
+<% end %>
+
+<% if named_administrator? && !@requirement.no_match? %>
+  <h2 class="fr-h4 fr-mt-6w"><%= t('admin.french_declaration.requirements.show.declare') %></h2>
+  <%= render 'admin/french_declaration/requirements/gestures' %>
+<% end %>
