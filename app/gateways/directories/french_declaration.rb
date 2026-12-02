@@ -10,17 +10,17 @@ module Directories
   # other refusal, and any outage, is raised naming the directory and the
   # question — a difference believed empty would have France submit blind.
   #
-  # Read past the cache, for the same reason.
+  # Read past the cache, for the same reason; and from France's instances
+  # whatever country the deployment's queries default to, the catalogue naming
+  # none — another instance's catalogue would leave France's requirements
+  # unswept.
   class FrenchDeclaration
     COUNTRY = Declaration::COUNTRY
 
     def initialize(evidence_broker: nil, data_service_directory: nil)
-      @evidence_broker = evidence_broker ||
-                         EvidenceBrokerClient.new(query: CommonServicesQuery.new(CommonServicesInstance::EVIDENCE_BROKER, fresh: true))
+      @evidence_broker = evidence_broker || EvidenceBrokerClient.new(query: french_query(CommonServicesInstance::EVIDENCE_BROKER))
       @data_service_directory = data_service_directory ||
-                                DataServiceDirectoryClient.new(
-                                  query: CommonServicesQuery.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY, fresh: true),
-                                )
+                                DataServiceDirectoryClient.new(query: french_query(CommonServicesInstance::DATA_SERVICE_DIRECTORY))
     end
 
     def read
@@ -38,6 +38,8 @@ module Directories
     end
 
     private
+
+    def french_query(service) = CommonServicesQuery.new(service, instance: CommonServicesInstance.new(service, country: COUNTRY), fresh: true)
 
     # The catalogue, and whatever requirement a French procedure declares that
     # the catalogue would leave out: each its own question.

@@ -173,7 +173,20 @@ RSpec.describe Directories::FrenchDeclaration do
 
     described_class.new
 
-    expect(CommonServicesQuery).to have_received(:new).with(CommonServicesInstance::EVIDENCE_BROKER, fresh: true)
-    expect(CommonServicesQuery).to have_received(:new).with(CommonServicesInstance::DATA_SERVICE_DIRECTORY, fresh: true)
+    expect(CommonServicesQuery).to have_received(:new).with(CommonServicesInstance::EVIDENCE_BROKER, instance: anything, fresh: true)
+    expect(CommonServicesQuery).to have_received(:new).with(CommonServicesInstance::DATA_SERVICE_DIRECTORY, instance: anything, fresh: true)
+  end
+
+  # The catalogue question names no country, and would otherwise go to the
+  # instance `PAYS_SERVICES_COMMUNS` designates.
+  it "asks France's instances, whatever country the deployment's queries default to" do
+    allow(Settings).to receive(:common_services_country_code).and_return('IT')
+    allow(CommonServicesInstance).to receive(:new).and_call_original
+
+    described_class.new
+
+    [CommonServicesInstance::EVIDENCE_BROKER, CommonServicesInstance::DATA_SERVICE_DIRECTORY].each do |service|
+      expect(CommonServicesInstance).to have_received(:new).with(service, country: 'FR')
+    end
   end
 end
