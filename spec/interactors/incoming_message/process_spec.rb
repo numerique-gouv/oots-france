@@ -62,6 +62,32 @@ RSpec.describe IncomingMessage::Process do
     expect(IncomingMessage::SettleExchange).to have_received(:call!)
   end
 
+  # Chapter 3.6.3 §3.6 gives the error of the LCM the action `ExceptionResponse`
+  # an evidence exchange answers with too: the service alone tells them apart.
+  # The LCM envelope is the captured error with its service and body replaced,
+  # so it still names the exchange below.
+  describe 'an ExceptionResponse under LifecycleManager and one under QueryManager' do
+    let!(:exchange) { create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id) }
+    let!(:submission) { create(:lcm_submission) }
+    let(:message) { lcm_envelope(lcm_failure(submission.request_id), action: 'ExceptionResponse') }
+
+    it 'settles the submission under LifecycleManager, leaves the exchange alone and journals nothing' do
+      expect { process }.not_to(change { exchange.reload.attributes })
+
+      expect(submission.reload).to be_failed
+      expect(AuditEvent.count).to eq(0)
+    end
+
+    it 'settles the exchange under QueryManager as ever, and leaves the submission alone' do
+      allow(gateway).to receive(:retrieve).and_return(RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')))
+
+      expect { process }.to(change { exchange.reload.status })
+
+      expect(submission.reload).to be_pending
+      expect(LcmResponse.count).to eq(0)
+    end
+  end
+
   # `R-EDM-ebMS-017` and `-037` bind whoever emits, so France cannot answer under
   # an identifier a correspondent malformed. What has to survive the refusal is
   # the account of it: the arrival is journalled, the exchange is opened and then
