@@ -1049,6 +1049,7 @@ en:
       unnamed_member: without value
       missing: "Mandatory environment variables absent or empty: %{names}."
       not_boolean: "%{name} is \"%{value}\": this variable controls a feature, it can only be true, false, or nothing at all."
+      lcm_authority_scheme: "%{name} is « %{value} »: chapter 3.6.3 §3.6 wants for originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: followed by a country code, or urn:cef.eu:names:identifier:EAS: followed by a code of the EAS list."
       not_whole: "Environment variables that must be positive whole numbers: %{names}."
       not_whole_entry: "%{name} (\"%{value}\")"
       required: The environment variable %{name} is mandatory and cannot be empty.
@@ -1553,6 +1554,8 @@ en:
         "%{language}" at the same place, where only one is allowed.
       unnamed_language: without a language
       absent_value: absent
+    lcm_response:
+      not_a_registry_response: The message received under the service LifecycleManager is not an rs:RegistryResponse.
     retrieved_message:
       unreadable_envelope: Unreadable SOAP envelope.
       unknown_action: "Unknown ebMS action: \"%{action}\"."
@@ -1726,9 +1729,17 @@ en:
         unreadable: "Verdict of the connectivity test to %{party} unreadable (message %{id}): %{error}"
         not_found: "Connectivity test to %{party} has no verdict: the gateway no longer knows message %{id}"
         no_error: "Connectivity test to %{party} failed with no error recorded by the gateway (message %{id})"
+    declaration_submitting:
+      submit:
+        unsent: "LCM submission %{request_id} not confirmed by the gateway: %{error}"
+      settle:
+        unreadable: "Unreadable LCM response %{id} (%{action}), kept as received: %{error}"
+        unattributed: "LCM response %{id} (%{action}) kept with no submission it can be attributed to"
+        lost: "LCM response %{id} (%{action}) lost, the database refused it: %{error}. Body received: %{content}"
     failures:
       common_services_refused: The directory refused
       declaration_already_kept: The French declaration is already in the database
+      declaration_incomplete: The directories do not publish what the combined submission demands, nothing was sent
       declaration_not_kept: No French declaration in the database, initialise it first
       agent_refused: The agent's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
@@ -1748,6 +1759,7 @@ en:
       invalid_configuration: This installation cannot build the message
       invalid_directory_entry: The directory published an entry that a message cannot carry
       invalid_token: Invalid beneficiary token
+      lcm_submission_waiting: An LCM submission is waiting for its answer, no other leaves before its outcome or its deadline
       no_evidence_type: No evidence type in this country
       no_provider: No provider in this country
       preview_not_awaited: No preview is awaiting confirmation

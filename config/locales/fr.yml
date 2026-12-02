@@ -1414,6 +1414,7 @@ fr:
       unnamed_member: sans valeur
       missing: "Variables d'environnement obligatoires absentes ou vides : %{names}."
       not_boolean: "%{name} vaut « %{value} » : cette variable commande un dispositif, elle ne peut valoir que true, false, ou rien du tout."
+      lcm_authority_scheme: "%{name} vaut « %{value} » : le chapitre 3.6.3 §3.6 veut pour originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays, ou urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS."
       not_whole: "Variables d'environnement devant être des nombres entiers positifs : %{names}."
       not_whole_entry: "%{name} (« %{value} »)"
       required: La variable d'environnement %{name} est obligatoire et ne peut pas être vide.
@@ -2162,6 +2163,8 @@ fr:
       # Ce que la phrase met à la place d'une valeur absente, accordé avec ce
       # qu'elle nomme.
       absent_value: absent
+    lcm_response:
+      not_a_registry_response: Le message reçu sous le service LifecycleManager n'est pas un rs:RegistryResponse.
     retrieved_message:
       unreadable_envelope: Enveloppe SOAP illisible.
       unknown_action: "Action ebMS inconnue : « %{action} »."
@@ -2411,6 +2414,13 @@ fr:
         unreadable: "Verdict du test de connectivité vers %{party} illisible (message %{id}) : %{error}"
         not_found: "Test de connectivité vers %{party} sans verdict : la passerelle ne connaît plus le message %{id}"
         no_error: "Test de connectivité vers %{party} en échec sans erreur consignée par la passerelle (message %{id})"
+    declaration_submitting:
+      submit:
+        unsent: "Soumission LCM %{request_id} sans confirmation de la passerelle : %{error}"
+      settle:
+        unreadable: "Réponse LCM %{id} (%{action}) illisible, gardée telle que reçue : %{error}"
+        unattributed: "Réponse LCM %{id} (%{action}) gardée sans soumission attribuable"
+        lost: "Réponse LCM %{id} (%{action}) perdue, la base l'a refusée : %{error}. Corps reçu : %{content}"
     # Les échecs que `fail_with_error` nomme, et qu'`ApplicationInteractor`
     # énumère. La console les affiche en titre d'alerte ; le contrôleur JSON, lui,
     # ne rend que les `errors` qui les accompagnent.
@@ -2424,6 +2434,7 @@ fr:
       # La déclaration française ne s'initialise qu'une fois : la base est la
       # source ensuite, et une relecture des annuaires ne doit pas l'effacer.
       declaration_already_kept: La déclaration française est déjà en base
+      declaration_incomplete: Les annuaires ne publient pas ce que la soumission combinée exige, rien n'est parti
       declaration_not_kept: Aucune déclaration française en base, à initialiser d'abord
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
       # d'administration : l'agent identifié ni dans un domaine admis ni
@@ -2467,6 +2478,7 @@ fr:
       invalid_configuration: Cette installation ne peut pas construire le message
       invalid_directory_entry: L'annuaire a publié une entrée qu'un message ne peut pas porter
       invalid_token: Jeton bénéficiaire invalide
+      lcm_submission_waiting: Une soumission LCM attend sa réponse, aucune autre ne part avant son issue ou son terme
       no_evidence_type: Aucun type de justificatif dans ce pays
       no_provider: Aucun fournisseur dans ce pays
       preview_not_awaited: Aucune prévisualisation n'attend de confirmation

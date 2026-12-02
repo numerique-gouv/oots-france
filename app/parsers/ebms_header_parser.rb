@@ -9,6 +9,8 @@ class EbmsHeaderParser
 
   def action = text_at(user_message, './eb:CollaborationInfo/eb:Action')
 
+  def service = text_at(user_message, './eb:CollaborationInfo/eb:Service')&.strip
+
   # `R-EDM-ebMS-017` and `-037` both compare what they constrain through
   # `normalize-space()`, where `-038` next door compares the raw string value:
   # for these two identifiers, and for them alone, surrounding whitespace is not

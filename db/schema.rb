@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -395,6 +395,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["email"], name: "index_guests_on_email", unique: true
   end
 
+  create_table "lcm_responses", force: :cascade do |t|
+    t.bigint "lcm_submission_id"
+    t.datetime "received_at", null: false
+    t.string "action"
+    t.string "status"
+    t.string "request_id"
+    t.text "content"
+    t.jsonb "exceptions", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lcm_submission_id"], name: "index_lcm_responses_on_lcm_submission_id"
+  end
+
+  create_table "lcm_submissions", force: :cascade do |t|
+    t.string "request_id", null: false
+    t.string "state", null: false
+    t.string "message_id"
+    t.datetime "sent_at", null: false
+    t.text "header", null: false
+    t.text "message", null: false
+    t.text "refusal"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["request_id"], name: "index_lcm_submissions_on_request_id", unique: true
+  end
+
   create_table "preview_sessions", force: :cascade do |t|
     t.string "answering_exchange_id"
     t.string "conversation_id", null: false
@@ -434,4 +460,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "declared_reference_frameworks_requirements", "declared_reference_frameworks", column: "reference_framework_id", on_delete: :cascade
   add_foreign_key "declared_reference_frameworks_requirements", "declared_requirements", column: "requirement_id", on_delete: :cascade
   add_foreign_key "directory_snapshot_answers", "directory_snapshots", on_delete: :cascade
+  add_foreign_key "lcm_responses", "lcm_submissions"
 end
