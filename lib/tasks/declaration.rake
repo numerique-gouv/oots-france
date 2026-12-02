@@ -18,7 +18,7 @@ namespace :declaration do
     outcome = DeclarationKeeping::Initialize.call
     fail_on.call(outcome)
 
-    puts Declaration.kept? ? 'Déclaration française initialisée depuis les annuaires.' : 'Les annuaires ne publient rien pour la France : rien n\'est gardé.'
+    puts outcome.kept ? 'Déclaration française initialisée depuis les annuaires.' : 'Les annuaires ne publient rien pour la France : rien n\'est gardé.'
     if outcome.missing.empty?
       puts 'Rien ne manque à la soumission combinée.'
     else
