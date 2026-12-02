@@ -81,10 +81,10 @@ Alors("aucun test de connectivité n'est enregistré") do
 end
 
 Alors('la page offre les tuiles {string}') do |tiles|
-  expect(page.all('.fr-tile__title').map { |tile| tile.text.strip }).to eq(tiles.split(' et '))
+  expect(page.all('.fr-tile__title').map { |tile| tile.text.strip }).to eq(tiles.split(/, | et /))
 end
 
-HEADER_ENTRIES = %w[directories journal jobs demo].map { |entry| I18n.t("layouts.entete.#{entry}") }.freeze
+HEADER_ENTRIES = %w[directories declaration journal jobs demo].map { |entry| I18n.t("layouts.entete.#{entry}") }.freeze
 
 Alors("l'en-tête offre les liens {string} seulement") do |links|
   offered = links.split(/, | et /)
