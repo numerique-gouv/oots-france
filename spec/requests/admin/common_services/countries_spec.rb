@@ -183,6 +183,13 @@ RSpec.describe 'Admin::CommonServices::Countries' do
       expect(cards).to all(satisfy { |card| card.classes.include?('card--dense') })
     end
 
+    it 'leads from each type to its providers' do
+      get admin_common_services_country_requirements_path('FR', listing: 1)
+
+      expect(response.body).to include('Voir les fournisseurs')
+      expect(response.parsed_body.css('#exigences-satisfaites .entry-list--clickable')).not_to be_empty
+    end
+
     it 'shows nothing for a country that publishes nothing' do
       get admin_common_services_country_requirements_path('LT', listing: 1)
 

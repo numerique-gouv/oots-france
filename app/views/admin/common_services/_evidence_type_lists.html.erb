@@ -1,4 +1,6 @@
-<ul class="entry-list entry-list--clickable">
+<%# `providers: false` where the page leads from a type to nothing yet. %>
+<% providers = local_assigns.fetch(:providers, true) %>
+<ul class="entry-list <%= 'entry-list--clickable' if providers %>">
   <% lists.each do |list| %>
     <%# Two combinations are alternatives, and the evidence types within one
         are required together: the word is said only where it settles
@@ -19,13 +21,15 @@
         <% type.distribution_formats.each do |format| %>
           <code class="entry__tag"><%= format %></code>
         <% end %>
-        <%# The arrow in a `span` rather than through `fr-link--icon-right`:
-            that class paints the icon into the link's pseudo-elements, which
-            the stylesheet needs in order to stretch it across the row. %>
-        <%= link_to admin_common_services_requirement_evidence_type_providers_path(
-              requirement.uuid, type.uuid,
-            ), class: 'entry__action fr-link' do %>
-          <%= t('admin.common_services.evidence_type_lists.see_providers') %><span class="fr-icon-arrow-right-line fr-ml-1w" aria-hidden="true"></span>
+        <% if providers %>
+          <%# The arrow in a `span` rather than through `fr-link--icon-right`:
+              that class paints the icon into the link's pseudo-elements, which
+              the stylesheet needs in order to stretch it across the row. %>
+          <%= link_to admin_common_services_requirement_evidence_type_providers_path(
+                requirement.uuid, type.uuid,
+              ), class: 'entry__action fr-link' do %>
+            <%= t('admin.common_services.evidence_type_lists.see_providers') %><span class="fr-icon-arrow-right-line fr-ml-1w" aria-hidden="true"></span>
+          <% end %>
         <% end %>
       </li>
     <% end %>
