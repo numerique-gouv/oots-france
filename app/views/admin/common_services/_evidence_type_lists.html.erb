@@ -1,5 +1,8 @@
-<%# `providers: false` where the page leads from a type to nothing yet. %>
+<%# `providers: false` where the page leads from a type to nothing yet;
+    `formats`, by classification, where the page read them from the Data
+    Service Directory rather than the Evidence Broker. %>
 <% providers = local_assigns.fetch(:providers, true) %>
+<% formats = local_assigns[:formats] %>
 <ul class="entry-list <%= 'entry-list--clickable' if providers %>">
   <% lists.each do |list| %>
     <%# Two combinations are alternatives, and the evidence types within one
@@ -18,8 +21,12 @@
     <% list.evidence_types.each do |type| %>
       <li class="entry <%= 'entry--grouped' if lists.size > 1 %>">
         <span class="entry__name"><%= type.display_name %></span>
-        <% type.distribution_formats.each do |format| %>
+        <% type_formats = formats ? formats.fetch(type.id, []) : type.distribution_formats %>
+        <% type_formats.each do |format| %>
           <code class="entry__tag"><%= format %></code>
+        <% end %>
+        <% if type_formats.empty? %>
+          <span class="fr-hint-text"><%= t('admin.common_services.evidence_type_lists.no_format') %></span>
         <% end %>
         <% if providers %>
           <%# The arrow in a `span` rather than through `fr-link--icon-right`:

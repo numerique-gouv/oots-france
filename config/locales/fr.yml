@@ -3323,6 +3323,7 @@ fr:
           no_country: Aucun pays publié pour cette déclaration.
       evidence_type_lists:
         combination_html: Combinaison <strong>%{label}</strong>, exigée d'un bloc
+        no_format: Aucun format publié au Data Service Directory
         see_providers: Voir les fournisseurs
       # Ce que le pays déclare, et non ce que l'annuaire ignore : le chapitre
       # 3.2.4 sépare ce cas d'`EB:ERR:0001`, qui dit que l'Evidence Broker n'a

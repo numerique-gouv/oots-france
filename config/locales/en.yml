@@ -2356,6 +2356,7 @@ en:
           no_country: No country published for this declaration.
       evidence_type_lists:
         combination_html: Evidence Type List <strong>%{label}</strong>, required as a whole
+        no_format: No format published in the Data Service Directory
         see_providers: See the providers
       no_match:
         declared: This country declares that it issues no evidence for this requirement.
