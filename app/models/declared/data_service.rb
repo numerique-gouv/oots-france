@@ -16,6 +16,18 @@ module Declared
       }
     end
 
+    # One `sdg:DistributedAs` per format, in the order of `formats`. A format
+    # already distributed keeps the languages and the data model the
+    # directories published for it; a new one has neither, the console
+    # offering no `ConformsTo`.
+    def self.distributions_for(formats, kept: [])
+      formats.map do |format|
+        kept.find { |distribution| distribution['format'] == format } || { 'format' => format, 'languages' => [], 'conforms_to' => nil }
+      end
+    end
+
+    def formats = distributions.pluck('format')
+
     private
 
     def links

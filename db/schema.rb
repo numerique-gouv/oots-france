@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -72,6 +72,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["party_name"], name: "index_connectivity_tests_on_party_name", unique: true
+  end
+
+  create_table "declaration_comparisons", force: :cascade do |t|
+    t.datetime "read_at"
+    t.datetime "failed_at"
+    t.text "failure_detail"
+    t.jsonb "differences", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.check_constraint "(read_at IS NULL) <> (failed_at IS NULL)", name: "declaration_comparisons_read_or_failed"
   end
 
   create_table "declared_access_services", force: :cascade do |t|

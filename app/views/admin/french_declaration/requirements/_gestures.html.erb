@@ -1,0 +1,63 @@
+<%# The four ways of saying what meets this requirement in France, each saved
+    once without leaving the page. The two forms fold away until asked for,
+    and open again on a refusal with what was typed. %>
+<% answering = @requirement.singles %>
+<% addable = @declared_types.reject { |type| answering.include?(type) } %>
+<% answered = @requirement.lists.any? %>
+
+<% if addable.any? %>
+  <%= form_with url: admin_french_declaration_requirement_answers_path(@requirement.uuid), method: :post, class: 'fr-mb-4w' do |form| %>
+    <div class="fr-select-group">
+      <%= form.label :evidence_type_id, t('admin.french_declaration.requirements.gestures.existing'), class: 'fr-label' %>
+      <div class="declaration-inline">
+        <%= form.select :evidence_type_id, addable.map { |type| [type.label, type.id] }, {}, class: 'fr-select' %>
+        <%= form.submit t('admin.french_declaration.requirements.gestures.add'), class: 'fr-btn fr-btn--secondary' %>
+      </div>
+    </div>
+  <% end %>
+<% end %>
+
+<div class="fr-accordions-group fr-mb-4w">
+  <section class="fr-accordion">
+    <h3 class="fr-accordion__title">
+      <button type="button" class="fr-accordion__btn" aria-expanded="<%= @opened == :evidence_type %>" aria-controls="nouveau-justificatif">
+        <%= t('admin.french_declaration.requirements.gestures.new_evidence_type') %>
+      </button>
+    </h3>
+    <div class="fr-collapse" id="nouveau-justificatif">
+      <%= render 'admin/erreurs', errors: @evidence_type_form.errors, title: t('admin.french_declaration.refused') %>
+      <%= form_with model: @evidence_type_form, scope: :evidence_type, url: admin_french_declaration_requirement_evidence_types_path(@requirement.uuid), method: :post do |form| %>
+        <%= render 'admin/french_declaration/evidence_type_fields', form:, model: @evidence_type_form %>
+        <%= render 'admin/french_declaration/requirement_choice', form:, field: :requirements, selected: @evidence_type_form.requirements,
+              offered: @offered.reject { |offered| offered.identifier == @requirement.identifier }, id: 'nouveau-justificatif-exigences',
+              legend: t('admin.french_declaration.requirements.gestures.also_meets'), hint: t('admin.french_declaration.requirements.gestures.also_meets_hint') %>
+        <%= form.submit t('admin.french_declaration.save'), class: 'fr-btn' %>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @declared_types.size >= 2 %>
+    <section class="fr-accordion">
+      <h3 class="fr-accordion__title">
+        <button type="button" class="fr-accordion__btn" aria-expanded="<%= @opened == :combination %>" aria-controls="plusieurs-justificatifs">
+          <%= t('admin.french_declaration.requirements.gestures.combination') %>
+        </button>
+      </h3>
+      <div class="fr-collapse" id="plusieurs-justificatifs">
+        <%= render 'admin/erreurs', errors: @combination_form.errors, title: t('admin.french_declaration.refused') %>
+        <%= form_with model: @combination_form, scope: :combination, url: admin_french_declaration_requirement_combinations_path(@requirement.uuid), method: :post do |form| %>
+          <%= render 'admin/french_declaration/combination_fields', form:, model: @combination_form %>
+          <%= form.submit t('admin.french_declaration.save'), class: 'fr-btn' %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>
+
+<% unless answered %>
+  <div class="fr-mb-4w">
+    <p class="fr-mb-1w"><%= t('admin.french_declaration.requirements.gestures.no_match_lead') %></p>
+    <%= button_to t('admin.french_declaration.requirements.gestures.no_match'),
+          admin_french_declaration_requirement_no_match_path(@requirement.uuid), class: 'fr-btn fr-btn--tertiary' %>
+  </div>
+<% end %>

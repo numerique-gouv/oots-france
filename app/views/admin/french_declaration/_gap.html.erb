@@ -1,0 +1,20 @@
+<%# The last comparison an administrator launched, with its time: reading it
+    sweeps the catalogue, so a page never launches it on its own. %>
+<div class="declaration-gap fr-mb-3w">
+  <p class="fr-mb-1w">
+    <% if comparison.nil? %>
+      <span class="fr-badge fr-badge--sm fr-badge--no-icon"><%= t('admin.french_declaration.gap.never_read') %></span>
+    <% elsif comparison.failed? %>
+      <span class="fr-badge fr-badge--sm fr-badge--error"><%= t('admin.french_declaration.gap.failed', at: l(comparison.failed_at, format: :short)) %></span>
+      <span class="fr-text--sm fr-ml-1w"><%= comparison.failure_detail %></span>
+    <% elsif comparison.up_to_date? %>
+      <span class="fr-badge fr-badge--sm fr-badge--success"><%= t('admin.french_declaration.gap.up_to_date', at: l(comparison.read_at, format: :short)) %></span>
+    <% else %>
+      <span class="fr-badge fr-badge--sm fr-badge--warning"><%= t('admin.french_declaration.gap.differences', count: comparison.count, at: l(comparison.read_at, format: :short)) %></span>
+    <% end %>
+  </p>
+  <% if named_administrator? %>
+    <%= button_to t('admin.french_declaration.gap.read'), admin_french_declaration_comparison_path,
+          class: 'fr-btn fr-btn--sm fr-btn--tertiary fr-btn--icon-left fr-icon-refresh-line' %>
+  <% end %>
+</div>

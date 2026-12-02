@@ -1,0 +1,20 @@
+<%= render 'admin/french_declaration/field', form:, model:, attribute: :name_en, required: true %>
+
+<% type_errors = model.errors.full_messages_for(:evidence_type_ids) %>
+<fieldset class="fr-fieldset <%= 'fr-fieldset--error' if type_errors.any? %>">
+  <legend class="fr-fieldset__legend"><%= model.class.human_attribute_name(:evidence_type_ids) %> *
+    <span class="fr-hint-text"><%= t('admin.french_declaration.combination_fields.hint') %></span>
+  </legend>
+  <% @declared_types.each do |type| %>
+    <div class="fr-fieldset__element">
+      <div class="fr-checkbox-group">
+        <% id = "#{form.object_name}-justificatif-#{type.id}" %>
+        <%= check_box_tag "#{form.object_name}[evidence_type_ids][]", type.id, model.evidence_type_ids.include?(type.id.to_s), id: %>
+        <label class="fr-label" for="<%= id %>"><%= type.label %></label>
+      </div>
+    </div>
+  <% end %>
+  <% type_errors.each do |message| %>
+    <p class="fr-error-text fr-fieldset__element"><%= message %></p>
+  <% end %>
+</fieldset>

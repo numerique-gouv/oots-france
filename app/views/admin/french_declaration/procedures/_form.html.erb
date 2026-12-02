@@ -1,0 +1,24 @@
+<%= render 'admin/erreurs', errors: @form.errors, title: t('admin.french_declaration.refused') %>
+
+<%= form_with model: @form, scope: :procedure, url:, method: do |form| %>
+  <% code_errors = @form.errors.full_messages_for(:procedure_code) %>
+  <div class="fr-select-group <%= 'fr-select-group--error' if code_errors.any? %>">
+    <%= form.label :procedure_code, class: 'fr-label' do %>
+      <%= FrenchDeclaration::ProcedureForm.human_attribute_name(:procedure_code) %> *
+    <% end %>
+    <%= form.select :procedure_code, @form.codes.map { |code|
+          name = code == FrenchDeclaration::ProcedureForm::TEST_CODE ? t('admin.french_declaration.procedures.form.test_code') : procedure_names[code]
+          [[code, name].compact.join(' — '), code]
+        }, {}, class: 'fr-select' %>
+    <% code_errors.each do |message| %><p class="fr-error-text"><%= message %></p><% end %>
+  </div>
+  <%= render 'admin/french_declaration/field', form:, model: @form, attribute: :title_en, required: true %>
+  <%= render 'admin/french_declaration/field', form:, model: @form, attribute: :title_fr %>
+  <%= render 'admin/french_declaration/requirement_choice', form:, field: :requirements, selected: @form.requirements, offered: @offered,
+        id: 'demarche-exigences', legend: "#{FrenchDeclaration::ProcedureForm.human_attribute_name(:requirements)} *",
+        errors: @form.errors.full_messages_for(:requirements) %>
+  <ul class="fr-btns-group fr-btns-group--inline-md">
+    <li><%= form.submit t('admin.french_declaration.save'), class: 'fr-btn' %></li>
+    <li><%= link_to t('admin.french_declaration.cancel'), admin_french_declaration_procedures_path, class: 'fr-btn fr-btn--secondary' %></li>
+  </ul>
+<% end %>

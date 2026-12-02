@@ -192,6 +192,24 @@ Rails.application.routes.draw do
       end
     end
 
+    # France's declaration to the directories, kept from the European
+    # requirement it answers: France creates no requirement, it declares what
+    # meets one in France. Written by the administrators alone, read by every
+    # agent; nothing here goes out to the directories.
+    namespace :french_declaration, path: 'declaration' do
+      root to: 'requirements#index'
+      resources :requirements, only: :show, path: 'exigences', param: :uuid, constraints: { uuid: %r{[^/]+} } do
+        resources :evidence_types, only: :create, path: 'justificatifs'
+        resources :answers, only: %i[create destroy], path: 'reponses'
+        resources :combinations, only: %i[create edit update destroy], path: 'combinaisons', path_names: { edit: 'modifier' }
+        resource :no_match, only: %i[create destroy], path: 'aucun-justificatif'
+      end
+      resources :evidence_types, only: %i[edit update destroy], path: 'justificatifs', path_names: { edit: 'modifier' }
+      resources :procedures, except: :show, path: 'demarches', path_names: { new: 'nouvelle', edit: 'modifier' }
+      resource :parties, only: :show, path: 'fournisseur'
+      resource :comparison, only: :create, path: 'ecart'
+    end
+
     # The pages carry short identifiers only — a procedure code, the last
     # segment of a Semantic Repository URL. The whole identifier names a
     # different host in acceptance and in production.
