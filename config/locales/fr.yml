@@ -3008,6 +3008,11 @@ fr:
           # La page balaye le catalogue avant de pouvoir écrire une seule carte.
           loading: Chargement de toutes les exigences et des justificatifs français, veuillez patienter.
         listing:
+          state: Déclaration de la France
+          states:
+            all: Toutes les exigences
+            declared: Avec un justificatif déclaré par la France
+            undeclared: Sans justificatif déclaré par la France
           none_declared: Aucun justificatif français n'est déclaré pour cette exigence.
     home:
       show:

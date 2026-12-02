@@ -2125,6 +2125,11 @@ en:
           search: Search for a requirement, an evidence type
           loading: Loading every requirement and the French evidence, please wait.
         listing:
+          state: France's declaration
+          states:
+            all: All requirements
+            declared: With evidence declared by France
+            undeclared: Without evidence declared by France
           none_declared: No French evidence is declared for this requirement.
     home:
       show:

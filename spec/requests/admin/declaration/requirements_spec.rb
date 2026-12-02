@@ -137,6 +137,16 @@ RSpec.describe 'Admin::Declaration::Requirements' do
       expect(cards.css('.fr-card__desc')).to be_empty
     end
 
+    # The list beside the search keeps either side: where France declares an
+    # evidence type, and where it declares none.
+    it 'marks each requirement for the filter by whether France declares evidence for it' do
+      get admin_declaration_requirements_path(listing: 1)
+
+      expect(response.parsed_body.css('#etat-exigence option').pluck('value')).to eq(['', 'declared', 'undeclared'])
+      keys = response.parsed_body.css('#exigences-declarees > *').pluck('data-filter-keys')
+      expect(keys.tally).to eq('declared' => 2, 'undeclared' => 51)
+    end
+
     it 'says so on a requirement France declares nothing for' do
       get admin_declaration_requirements_path(listing: 1)
 
@@ -168,6 +178,12 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         stub_directory_signature
         stub_directory_body('eb', 'evidence-types-by-requirement', evidence_types_declaring_no_match,
           requirement: published)
+      end
+
+      it 'counts it among the requirements France declares no evidence for' do
+        get admin_declaration_requirements_path(listing: 1)
+
+        expect(card('(TEST) Test Requirement').ancestors('div').first['data-filter-keys']).to eq('undeclared')
       end
 
       it 'says it as the page of a requirement does, rather than that nothing is declared' do

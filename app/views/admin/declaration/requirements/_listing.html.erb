@@ -4,13 +4,18 @@
       entries: '#exigences-declarees > *',
       tally: '#decompte-exigences-declarees',
       empty: '#aucune-exigence-declaree',
+      choice: { id: 'etat-exigence', label: t('admin.declaration.requirements.listing.state'),
+                all: t('admin.declaration.requirements.listing.states.all'),
+                options: [[t('admin.declaration.requirements.listing.states.declared'), 'declared'],
+                          [t('admin.declaration.requirements.listing.states.undeclared'), 'undeclared']] },
     ) %>
 
 <%= render 'admin/common_services/results_count', id: 'decompte-exigences-declarees', count: @declared.size %>
 
 <div id="exigences-declarees">
+  <%# A `NoMatch` declares no evidence, and falls on the side without. %>
   <% @declared.each do |requirement, lists| %>
-    <div>
+    <div data-filter-keys="<%= lists.any?(&:published?) ? 'declared' : 'undeclared' %>">
       <%= render CardComponent.new(title: requirement.display_name, heading_level: 2, dense: true) do |carte| %>
         <% carte.with_list do %>
           <% if lists.any? %>
