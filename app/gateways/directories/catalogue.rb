@@ -64,6 +64,20 @@ module Directories
     # the provider.
     def lists(requirement) = @lists[requirement.id] ||= swept(requirement)
 
+    # Every requirement of the instance, each with what one country declares for
+    # it — its `NoMatch` included, where `published_in` keeps only what it
+    # publishes, and an empty list beside it, so that a requirement the country
+    # has said nothing about is there to be read as such. One entry per UUID, as
+    # in `published_in`.
+    def declared_by(country_code)
+      requirements.group_by(&:uuid).values.map do |same|
+        declared = same.flat_map { |requirement| lists(requirement) }
+          .select { |list| list.country == country_code && (list.published? || list.no_match?) }
+
+        [same.first, declared]
+      end
+    end
+
     # How many requirements a sweep asks this instance about: one may be given
     # under several identifiers, each asked apart.
     def asked_count = requirements.map(&:id).uniq.size

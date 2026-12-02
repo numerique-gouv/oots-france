@@ -114,6 +114,47 @@ RSpec.describe Directories::Catalogue do
     end
   end
 
+  describe '#declared_by' do
+    # The page reached from this method lists every requirement, to show what
+    # France has yet to declare: one it says nothing about is an entry, not a
+    # gap.
+    it 'keeps every requirement, those the country declares nothing for included' do
+      allow(evidence_broker).to receive(:evidence_type_lists) do |requirement_id:|
+        requirement_id.end_with?('bbb') ? [build(:evidence_type_list, country: 'FR')] : []
+      end
+
+      expect(catalogue.declared_by('FR').map { |requirement, lists| [requirement.id, lists.size] })
+        .to eq([['https://sr/exigences/aaa', 0], ['https://sr/exigences/bbb', 1]])
+    end
+
+    # A `NoMatch` is a declaration of the country's (chapter 3.2.4), and this
+    # page is about what it declares.
+    it 'keeps an explicit declaration that the country issues nothing' do
+      allow(evidence_broker).to receive(:evidence_type_lists)
+        .and_return([build(:evidence_type_list, :no_match, country: 'FR')])
+
+      _, lists = catalogue.declared_by('FR').first
+
+      expect(lists.map(&:no_match?)).to eq([true])
+    end
+
+    it 'leaves out a list left empty without declaring itself, and another country’s' do
+      allow(evidence_broker).to receive(:evidence_type_lists).and_return([
+        build(:evidence_type_list, country: 'FR', evidence_types: []),
+        build(:evidence_type_list, country: 'DE'),
+      ])
+
+      expect(catalogue.declared_by('FR').map(&:last)).to all(be_empty)
+    end
+
+    it 'gives a requirement given under several identifiers once' do
+      published << build(:requirement, id: 'https://sr/autre/bbb')
+      allow(evidence_broker).to receive(:evidence_type_lists).and_return([build(:evidence_type_list, country: 'FR')])
+
+      expect(catalogue.declared_by('FR').map { |requirement, _| requirement.uuid }).to eq(%w[aaa bbb])
+    end
+  end
+
   describe '#publishing_countries' do
     # The listing this feeds announces the countries that satisfy the
     # requirement. A `NoMatch` says the country issues nothing (chapter 3.2.4),
