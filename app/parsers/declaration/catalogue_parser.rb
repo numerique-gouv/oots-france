@@ -1,6 +1,8 @@
 class Declaration
-  # The requirements the Evidence Broker holds, asked with no parameter
-  # (chapter 3.2.4): only their identifiers, each the question of one sweep.
+  # The complete requirements of the Evidence Broker, asked with no parameter —
+  # `return-incomplete` defaults to false, and a draft cannot be asked for its
+  # evidence types anyway (chapter 3.2.4 §4.2): only their identifiers, each
+  # the question of one sweep.
   # A requirement skipped here would leave its French combinations unread.
   class CatalogueParser < ResponseParser
     def requirements = @read

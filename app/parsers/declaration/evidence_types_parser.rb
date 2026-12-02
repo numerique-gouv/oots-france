@@ -1,9 +1,9 @@
 class Declaration
   # The combinations and the evidence types meeting one requirement, as the
   # Evidence Broker answers its evidence types query (chapter 3.2.4). The
-  # procedures it carries around them are those of every country, the query
-  # filtering the lists alone, and are not read; nor are the lists of another
-  # country, should the answer carry any.
+  # procedures it carries around them are not read, `RequirementsParser`
+  # reading France's; nor are the lists of another country, should the answer
+  # carry any.
   class EvidenceTypesParser < ResponseParser
     def evidence_type_lists = @read
 

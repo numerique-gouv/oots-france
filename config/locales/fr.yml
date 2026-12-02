@@ -1329,9 +1329,10 @@ fr:
         no_country_codes: "Liste des codes de pays illisible : la copie ne peut pas savoir quels États membres tiennent leur propre instance."
       # Ce que la lecture de la déclaration française rend quand un annuaire
       # refuse autrement que par « rien de publié », ou ne répond pas : la
-      # question est nommée par ses paramètres, une par exigence du catalogue
-      # étant posée. `inconsistent` : deux réponses publient le même objet
-      # différemment.
+      # question est nommée par ses paramètres, qu'elle porte sur une exigence
+      # ou sur un type de justificatif. `inconsistent` : deux réponses publient
+      # le même objet différemment. `unasked_requirement`, `unasked` : la
+      # réponse porte sur autre chose que ce qui était demandé.
       french_declaration:
         evidence_broker: "Evidence Broker : %{error} (%{question})"
         data_service_directory: "Data Service Directory : %{error} (%{question})"
@@ -2423,6 +2424,7 @@ fr:
       # La déclaration française ne s'initialise qu'une fois : la base est la
       # source ensuite, et une relecture des annuaires ne doit pas l'effacer.
       declaration_already_kept: La déclaration française est déjà en base
+      # Une base vide se lirait comme le retrait de tout ce que la France publie.
       declaration_not_kept: Aucune déclaration française en base, à initialiser d'abord
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
       # d'administration : l'agent identifié ni dans un domaine admis ni
