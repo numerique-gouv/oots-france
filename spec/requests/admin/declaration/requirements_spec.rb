@@ -73,7 +73,7 @@ RSpec.describe 'Admin::Declaration::Requirements' do
     end
 
     # The Evidence Broker carries a format only for a type with an OOTS data
-    # model (`R-EB-SUB-C048`); the Data Service Directory says what every type
+    # model (`R-EB-SUB-C048`, `R-EB-SUB-C049`); the Data Service Directory says what every type
     # is distributed in (chapter 3.1.4 §4.3.2.1).
     it 'shows under a requirement the type France publishes for it, in the formats the Data Service Directory gives' do
       get admin_declaration_requirements_path(listing: 1)
@@ -84,6 +84,7 @@ RSpec.describe 'Admin::Declaration::Requirements' do
       expect(a_request(:get, "#{DirectoryStubs::ACCEPTANCE}/dsd/rest/search")
         .with(query: hash_including('evidence-type-classification' => tested_type, 'country-code' => 'FR')))
         .to have_been_made.once
+      expect(response.parsed_body.css('.fr-accordion').text).to include(tested_type, 'dataservices-by-evidencetype')
     end
 
     it 'shows the refusal of the Data Service Directory for another reason than an empty set' do

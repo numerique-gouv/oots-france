@@ -178,9 +178,8 @@ Rails.application.routes.draw do
       concerns :demo_walk
     end
 
-    # What France declares to the directories, read from them and nowhere
-    # else: the directories are the source of the declaration, and the console
-    # keeps no copy of it.
+    # What France declares to the directories, read from what they publish and
+    # never from the tables of the declaration.
     namespace :declaration do
       root to: 'home#show'
       resources :requirements, only: :index, path: 'exigences'

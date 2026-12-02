@@ -16,8 +16,8 @@ module Admin
     #
     # The access points pages sit here too, beside the directories, but read
     # the gateway and not the Common Services: `ReadsPmodeParties` says how they
-    # fail. The list of France's declaration reads the directories from a
-    # section of its own, and inherits from here for that reason.
+    # fail. The list of France's declaration sits outside this section, and
+    # inherits from here for its refusals and its serving in two parts.
     class BaseController < Admin::BaseController
       # This answers for every page of the section. The three served in two parts
       # rescue for themselves, having made room for an answer with no page
@@ -37,7 +37,7 @@ module Admin
       # by hand — the server writes the address the controller fetches.
       def listing_asked? = params[:listing].present?
 
-      # What these two pages answer to their own second request. The header is
+      # What these three pages answer to their own second request. The header is
       # what tells `deferred_controller.js` that the body is ours to splice into
       # the page: a status cannot say that much, nginx writing a `502` out of
       # its own pocket when nothing answers behind it.

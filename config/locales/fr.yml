@@ -2990,8 +2990,7 @@ fr:
         body: >-
           Cette page est réservée aux administrateurs nommés par l'équipe qui exploite le service.
           Demandez-lui d'être nommé administrateur.
-    # Ce que la France déclare aux annuaires, lu dans les annuaires et nulle
-    # part ailleurs.
+    # Ce que la France déclare aux annuaires, lu dans ce qu'ils publient.
     declaration:
       home:
         show:

@@ -187,6 +187,9 @@ RSpec.describe 'Admin::CommonServices::Countries' do
       get admin_common_services_country_requirements_path('FR', listing: 1)
 
       expect(response.body).to include('Voir les fournisseurs')
+      expect(response.parsed_body.css('#exigences-satisfaites .entry__tag')).not_to be_empty
+      expect(response.body).not_to include('Aucun format publié')
+      expect(a_request(:get, %r{/dsd/rest/search})).not_to have_been_made
       expect(response.parsed_body.css('#exigences-satisfaites .entry-list--clickable')).not_to be_empty
     end
 

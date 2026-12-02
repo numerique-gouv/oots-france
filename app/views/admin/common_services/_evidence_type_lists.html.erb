@@ -1,4 +1,4 @@
-<%# `providers: false` where the page leads from a type to nothing yet;
+<%# `providers: false` where the page leads from a type to no providers;
     `formats`, by classification, where the page read them from the Data
     Service Directory rather than the Evidence Broker. %>
 <% providers = local_assigns.fetch(:providers, true) %>
@@ -25,7 +25,7 @@
         <% type_formats.each do |format| %>
           <code class="entry__tag"><%= format %></code>
         <% end %>
-        <% if type_formats.empty? %>
+        <% if formats && type_formats.empty? %>
           <span class="fr-hint-text"><%= t('admin.common_services.evidence_type_lists.no_format') %></span>
         <% end %>
         <% if providers %>
