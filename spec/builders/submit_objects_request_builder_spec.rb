@@ -23,9 +23,23 @@ RSpec.describe SubmitObjectsRequestBuilder do
     expect(document.xpath("//rim:Slot[@name='ClassificationScheme']", namespaces)).to be_empty
   end
 
-  it 'names each object by the registry identifier the base gave it' do
-    expect(classified('Requirement').pluck('id'))
-      .to eq(declaration.requirements.map { "urn:uuid:#{it.registry_object_id}" })
+  it 'gives each object an urn:uuid of its own, which every association names' do
+    ids = document.xpath('//rim:RegistryObject[rim:Classification]', namespaces).pluck('id')
+    ends = document.xpath("//rim:RegistryObject[@xsi:type='rim:AssociationType']", namespaces)
+      .flat_map { [it['sourceObject'], it['targetObject']] }
+
+    expect(ids).to all(match(/\Aurn:uuid:\h{8}-\h{4}-4\h{3}-\h{4}-\h{12}\z/))
+    expect(ids.uniq.size).to eq(ids.size)
+    expect(ends - ids).to be_empty
+  end
+
+  it 'draws the identifiers anew at each rendering, the request\'s first' do
+    first, second = Array.new(2) { described_class.new(declaration:) }
+
+    expect(Nokogiri::XML(first.render).root['id']).to eq(first.request_id)
+    expect(first.request_id).not_to eq(second.request_id)
+    expect(first.id(:requirements, declaration.requirements.first.key))
+      .not_to eq(second.id(:requirements, declaration.requirements.first.key))
   end
 
   it 'carries the requirement a combination meets, which its FulfillsRequirement targets' do
