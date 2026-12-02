@@ -1,14 +1,14 @@
 module Directories
   # What the directories the deployment queries publish for France, read as a
-  # `Declaration`: what a submission would replace (chapter 3.6.3 §3.1), and
-  # what the base starts from.
+  # `Declaration`: what a submission would replace (chapter 3.6.3 §3.1), what
+  # `declaration:submit` submits, and what the base starts from.
   #
   # No query of the Evidence Broker starts from a provider country, so its
   # combinations are swept requirement by requirement across the catalogue, and
   # the Data Service Directory asked once per evidence type a French combination meets.
   # `EB:ERR:0001` and `DSD:ERR:0001` say that nothing is published there; any
   # other refusal, and any outage, is raised naming the directory and the
-  # question — a difference believed empty would have France submit blind.
+  # question — a reading believed empty would have France withdraw everything.
   #
   # Read past the cache, for the same reason; and from France's instances
   # whatever country the deployment's queries default to, the catalogue naming
