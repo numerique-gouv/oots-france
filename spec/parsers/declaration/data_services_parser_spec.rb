@@ -19,6 +19,9 @@ RSpec.describe Declaration::DataServicesParser do
     'a title without language' => ['<sdg:Title lang="FR">', '<sdg:Title>', /sdg:Title/],
     'an attribute the base does not hold' => ['<sdg:Identifier>ffffffff', '<sdg:Identifier schemeID="x">ffffffff', %r{Identifier/@schemeID}],
     'an attribute on an address line' => ['<sdg:PostCode>', '<sdg:PostCode listID="x">', %r{PostCode/@listID}],
+    'a held name in another namespace' => ['<sdg:Title lang="FR">Statut étudiant (MESRI)</sdg:Title>',
+                                           '<sdg:Title lang="FR">Statut étudiant (MESRI)</sdg:Title><x:Note xmlns:x="urn:x" lang="EN">Ailleurs</x:Note>', /x:Note/],
+    'a held attribute in another namespace' => ['<sdg:Title lang="FR">', '<sdg:Title xmlns:x="urn:x" x:lang="EN" lang="FR">', %r{Title/@x:lang}],
     'a data service without access point' => [%r{<sdg:AccessService>.*</sdg:AccessService>}m, '', /sans point d'accès/],
   }.each do |case_name, (found, replaced, message)|
     it "refuses #{case_name}, naming it" do

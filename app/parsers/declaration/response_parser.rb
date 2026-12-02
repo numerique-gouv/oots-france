@@ -38,7 +38,7 @@ class Declaration
       return if unheld.empty?
 
       raise CommonServicesError,
-        I18n.t('parsers.declaration.response.unsupported', elements: unheld.uniq.map { |name| "sdg:#{name}" }.join(', '), owner:)
+        I18n.t('parsers.declaration.response.unsupported', elements: unheld.uniq.map { |name| name.include?(':') ? name : "sdg:#{name}" }.join(', '), owner:)
     end
 
     def unheld_in(node, ignored)
@@ -46,14 +46,14 @@ class Declaration
       found = read_children(node, ignored)
 
       [
-        *unheld_children(found.map(&:name), children, several),
+        *unheld_children(found.map { |child| qualified_name(child) }, children, several),
         *ambiguous_wordings(found),
         *unheld_attributes(node),
-        *found.select { |child| child.name.in?(children) }.flat_map { |child| unheld_in(child, []) },
+        *found.select { |child| qualified_name(child).in?(children) }.flat_map { |child| unheld_in(child, []) },
       ]
     end
 
-    def read_children(node, ignored) = node.element_children.reject { |child| child.name.in?(ignored) || foreign?(child) }
+    def read_children(node, ignored) = node.element_children.reject { |child| qualified_name(child).in?(ignored) || foreign?(child) }
 
     def unheld_children(names, children, several)
       (names.uniq - children) + names.tally.select { |name, count| count > 1 && !name.in?(several) }.keys
@@ -62,7 +62,14 @@ class Declaration
     def unheld_attributes(node)
       held = [*('lang' if node.name.in?(WORDINGS)), *('schemeID' if node.name == 'Identifier' && node.parent.name.in?(PARTIES))]
 
-      node.attribute_nodes.map(&:name).reject { |name| name.in?(held) }.map { |name| "#{node.name}/@#{name}" }
+      node.attribute_nodes.map { |found| qualified_name(found) }.reject { |name| name.in?(held) }.map { |name| "#{node.name}/@#{name}" }
+    end
+
+    # The readers ask for `sdg:` elements and unqualified attributes: anything
+    # else bearing a held name would pass for it unread.
+    def qualified_name(node)
+      held = node.element? ? node.namespace&.href == NAMESPACES.fetch('sdg') : node.namespace.nil?
+      held ? node.name : "#{node.namespace&.prefix || node.namespace&.href}:#{node.name}"
     end
 
     def ambiguous_wordings(children)
