@@ -39,7 +39,6 @@ en:
         eidas_identifier: eIDAS identifier
       evidence_type:
         id: Identifier
-        distribution_formats: Distribution formats
       requirement:
         id: Identifier
       evidence_provider_classification:

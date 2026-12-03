@@ -14,31 +14,29 @@ class EvidenceType
   # { 'FR' => 'Justificatif de test', 'EN' => 'Test evidence' }
   attr_reader :descriptions, :details
 
+  # The formats it is distributed in. A requested type names at least one:
   # `R-EDM-REQ-C032` (FATAL) asks for `sdg:DistributedAs` « at least once », and
   # chapter 4.5.1 §3.5 names what a second one is for: « an additional
   # sdg:DistributedAs element may be used to request a human-readable format
   # (e.g. JPEG, PNG, SVG, or PDF) for the same sdg:DataServiceEvidenceType ».
-  # Outside the attribute API for want of an `ActiveModel` `Array` type, as
-  # `descriptions` and `details` are.
+  # An announced type may name none: chapter 3.2.4 gives
+  # `StructuredEvidenceTypeDistribution` `0..n`, for an OOTS data model alone,
+  # and `R-EB-SUB-C048` (FATAL) keeps the PDF out of it. Outside the attribute
+  # API for want of an `ActiveModel` `Array` type, as `descriptions` and
+  # `details` are.
+  #
+  # Unvalidated for that reason: only an announced type is ever validated —
+  # `validate!` is called on the Evidence Broker's answer alone. A requested
+  # one carries its own refusal, in the parser, which is the only place that
+  # can name `R-EDM-REQ-C032` in the `detail` the correspondent receives.
   attr_reader :distribution_formats
 
-  # Presence and nothing more, on a collection: an entry may legitimately be
-  # nil. `R-EDM-REQ-C032` counts the `sdg:DistributedAs` elements and says
-  # nothing of what they contain, so a request naming one without a format
-  # breaks no rule, and `EvidenceRequestParser` reads it as the silence it is.
-  # Asking each entry to be named would hold a requested type to an invariant
-  # the specification does not give it.
-  #
-  # Only an announced type is ever validated — `validate!` is called on the
-  # Evidence Broker's answer alone. A requested one carries its own refusal,
-  # in the parser, which is the only place that can name `R-EDM-REQ-C032` in
-  # the `detail` the correspondent receives.
-  validates :id, :distribution_formats, presence: true
+  validates :id, presence: true
 
   def initialize(attributes = {})
     @descriptions = attributes.delete(:descriptions) || {}
     @details = attributes.delete(:details) || {}
-    @distribution_formats = attributes.delete(:distribution_formats) || [PDF]
+    @distribution_formats = attributes.delete(:distribution_formats) || []
     super
   end
 

@@ -33,22 +33,15 @@ RSpec.describe EvidenceType do
     end
   end
 
-  # The Evidence Broker publishes no format for an unstructured evidence type,
-  # and the rest of the chain expects one.
-  it 'falls back on the single document this deployment serves' do
-    expect(build(:evidence_type, distribution_formats: nil).distribution_formats).to eq([described_class::PDF])
-  end
-
-  # Presence on the collection, and nothing more: a nil entry is what a
-  # conformant request can carry, where an empty collection is what
-  # `R-EDM-REQ-C032` refuses.
-  describe 'the distributions it carries' do
-    it 'refuses a type carrying no distribution at all' do
-      expect(build(:evidence_type, distribution_formats: [])).not_to be_valid
+  # Chapter 3.2.4 gives an announced type `0..n` distributions, and it is the
+  # only kind ever validated.
+  describe 'an announced type without distribution' do
+    it 'has no format' do
+      expect(build(:evidence_type, distribution_formats: nil).distribution_formats).to eq([])
     end
 
-    it 'accepts one whose distribution named no format' do
-      expect(build(:evidence_type, distribution_formats: [nil])).to be_valid
+    it 'is valid' do
+      expect(build(:evidence_type, distribution_formats: [])).to be_valid
     end
   end
 end

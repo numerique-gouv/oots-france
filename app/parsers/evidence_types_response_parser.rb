@@ -78,9 +78,9 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
     named.first if named.one?
   end
 
-  # `StructuredEvidenceTypeDistribution` names the format only for a structured
-  # evidence type; an unstructured one leaves `EvidenceType` to its default. One
-  # entry at most either way — the several distributions an `EvidenceType` can
+  # `StructuredEvidenceTypeDistribution` names the format only for a type that
+  # has an OOTS data model (chapter 3.2.4, `0..n`); any other type has none. One
+  # entry at most — the several distributions an `EvidenceType` can
   # hold are what a *request* names, not what the Evidence Broker publishes.
   #
   # Validated here and not left to the message builder: an entry without its
@@ -93,7 +93,7 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
       id: text(found, './sdg:EvidenceTypeClassification'),
       descriptions: by_language(all(found, './sdg:Title')),
       details: by_language(all(found, './sdg:Description')),
-      **(format.present? ? { distribution_formats: [format] } : {}),
+      distribution_formats: [format].compact_blank,
     ).validate!(:announced_evidence_type, error: CommonServicesError)
   end
 end
