@@ -90,6 +90,15 @@ module DemoContractStubs
         headers: { 'Content-Type' => 'application/json' })
   end
 
+  # A reading of the state under a call token of `iss`, narrowed to the
+  # exchange read: what `have_been_made` is asked of.
+  def state_read_under(iss, exchange_id = ACCEPTED_EXCHANGE)
+    a_request(:get, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}").with do |request|
+      token = request.headers['Authorization'].to_s.delete_prefix('Bearer ')
+      JWT.decode(token, nil, false).first.slice('iss', 'echange') == { 'iss' => iss, 'echange' => exchange_id }
+    end
+  end
+
   def accepted_body
     { echange: ACCEPTED_EXCHANGE, conversation: ACCEPTED_CONVERSATION, statut: 'pending' }
   end

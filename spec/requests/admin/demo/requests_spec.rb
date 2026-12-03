@@ -41,6 +41,14 @@ RSpec.describe 'Admin::Demo::Requests' do
       expect(demand_claims).to include('iss' => '00000000000003', 'aud' => Settings.oots_france_url)
     end
 
+    # OOTS-349: the state is read back under a call token of this
+    # entrance, narrowed to the exchange the click opened.
+    it 'reads the state back under a call token of the entrance' do
+      post demande_path
+
+      expect(state_read_under(Demo::Entrance::CONSOLE.requester_id)).to have_been_made.at_least_once
+    end
+
     # CA4 of OOTS-253: whatever card it comes from, the request names the
     # procedure of the journey, and asks for the requirement whether or not the
     # Evidence Broker ties it to that procedure — the request goes to what the

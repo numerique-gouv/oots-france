@@ -18,12 +18,16 @@ module Demo
   class ExchangeStateClient
     PATH = EvidenceRequestClient::PATH
 
-    def initialize(connection: Faraday.new)
+    def initialize(connection: Faraday.new, token_writer: CallTokenWriter.new)
       @connection = connection
+      @token_writer = token_writer
     end
 
-    def fetch(exchange_id)
-      response = connection.get("#{Settings.oots_france_url}#{PATH}/#{CGI.escape(exchange_id.to_s)}")
+    # Under a call token of the entrance that opened the exchange: the contract
+    # answers the state to that requester alone.
+    def fetch(exchange_id, requester_id:)
+      response = connection.get("#{Settings.oots_france_url}#{PATH}/#{CGI.escape(exchange_id.to_s)}", nil,
+        'Authorization' => "Bearer #{token_writer.call(exchange_id, requester_id:)}")
 
       ContractAnswer.from(response, path: PATH)
     rescue Faraday::Error => e
@@ -32,6 +36,6 @@ module Demo
 
     private
 
-    attr_reader :connection
+    attr_reader :connection, :token_writer
   end
 end

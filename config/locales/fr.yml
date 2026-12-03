@@ -1208,6 +1208,13 @@ fr:
       gender: "Sexe « %{value} » refusé : le jeton du bénéficiaire n'en porte que %{admitted}."
       invalid: "Jeton bénéficiaire invalide : %{error}"
       unexpected_algorithms: Jeton bénéficiaire chiffré en %{announced}, attendu %{expected}.
+    # Le jeton d'appel sous lequel un fournisseur de service lit l'état d'une
+    # demande : signé, non chiffré, sans bénéficiaire.
+    call_token:
+      claim_missing: "Le jeton d'appel ne porte pas de claim %{claim}."
+      exchange_unusable: "Le claim echange, facultatif, est l'identifiant non vide d'une demande."
+      invalid: "Jeton d'appel invalide : %{error}"
+      long_lived: "Le jeton d'appel expire à plus de %{minutes} minutes : il est refusé."
     # Deux refus posés sur le document de découverte : ce dépôt appelle
     # l'*issuer* qu'on lui a configuré, et rien d'autre.
     france_connect_client:

@@ -120,7 +120,7 @@ module ReadsDemoRequest
   def read_demo_outcome(request)
     return nil if request.nil?
 
-    state = state_client.fetch(request.exchange_id)
+    state = state_client.fetch(request.exchange_id, requester_id: demo_entrance.requester_id)
     log_unreadable(request, state) unless state.readable?
 
     DemoOutcomeWording.new(answer: state, request:, unconfirmed: confirm_preview(request, state))

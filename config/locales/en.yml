@@ -923,6 +923,11 @@ en:
       gender: "Gender \"%{value}\" refused: the beneficiary token only carries %{admitted}."
       invalid: "Invalid beneficiary token: %{error}"
       unexpected_algorithms: Beneficiary token encrypted with %{announced}, expected %{expected}.
+    call_token:
+      claim_missing: "The call token carries no %{claim} claim."
+      exchange_unusable: "The echange claim, optional, is the non-empty identifier of a request."
+      invalid: "Invalid call token: %{error}"
+      long_lived: "The call token expires more than %{minutes} minutes ahead: it is refused."
     france_connect_client:
       foreign_issuer: "The discovery document announces the issuer \"%{announced}\", not %{expected}."
       foreign_endpoint: "FranceConnect+ would publish %{name} at \"%{url}\", outside %{expected}: call refused."

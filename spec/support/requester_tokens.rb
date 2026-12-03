@@ -33,5 +33,22 @@ module RequesterTokens
     JWE.encrypt(signed, our_decryption_key.public_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
   end
 
+  # The call token `CallToken` opens: signed, not encrypted, its three claims
+  # each overridable — `nil` removes one — and `echange` added when named.
+  def call_token(signing_key: requester_signing_key, iss: '00000000000002', **overrides)
+    claims = { 'iss' => iss, 'aud' => Settings.oots_france_url, 'exp' => 4.minutes.from_now.to_i }
+      .merge(overrides.transform_keys(&:to_s)).compact
+
+    JWT.encode(claims, signing_key, 'ES256', kid: JWT::JWK.new(signing_key).export[:kid])
+  end
+
+  # The requester `call_token` names by default, registered with the key it
+  # signs with — the requester of the factory's exchanges.
+  def register_reader
+    stub_token_keys
+    RequesterRegistration.register!(siret: '00000000000002', name: 'Mairie de test', jwks_url: 'https://mairie.example/cles',
+      delivery_url: 'https://mairie.example/reception', procedures: { '00' => nil })
+  end
+
   def bearer(token) = { 'Authorization' => "Bearer #{token}" }
 end
