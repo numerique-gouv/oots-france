@@ -216,6 +216,21 @@ RSpec.describe BeneficiaryToken do
       expect(fetcher).to have_received(:call).with(requester.jwks_url, force: anything)
     end
 
+    it 'reads the keys again for an unknown kid, once a minute at most' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::FileStore.new(Dir.mktmpdir))
+      stranger = JWT::JWK.new(OpenSSL::PKey::EC.generate('prime256v1'))
+      stub_request(:get, requester.jwks_url).to_return(body: { keys: [stranger.export] }.to_json)
+      real_fetcher = JwksFetcher.new
+      real_fetcher.call(requester.jwks_url)
+      opener = described_class.new(requesters:, key_fetcher: real_fetcher)
+
+      expect { opener.open(token) }.to raise_error(InvalidTokenError)
+      expect(a_request(:get, requester.jwks_url)).to have_been_made.twice
+
+      expect { opener.open(token) }.to raise_error(InvalidTokenError)
+      expect(a_request(:get, requester.jwks_url)).to have_been_made.twice
+    end
+
     %w[iss aud exp jti].each do |claim|
       it "refuses a token without #{claim}" do
         expect { opener.open(encrypt(sign(claims.except(claim)))) }.to raise_error(InvalidTokenError)
