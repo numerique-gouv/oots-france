@@ -41,8 +41,8 @@ end
 # first of this profile to ask for a document, so they are the first to reach
 # `Demo::RequestEvidence` and `Demo::BeneficiaryTokenWriter` at all.
 #
-# These three and no more — the two SIRETs, the console's and the public
-# entrance's, and the signing key. Of everything `Settings::REQUIRED` names,
+# These four and no more — the two SIRETs, the console's and the public
+# entrance's, and the two signing keys. Of everything `Settings::REQUIRED` names,
 # the rest is either forced on `Settings` by the doubles of FranceConnect+ (the issuer, the
 # credentials, the decryption key, and `URL_OOTS_FRANCE`, which every double of
 # the contract is mounted on), posted above, given to the job by `tests.yml`
@@ -61,13 +61,14 @@ Before('not @bout_en_bout') do
   ENV['IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE'] =
     ENV['IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE'].presence || '00000000000004'
 
-  # The key the procedure signs its beneficiary token with. Drawn rather than
-  # pinned, and an EC one: `BeneficiaryToken` admits ES256 alone. Drawn once —
-  # the assignment makes the next scenario find it already there.
-  ENV['CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64'] =
-    ENV['CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64'].presence || Base64.strict_encode64(
+  # The keys the procedure signs its beneficiary token with and the delivery
+  # is signed with. Drawn rather than pinned, and EC ones: both sign in ES256.
+  # Drawn once — the assignment makes the next scenario find them already there.
+  Settings::SIGNING_KEYS.each do |name|
+    ENV[name] = ENV[name].presence || Base64.strict_encode64(
       JWT::JWK.new(OpenSSL::PKey::EC.generate('prime256v1')).export(include_private: true).to_json,
     )
+  end
 end
 
 # No transaction around a scenario, because the `bout_en_bout` ones cannot have

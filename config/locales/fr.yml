@@ -1435,11 +1435,12 @@ fr:
       france_connect_absent: "Aucun FranceConnect+ déclaré : la démarche de démonstration n'aurait aucune manière de s'identifier. Renseigner les trois variables de l'un au moins parmi %{names}."
       proconnect_incomplete: "Déclaration de ProConnect à trous : il manque %{names}. ProConnect se déclare par son issuer et ses deux identifiants, ou pas du tout."
       agent_domains_absent: "%{name} est vide : l'espace d'administration n'admettrait aucun agent. Y lister, séparés par des virgules, les domaines d'adresse admis, ex. numerique.gouv.fr."
-      demo_signing_key_unreadable: "CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
-      # Le jeton du bénéficiaire ne se signe qu'en ES256, et ES256 n'existe que
-      # sur P-256 : une clé d'un autre type échouerait à la première signature,
-      # loin d'ici.
-      demo_signing_curve: "CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 déclare une clé %{kty} sur %{crv} : le jeton du bénéficiaire se signe en ES256, qui exige une clé EC sur P-256."
+      signing_key_unreadable: "%{name} ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
+      # Le jeton du bénéficiaire et la remise du justificatif ne se signent
+      # qu'en ES256, et ES256 n'existe que sur P-256 : une clé d'un autre type
+      # échouerait à la première signature, loin d'ici.
+      signing_curve: "%{name} déclare une clé %{kty} sur %{crv} : elle signe en ES256, qui exige une clé EC sur P-256."
+      signing_key_unusable: "%{name} ne se lit pas en une clé privée EC : une clé de signature porte x, y et d, un point de la courbe et son scalaire privé."
       # Les règles qui jugent l'identifiant d'un agent n'admettent qu'un code EAS
       # ou le repli « unregistered » suivi d'un pays OOTS ou de « oots ».
       french_provider_scheme: "%{name} vaut « %{value} » : le schéma de l'identifiant d'un agent est urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS, ou urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays OOTS ou de oots."

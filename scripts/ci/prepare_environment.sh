@@ -220,8 +220,8 @@ puts Base64.strict_encode64(JSON.generate(jwk))
 # in a pipe only the last one counts, and `base64 -d` writes to stdout everything
 # it managed to decode before failing.
 #
-# The variable is named in the message, three keys being generated: « la clé
-# JWK » alone would leave the reader to guess which of the three.
+# The variable is named in the message, four keys being generated: « la clé
+# JWK » alone would leave the reader to guess which of the four.
 #
 # The third argument is the last member the generator writes — `qi` for an RSA
 # key, `d` for an EC one — because the two key types have no member in common
@@ -247,20 +247,23 @@ verifieCleJwk() {
   esac
 }
 
-# Three keys, and not one shared: the first opens the beneficiary token a French
-# service provider encrypts for this component, the second the ID Token
-# FranceConnect+ encrypts for the demonstration procedure, the third signs the
-# beneficiary token that same procedure emits. Three interfaces — lending one
+# Four keys, and not one shared: the first opens the beneficiary token a French
+# service provider encrypts for this component, the second signs the delivery
+# of the evidence to that service provider, the third opens the ID Token
+# FranceConnect+ encrypts for the demonstration procedure, the fourth signs the
+# beneficiary token that same procedure emits. Four interfaces — lending one
 # key to several would tie together what nothing ties.
 #
-# The third one signs where the two others decrypt, hence a curve rather than
-# RSA: chapter 4.5.1 leaves the token unspecified, but `BeneficiaryToken`
-# admits ES256 alone, which no RSA key can produce.
+# The second and the fourth sign where the two others decrypt, hence a curve
+# rather than RSA: both sign in ES256, which no RSA key can produce.
 #
 # No template writes them down: a key is worth being fresh, and there is no
 # value to carry.
 CLE_PRIVEE_JWK_EN_BASE64=$(engendreCleJwk)
 verifieCleJwk "$CLE_PRIVEE_JWK_EN_BASE64" CLE_PRIVEE_JWK_EN_BASE64 qi
+
+CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64=$(engendreCleJwkEc)
+verifieCleJwk "$CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64" CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 d
 
 CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64=$(engendreCleJwk)
 verifieCleJwk "$CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64" CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64 qi
@@ -268,7 +271,7 @@ verifieCleJwk "$CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64" CLE_PRIVEE_JWK_DEMARCHE_EN_BA
 CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64=$(engendreCleJwkEc)
 verifieCleJwk "$CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64" CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 d
 
-export CLE_PRIVEE_JWK_EN_BASE64 CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64
+export CLE_PRIVEE_JWK_EN_BASE64 CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64
 export CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64
 
 # A line stripped of its indentation, so that the continuation of an end-of-line

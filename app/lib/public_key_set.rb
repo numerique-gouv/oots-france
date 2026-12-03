@@ -1,10 +1,11 @@
 # A key set this deployment publishes, so that a correspondent can encrypt for
-# it — or check what it signed. Three routes serve one each:
-# `/auth/cles_publiques` the key a French service provider encrypts for,
-# `/demo/franceconnect/cles_publiques` the key FranceConnect+ encrypts for, and
-# `/demo/auth/cles_publiques` the key the demonstration procedure signs its
-# beneficiary token with. Which key is a question for the caller; this class is
-# given one, and told what it is for.
+# it — or check what it signed. Three routes serve them:
+# `/auth/cles_publiques` the key a French service provider encrypts for and the
+# one the delivery of its evidence is signed with, `/demo/franceconnect/cles_publiques`
+# the key FranceConnect+ encrypts for, and `/demo/auth/cles_publiques` the key
+# the demonstration procedure signs its beneficiary token with. Which key is a
+# question for the caller; this class is given one, and told what it is for —
+# `PublicKeySet.document` gathers several into one set.
 #
 # Built **by subtraction** — secret members removed, the rest published as it
 # stands — because enumerating what to publish ties the route to one key type:
@@ -36,7 +37,9 @@ class PublicKeySet
     @use = use
   end
 
-  def to_h = { keys: [public_key] }
+  def self.document(*sets) = { keys: sets.map(&:public_key) }
+
+  def to_h = self.class.document(self)
 
   # The identifier this set publishes the key under, and therefore the one
   # whoever signs with its private half has to name in the header: the JWT gem
@@ -44,11 +47,11 @@ class PublicKeySet
   # would ever match.
   def kid = thumbprint
 
+  def public_key = private_jwk.except(*SECRET_MEMBERS).merge('kid' => thumbprint, 'use' => use)
+
   private
 
   attr_reader :private_jwk, :use
-
-  def public_key = private_jwk.except(*SECRET_MEMBERS).merge('kid' => thumbprint, 'use' => use)
 
   # https://datatracker.ietf.org/doc/html/rfc7638
   def thumbprint

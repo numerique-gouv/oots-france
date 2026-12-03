@@ -48,12 +48,15 @@ ENV['DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES'] ||= '40'
 ENV['DELAI_REDIRECTION_REQUETEUR_MINUTES'] ||= '15'
 ENV['DELAI_PREVISUALISATION_REQUETEUR_MINUTES'] ||= '41'
 
-# The key the demonstration procedure signs its beneficiary token with. Drawn
-# rather than pinned, and an EC one: `BeneficiaryToken` admits ES256 alone, and
-# a curve is cheap enough to generate that no spec has to arrange it.
-ENV['CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64'] ||= Base64.strict_encode64(
-  JWT::JWK.new(OpenSSL::PKey::EC.generate('prime256v1')).export(include_private: true).to_json,
-)
+# The two keys this deployment signs with: the beneficiary token the
+# demonstration procedure emits, and the delivery of the evidence. Drawn rather
+# than pinned, and EC ones: both sign in ES256, and a curve is cheap enough to
+# generate that no spec has to arrange it.
+Settings::SIGNING_KEYS.each do |name|
+  ENV[name] ||= Base64.strict_encode64(
+    JWT::JWK.new(OpenSSL::PKey::EC.generate('prime256v1')).export(include_private: true).to_json,
+  )
+end
 
 # The three keys of the exchange log are read while the framework boots, which
 # happened before this file was loaded: the values just posted would otherwise

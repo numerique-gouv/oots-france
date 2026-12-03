@@ -16,6 +16,7 @@ module Settings
     IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE
     DONNEES_REQUETEURS
     CLE_PRIVEE_JWK_EN_BASE64
+    CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64
     CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64
     CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64
     URL_BASE_DOMIBUS
@@ -83,11 +84,17 @@ module Settings
   # https://docs.partenaires.franceconnect.gouv.fr/fs/fs-technique/fs-technique-chiffrement-signature-fcplus/
   FRANCE_CONNECT_KEY_ALGORITHMS = %w[ECDH-ES RSA-OAEP-256].freeze
 
-  # The only key type `BeneficiaryToken::SIGNATURE` can verify: it admits ES256
-  # and nothing else, and ES256 is defined on P-256 alone (RFC 7518 §3.4).
+  # The only key type ES256 can use — the algorithm of `BeneficiaryToken::SIGNATURE`,
+  # which `DeliverySignature` signs with too —, ES256 being defined on P-256
+  # alone (RFC 7518 §3.4).
   # `Settings::Contract` refuses any other at startup, for the reason it refuses
   # a FranceConnect+ key of the wrong algorithm.
-  DEMO_SIGNING_CURVE = %w[EC P-256].freeze
+  SIGNING_CURVE = %w[EC P-256].freeze
+
+  # The two keys this deployment signs with, each held to `SIGNING_CURVE`: the
+  # delivery of the evidence to a service provider, and the beneficiary token
+  # the demonstration procedure emits.
+  SIGNING_KEYS = %w[CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64].freeze
 
   # Article 17(4) of the implementing regulation, as a floor: a member state may
   # keep the exchange log longer, never less.
@@ -234,16 +241,21 @@ module Settings
 
     def private_key_jwk = decode_jwk('CLE_PRIVEE_JWK_EN_BASE64')
 
-    # Distinct from the one above, and not by accident: that one opens the
+    # The key the delivery of the evidence is signed with, which
+    # `/auth/cles_publiques` publishes beside the one above: one decrypts what a
+    # service provider sends, this one signs what it receives. An EC key on
+    # P-256, `DeliverySignature` signing in ES256.
+    def delivery_signing_key_jwk = decode_jwk('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64')
+
+    # Distinct from `private_key_jwk`, and not by accident: that one opens the
     # beneficiary token a French service provider encrypts for this component,
     # this one opens what FranceConnect+ encrypts for the demonstration
     # procedure. Two interfaces, two correspondents, two keys.
     def france_connect_private_key_jwk = decode_jwk('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64')
 
-    # The third key, which signs where the two above decrypt: the beneficiary
-    # token the demonstration procedure emits, and which this component then
-    # opens as it opens any requester's. An EC key, `BeneficiaryToken`
-    # admitting ES256 and nothing else.
+    # The key the demonstration procedure signs the beneficiary token it emits
+    # with, which this component then opens as it opens any requester's. An EC
+    # key, `BeneficiaryToken` admitting ES256 and nothing else.
     def demo_signing_key_jwk = decode_jwk('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64')
 
     # The SIRET the demonstration procedure is declared under in

@@ -52,4 +52,67 @@ RSpec.describe EvidenceForwarder do
     expect(a_request(:post, %r{https://fournisseur\.example/oots/document})
       .with { |request| request.body == evidence.content }).to have_been_made
   end
+
+  describe 'the signature of the delivery' do
+    subject(:forwarder) { described_class.new(signature: DeliverySignature.new(clock:)) }
+
+    let(:clock) { instance_double(Clock, now: Time.zone.parse('2026-12-03T10:00:00Z')) }
+    let(:published) { PublicKeySet.new(Settings.delivery_signing_key_jwk, use: PublicKeySet::SIGNATURE).public_key }
+
+    let(:sent) { [] }
+
+    before do
+      stub_request(:post, %r{https://fournisseur\.example/oots/document}).to_return do |request|
+        sent << request
+        { status: 200 }
+      end
+    end
+
+    def signature_sent = sent.sole.headers.fetch('Oots-Signature')
+
+    def verified(token = signature_sent)
+      JWT.decode(token, nil, true, algorithms: ['ES256'], jwks: JWT::JWK::Set.new([published]))
+    end
+
+    # CA1 and CA4 of OOTS-346: an ES256 JWS, naming by `kid` the key
+    # `/auth/cles_publiques` publishes under `use: sig`.
+    it 'signs in ES256 with the published signing key, naming it' do
+      forwarder.deliver(evidence, requester, exchange)
+
+      _, header = verified
+
+      expect(header).to include('alg' => 'ES256', 'kid' => published['kid'])
+    end
+
+    # CA2: the two identifiers of the address, the instant, and the digest of
+    # the body, so that a body changed on the way no longer matches.
+    it 'signs the exchange, the instant and the digest of the body' do
+      forwarder.deliver(evidence, requester, exchange)
+
+      payload, = verified
+
+      expect(payload).to eq(
+        'echange' => exchange.exchange_id, 'conversation' => exchange.conversation_id,
+        'empreinte' => OpenSSL::Digest::SHA256.hexdigest(evidence.content), 'iat' => clock.now.to_i,
+      )
+    end
+
+    # CA7 and CA8: the reference travels if and only if the exchange has one.
+    it 'signs the reference the service provider gave' do
+      exchange.update!(reference: 'dossier-42')
+
+      forwarder.deliver(evidence, requester, exchange)
+
+      expect(verified.first).to include('reference' => 'dossier-42')
+    end
+
+    it 'refuses to verify under another key' do
+      forwarder.deliver(evidence, requester, exchange)
+
+      other = JWT::JWK.new(OpenSSL::PKey::EC.generate('prime256v1'), kid: published['kid']).export
+
+      expect { JWT.decode(signature_sent, nil, true, algorithms: ['ES256'], jwks: JWT::JWK::Set.new([other])) }
+        .to raise_error(JWT::VerificationError)
+    end
+  end
 end
