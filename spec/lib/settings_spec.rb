@@ -830,6 +830,29 @@ RSpec.describe Settings do
     end
   end
 
+  describe '.lcm_authority' do
+    it 'reads the authority under one of the two schemes chapter 3.6.3 §3.6 admits' do
+      with_environment('IDENTIFIANT_AUTORITE_LCM' => '13002526500013', 'TYPE_IDENTIFIANT_AUTORITE_LCM' => 'urn:cef.eu:names:identifier:EAS:0009') do
+        expect(described_class.lcm_authority).to eq(id: '13002526500013', type_id: 'urn:cef.eu:names:identifier:EAS:0009')
+      end
+    end
+
+    it 'refuses any other scheme, naming the variable' do
+      with_environment('IDENTIFIANT_AUTORITE_LCM' => 'FR', 'TYPE_IDENTIFIANT_AUTORITE_LCM' => 'urn:example:autorite') do
+        expect { described_class.lcm_authority }.to raise_error(ConfigurationError, /TYPE_IDENTIFIANT_AUTORITE_LCM.*3\.6\.3/)
+      end
+    end
+  end
+
+  describe '.lcm_response_timeout' do
+    it 'reads minutes, and refuses what is not a whole number' do
+      with_environment('DELAI_REPONSE_LCM_MINUTES' => '45') { expect(described_class.lcm_response_timeout).to eq(45.minutes) }
+      with_environment('DELAI_REPONSE_LCM_MINUTES' => 'bientôt') do
+        expect { described_class.lcm_response_timeout }.to raise_error(ConfigurationError, /DELAI_REPONSE_LCM_MINUTES/)
+      end
+    end
+  end
+
   describe '.domibus_base_url' do
     # Memoising this at load time would freeze it for the life of the
     # process, and no change of environment could be picked up without a

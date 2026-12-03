@@ -1,7 +1,8 @@
 module IncomingMessage
   # Fetches a message the gateway is holding and does with it what its ebMS
   # action calls for: answer a request addressed to France, or settle the
-  # exchange a correspondent is answering.
+  # exchange a correspondent is answering. A message under the service
+  # `LifecycleManager` goes to the submission it answers, and nowhere else.
   #
   # Dispatched here rather than organised, because only one handler applies.
   class Process < ApplicationInteractor
@@ -59,9 +60,12 @@ module IncomingMessage
     # mints for a request exists only once that exchange is open.
     #
     # Apart from `call`, which is nothing but the five failures below: what each
-    # of them settles is what this method got as far as.
+    # of them settles is what this method got as far as. A response of the
+    # Lifecycle Management interface leaves before any of it.
     def handle
       context.message = fetched
+      return DeclarationSubmitting::Settle.call!(context) if lifecycle_management?
+
       chosen = handler
       context.exchange = correlated
       open_exchange
@@ -125,6 +129,12 @@ module IncomingMessage
     end
 
     def request? = context.message.action == EbmsAction::EXECUTE_QUERY_REQUEST
+
+    # The answer of the Lifecycle Management interface to a submission, which
+    # settles no evidence exchange and is no exchange of the article 17 log:
+    # its `ExceptionResponse` shares a name with an exchange's, and only the
+    # service tells them apart (chapter 3.6.3 §3.6).
+    def lifecycle_management? = context.message.service == LcmHeaderBuilder::SERVICE
 
     # `fetch` and not `[]`: an unknown action must raise. Returning nil leaves
     # no answer and no trace of what the message asked for.

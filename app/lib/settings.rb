@@ -361,6 +361,26 @@ module Settings
 
     def identifier_suffix = required('SUFFIXE_IDENTIFIANTS_DOMIBUS')
 
+    # The Common Services LCM access point, as the PMode loaded writes it:
+    # « CS-LCM-AP » in chapter 3.6.3 §3.6, and one party for the UAT and another
+    # for acceptance. Outside REQUIRED, as every setting of the LCM is: only
+    # `declaration:submit` reads them.
+    def lcm_party = required('IDENTIFIANT_PARTIE_LCM')
+
+    # The `originalSender` of a submission, « the identifier of the competent
+    # Member State authority », under one of the two schemes §3.6 admits.
+    def lcm_authority
+      name = 'TYPE_IDENTIFIANT_AUTORITE_LCM'
+      scheme = required(name)
+      raise ConfigurationError, I18n.t('lib.settings.lcm_authority_scheme', name:, value: scheme) unless IdentifierScheme.agent_scheme?(scheme)
+
+      { id: required('IDENTIFIANT_AUTORITE_LCM'), type_id: scheme }
+    end
+
+    # How long a submission waits for its answer before another may leave:
+    # chapter 3.6.3 promises no delay.
+    def lcm_response_timeout = whole('DELAI_REPONSE_LCM_MINUTES').minutes
+
     private
 
     def decode_jwk(name) = JSON.parse(Base64.decode64(required(name)))

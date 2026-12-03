@@ -27,7 +27,9 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
 
   # What the combined submission demands and a declaration may lack: an element
   # of one object, or an object of one kind.
-  Missing = Data.define(:kind, :key, :element, :rule)
+  Missing = Data.define(:kind, :key, :element, :rule) do
+    def to_s = "#{[kind, Array(key).join(' ').presence, element].compact.join(' / ')} (#{rule})"
+  end
 
   # What every object of the declaration shares: what it says once the base's
   # identifier is set aside, and what the submission demands of it.

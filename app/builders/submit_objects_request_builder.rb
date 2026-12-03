@@ -5,9 +5,10 @@
 # associations linking them (§5.3 and §6.4), in the order of the Commission's
 # combined example. No classification scheme: France publishes none.
 #
-# Each object keeps the `registry_object_id` the base gave it, which the
-# associations name; the request, the classifications and the associations
-# draw theirs at each rendering.
+# The `id` of the request and those of the objects, which the associations
+# name, are drawn once per builder and never read from the base; those of the
+# classifications and the associations at each rendering. §3.2 asks for a UUID
+# v4 `urn:uuid:` (`R-LCM-SUB-S059`).
 class SubmitObjectsRequestBuilder < ApplicationBuilder
   SPECIFICATION_IDENTIFIER = 'oots-cs:v2.0'.freeze
 
@@ -24,9 +25,16 @@ class SubmitObjectsRequestBuilder < ApplicationBuilder
 
   def drawn_id = "urn:uuid:#{@uuid.next}"
 
+  # The `id` of the request, which the response of §3.3 names as its
+  # `requestId`: drawn once, so that whoever keeps the submission keeps the
+  # value the message carries.
+  def request_id = "urn:uuid:#{request_uuid}"
+
+  def request_uuid = @request_uuid ||= @uuid.next
+
   # Raises on a link to an object the declaration does not hold: R-LCM-SUB-S042
   # refuses an association whose end is missing from the message.
-  def id(kind, key) = "urn:uuid:#{registry_object_ids.fetch(kind).fetch(key)}"
+  def id(kind, key) = object_ids.fetch(kind).fetch(key)
 
   def associations = [*containments, *fulfilments, *derivations, *provided_access_services, *provisions]
 
@@ -39,9 +47,9 @@ class SubmitObjectsRequestBuilder < ApplicationBuilder
 
   private
 
-  def registry_object_ids
-    @registry_object_ids ||= Declaration::KINDS.index_with do |kind|
-      declaration.public_send(kind).to_h { |entry| [entry.key, entry.registry_object_id] }
+  def object_ids
+    @object_ids ||= Declaration::KINDS.index_with do |kind|
+      declaration.public_send(kind).to_h { |entry| [entry.key, drawn_id] }
     end
   end
 
