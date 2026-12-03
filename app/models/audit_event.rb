@@ -131,6 +131,13 @@ class AuditEvent < ApplicationRecord
     held.size == fields.size && held.each_value.all?(&:present?)
   end
 
+  # PostgreSQL refuses an index entry past about a third of a page, which its
+  # refusal puts at « btree version 4 maximum 2704 » bytes on 8 kB pages, and
+  # the key is indexed. Compared to the value as the column writes it, already
+  # compressed by Rails and encrypted: TOAST compression can only shrink it, and
+  # the margin holds the index tuple header.
+  LONGEST_INDEXABLE_KEY = 2_600
+
   # The two columns a subject is written as, built in one place because they
   # have to agree: the deterministic one is only searchable by a value composed
   # exactly as it was stored.
@@ -139,8 +146,20 @@ class AuditEvent < ApplicationRecord
 
     described = person.attributes.compact
 
-    { evidence_subject: described.to_json, evidence_subject_key: canonical_key(described) }
+    { evidence_subject: described.to_json, evidence_subject_key: indexable(canonical_key(described)) }
   end
+
+  # Article 17(1) logs every request, and the EDM bounds no name: a key too long
+  # to index would cost the whole line, where dropping it costs only the search
+  # by subject. Measured encrypted and not on the key itself, whose length says
+  # nothing of what Rails compresses it to.
+  def self.indexable(key)
+    return if key.nil?
+
+    key if type_for_attribute(:evidence_subject_key).serialize(key).bytesize <= LONGEST_INDEXABLE_KEY
+  end
+
+  private_class_method :indexable
 
   # One of the two forms, or none. `legal_name` is what tells them apart, and no
   # natural person carries one: a subject read off a response carries an eIDAS

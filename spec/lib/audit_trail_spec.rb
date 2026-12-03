@@ -363,6 +363,30 @@ RSpec.describe AuditTrail do
     end
   end
 
+  describe 'a message naming a subject too long to index' do
+    let(:family_name) { unindexable_name }
+
+    def named_at_length(fixture)
+      envelope_with_body(fixture) do |body|
+        body.sub(%r{<sdg:FamilyName>.*?</sdg:FamilyName>}, "<sdg:FamilyName>#{family_name}</sdg:FamilyName>")
+      end
+    end
+
+    it 'records the request received, with its whole subject and no key' do
+      audit_trail.message_received(message: named_at_length('requete'), message_id: 'la-requete')
+
+      expect(journalled).to have_attributes(event_type: 'request_received', evidence_subject_key: nil)
+      expect(journalled.described_subject['family_name']).to eq(family_name)
+    end
+
+    it 'records the response received, with its whole subject and no key' do
+      audit_trail.message_received(message: named_at_length('reponseAvecPieceJointe'), message_id: 'la-reponse')
+
+      expect(journalled).to have_attributes(event_type: 'response_received', evidence_subject_key: nil)
+      expect(journalled.described_subject['family_name']).to eq(family_name)
+    end
+  end
+
   # `R-EDM-RESP-S062` requires the element of whoever writes a response, and
   # nothing refuses one that omits it: no error path runs from a portal back to
   # a provider, so the absence is recorded and the exchange goes on.

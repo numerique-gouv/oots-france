@@ -26,6 +26,10 @@ RSpec.describe EvidenceRequest::SendToGateway do
 
   def submitted = Nokogiri::XML(gateway_envelope)
 
+  # The first MIME part as the gateway was handed it, forced back to UTF-8:
+  # base64 decodes to bytes, and what the journal holds is text.
+  def carried_part = Base64.strict_decode64(submitted.at_xpath('//payload/value').text).force_encoding(Encoding::UTF_8)
+
   # Chapter 4.4 keeps the two apart, and so does the header: the conversation
   # in `eb:CollaborationInfo`, where `R-EDM-ebMS-017` puts it, and the exchange
   # in the `ExchangeId` property named by `R-EDM-ebMS-019`. Both are the ones
@@ -109,6 +113,31 @@ RSpec.describe EvidenceRequest::SendToGateway do
     )
   end
 
+  # Article 17(1) logs every request transmitted, and the EDM bounds no name.
+  describe 'for a beneficiary whose name is too long to index' do
+    let(:family_name) { unindexable_name }
+
+    before { fetch_arguments[:beneficiary] = build(:natural_person, family_name:) }
+
+    it 'succeeds, and journals the request with its whole subject and no key' do
+      expect(send_to_gateway).to be_a_success
+
+      expect(AuditEvent.last).to have_attributes(
+        event_type: 'request_sent',
+        evidence_subject: include(family_name),
+        evidence_subject_key: nil,
+      )
+    end
+
+    it 'submits the name whole' do
+      send_to_gateway
+
+      family_name_sent = Nokogiri::XML(carried_part).at_xpath('//sdg:FamilyName', OotsNamespaces::NAMESPACES).text
+
+      expect(family_name_sent).to eq(family_name)
+    end
+  end
+
   # Chapter 4.8 asks the request flow for « MIME type and full content of first
   # MIME part », in the first of its two tables. Compared against what
   # the gateway was actually handed, so the log cannot hold a second rendering
@@ -116,13 +145,9 @@ RSpec.describe EvidenceRequest::SendToGateway do
   it 'journals the very first MIME part it submitted' do
     send_to_gateway
 
-    # Forced back to UTF-8: base64 decodes to bytes, and what the journal holds
-    # is text.
-    carried = Base64.strict_decode64(submitted.at_xpath('//payload/value').text).force_encoding(Encoding::UTF_8)
-
     expect(AuditEvent.last).to have_attributes(
       regrep_mime_type: 'application/x-ebrs+xml',
-      regrep_body: carried,
+      regrep_body: carried_part,
     )
   end
 
