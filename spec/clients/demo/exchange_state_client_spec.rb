@@ -13,10 +13,27 @@ RSpec.describe Demo::ExchangeStateClient do
       .to_return(body: { statut: 'failed', codeErreur: 'EDM:ERR:0004' }.to_json,
         headers: { 'Content-Type' => 'application/json' })
 
-    answer = client.fetch(exchange_id)
+    answer = client.fetch(exchange_id, requester_id: '00000000000003')
 
     expect(answer.exchange_status).to eq('failed')
     expect(answer.edm_error_code).to eq('EDM:ERR:0004')
+  end
+
+  # The contract answers the state to the requester that opened the exchange
+  # alone, under a call token it signed.
+  it 'reads under a call token of the entrance, narrowed to the exchange read' do
+    read = stub_request(:get, "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}")
+      .to_return(body: { statut: 'sent' }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+    client.fetch(exchange_id, requester_id: '00000000000003')
+
+    expect(read.with { |request| call_claims(request) == { 'iss' => '00000000000003', 'echange' => exchange_id } })
+      .to have_been_made
+  end
+
+  def call_claims(request)
+    token = request.headers['Authorization'].to_s.delete_prefix('Bearer ')
+    JWT.decode(token, nil, false).first.slice('iss', 'echange')
   end
 
   # A refusal is an answer to a service provider, so no `raise_error`
@@ -26,7 +43,7 @@ RSpec.describe Demo::ExchangeStateClient do
       .to_return(status: 404, body: { erreur: 'Échange inconnu' }.to_json,
         headers: { 'Content-Type' => 'application/json' })
 
-    answer = client.fetch(exchange_id)
+    answer = client.fetch(exchange_id, requester_id: '00000000000003')
 
     expect(answer.status).to eq(404)
     expect(answer.error).to eq('Échange inconnu')
@@ -36,7 +53,7 @@ RSpec.describe Demo::ExchangeStateClient do
     stub_request(:get, "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}")
       .to_return(status: 501, body: 'Not Implemented Yet!')
 
-    expect(client.fetch(exchange_id).exchange_status).to be_nil
+    expect(client.fetch(exchange_id, requester_id: '00000000000003').exchange_status).to be_nil
   end
 
   # An address that does not answer is not a refusal, and Faraday's exception
@@ -45,7 +62,7 @@ RSpec.describe Demo::ExchangeStateClient do
   it 'raises an outage of its own rather than letting the transport through' do
     stub_request(:get, "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}").to_timeout
 
-    expect { client.fetch(exchange_id) }
+    expect { client.fetch(exchange_id, requester_id: '00000000000003') }
       .to raise_error(DemoContractError, /Le contrat n'a pas répondu/)
   end
 end

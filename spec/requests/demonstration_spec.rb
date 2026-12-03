@@ -321,6 +321,14 @@ RSpec.describe 'The public demonstration' do
       expect(Demo::Request.sole.journey_id).to eq(journey(public_entrance).id)
     end
 
+    # OOTS-349: and reads the state back under a call token of the same requester.
+    it 'reads the state back under a call token of the public site' do
+      get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
+      post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
+
+      expect(state_read_under(public_entrance.requester_id)).to have_been_made.at_least_once
+    end
+
     it 'serves the evidence as the console does: a PDF in place, any other format for saving' do
       get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
       post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
