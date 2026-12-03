@@ -1,6 +1,7 @@
 # Fetches the public keys a correspondent publishes, so the signature of what it
 # signed can be checked: the beneficiary token a French service provider sends,
-# and the ID Token FranceConnect+ issues to the demonstration procedure.
+# the ID Token FranceConnect+ issues to the demonstration procedure, and the
+# delivery that procedure receives from this deployment.
 #
 # Cached, because a token is opened on every request. `force` is what keeps that
 # cache from breaking key rotation: the verifier calls back with it when the

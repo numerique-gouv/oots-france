@@ -898,6 +898,11 @@ en:
       base64_unreadable: "Unreadable base64 in the directory signature: %{error}."
       unexpected_size: Directory signature of unexpected size.
     demo:
+      delivery_signature_verifier:
+        payload_unreadable: The signed payload is not a JSON object.
+        mismatched: "The signed payload does not match the delivery received on: %{claims}."
+        unusable: "The key set published at %{url} cannot be read: %{error}"
+        no_key: "The key set published at %{url} carries no signing key (use: sig): no delivery can be verified against it."
       beneficiary_token_writer:
         no_key: "The key set published at %{url} carries no encryption key (use: enc): the beneficiary token cannot be encrypted for anyone."
         unreadable: "Unreadable key set at %{url}: %{error}"
@@ -1781,6 +1786,8 @@ en:
       agent_refused: The agent's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_evidence_empty: The evidence delivered contained no bytes
+      demo_delivery_keys_unreachable: The key set of OOTS-France could not be read to verify the delivery
+      demo_delivery_unauthenticated: The delivery of the evidence carries no signature of OOTS-France that verifies it
       demo_evidence_untyped: The evidence delivered carried no type of the OOTSMediaTypes list
       demo_unplaceable: The evidence delivered matches no request
       demo_locked: Querying is locked on this deployment
@@ -1822,6 +1829,7 @@ en:
       end_pro_connect_session:
         unreachable: "Ending the ProConnect session was impossible, the agent is signed out anyway: %{error}"
     demo:
+      unnamed: not provided
       end_identification:
         unreachable: "Ending the FranceConnect+ session was impossible, the identity is forgotten anyway: %{error}"
       start_identification:
@@ -1830,13 +1838,16 @@ en:
         unreachable: "Evidence request contract unreachable, or key set unusable: %{error}"
       confirm_preview:
         unconfirmed: "The preview of exchange %{exchange} could not be confirmed: %{error}"
+      authenticate_delivery:
+        unsigned: "Evidence delivered with no Oots-Signature header for exchange %{exchange}: delivery refused."
+        unverified: "Evidence delivered for exchange %{exchange} under a signature that does not verify (%{error}): delivery refused."
+        keys_unreachable: "The key set of OOTS-France could not be read to verify a delivery (%{error}): delivery refused."
       receive_evidence:
         unplaceable: >-
           Evidence delivered for exchange %{exchange} and conversation %{conversation}:
           the demonstration procedure opened no request under these identifiers, delivery refused.
         empty: "Evidence delivered with no bytes for exchange %{exchange}: delivery refused."
         untyped: "Evidence delivered under the type %{type}, outside the OOTSMediaTypes list, for exchange %{exchange}: delivery refused."
-        unnamed: not provided
       complete_identification:
         refused_by_portal: "FranceConnect+ refused the identification (%{error}): %{description}"
         no_description: with no further explanation.

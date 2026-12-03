@@ -63,6 +63,6 @@ module Demo
 
     # A delivery naming nothing is exactly the one worth reading in the log, so
     # the line says « non fourni » rather than trailing off.
-    def named(identifier) = identifier || I18n.t('interactors.demo.receive_evidence.unnamed')
+    def named(identifier) = identifier || I18n.t('interactors.demo.unnamed')
   end
 end
