@@ -42,6 +42,13 @@ Fonctionnalité: Demander un justificatif à un autre État membre
     Alors le portail reçoit tout de suite l'identifiant de l'échange
     Et le portail reçoit le justificatif, sous "application/json"
 
+  Scénario: le portail demande le type de justificatif dont la résolution lui a nommé le fournisseur
+    Quand le portail lit la résolution de la démarche "00" pour la France
+    Alors la résolution nomme un fournisseur pour un type de justificatif de l'exigence demandée
+    Quand le portail demande ce type de justificatif pour la démarche "00"
+    Alors le portail reçoit tout de suite l'identifiant de l'échange
+    Et le portail reçoit le justificatif
+
   Scénario: deux demandes d'un même usager forment une seule conversation
     Quand le portail demande deux justificatifs pour le même usager
     Alors les deux requêtes ont la même conversation et deux échanges distincts
