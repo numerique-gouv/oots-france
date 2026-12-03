@@ -207,6 +207,50 @@ RSpec.describe Directories::CommonServices do
     end
   end
 
+  describe '#procedure_requirements' do
+    it 'reads the requirements of the procedure in our own jurisdiction' do
+      expect(directory.procedure_requirements('00')).to eq([requirement])
+
+      expect(broker).to have_received(:requirements).with(procedure_code: '00', country_code: 'FR')
+    end
+
+    it 'raises on a procedure the broker refuses' do
+      allow(broker).to receive(:requirements).and_raise(CommonServicesError.new('vide', code: 'EB:ERR:0005'))
+
+      expect { directory.procedure_requirements('T9') }.to raise_error(ProcedureCodeNotFound, /T9/)
+    end
+  end
+
+  describe '#evidence_type_lists' do
+    let(:list) { build(:evidence_type_list) }
+
+    before { allow(broker).to receive(:evidence_type_lists).and_return([list]) }
+
+    it 'reads the lists the country publishes for the requirement' do
+      expect(directory.evidence_type_lists(requirement.id, 'DE')).to eq([list])
+
+      expect(broker).to have_received(:evidence_type_lists).with(requirement_id: requirement.id, country_code: 'DE')
+    end
+
+    it 'answers none where the broker holds nothing for the requirement there' do
+      allow(broker).to receive(:evidence_type_lists).and_raise(CommonServicesError.new('vide', code: 'EB:ERR:0001'))
+
+      expect(directory.evidence_type_lists(requirement.id, 'DE')).to eq([])
+    end
+
+    it 'raises on a requirement the broker does not know' do
+      allow(broker).to receive(:evidence_type_lists).and_raise(CommonServicesError.new('inconnue', code: 'EB:ERR:0002'))
+
+      expect { directory.evidence_type_lists(requirement.id, 'DE') }.to raise_error(RequirementNotFound)
+    end
+
+    it 'lets an outage through' do
+      allow(broker).to receive(:evidence_type_lists).and_raise(CommonServicesError, 'annuaire injoignable')
+
+      expect { directory.evidence_type_lists(requirement.id, 'DE') }.to raise_error(CommonServicesError, /injoignable/)
+    end
+  end
+
   describe '#data_service' do
     # The service and not the provider alone: a request adopts the record, its
     # identifier and its distribution included, and the provider is one of the
