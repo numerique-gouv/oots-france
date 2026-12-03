@@ -538,6 +538,7 @@ en:
             - The user's preview of French evidence
             - The traceability of each exchange
             - The security and accreditation of the national service
+        onboarding: Connect a procedure
         write: Write to the team
       documentation: Technical documentation
       status:
@@ -606,6 +607,156 @@ en:
         body: >-
           The OOTS-France team, at DINUM, helps you check your scope and prepare your connection.
         write: Write to the OOTS-France team
+  onboarding:
+    show:
+      title: Connect a procedure
+      hero:
+        badge: Service providers
+        title: Your European users no longer have to hand you their foreign evidence
+        lead: >-
+          A German student enrolling with you, a Portuguese nurse having her diploma recognised:
+          with OOTS, your procedure fetches the evidence directly from the administration that
+          holds it, with the user's consent. You connect to OOTS-France alone, which talks to the
+          other European countries.
+        concerned: Is my procedure concerned?
+        journey: See the connection journey
+      status:
+        title: Where the service stands
+        body: >-
+          OOTS-France is in pre-production: exchanges there involve test data only, and it will
+          open to real data after its security accreditation. You can prepare your connection and
+          test it today.
+      concerned:
+        title: Your procedure is concerned if…
+        annex:
+          title: It is listed in Annex II to the Regulation
+          body_html: >-
+            %{annex} lists the procedures that must be available fully online: enrolment in higher
+            education, application for a grant, recognition of a diploma, registration of a
+            vehicle, starting a business…
+          annex: Annex II to Regulation (EU) 2018/1724
+        foreign_users:
+          title: It receives users from other countries
+          body: >-
+            People who identify themselves with their own country's means of identification,
+            through the eIDAS button of FranceConnect+.
+        foreign_evidence:
+          title: It asks them for a document issued abroad
+          body_html: A diploma, a birth certificate, a certificate of enrolment. %{available}.
+          available: See the evidence each country already makes available
+        obligation_html: >-
+          For a procedure of Annex II, offering OOTS is not optional: %{article} requires it
+          whenever the evidence is issued in electronic form in the other country.
+        article: Article 14
+      roles:
+        title: What you do, what we do
+        yours:
+          title: On your side
+          items:
+            - Add the eIDAS button of FranceConnect+ to your sign-in page;
+            - >-
+              at the supporting documents step, place the OOTS card, in preparation, around your
+              usual file field: a few lines of HTML, without JavaScript;
+            - >-
+              add to your server, in the language it already uses, two routes that sign your
+              requests, and what it takes to receive the evidence;
+            - >-
+              display on your procedure the sentence that explains OOTS to the user, which the
+              integration guide, in preparation, will give you.
+        ours:
+          title: On ours
+          items:
+            - >-
+              Find which body issues the evidence, in which country, in which format, through the
+              European directories;
+            - >-
+              exchange with the other country over eDelivery, encrypted and signed, in the version
+              of the protocol it speaks;
+            - keep the exchange log that European law requires to be kept for at least twelve months;
+            - >-
+              follow the changes of the European specification: your integration does not move when
+              it changes.
+        prerequisites:
+          title: What you need before starting
+          items:
+            - the SIRET of the body that runs the procedure;
+            - >-
+              a FranceConnect+ authorisation with access to the eIDAS gateway — to be requested from
+              the FranceConnect team, it is not enabled by default;
+            - a server you operate, reachable over HTTPS from OOTS-France;
+            - >-
+              a developer: the integration comes down to one component to place and two server
+              routes, whatever your language; a kit, in preparation, will write them for you if
+              your server runs Node.
+      journey:
+        title: The connection journey, in five steps
+        steps:
+          review:
+            title: Review your procedure with us
+            body: >-
+              In one meeting: the evidence your procedure requires, the countries that issue it, and
+              the declaration of your procedure to the European directories, which we make for you.
+          access:
+            title: Request access to acceptance
+            body: >-
+              Write to the team, which registers your procedure and replies with the address of
+              acceptance. The evidence is delivered to the reception address it registers. Your
+              service provider space, in preparation, will then let you change your connection.
+          integrate:
+            title: Integrate and receive your first test evidence
+            body: >-
+              Your developer follows the quick start, in preparation: France answers itself in
+              acceptance, with test identities, without waiting for any other country.
+          exchange:
+            title: Exchange with another country
+            body: >-
+              With the Commission's test services, then with the Member State that issues your
+              evidence, on its test identities.
+          open:
+            title: Open to your users
+            body: >-
+              Your procedure goes into production when OOTS-France is accredited there. You change
+              one address, nothing else.
+        request_access: Request access to acceptance
+        demo: See the user go through the procedure (demo)
+      user:
+        title: What your user sees
+        body: >-
+          Everything happens on your procedure, under your colours. The user chooses to fetch the
+          evidence, sees who will issue it before anything leaves, and can preview it at the
+          administration that holds it before it is sent to you.
+      faq:
+        title: Frequently asked questions
+        received:
+          question: What does my procedure receive, and in what form?
+          answer: >-
+            The evidence as the other country issued it — a PDF most often, sometimes structured
+            data —, delivered to the reception address the team registers for your procedure. You
+            file it like an uploaded document. Retrieval by your server, without a reception
+            address, is in preparation.
+        failure:
+          question: What if the other country does not answer, or refuses?
+          answer: >-
+            Your procedure never blocks on OOTS: the user can always provide the evidence through
+            your usual field, most often an upload. The OOTS card, in preparation, will tell them.
+        data:
+          question: What personal data goes through OOTS-France?
+          answer:
+            one: >-
+              The identity FranceConnect+ passed on to you — surname, first name, date of birth,
+              and depending on the case place of birth, sex and eIDAS identifier — encrypted end to
+              end between your server and OOTS-France. The exchange log keeps it encrypted for
+              %{count} month.
+            other: >-
+              The identity FranceConnect+ passed on to you — surname, first name, date of birth,
+              and depending on the case place of birth, sex and eIDAS identifier — encrypted end to
+              end between your server and OOTS-France. The exchange log keeps it encrypted for
+              %{count} months.
+        domestic:
+          question: Can I use OOTS for a French user?
+          answer: >-
+            No: OOTS is cross-border. For French evidence, API Particulier or API Entreprise are the
+            right tools.
   france_connect:
     retour_deconnexion:
       title: You are signed out

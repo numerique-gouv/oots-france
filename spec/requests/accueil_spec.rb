@@ -55,7 +55,7 @@ RSpec.describe 'Accueil' do
       expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to eq([
         ['#comprendre', 'OOTS en bref'], ['#fonctionnement', 'Comment ça marche'],
         ['#concerne', 'Êtes-vous concerné ?'], [available_evidence_index_path, 'Justificatifs disponibles'],
-        ['#raccorder', 'Se raccorder'], ['#faq', 'Questions fréquentes'], ['/demonstration', 'Démo'],
+        [onboarding_path, 'Se raccorder'], ['#faq', 'Questions fréquentes'], ['/demonstration', 'Démo'],
       ])
       expect(page.css('.fr-header__tools-links .fr-btns-group a').map { [it['href'], it.text.squish] })
         .to eq([[ApplicationHelper::TEAM_MAIL_ADDRESS, 'Contact'], [admin_root_path, 'Administration']])
@@ -164,9 +164,16 @@ RSpec.describe 'Accueil' do
       )
       expect(steps[3]).not_to include('chiffrée et signée avec vos clés', 'retour')
       expect(steps[1]).to include('FranceConnect+', 'eIDAS')
-      documentation = page.css('main a').select { it.text.squish == 'Documentation technique' }
-      expect(documentation.pluck('href')).to eq(['https://github.com/numerique-gouv/oots-france'] * 2)
       expect(response.body).not_to include('/api/v1/', '/auth/cles_publiques')
+    end
+
+    # OOTS-347, CA10
+    it 'leads from its connection section to the onboarding page, and from its contact to the repository' do
+      expect(section('raccorder').css('.accueil-handled a.fr-btn').map { [it['href'], it['target'], it.text.squish] })
+        .to eq([[onboarding_path, nil, 'Raccorder une démarche'], [ApplicationHelper::TEAM_MAIL_ADDRESS, nil, "Écrire à l'équipe"]])
+      expect(section('contact').css('a').map { [it.text.squish, it['href'], it['target']] }).to include(
+        ['Documentation technique', 'https://github.com/numerique-gouv/oots-france', '_blank']
+      )
     end
 
     # CA12

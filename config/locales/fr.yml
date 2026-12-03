@@ -598,6 +598,7 @@ fr:
             - La prévisualisation des justificatifs français par l'usager
             - La traçabilité de chaque échange
             - La sécurité et l'homologation du service national
+        onboarding: Raccorder une démarche
         write: Écrire à l'équipe
       documentation: Documentation technique
       status:
@@ -671,6 +672,177 @@ fr:
           L'équipe OOTS-France, à la DINUM, vous aide à vérifier votre périmètre et à préparer votre
           raccordement.
         write: Écrire à l'équipe OOTS-France
+  # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
+  # Elle ne présente comme disponible que ce qui l'est. Y sont dits en
+  # préparation : la carte (OOTS-351), le kit Node (OOTS-352), l'espace du
+  # fournisseur de service (OOTS-348), le retrait sans adresse de réception
+  # (OOTS-357), et le guide d'intégration avec son démarrage rapide (OOTS-353).
+  onboarding:
+    show:
+      title: Raccorder une démarche
+      hero:
+        badge: Fournisseurs de service
+        title: Vos usagers européens n'ont plus à vous fournir leurs justificatifs étrangers
+        lead: >-
+          Un étudiant allemand qui s'inscrit chez vous, une infirmière portugaise qui fait
+          reconnaître son diplôme : avec OOTS, votre démarche fait venir le justificatif directement
+          de l'administration qui le détient, avec l'accord de l'usager. Vous ne vous raccordez qu'à
+          OOTS-France, qui parle aux autres pays européens.
+        concerned: Ma démarche est-elle concernée ?
+        journey: Voir le parcours de raccordement
+      # Le `lead` de `accueil.index.status`, sans ce qu'il dit des fournisseurs
+      # de données, qui ne concerne pas un fournisseur de service.
+      status:
+        title: Où en est le service
+        body: >-
+          OOTS-France est en préproduction : les échanges n'y portent que sur des données de test,
+          et il s'ouvrira aux données réelles après son homologation de sécurité. Vous pouvez dès
+          aujourd'hui préparer votre raccordement et le tester.
+      concerned:
+        title: Votre démarche est concernée si…
+        # Aucun nombre de démarches : l'annexe consolidée en ajoute au fil des
+        # modifications du règlement.
+        annex:
+          title: Elle figure à l'annexe II du règlement
+          body_html: >-
+            L'%{annex} liste les démarches qui doivent pouvoir s'accomplir entièrement en ligne :
+            inscription dans l'enseignement supérieur, demande de bourse, reconnaissance de diplôme,
+            immatriculation d'un véhicule, création d'entreprise…
+          annex: annexe II du règlement (UE) 2018/1724
+        foreign_users:
+          title: Elle reçoit des usagers d'autres pays
+          body: >-
+            Des personnes qui s'identifient avec le moyen d'identification de leur pays, par le
+            bouton eIDAS de FranceConnect+.
+        foreign_evidence:
+          title: Elle leur demande une pièce délivrée à l'étranger
+          body_html: Un diplôme, un acte de naissance, une attestation d'inscription. %{available}.
+          available: Consultez les justificatifs que chaque pays met déjà à disposition
+        obligation_html: >-
+          Pour une démarche de l'annexe II, proposer OOTS n'est pas une option : l'%{article}
+          l'impose dès lors que le justificatif est délivré sous forme électronique dans l'autre
+          pays.
+        article: article 14
+      roles:
+        title: Ce que vous faites, ce que nous faisons
+        yours:
+          title: De votre côté
+          items:
+            - Ajouter le bouton eIDAS de FranceConnect+ à votre page de connexion ;
+            - >-
+              à l'étape des pièces justificatives, poser la carte OOTS, en préparation, autour de
+              votre champ de fichier habituel : quelques lignes de HTML, sans JavaScript ;
+            - >-
+              ajouter à votre serveur, dans le langage qu'il emploie déjà, deux routes qui signent
+              vos demandes, et de quoi recevoir les justificatifs ;
+            - >-
+              afficher sur votre démarche la phrase qui explique OOTS à l'usager, que le guide
+              d'intégration, en préparation, vous donnera.
+        # Le journal des échanges : douze mois sont un plancher, que
+        # `docs/journal_des_echanges.md` explique.
+        ours:
+          title: Du nôtre
+          items:
+            - >-
+              Trouver quel organisme délivre le justificatif, dans quel pays, dans quel format, par
+              les annuaires européens ;
+            - >-
+              échanger avec l'autre pays par eDelivery, chiffré et signé, dans la version du
+              protocole qu'il parle ;
+            - tenir le journal des échanges que le droit européen impose de conserver au moins douze mois ;
+            - >-
+              suivre les évolutions de la spécification européenne : votre intégration ne bouge pas
+              quand elle change.
+        # L'accès à la passerelle eIDAS n'est pas activé par défaut et se demande
+        # à l'équipe FranceConnect : `docs/eidas_context.md`.
+        prerequisites:
+          title: Ce qu'il vous faut avant de commencer
+          items:
+            - le SIRET de l'organisme qui porte la démarche ;
+            - >-
+              une habilitation FranceConnect+ avec accès à la passerelle eIDAS — à demander à
+              l'équipe FranceConnect, elle n'est pas activée par défaut ;
+            - un serveur que vous opérez, joignable en HTTPS depuis OOTS-France ;
+            - >-
+              un développeur : l'intégration tient en un composant à poser et deux routes serveur,
+              quel que soit votre langage ; un kit, en préparation, les écrira pour vous si votre
+              serveur est en Node.
+      # L'inscription est faite par l'équipe : l'étape 2 dit le courriel, pas un
+      # formulaire.
+      journey:
+        title: Le parcours de raccordement, en cinq étapes
+        steps:
+          review:
+            title: Vérifier votre démarche avec nous
+            body: >-
+              En une réunion : les justificatifs que votre démarche demande, les pays qui les
+              délivrent, et la déclaration de votre démarche aux annuaires européens, que nous
+              faisons pour vous.
+          access:
+            title: Demander l'accès à l'acceptation
+            body: >-
+              Écrivez à l'équipe, qui inscrit votre démarche et vous répond avec l'adresse de
+              l'acceptation. Le justificatif est déposé sur l'adresse de réception qu'elle inscrit.
+              Votre espace de fournisseur de service, en préparation, vous servira ensuite à
+              modifier votre raccordement.
+          integrate:
+            title: Intégrer et recevoir votre premier justificatif de test
+            body: >-
+              Votre développeur suit le démarrage rapide, en préparation : la France se répond à
+              elle-même en acceptation, avec des identités de test, sans attendre aucun autre pays.
+          exchange:
+            title: Échanger avec un autre pays
+            body: >-
+              Avec les services de test de la Commission, puis avec l'État membre qui délivre vos
+              justificatifs, sur ses identités de test.
+          open:
+            title: Ouvrir à vos usagers
+            body: >-
+              Votre démarche passe en production quand OOTS-France y est homologué. Vous changez
+              une adresse, rien d'autre.
+        request_access: Demander l'accès à l'acceptation
+        demo: Voir l'usager faire la démarche (démo)
+      user:
+        title: Ce que voit votre usager
+        body: >-
+          Tout se passe sur votre démarche, sous vos couleurs. L'usager choisit de faire venir son
+          justificatif, voit qui va le délivrer avant que rien ne parte, et peut le prévisualiser
+          chez l'administration qui le détient avant qu'il vous soit envoyé.
+      faq:
+        title: Questions fréquentes
+        received:
+          question: Que reçoit ma démarche, et sous quelle forme ?
+          answer: >-
+            Le justificatif tel que l'autre pays l'a émis — un PDF le plus souvent, parfois une
+            donnée structurée —, déposé sur l'adresse de réception que l'équipe inscrit pour votre
+            démarche. Vous le rangez dans le dossier comme une pièce téléversée. Le retrait par
+            votre serveur, sans adresse de réception, est en préparation.
+        failure:
+          question: Et si l'autre pays ne répond pas, ou refuse ?
+          answer: >-
+            Votre démarche ne se bloque jamais sur OOTS : l'usager peut toujours fournir son
+            justificatif par votre champ habituel, le téléversement le plus souvent. La carte OOTS,
+            en préparation, le lui dira.
+        # La durée est celle que le déploiement applique au journal des
+        # échanges, `DUREE_RETENTION_JOURNAL_MOIS`.
+        data:
+          question: Quelles données personnelles passent par OOTS-France ?
+          answer:
+            one: >-
+              L'identité que FranceConnect+ vous a transmise — nom, prénom, date de naissance, et
+              selon les cas lieu de naissance, sexe et identifiant eIDAS — chiffrée de bout en bout
+              entre votre serveur et OOTS-France. Le journal des échanges la conserve chiffrée
+              %{count} mois.
+            other: >-
+              L'identité que FranceConnect+ vous a transmise — nom, prénom, date de naissance, et
+              selon les cas lieu de naissance, sexe et identifiant eIDAS — chiffrée de bout en bout
+              entre votre serveur et OOTS-France. Le journal des échanges la conserve chiffrée
+              %{count} mois.
+        domestic:
+          question: Puis-je utiliser OOTS pour un usager français ?
+          answer: >-
+            Non : OOTS est transfrontalier. Pour un justificatif français, l'API Particulier ou
+            l'API Entreprise sont les bons outils.
   # Les deux pages où FranceConnect+ renvoie l'usager de la démarche de
   # démonstration. Elles répondent sans session : `docs/eidas_context.md` dit
   # pourquoi ces adresses existent avant la cinématique qui y mène.
@@ -710,8 +882,9 @@ fr:
       # Le service n'est pas homologué : toutes les pages le disent.
       badge: Préproduction
       contact: Contact
-      # Le menu du site public : les ancres de la page de présentation, et la
-      # page des justificatifs disponibles, qui porte le même entête.
+      # Le menu du site public : les ancres de la page de présentation, la
+      # page des justificatifs disponibles et celle du raccordement, qui portent
+      # le même entête.
       navigation:
         in_brief: OOTS en bref
         how_it_works: Comment ça marche

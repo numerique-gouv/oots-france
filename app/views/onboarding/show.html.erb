@@ -1,0 +1,154 @@
+<% content_for :title, t('onboarding.show.title') %>
+<% content_for :full_width, true %>
+
+<div class="accueil-hero fr-background-alt--blue-france">
+  <div class="fr-container fr-py-8w">
+    <div class="fr-grid-row">
+      <div class="fr-col-12 fr-col-md-9">
+        <p class="fr-badge fr-badge--blue-ecume fr-mb-2w"><%= t('onboarding.show.hero.badge') %></p>
+        <h1><%= t('onboarding.show.hero.title') %></h1>
+        <p class="fr-text--lead"><%= t('onboarding.show.hero.lead') %></p>
+        <ul class="fr-btns-group fr-btns-group--inline-md fr-btns-group--icon-right fr-mb-0">
+          <li>
+            <a class="fr-btn fr-btn--icon-right fr-icon-arrow-down-line" href="#concerne"><%= t('onboarding.show.hero.concerned') %></a>
+          </li>
+          <li>
+            <a class="fr-btn fr-btn--secondary" href="#parcours"><%= t('onboarding.show.hero.journey') %></a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="fr-pt-7w" id="etat" aria-labelledby="titre-etat">
+  <div class="fr-container">
+    <div class="accueil-box accueil-box--highlighted">
+      <h2 id="titre-etat" class="fr-h4 fr-mb-1w"><%= t('onboarding.show.status.title') %></h2>
+      <p class="accueil-measure fr-mb-0"><%= t('onboarding.show.status.body') %></p>
+    </div>
+  </div>
+</section>
+
+<section class="fr-py-7w" id="concerne" aria-labelledby="titre-concerne">
+  <div class="fr-container">
+    <h2 id="titre-concerne" class="fr-mb-4w"><%= t('onboarding.show.concerned.title') %></h2>
+    <ul class="fr-raw-list fr-grid-row fr-grid-row--gutters">
+      <li class="fr-col-12 fr-col-md-4">
+        <div class="accueil-box">
+          <h3 class="accueil-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.annex.title') %></h3>
+          <p class="fr-text--sm fr-mb-0">
+            <%= t('onboarding.show.concerned.annex.body_html',
+                  annex: new_window_link(t('onboarding.show.concerned.annex.annex'), consolidated_regulation_address)) %>
+          </p>
+        </div>
+      </li>
+      <li class="fr-col-12 fr-col-md-4">
+        <div class="accueil-box">
+          <h3 class="accueil-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.foreign_users.title') %></h3>
+          <p class="fr-text--sm fr-mb-0"><%= t('onboarding.show.concerned.foreign_users.body') %></p>
+        </div>
+      </li>
+      <li class="fr-col-12 fr-col-md-4">
+        <div class="accueil-box">
+          <h3 class="accueil-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.foreign_evidence.title') %></h3>
+          <p class="fr-text--sm fr-mb-0">
+            <%= t('onboarding.show.concerned.foreign_evidence.body_html',
+                  available: link_to(t('onboarding.show.concerned.foreign_evidence.available'),
+                    available_evidence_index_path)) %>
+          </p>
+        </div>
+      </li>
+    </ul>
+    <p class="accueil-measure fr-mt-3w fr-mb-0">
+      <%= t('onboarding.show.concerned.obligation_html',
+            article: new_window_link(t('onboarding.show.concerned.article'), regulation_address)) %>
+    </p>
+  </div>
+</section>
+
+<section class="fr-background-alt--grey fr-py-7w" id="partage" aria-labelledby="titre-partage">
+  <div class="fr-container">
+    <h2 id="titre-partage" class="fr-mb-4w"><%= t('onboarding.show.roles.title') %></h2>
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <% %i[yours ours].each do |side| %>
+        <div class="fr-col-12 fr-col-md-6">
+          <h3 class="fr-h5"><%= t("onboarding.show.roles.#{side}.title") %></h3>
+          <ul class="fr-mb-0">
+            <% t("onboarding.show.roles.#{side}.items").each do |item| %>
+              <li><%= item %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </div>
+
+    <section class="accueil-handled fr-background-alt--blue-france fr-mt-5w" id="prerequis" aria-labelledby="titre-prerequis">
+      <h3 id="titre-prerequis" class="fr-h5"><%= t('onboarding.show.roles.prerequisites.title') %></h3>
+      <ul class="fr-mb-0">
+        <% t('onboarding.show.roles.prerequisites.items').each do |item| %>
+          <li><%= item %></li>
+        <% end %>
+      </ul>
+    </section>
+  </div>
+</section>
+
+<section class="fr-py-7w" id="parcours" aria-labelledby="titre-parcours">
+  <div class="fr-container">
+    <h2 id="titre-parcours" class="fr-mb-4w"><%= t('onboarding.show.journey.title') %></h2>
+    <ol class="accueil-steps accueil-measure fr-raw-list">
+      <% %i[review access integrate exchange open].each.with_index(1) do |step, number| %>
+        <li>
+          <span class="accueil-number" aria-hidden="true"><%= number %></span>
+          <div>
+            <h3 class="fr-h6 fr-mb-1v"><%= t("onboarding.show.journey.steps.#{step}.title") %></h3>
+            <p class="fr-mb-0"><%= t("onboarding.show.journey.steps.#{step}.body") %></p>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+    <ul class="fr-btns-group fr-btns-group--inline-md fr-btns-group--icon-left fr-mt-3w fr-mb-0">
+      <li>
+        <%= link_to t('onboarding.show.journey.request_access'), team_mail_address,
+              class: 'fr-btn fr-btn--icon-left fr-icon-mail-line' %>
+      </li>
+      <% if Demo::Entrance::PUBLIC.open? %>
+        <li><%= link_to t('onboarding.show.journey.demo'), demonstration_root_path, class: 'fr-btn fr-btn--secondary' %></li>
+      <% end %>
+    </ul>
+  </div>
+</section>
+
+<section class="fr-background-alt--grey fr-py-7w" id="usager" aria-labelledby="titre-usager">
+  <div class="fr-container">
+    <h2 id="titre-usager"><%= t('onboarding.show.user.title') %></h2>
+    <p class="accueil-measure fr-text--lg fr-mb-0"><%= t('onboarding.show.user.body') %></p>
+  </div>
+</section>
+
+<section class="fr-py-7w" id="faq" aria-labelledby="titre-faq">
+  <div class="fr-container">
+    <h2 id="titre-faq" class="fr-mb-4w"><%= t('onboarding.show.faq.title') %></h2>
+    <div class="accueil-faq fr-accordions-group">
+      <% %i[received failure data domestic].each do |question| %>
+        <section class="fr-accordion">
+          <h3 class="fr-accordion__title">
+            <button type="button" class="fr-accordion__btn" aria-expanded="false" aria-controls="faq-<%= question %>">
+              <%= t("onboarding.show.faq.#{question}.question") %>
+            </button>
+          </h3>
+          <div class="fr-collapse" id="faq-<%= question %>">
+            <p class="fr-mb-0">
+              <% if question == :data %>
+                <%= t('onboarding.show.faq.data.answer', count: audit_trail_retention_months) %>
+              <% else %>
+                <%= t("onboarding.show.faq.#{question}.answer") %>
+              <% end %>
+            </p>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  </div>
+</section>
