@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -421,6 +421,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.index ["request_id"], name: "index_lcm_submissions_on_request_id", unique: true
   end
 
+  create_table "presented_tokens", force: :cascade do |t|
+    t.string "requester_id", null: false
+    t.string "jti", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_presented_tokens_on_expires_at"
+    t.index ["requester_id", "jti"], name: "index_presented_tokens_on_requester_id_and_jti", unique: true
+  end
+
   create_table "preview_sessions", force: :cascade do |t|
     t.string "answering_exchange_id"
     t.string "conversation_id", null: false
@@ -451,6 +461,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.index ["token"], name: "index_preview_sessions_on_token", unique: true
   end
 
+  create_table "requester_registration_procedures", force: :cascade do |t|
+    t.bigint "requester_registration_id", null: false
+    t.string "procedure_code", null: false
+    t.text "preview_exemption_basis"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["requester_registration_id", "procedure_code"], name: "index_requester_registration_procedures_uniqueness", unique: true
+  end
+
+  create_table "requester_registrations", force: :cascade do |t|
+    t.string "siret", null: false
+    t.string "name", null: false
+    t.string "jwks_url", null: false
+    t.string "delivery_url", null: false
+    t.string "origins", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["siret"], name: "index_requester_registrations_on_siret", unique: true
+  end
+
   add_foreign_key "declared_data_services", "declared_access_services", column: "access_service_id"
   add_foreign_key "declared_data_services", "declared_evidence_providers", column: "evidence_provider_id"
   add_foreign_key "declared_data_services", "declared_evidence_types", column: "evidence_type_id"
@@ -461,4 +491,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
   add_foreign_key "declared_reference_frameworks_requirements", "declared_requirements", column: "requirement_id", on_delete: :cascade
   add_foreign_key "directory_snapshot_answers", "directory_snapshots", on_delete: :cascade
   add_foreign_key "lcm_responses", "lcm_submissions"
+  add_foreign_key "requester_registration_procedures", "requester_registrations", on_delete: :cascade
 end

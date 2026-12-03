@@ -148,7 +148,8 @@ module ReadsDemoRequest
   def confirm_preview(request, state)
     return nil unless state.preview_required? && !request.preview_link?
 
-    result = ::Demo::ConfirmPreview.call(request:, state:, identity:, resume_location: demo_resume_location(request))
+    result = ::Demo::ConfirmPreview.call(request:, state:, identity:, requester_id: demo_entrance.requester_id,
+      resume_location: demo_resume_location(request))
 
     result.error unless result.success?
   end

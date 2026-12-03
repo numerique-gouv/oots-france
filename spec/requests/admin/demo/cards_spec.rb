@@ -221,7 +221,7 @@ RSpec.describe 'Admin::Demo::Cards' do
       post admin_demo_demande_path(exigence: ajoutee, type: named_type(ajoutee), version: 'v2.0', procedure:)
 
       expect(evidence_request_query).to include(
-        'idExigence' => requirement_uri(ajoutee), 'exigenceHorsDemarche' => 'true',
+        'idExigence' => requirement_uri(ajoutee), 'exigenceHorsDemarche' => true,
         'codePays' => 'FI', 'codeDemarche' => 'T1',
       )
       expect(response.parsed_body.text).to include('Demande du document en cours')

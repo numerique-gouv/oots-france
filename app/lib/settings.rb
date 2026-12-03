@@ -246,14 +246,14 @@ module Settings
     # admitting ES256 and nothing else.
     def demo_signing_key_jwk = decode_jwk('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64')
 
-    # The SIRET the demonstration procedure is registered under in
-    # `DONNEES_REQUETEURS`, and which it sends as `idRequeteur`. Distinct from
+    # The SIRET the demonstration procedure is declared under in
+    # `DONNEES_REQUETEURS`, and which its tokens name in `iss`. Distinct from
     # `IDENTIFIANT_FOURNISSEUR_FRANCAIS`: the procedure plays C1 where that one
     # plays C4, and the demonstration looping France to France is a fact of the
     # setup, not an identity the TDD give the two roles.
     def demo_requester_id = required('IDENTIFIANT_REQUETEUR_DEMARCHE')
 
-    # The SIRET the public entrance of the demonstration asks under, registered
+    # The SIRET the public entrance of the demonstration asks under, declared
     # in `DONNEES_REQUETEURS` beside the console's: the journal then tells a
     # visitor's requests from an agent's by the requester alone.
     def public_demo_requester_id = required('IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE')

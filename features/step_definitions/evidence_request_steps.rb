@@ -4,17 +4,20 @@
 DELAI_MAX = 90
 INTERVALLE = 1
 
+# Registered in the server's database under every procedure its scenarios ask
+# under, each with an exemption from the preview whose basis is the system
+# check: the scenarios that play no preview waive it.
 Étantdonné('un portail de démarche français déclaré dans l\'annuaire des requêteurs') do
   @requester_id = ENV.fetch('IDENTIFIANT_REQUETEUR_TEST', '00000000000002')
-  @requester = Directories::EvidenceRequesters.new.find(@requester_id)
+  registration = ServerRequesterRegistration.register(siret: @requester_id, url: FAKE_REQUESTER_URL,
+    procedures: FAKE_REQUESTER_PROCEDURES.index_with { FAKE_REQUESTER_EXEMPTION })
+  @requester = EvidenceRequester.french(id: @requester_id, name: registration.name)
 
-  # The port comes from the directory: moving the fake requester is a matter of
-  # changing the directory, not of touching this test.
-  @fake_requester = FakeRequester.new.start(URI.parse(@requester.url).port)
+  @fake_requester = FakeRequester.new.start(URI.parse(FAKE_REQUESTER_URL).port)
 end
 
 Étantdonné('ce portail publie ses clés de signature') do
-  expect(Faraday.get("#{@requester.url}/auth/cles_publiques").status).to eq(200)
+  expect(Faraday.get("#{FAKE_REQUESTER_URL}/auth/cles_publiques").status).to eq(200)
 end
 
 Quand('le portail demande un justificatif pour la démarche {string}') do |procedure|
@@ -100,7 +103,7 @@ Alors('l\'échange passe au code d\'erreur {string}') do |code|
   # different Rails environment from the server, and therefore against a
   # different database.
   patiente_jusqu_a("l'échange porte #{code}") do
-    JSON.parse(Faraday.get("#{oots_france_url}/requete/#{@exchange_id}").body)['codeErreur'] == code
+    etat_de_l_echange['codeErreur'] == code
   end
 end
 
@@ -208,14 +211,18 @@ REQUESTED_EVIDENCE_TYPE =
   'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/FR/869a6748-bfc5-4de6-a0b4-ec0420f6b6a4'.freeze
 
 def demande(procedure, conversation: nil, preview: false, beneficiaire: BENEFICIAIRE, format: nil, evidence_type: nil)
-  token = @fake_requester.beneficiary_token(oots_france_url, beneficiaire)
-
-  Faraday.get("#{oots_france_url}/requete/pieceJustificative", {
-    codeDemarche: procedure, codePays: 'FR', idRequeteur: @requester_id, beneficiaire: token,
-    idConversation: conversation, previsualisationRequise: (true if preview),
+  Faraday.post("#{oots_france_url}/api/v1/demandes", {
+    codeDemarche: procedure, codePays: 'FR', idConversation: conversation, previsualisation: preview,
     idExigence: (REQUESTED_REQUIREMENT if procedure == ProcedureCode::SYSTEM_CHECK),
     idTypeJustificatif: evidence_type, format:,
-  }.compact)
+  }.compact.to_json, contract_headers(beneficiaire))
+end
+
+# A fresh token for each call, which the contract spends.
+def contract_headers(beneficiaire)
+  token = @fake_requester.beneficiary_token(oots_france_url, beneficiaire, requester_id: @requester_id)
+
+  { 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{token}" }
 end
 
 def etat_de(response)
@@ -225,10 +232,19 @@ def etat_de(response)
 end
 
 def etat_de_l_echange
-  JSON.parse(Faraday.get("#{oots_france_url}/requete/#{@exchange_id}").body)
+  JSON.parse(Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}").body)
 end
 
 def oots_france_url = ENV.fetch('URL_OOTS_FRANCE')
+
+# Where the fake requester listens: a name of the docker network, the evidence
+# being delivered by the worker, which runs in another container.
+FAKE_REQUESTER_URL = 'http://web:4000'.freeze
+
+# The procedures the scenarios ask under.
+FAKE_REQUESTER_PROCEDURES = [ProcedureCode::SYSTEM_CHECK, ProcedureCode::BIRTH_REGISTRATION,
+                             ProcedureCode::STUDY_FINANCING].freeze
+FAKE_REQUESTER_EXEMPTION = "Essai du système d'OOTS-France, sans usager".freeze
 
 BENEFICIAIRE = { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Dupont', 'prenom' => 'Sophie',
                  'dateNaissance' => '1965-11-25', 'lieuNaissance' => 'Nantes', 'sexe' => 'female' }.freeze

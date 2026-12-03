@@ -27,13 +27,12 @@
 # threads. This includes Active Record's `pool` parameter in `database.yml`.
 #
 # Five and not the generated three: this application re-enters itself while
-# serving a request. `GET /requete/pieceJustificative` opens the caller's
+# serving a request. The routes of `/api/v1/demandes` open the caller's
 # beneficiary token, and authenticating it means fetching that caller's key set
 # over HTTP — which is this deployment itself whenever the caller is the
-# demonstration procedure, and one more nested call whatever the caller is. A
-# thread count too low deadlocks there in silence, the outer request holding a
-# thread the inner one is waiting for. `config/database.yml` already sizes its
-# pool on five.
+# demonstration procedure. A thread count too low deadlocks there in silence,
+# the outer request holding a thread the inner one is waiting for.
+# `config/database.yml` already sizes its pool on five.
 threads_count = ENV.fetch("RAILS_MAX_THREADS", 5)
 threads threads_count, threads_count
 

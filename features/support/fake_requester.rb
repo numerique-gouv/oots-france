@@ -47,19 +47,24 @@ class FakeRequester
   # Encrypted for the key **read from the route**, never for one derived here.
   # Deriving it is exactly what let a broken key-publishing route go unnoticed:
   # the test never called it.
-  def beneficiary_token(oots_france_url, claims)
+  #
+  # A fresh one at each call: the contract spends a token on the call it
+  # carries, and refuses it on the next.
+  def beneficiary_token(oots_france_url, claims, requester_id:)
     key_set = JSON.parse(Faraday.get("#{oots_france_url}/auth/cles_publiques").body)
     published = JWT::JWK.new(key_set['keys'].first)
 
-    signed = JWT.encode(
-      claims.merge('exp' => Time.current.to_i + 600),
-      @signing_key, 'ES256', kid: JWT::JWK.new(@signing_key).export[:kid],
-    )
+    signed = JWT.encode(claims.merge(usable_once(oots_france_url, requester_id)),
+      @signing_key, 'ES256', kid: JWT::JWK.new(@signing_key).export[:kid])
 
     JWE.encrypt(signed, published.verify_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
   end
 
   private
+
+  def usable_once(oots_france_url, requester_id)
+    { 'iss' => requester_id, 'aud' => oots_france_url, 'exp' => Time.current.to_i + 240, 'jti' => SecureRandom.uuid }
+  end
 
   def mount
     @server.mount_proc('/auth/cles_publiques') do |_request, response|

@@ -26,15 +26,15 @@ $ make up      # à chaque fois
 Une fois `make up` lancé, l'application écoute sur `http://localhost:<PORT_OOTS_FRANCE>` (3000 par défaut), la console Domibus sur `http://localhost:<PORT_DOMIBUS>/domibus` (8180 par défaut, en `admin` / `123456`) et le faux FranceConnect+ sur `http://localhost:<PORT_FAUX_FRANCE_CONNECT>/api/v2` (3100 par défaut). L'espace d'administration, qui suit l'état des échanges et les jobs de fond, est sur `/admin`, derrière une connexion par ProConnect, qu'un poste contourne par « *Se connecter sans ProConnect (Dev)* » — le reste est dans [docs/espace_administration.md](docs/espace_administration.md#y-accéder-en-local). Que le serveur réponde se vérifie ainsi :
 
 ```sh
-$ curl "http://localhost:3000/requete/pieceJustificative?codeDemarche=00&codePays=FR"
-{"erreur":"Le bénéficiaire doit être renseigné"}
+$ curl -X POST http://localhost:3000/api/v1/demandes -H 'Content-Type: application/json' -d '{}'
+{"code":"jeton_invalide","erreur":"Le jeton doit être porté dans l'en-tête Authorization: Bearer."}
 ```
 
 > [!NOTE]
 > **`PORT_OOTS_FRANCE` est le port d'écoute autant que le port publié** : `web` écoute celui-là dans son conteneur, et la même adresse `http://localhost:<PORT_OOTS_FRANCE>` vaut donc depuis un navigateur de la machine et depuis le réseau docker. C'est ce qui permet à la démarche de démonstration d'être un client de son propre contrat sans qu'aucune adresse soit écrite deux fois — et pourquoi `nginx`, en production, mandate ce port-là.
 
 > [!NOTE]
-> Ce `422` arrive que Domibus tourne ou non : il prouve seulement que le serveur écoute. Pour exercer réellement la chaîne eDelivery, voir [docs/test_e2e.md](docs/test_e2e.md).
+> Ce `401` arrive que Domibus tourne ou non : il prouve seulement que le serveur écoute. Pour exercer réellement la chaîne eDelivery, voir [docs/test_e2e.md](docs/test_e2e.md).
 
 ### Ce que `make setup` fait
 

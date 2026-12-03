@@ -19,10 +19,9 @@ RSpec.describe EvidenceRequest::Fetch do
 
   let(:arguments) do
     {
-      requester_id: '00000000000002',
+      requester: build(:evidence_requester, preview_exemptions: ProcedureCode::ADMITTED),
+      beneficiary: build(:natural_person),
       conversation_id: nil,
-      requesters: instance_double(Directories::EvidenceRequesters, find: build(:evidence_requester)),
-      encrypted_beneficiary: 'un-jeton-chiffré',
       procedure_code: ProcedureCode::SYSTEM_CHECK,
       country_code: 'DE',
       preview_possible: false,
@@ -31,11 +30,6 @@ RSpec.describe EvidenceRequest::Fetch do
       uuid: Oots::SequentialUuids.new,
       audit_trail: AuditTrail.new,
     }
-  end
-
-  before do
-    allow(BeneficiaryToken).to receive(:new)
-      .and_return(instance_double(BeneficiaryToken, beneficiary: build(:natural_person)))
   end
 
   context 'when the access point the directory named announces the version the request carries' do

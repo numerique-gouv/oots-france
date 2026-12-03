@@ -60,7 +60,7 @@ RSpec.describe Demo::ContractAnswer do
     end
   end
 
-  # The feature switch answers `Not Implemented Yet!` as plain text, and a body
+  # A proxy in front of the contract may answer an HTML page, and a body
   # that parses to an array or a number parses without error: reading a field
   # has to stay one gesture whatever came back.
   describe 'a body that is no JSON object' do

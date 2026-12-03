@@ -16,9 +16,8 @@ Alors('le portail lit l\'adresse de l\'espace de prévisualisation et sa descrip
 end
 
 Quand('le portail confirme la prévisualisation avec son jeton et l\'adresse où reprendre la démarche') do
-  response = Faraday.post("#{oots_france_url}/requete/#{@exchange_id}/previsualisation",
-    beneficiaire: @fake_requester.beneficiary_token(oots_france_url, BENEFICIAIRE_PREVISUALISE),
-    adresseRetour: "#{@requester.url}/oots/callback")
+  response = Faraday.post("#{oots_france_url}/api/v1/demandes/#{@exchange_id}/previsualisation",
+    { adresseRetour: "#{FAKE_REQUESTER_URL}/oots/callback" }.to_json, contract_headers(BENEFICIAIRE_PREVISUALISE))
 
   expect(response.status).to eq(202)
   @confirmation = JSON.parse(response.body)

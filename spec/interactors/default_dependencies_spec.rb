@@ -34,27 +34,22 @@ RSpec.describe 'Les dépendances par défaut des interactors' do
     end
   end
 
-  # The setting is stubbed and not read from the environment: what is under
-  # test is the wiring, and `DONNEES_REQUETEURS` is one of the variables the CI
-  # does not give the unit suite.
-  #
-  # The `EvidenceRequesterNotFound` is the point: the real directory was built
-  # and consulted, where a nil one would have raised `NoMethodError`.
-  it 'se donne un annuaire des requéteurs quand on ne lui en passe pas' do
-    allow(Settings).to receive(:evidence_requesters_data).and_return({})
+  # The token opener carries the directory of requesters, and the step builds
+  # it when it is given none: what it then refuses proves it was asked.
+  it 'se donne un ouvreur de jeton quand on ne lui en passe pas' do
+    result = EvidenceRequest::OpenToken.call(token: 'pas un jeton')
 
-    result = EvidenceRequest::ResolveRequester.call(requester_id: 'inconnu')
-
-    expect(result.requesters).to be_a(Directories::EvidenceRequesters)
-    expect(result.error[:key]).to eq(:unknown_requester)
+    expect(result.token_opener).to be_a(BeneficiaryToken)
+    expect(result.error[:key]).to eq(:invalid_token)
   end
 
   it 'honore celui qu\'on lui passe' do
-    requesters = instance_double(Directories::EvidenceRequesters, find: build(:evidence_requester))
+    token_opener = instance_double(BeneficiaryToken)
+    allow(token_opener).to receive(:open).and_raise(InvalidTokenError, 'illisible')
 
-    result = EvidenceRequest::ResolveRequester.call(requester_id: '12345678901234', requesters:)
+    result = EvidenceRequest::OpenToken.call(token: 'un-jeton', token_opener:)
 
-    expect(result.requesters).to be(requesters)
+    expect(result.token_opener).to be(token_opener)
   end
 
   # Le partage, vu d'une vraie étape : celle-ci se sert du générateur que la

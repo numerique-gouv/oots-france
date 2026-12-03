@@ -54,7 +54,7 @@ Un **bouchon** écrit une valeur en dur, ou tient un comportement de façade, fa
 | --- | --- | --- |
 | Le niveau de garantie de la personne morale, figé à `High` faute d'authentification eIDAS de l'organisation | `LegalPerson::LEVEL_OF_ASSURANCE` | [OOTS-58](https://linear.app/pole-api/issue/OOTS-58) |
 | Le jeton du bénéficiaire, qui atteste l'émetteur mais jamais sa qualité pour agir au nom de la personne déclarée | `BeneficiaryToken` | [OOTS-58](https://linear.app/pole-api/issue/OOTS-58) |
-| L'annuaire des requêteurs français autorisés, tenu en JSON | `Directories::EvidenceRequesters` | [OOTS-58](https://linear.app/pole-api/issue/OOTS-58) |
+| L'annuaire des requêteurs français autorisés, tenu en base par l'exploitant en console, sans écran | `Directories::EvidenceRequesters` | [OOTS-58](https://linear.app/pole-api/issue/OOTS-58) |
 | La date annoncée d'une réponse différée, simple décalage plutôt qu'une disponibilité calculée | `DeferredResponseBuilder::DEFERRAL` | [OOTS-91](https://linear.app/pole-api/issue/OOTS-91) |
 | Le filet à erreurs du chemin entrant, trop large pour la seule sous-classe qui l'atteint | `IncomingMessage::Process` | [OOTS-110](https://linear.app/pole-api/issue/OOTS-110) |
 | Les certificats des instances italiennes d'acceptation et de production, épinglés tels que lus dans leurs réponses | `CommonServicesInstance::DECLARED_CERTIFICATES` | [OOTS-327](https://linear.app/pole-api/issue/OOTS-327) |

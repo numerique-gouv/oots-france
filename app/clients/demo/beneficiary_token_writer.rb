@@ -8,37 +8,43 @@ module Demo
   # them. What travels is what the authentication attested and nothing else: the
   # four mandatory claims, then the three FranceConnect+ returns only sometimes.
   # Never the `sub`, which is a pseudonym of the portal's own, per service
-  # provider, and names no person outside it.
+  # provider, and names no person outside it. Beside them, the four that make
+  # the token usable once: who issues it, for whom, until when, and under which
+  # name.
   class BeneficiaryTokenWriter
     # The only signature `BeneficiaryToken::SIGNATURE` admits, hence a P-256 key
     # and not one of the RSA keys this deployment decrypts with.
     SIGNATURE = 'ES256'.freeze
 
-    # Long enough for a directory lookup and an AS4 submission, short enough
-    # that a token read off a log is worth nothing by the time it is read.
-    VALIDITY = 10.minutes
+    # The longest `BeneficiaryToken` admits: the token is sealed on the click
+    # and spent on the call that follows.
+    VALIDITY = BeneficiaryToken::LONGEST_VALIDITY
 
-    def initialize(key_fetcher: JwksFetcher.new, clock: Clock.new)
+    def initialize(key_fetcher: JwksFetcher.new, clock: Clock.new, uuid: UuidGenerator.new)
       @key_fetcher = key_fetcher
       @clock = clock
+      @uuid = uuid
     end
 
-    def call(identity)
-      JWE.encrypt(signed(identity), encryption_key,
+    # `requester_id` is the SIRET of the entrance the procedure asks under, the
+    # `iss` the contract finds its keys by.
+    def call(identity, requester_id:)
+      JWE.encrypt(signed(identity, requester_id), encryption_key,
         alg: BeneficiaryToken::KEY_MANAGEMENT, enc: BeneficiaryToken::CONTENT_ENCRYPTION)
     end
 
     private
 
-    attr_reader :key_fetcher, :clock
+    attr_reader :key_fetcher, :clock, :uuid
 
     # The `kid` comes from `PublicKeySet` and not from the JWT gem: the route
     # rewrites it to the RFC 7638 thumbprint, and a header naming the gem's own
     # hexadecimal one would match no key in the set the reader fetches.
-    def signed(identity)
+    def signed(identity, requester_id)
       jwk = Settings.demo_signing_key_jwk
 
-      JWT.encode(claims(identity), JWT::JWK.new(jwk).signing_key, SIGNATURE, kid: PublicKeySet.new(jwk).kid)
+      JWT.encode(claims(identity).merge(usable_once(requester_id)), JWT::JWK.new(jwk).signing_key, SIGNATURE,
+        kid: PublicKeySet.new(jwk).kid)
     end
 
     # `compact_blank` and not `compact`: what FranceConnect+ did not return
@@ -55,10 +61,13 @@ module Demo
         'identifiantEidas' => identity.eidas_identifier,
         'sexe' => identity.gender,
         'lieuNaissance' => identity.place_of_birth,
-      }.compact_blank.merge('exp' => expiry)
+      }.compact_blank
     end
 
-    def expiry = clock.now.to_i + VALIDITY.to_i
+    def usable_once(requester_id)
+      { 'iss' => requester_id, 'aud' => Settings.oots_france_url, 'exp' => clock.now.to_i + VALIDITY.to_i,
+        'jti' => uuid.next }
+    end
 
     # Read from the route rather than derived from `Settings.private_key_jwk`.
     # Reading it is what makes the demonstration exercise the publishing route;

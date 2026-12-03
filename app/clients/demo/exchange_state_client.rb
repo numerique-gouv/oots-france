@@ -1,6 +1,6 @@
 module Demo
   # The demonstration procedure reading back the state of the exchange it opened,
-  # over HTTP and through the published contract — `GET /requete/:exchange_id`,
+  # over HTTP and through the published contract — `GET /api/v1/demandes/:exchange_id`,
   # the address `docs/oots_context.md` gives a French service provider.
   #
   # Over HTTP for the reason `EvidenceRequestClient` is: the procedure holds no
@@ -16,7 +16,7 @@ module Demo
   # What a reading may lead to is the caller's: a `preview_required` read is
   # confirmed, by `PreviewConfirmationClient`, until a confirmation succeeds.
   class ExchangeStateClient
-    PATH = '/requete'.freeze
+    PATH = EvidenceRequestClient::PATH
 
     def initialize(connection: Faraday.new)
       @connection = connection

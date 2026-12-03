@@ -2,31 +2,34 @@ require 'rails_helper'
 
 RSpec.describe Demo::EvidenceRequestClient do
   subject(:answer) do
-    described_class.new.fetch(
-      requester_id: '00000000000003', procedure_code: 'T1', country_code: 'FR',
-      encrypted_beneficiary: 'un-jeton-chiffré', conversation_id:,
-    )
+    described_class.new.fetch(procedure_code: 'T1', country_code: 'FR', token: 'un-jeton-chiffré', conversation_id:)
   end
 
   let(:conversation_id) { nil }
 
   before { stub_evidence_request }
 
-  it 'asks the contract under the query string a service provider sends' do
+  it 'asks the contract under the body and the header a service provider sends' do
     answer
 
-    expect(evidence_request_query).to eq(
-      'idRequeteur' => '00000000000003', 'codeDemarche' => 'T1', 'codePays' => 'FR',
-      'beneficiaire' => 'un-jeton-chiffré', 'previsualisationRequise' => 'true',
-    )
+    expect(evidence_request_query).to eq('codeDemarche' => 'T1', 'codePays' => 'FR')
+    expect(WebMock).to have_requested(:post, "#{Settings.oots_france_url}/api/v1/demandes")
+      .with(headers: { 'Authorization' => 'Bearer un-jeton-chiffré', 'Content-Type' => 'application/json' })
   end
 
   # SDG regulation, article 14(3)(f): the possibility to preview is the user's
-  # right, and no law exempts this procedure from it.
-  it 'lets the user preview the evidence' do
+  # right, no law exempts this procedure from it, and the contract offers it
+  # when nothing is said.
+  it 'says nothing of the preview, which the contract then offers' do
     answer
 
-    expect(evidence_request_query['previsualisationRequise']).to eq('true')
+    expect(evidence_request_query).not_to have_key('previsualisation')
+  end
+
+  it 'asks outside the procedure as a JSON boolean' do
+    described_class.new.fetch(procedure_code: 'T1', country_code: 'FR', token: 'un-jeton-chiffré', outside_procedure: true)
+
+    expect(evidence_request_query['exigenceHorsDemarche']).to be(true)
   end
 
   it 'names no conversation when it holds none' do
@@ -52,8 +55,8 @@ RSpec.describe Demo::EvidenceRequestClient do
   end
 
   it 'sends the answers the card was resolved on, one per question, and none where it asked nothing' do
-    described_class.new.fetch(requester_id: '00000000000003', procedure_code: 'T1', country_code: 'EL',
-      encrypted_beneficiary: 'un-jeton-chiffré', provider_classifications: { '1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03' })
+    described_class.new.fetch(procedure_code: 'T1', country_code: 'EL',
+      token: 'un-jeton-chiffré', provider_classifications: { '1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03' })
 
     expect(evidence_request_query['classificationFournisseur']).to eq('1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03')
 
@@ -62,8 +65,8 @@ RSpec.describe Demo::EvidenceRequestClient do
   end
 
   it 'names the evidence type the card named, whole' do
-    described_class.new.fetch(requester_id: '00000000000003', procedure_code: 'T1', country_code: 'AT',
-      encrypted_beneficiary: 'un-jeton-chiffré', evidence_type_id: 'https://sr/AT/198ab7cc')
+    described_class.new.fetch(procedure_code: 'T1', country_code: 'AT',
+      token: 'un-jeton-chiffré', evidence_type_id: 'https://sr/AT/198ab7cc')
 
     expect(evidence_request_query['idTypeJustificatif']).to eq('https://sr/AT/198ab7cc')
   end
@@ -83,13 +86,12 @@ RSpec.describe Demo::EvidenceRequestClient do
       expect(answer).to have_attributes(accepted?: false, status: 422, error: 'EB:ERR:0001')
     end
 
-    # The feature switch answers `Not Implemented Yet!` as plain text, and a
-    # client that parsed unconditionally would raise on the one refusal a
-    # deployment produces on purpose.
+    # A proxy in front of the contract may answer an HTML page, and a client
+    # that parsed unconditionally would raise on it.
     it 'bears a body that is no JSON at all' do
-      stub_evidence_request(status: 501, body: 'Not Implemented Yet!')
+      stub_evidence_request(status: 502, body: '<html>Bad Gateway</html>')
 
-      expect(answer).to have_attributes(accepted?: false, status: 501, error: nil)
+      expect(answer).to have_attributes(accepted?: false, status: 502, error: nil)
     end
   end
 end

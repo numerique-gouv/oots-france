@@ -11,7 +11,8 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
   let(:access_point) { build(:access_point, :foreign, conforms_to: [specification.identifier]) }
   let(:specification) { EdmSpecification::V2_0 }
   let(:uuid) { Oots::SequentialUuids.new }
-  let(:requesters) { instance_double(Directories::EvidenceRequesters, find: build(:evidence_requester)) }
+  let(:requester) { build(:evidence_requester) }
+  let(:beneficiary) { build(:natural_person) }
   let(:preview) { 'https://previsualisation.example.si/espace?session=abc' }
 
   let(:common_services) do
@@ -24,15 +25,13 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
 
   let(:first) do
     EvidenceRequest::Fetch.call(
-      requester_id: '00000000000002', conversation_id: nil, requesters:, encrypted_beneficiary: 'un-jeton',
+      requester:, beneficiary:, conversation_id: nil,
       procedure_code: ProcedureCode::SYSTEM_CHECK, country_code: 'SI', preview_possible: true,
       common_services:, gateway:, uuid:, audit_trail: AuditTrail.new,
     )
   end
 
   before do
-    allow(BeneficiaryToken).to receive(:new)
-      .and_return(instance_double(BeneficiaryToken, beneficiary: build(:natural_person)))
     allow(gateway).to receive(:submit) do |envelope|
       envelopes << envelope
       instance_double(SubmittedMessageParser, message_id: 'message-passerelle')
@@ -45,8 +44,8 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
     exchange.preview_required!(preview, method:)
 
     described_class.call(
-      exchange:, requester_id: exchange.evidence_requester_id, encrypted_beneficiary: 'un-jeton',
-      resume_location: 'https://demarche.example.fr/reprise', requesters:, gateway:, uuid:,
+      exchange:, requester:, beneficiary:,
+      resume_location: 'https://demarche.example.fr/reprise', gateway:, uuid:,
       provider_classification_answers: answers, audit_trail: AuditTrail.new,
     )
   end
@@ -100,7 +99,7 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
     end
     let(:first) do
       EvidenceRequest::Fetch.call(
-        requester_id: '00000000000002', conversation_id: nil, requesters:, encrypted_beneficiary: 'un-jeton',
+        requester:, beneficiary:, conversation_id: nil,
         procedure_code: ProcedureCode::SYSTEM_CHECK, country_code: 'SI', preview_possible: true,
         provider_classification_answers: { question.id => 'TC03' },
         common_services:, gateway:, uuid:, audit_trail: AuditTrail.new,
@@ -128,7 +127,7 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
     end
     let(:first) do
       EvidenceRequest::Fetch.call(
-        requester_id: '00000000000002', conversation_id: nil, requesters:, encrypted_beneficiary: 'un-jeton',
+        requester:, beneficiary:, conversation_id: nil,
         procedure_code: ProcedureCode::SYSTEM_CHECK, country_code: 'SI', preview_possible: true,
         requested_format: 'application/xml', common_services:, gateway:, uuid:, audit_trail: AuditTrail.new,
       )
@@ -179,21 +178,12 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
   it 'refuses a second confirmation, and emits nothing more' do
     confirm
     again = described_class.call(
-      exchange: Exchange.find(first.exchange.id), requester_id: '00000000000002', encrypted_beneficiary: 'un-jeton',
-      resume_location: 'https://demarche.example.fr/reprise', requesters:, gateway:, uuid:, audit_trail: AuditTrail.new,
+      exchange: Exchange.find(first.exchange.id), requester:, beneficiary:,
+      resume_location: 'https://demarche.example.fr/reprise', gateway:, uuid:, audit_trail: AuditTrail.new,
     )
 
     expect(again.error).to include(key: :preview_not_awaited)
     expect(submissions.size).to eq(2)
-  end
-
-  # A token that cannot be read leaves the exchange where it was, so that the
-  # portal may try again.
-  it 'leaves the exchange awaiting its confirmation when the token cannot be read' do
-    allow(BeneficiaryToken).to receive(:new).and_raise(InvalidTokenError, 'illisible')
-
-    expect(confirm.error).to include(key: :invalid_token)
-    expect(Exchange.find(first.exchange.id).status).to eq('preview_required')
   end
 
   # CA12 of OOTS-67: on 1.2 the return address travels in the link, and the

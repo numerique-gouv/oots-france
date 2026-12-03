@@ -69,15 +69,14 @@ module Demo
 
     private
 
-    # Over HTTP, with the query string a French service provider's server sends:
-    # the beneficiary token is sealed here, at the moment of the click, and not
-    # a step earlier.
+    # Over HTTP, with the body a French service provider's server sends: the
+    # beneficiary token is sealed here, at the moment of the click, and not a
+    # step earlier.
     def ask_the_contract
       client.fetch(
-        requester_id: context.requester_id,
         procedure_code: context.journey.procedure_code,
         country_code: context.country_code,
-        encrypted_beneficiary: token_writer.call(context.identity),
+        token: token_writer.call(context.identity, requester_id: context.requester_id),
         outside_procedure: true,
         **asked_evidence,
         **journey_arguments,

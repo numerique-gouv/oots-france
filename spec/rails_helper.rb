@@ -32,6 +32,7 @@ RSpec.configure do |config|
   config.include CodeListStubs
   config.include DirectoryStubs
   config.include DirectorySnapshots
+  config.include RequesterTokens
   config.include DemoContractStubs
   config.include FranceConnectStubs
   config.include ProConnectStubs

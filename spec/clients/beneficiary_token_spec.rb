@@ -1,9 +1,10 @@
 require 'rails_helper'
 
 RSpec.describe BeneficiaryToken do
-  subject(:opener) { described_class.new(requester, key_fetcher: fetcher) }
+  subject(:opener) { described_class.new(requesters:, key_fetcher: fetcher) }
 
   let(:requester) { build(:evidence_requester) }
+  let(:requesters) { instance_double(Directories::EvidenceRequesters, find: requester) }
 
   # Ours: opens the envelope.
   let(:decryption_key) { OpenSSL::PKey::RSA.generate(2048) }
@@ -14,7 +15,8 @@ RSpec.describe BeneficiaryToken do
 
   let(:claims) do
     { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Dupont', 'prenom' => 'Sophie',
-      'dateNaissance' => '1965-11-25', 'exp' => 10.minutes.from_now.to_i }
+      'dateNaissance' => '1965-11-25', 'iss' => requester.id, 'aud' => Settings.oots_france_url,
+      'exp' => 4.minutes.from_now.to_i, 'jti' => 'f0c1e9a4-3c55-4d4c-9b1d-4a5c3c1d2e7f' }
   end
 
   before do
@@ -23,7 +25,7 @@ RSpec.describe BeneficiaryToken do
   end
 
   it 'names the beneficiary the token carries' do
-    expect(opener.beneficiary(token))
+    expect(opener.open(token).beneficiary)
       .to have_attributes(family_name: 'Dupont', given_name: 'Sophie', date_of_birth: '1965-11-25')
   end
 
@@ -32,16 +34,16 @@ RSpec.describe BeneficiaryToken do
   # actually took place, so nothing here supplies one.
   describe 'the level of assurance' do
     it 'carries the level the token declares' do
-      expect(opener.beneficiary(token).level_of_assurance).to eq('Substantial')
+      expect(opener.open(token).beneficiary.level_of_assurance).to eq('Substantial')
     end
 
     it 'refuses a token that declares none' do
-      expect { opener.beneficiary(encrypt(sign(claims.except('niveauGarantie')))) }
+      expect { opener.open(encrypt(sign(claims.except('niveauGarantie')))) }
         .to raise_error(InvalidTokenError, /Le niveau de garantie/)
     end
 
     it 'refuses a level the code list does not publish, naming it and the three admitted' do
-      expect { opener.beneficiary(encrypt(sign(claims.merge('niveauGarantie' => 'Medium')))) }
+      expect { opener.open(encrypt(sign(claims.merge('niveauGarantie' => 'Medium')))) }
         .to raise_error(InvalidTokenError, /Medium.*Low, Substantial, High/)
     end
   end
@@ -51,18 +53,18 @@ RSpec.describe BeneficiaryToken do
   # `Gender-CodeList` codes it capitalised.
   describe 'the optional attributes' do
     it 'leaves both unset when the token carries neither' do
-      expect(opener.beneficiary(token)).to have_attributes(gender: nil, place_of_birth: nil)
+      expect(opener.open(token).beneficiary).to have_attributes(gender: nil, place_of_birth: nil)
     end
 
     it 'carries the place of birth as it was written' do
-      opened = opener.beneficiary(encrypt(sign(claims.merge('lieuNaissance' => 'Aarhus'))))
+      opened = opener.open(encrypt(sign(claims.merge('lieuNaissance' => 'Aarhus')))).beneficiary
 
       expect(opened.place_of_birth).to eq('Aarhus')
     end
 
     it 'writes the sex in the vocabulary of the code list' do
       written = %w[male female unspecified].map do |announced|
-        opener.beneficiary(encrypt(sign(claims.merge('sexe' => announced)))).gender
+        opener.open(encrypt(sign(claims.merge('sexe' => announced)))).beneficiary.gender
       end
 
       expect(written).to eq(%w[Male Female Unspecified])
@@ -72,7 +74,7 @@ RSpec.describe BeneficiaryToken do
     # publish, and refused naming what the portal sent: `Other` in the message
     # would send whoever reads it looking for a value nobody wrote.
     it 'refuses a sex the code list does not publish, naming what was sent' do
-      expect { opener.beneficiary(encrypt(sign(claims.merge('sexe' => 'other')))) }
+      expect { opener.open(encrypt(sign(claims.merge('sexe' => 'other')))) }
         .to raise_error(InvalidTokenError, /other.*male, female, unspecified/)
     end
 
@@ -80,12 +82,12 @@ RSpec.describe BeneficiaryToken do
     # what a correspondent may send us, this token for what France writes, and
     # chapter 2.1 puts what France writes in the eIDAS profile.
     it 'refuses a sex written in the numeric profile the portal never sends' do
-      expect { opener.beneficiary(encrypt(sign(claims.merge('sexe' => '2')))) }
+      expect { opener.open(encrypt(sign(claims.merge('sexe' => '2')))) }
         .to raise_error(InvalidTokenError, /2.*male, female, unspecified/)
     end
 
     it 'refuses a sex the token carries empty' do
-      expect { opener.beneficiary(encrypt(sign(claims.merge('sexe' => '')))) }
+      expect { opener.open(encrypt(sign(claims.merge('sexe' => '')))) }
         .to raise_error(InvalidTokenError)
     end
   end
@@ -95,13 +97,13 @@ RSpec.describe BeneficiaryToken do
   # the correspondent refuses.
   describe 'the eIDAS identifier' do
     it 'carries an identifier of the shape the rule imposes' do
-      opened = opener.beneficiary(encrypt(sign(claims.merge('identifiantEidas' => 'ES/AT/02635542Y'))))
+      opened = opener.open(encrypt(sign(claims.merge('identifiantEidas' => 'ES/AT/02635542Y')))).beneficiary
 
       expect(opened.eidas_identifier).to eq('ES/AT/02635542Y')
     end
 
     it 'refuses an identifier the rule would not admit' do
-      expect { opener.beneficiary(encrypt(sign(claims.merge('identifiantEidas' => '02635542Y')))) }
+      expect { opener.open(encrypt(sign(claims.merge('identifiantEidas' => '02635542Y')))) }
         .to raise_error(InvalidTokenError, %r{PAYS/PAYS/IDENTIFIANT})
     end
   end
@@ -113,14 +115,14 @@ RSpec.describe BeneficiaryToken do
     it 'refuses a token encrypted under another key-management algorithm' do
       other = encrypt(sign(claims), alg: 'RSA-OAEP')
 
-      expect { opener.beneficiary(other) }
+      expect { opener.open(other) }
         .to raise_error(InvalidTokenError, %r{RSA-OAEP/A256GCM.*attendu RSA-OAEP-256/A256GCM})
     end
 
     it 'refuses a token encrypted under another content-encryption algorithm' do
       other = encrypt(sign(claims), enc: 'A128GCM')
 
-      expect { opener.beneficiary(other) }.to raise_error(InvalidTokenError, %r{RSA-OAEP-256/A128GCM})
+      expect { opener.open(other) }.to raise_error(InvalidTokenError, %r{RSA-OAEP-256/A128GCM})
     end
 
     # The classic algorithm-confusion move: swap the signature for one the
@@ -128,11 +130,19 @@ RSpec.describe BeneficiaryToken do
     it 'refuses a token signed under another algorithm' do
       unexpected = encrypt(JWT.encode(claims, 'secret partagé', 'HS256'))
 
-      expect { opener.beneficiary(unexpected) }.to raise_error(InvalidTokenError)
+      expect { opener.open(unexpected) }.to raise_error(InvalidTokenError)
+    end
+
+    # Inflating what a stranger chose, before any signature is checked, is
+    # both an algorithm we did not pick and a decompression bomb.
+    it 'refuses a compressed token' do
+      compressed = JWE.encrypt(sign(claims), decryption_key.public_key, alg: 'RSA-OAEP-256', enc: 'A256GCM', zip: 'DEF')
+
+      expect { opener.open(compressed) }.to raise_error(InvalidTokenError, /DEF/)
     end
 
     it 'refuses a token with no signature at all' do
-      expect { opener.beneficiary(encrypt(JWT.encode(claims, nil, 'none'))) }
+      expect { opener.open(encrypt(JWT.encode(claims, nil, 'none'))) }
         .to raise_error(InvalidTokenError)
     end
   end
@@ -140,11 +150,11 @@ RSpec.describe BeneficiaryToken do
   it 'refuses a token signed by a key the requester does not publish' do
     stranger = sign(claims, key: OpenSSL::PKey::EC.generate('prime256v1'))
 
-    expect { opener.beneficiary(encrypt(stranger)) }.to raise_error(InvalidTokenError)
+    expect { opener.open(encrypt(stranger)) }.to raise_error(InvalidTokenError)
   end
 
   it 'refuses an expired token' do
-    expect { opener.beneficiary(encrypt(sign(claims.merge('exp' => 1.minute.ago.to_i)))) }
+    expect { opener.open(encrypt(sign(claims.merge('exp' => 1.minute.ago.to_i)))) }
       .to raise_error(InvalidTokenError)
   end
 
@@ -152,11 +162,20 @@ RSpec.describe BeneficiaryToken do
     for_a_stranger = JWE.encrypt(sign(claims), OpenSSL::PKey::RSA.generate(2048).public_key,
       alg: 'RSA-OAEP-256', enc: 'A256GCM')
 
-    expect { opener.beneficiary(for_a_stranger) }.to raise_error(InvalidTokenError)
+    expect { opener.open(for_a_stranger) }.to raise_error(InvalidTokenError)
+  end
+
+  it 'refuses a token whose header is no JSON object' do
+    expect { opener.open("#{Base64.urlsafe_encode64('[]', padding: false)}.x.x.x.x") }
+      .to raise_error(InvalidTokenError, /en-tête/)
   end
 
   it 'refuses something that is not a token' do
-    expect { opener.beneficiary('pas un jeton') }.to raise_error(InvalidTokenError)
+    expect { opener.open('pas un jeton') }.to raise_error(InvalidTokenError)
+  end
+
+  it 'refuses a token made only of separators' do
+    expect { opener.open('..') }.to raise_error(InvalidTokenError)
   end
 
   # A compact JWE has five segments. Truncated, it fails inside the decryption
@@ -170,7 +189,7 @@ RSpec.describe BeneficiaryToken do
     segments = token.split('.')
     truncated = segments.first(4).join('.')
 
-    expect { opener.beneficiary(truncated) }.to raise_error(InvalidTokenError, /Jeton bénéficiaire invalide/)
+    expect { opener.open(truncated) }.to raise_error(InvalidTokenError, /Jeton bénéficiaire invalide/)
   end
 
   # Required so the verifier knows which published key to check against, rather
@@ -178,7 +197,55 @@ RSpec.describe BeneficiaryToken do
   it 'refuses a token that does not say which key signed it' do
     anonymous = JWT.encode(claims, signing_key, 'ES256')
 
-    expect { opener.beneficiary(encrypt(anonymous)) }.to raise_error(InvalidTokenError, /kid/)
+    expect { opener.open(encrypt(anonymous)) }.to raise_error(InvalidTokenError, /kid/)
+  end
+
+  # RG4 to RG7 of OOTS-345: what makes the token usable once, by the requester
+  # it names, at this deployment.
+  describe 'the claims of the contract' do
+    it 'names the requester, the token and its end' do
+      opened = opener.open(token)
+
+      expect(opened).to have_attributes(requester:, jti: claims['jti'], expires_at: Time.zone.at(claims['exp']))
+      expect(requesters).to have_received(:find).with(requester.id)
+    end
+
+    it 'checks the signature against the keys of the requester the iss names' do
+      opener.open(token)
+
+      expect(fetcher).to have_received(:call).with(requester.jwks_url, force: anything)
+    end
+
+    %w[iss aud exp jti].each do |claim|
+      it "refuses a token without #{claim}" do
+        expect { opener.open(encrypt(sign(claims.except(claim)))) }.to raise_error(InvalidTokenError)
+      end
+    end
+
+    it 'refuses a token addressed to another deployment' do
+      expect { opener.open(encrypt(sign(claims.merge('aud' => 'https://autre.example')))) }
+        .to raise_error(InvalidTokenError)
+    end
+
+    it 'refuses a token expiring more than five minutes ahead' do
+      expect { opener.open(encrypt(sign(claims.merge('exp' => 10.minutes.from_now.to_i)))) }
+        .to raise_error(InvalidTokenError, /5 minutes/)
+    end
+
+    it 'refuses a jti PostgreSQL could not keep' do
+      expect { opener.open(encrypt(sign(claims.merge('jti' => "a\u0000b")))) }.to raise_error(InvalidTokenError, /jti/)
+      expect { opener.open(encrypt(sign(claims.merge('jti' => 'a' * 256)))) }.to raise_error(InvalidTokenError, /jti/)
+    end
+
+    it 'refuses a jti that is no string' do
+      expect { opener.open(encrypt(sign(claims.merge('jti' => 42)))) }.to raise_error(InvalidTokenError, /jti/)
+    end
+
+    it 'lets the directory say that the iss names nobody' do
+      allow(requesters).to receive(:find).and_raise(EvidenceRequesterNotFound, 'inconnu')
+
+      expect { opener.open(token) }.to raise_error(EvidenceRequesterNotFound)
+    end
   end
 
   def token = encrypt(sign(claims))

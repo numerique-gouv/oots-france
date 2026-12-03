@@ -2,25 +2,26 @@ require 'rails_helper'
 
 RSpec.describe Demo::PreviewConfirmationClient do
   subject(:answer) do
-    described_class.new.confirm(exchange_id:, encrypted_beneficiary: 'un-jeton-chiffré',
+    described_class.new.confirm(exchange_id:, token: 'un-jeton-chiffré',
       resume_location: 'http://localhost:3000/admin/demo/v2.0/T1/documents')
   end
 
   let(:exchange_id) { 'aaaaaaaa-0000-4000-8000-000000000001' }
-  let(:address) { "#{Settings.oots_france_url}/requete/#{exchange_id}/previsualisation" }
+  let(:address) { "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}/previsualisation" }
 
   # The second call `docs/oots_context.md` gives a French service provider, with
-  # the token again and the address the user is brought back to.
-  it 'posts the beneficiary token and the return address to the confirmation' do
+  # a fresh token and the address the user is brought back to.
+  it 'posts the return address to the confirmation, under the token' do
     stub_request(:post, address).to_return(status: 202, body: {
       adressePrevisualisation: 'https://ap.example/preview', methodePrevisualisation: 'GET',
     }.to_json)
 
     answer
 
-    expect(WebMock).to have_requested(:post, address).with(body: {
-      'beneficiaire' => 'un-jeton-chiffré', 'adresseRetour' => 'http://localhost:3000/admin/demo/v2.0/T1/documents',
-    })
+    expect(WebMock).to have_requested(:post, address).with(
+      body: { 'adresseRetour' => 'http://localhost:3000/admin/demo/v2.0/T1/documents' },
+      headers: { 'Authorization' => 'Bearer un-jeton-chiffré', 'Content-Type' => 'application/json' },
+    )
   end
 
   # The exchange kept the questions without their values: the answers are given
@@ -28,12 +29,12 @@ RSpec.describe Demo::PreviewConfirmationClient do
   it 'gives the answers again, where the first request carried some' do
     stub_request(:post, address).to_return(status: 202, body: {}.to_json)
 
-    described_class.new.confirm(exchange_id:, encrypted_beneficiary: 'un-jeton-chiffré',
+    described_class.new.confirm(exchange_id:, token: 'un-jeton-chiffré',
       resume_location: 'http://localhost:3000/admin/demo/v2.0/T1/documents',
       provider_classifications: { '1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03' })
 
     expect(WebMock).to(have_requested(:post, address).with do |request|
-      Rack::Utils.parse_nested_query(request.body)['classificationFournisseur'] ==
+      JSON.parse(request.body)['classificationFournisseur'] ==
         { '1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03' }
     end)
   end

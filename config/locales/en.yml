@@ -3,12 +3,28 @@
 en:
   activerecord:
     attributes:
+      requester_registration:
+        siret: SIRET
+        jwks_url: Key set URL
+        delivery_url: Delivery URL
+        origins: Origins
+      requester_registration/procedure:
+        procedure_code: Procedure code
+        preview_exemption_basis: Legal basis of the preview exemption
       exchange:
         exchange_id: Exchange identifier
         conversation_id: Conversation identifier
         preview_location: Preview address
     errors:
       models:
+        requester_registration:
+          attributes:
+            jwks_url:
+              not_admitted: must be an absolute https:// URL
+            delivery_url:
+              not_admitted: must be an absolute https:// URL
+            origins:
+              not_bare: "must name a scheme, a host and at most a port, without a path: %{origins}"
         exchange:
           attributes:
             exchange_id:
@@ -893,6 +909,11 @@ en:
       preview_confirmation_client:
         unreachable: "The contract did not answer the preview confirmation: %{error}"
     beneficiary_token:
+      claim_missing: "The token carries no %{claim} claim."
+      jti_unusable: "The jti claim must hold in %{longest} characters, with no null character."
+      compressed: "Beneficiary token compressed (%{zip}): compression is not admitted."
+      header_unreadable: The header of the token is no JSON object.
+      long_lived: "The token expires more than %{minutes} minutes ahead: it is refused."
       gender: "Gender \"%{value}\" refused: the beneficiary token only carries %{admitted}."
       invalid: "Invalid beneficiary token: %{error}"
       unexpected_algorithms: Beneficiary token encrypted with %{announced}, expected %{expected}.
@@ -941,6 +962,11 @@ en:
       unexpected_type: "ProConnect UserInfo response in \"%{type}\", neither application/json nor application/jwt."
       unreadable_userinfo: "Unreadable ProConnect UserInfo response: %{error}"
   controllers:
+    renders_contract_refusals:
+      service_closed: Requesting is not open on this deployment.
+      unreadable_body: The body of the request is no readable JSON.
+      unreadable_text: A text of the request carries a null character, or bytes that are not UTF-8.
+      token_missing: "The token must be carried in the Authorization: Bearer header."
     admin:
       demo:
         countries:
@@ -1653,7 +1679,10 @@ en:
         token_beneficiary: The beneficiary of the token
   evidence_requests:
     unknown: This request is unknown.
-    beneficiary_required: The beneficiary must be provided
+    parameter_missing: "Missing parameter: %{names}"
+    country_unknown: "The country code \"%{code}\" is no country's code."
+    text_invalid: "Must be a string: %{names}"
+    flag_invalid: "Must be true or false, as a JSON boolean: %{names}"
     conversation_invalid: The conversation identifier must be a UUID
     provider_classification_invalid: Each classificationFournisseur must be named by the UUID of its classification and carry a value
     specification_invalid: "The requested version must be %{spoken}"
@@ -1663,10 +1692,9 @@ en:
       procedure_invalid: The procedure code must be a code from the Procedures list, or 00
   preview_confirmations:
     create:
-      beneficiary_required: The beneficiary must be provided
-      not_awaited: This exchange is not awaiting the confirmation of a preview.
+      preview_not_awaited: This exchange is not awaiting the confirmation of a preview.
       resume_location_invalid: The return URL must be an absolute URL in https:// or http://
-      provider_classifications_required: Each classificationFournisseur of the first request must be provided again
+      provider_classifications_incomplete: Each classificationFournisseur of the first request must be provided again
   returns:
     show:
       unknown: This return URL is unknown.
@@ -1754,6 +1782,7 @@ en:
       demo_unexpected: Unexpected response from the query service
       demo_unreachable: The query service could not be reached
       evidence_type_unchosen: No evidence type chosen among those the country publishes
+      exemption_not_declared: Preview exemption not declared
       format_not_published: Format not published for this evidence
       gateway_refused: The gateway refused the message
       identification_refused: Identification with FranceConnect+ did not succeed
@@ -1764,6 +1793,8 @@ en:
       no_evidence_type: No evidence type in this country
       no_provider: No provider in this country
       preview_not_awaited: No preview is awaiting confirmation
+      procedure_not_registered: Procedure absent from the requester's registration
+      requester_keys_unreachable: The requester's keys could not be read
       provider_classification_required: The directory expects the user to give more detail to designate the provider
       unknown_country: Country unknown to the Common Services
       unknown_evidence_type: Evidence type not published for the requirement
@@ -1840,6 +1871,13 @@ en:
       reject_unidentified_request:
         unidentified: The header does not carry the two required correlation identifiers.
     evidence_request:
+      check_registration:
+        procedure_not_registered: "Procedure %{procedure_code} is not registered for this requester."
+        exemption_not_declared: >-
+          The preview can only be waived under a procedure whose registration declares the exemption, and
+          that of procedure %{procedure_code} declares none.
+      consume_token:
+        replayed: "This token has already been presented: every call, accepted or refused, needs a fresh one."
       confirm_exchange:
         not_awaited: "The exchange no longer awaits the confirmation of a preview: it has already been given, or the T2 delay has elapsed."
       choose_specification:

@@ -5,10 +5,6 @@
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
-  # `beneficiaire` carries the encrypted beneficiary token in the query string
-  # of /requete/pieceJustificative, and an unfiltered query string is written to
-  # the request log in clear.
-  :beneficiaire,
   # The user's answers to the questions of the Data Service Directory, which may
   # describe the subject as the token does.
   :classificationFournisseur,

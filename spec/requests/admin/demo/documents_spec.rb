@@ -56,8 +56,7 @@ RSpec.describe 'Admin::Demo::Documents' do
     it 'asks the contract nothing: nothing is opened by looking at the page' do
       get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
 
-      expect(a_request(:get, "#{Settings.oots_france_url}/requete/pieceJustificative")
-        .with(query: hash_including({}))).not_to have_been_made
+      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/demandes")).not_to have_been_made
     end
 
     # The resolution walks the chain a request walks: the procedure is asked at
@@ -761,8 +760,7 @@ RSpec.describe 'Admin::Demo::Documents' do
       get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
 
       expect(response.parsed_body.css('main').text).to include('Document récupéré avec succès')
-      expect(a_request(:get, "#{Settings.oots_france_url}/requete/pieceJustificative")
-        .with(query: hash_including({}))).to have_been_made.once
+      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/demandes")).to have_been_made.once
     end
   end
 

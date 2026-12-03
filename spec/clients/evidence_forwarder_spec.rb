@@ -3,13 +3,15 @@ require 'rails_helper'
 RSpec.describe EvidenceForwarder do
   subject(:forwarder) { described_class.new }
 
-  let(:requester) { EvidenceRequester.french(id: '00000000000002', name: 'Requêteur', url: 'https://fournisseur.example') }
+  let(:requester) do
+    EvidenceRequester.french(id: '00000000000002', name: 'Requêteur', delivery_url: 'https://fournisseur.example/oots/document')
+  end
   let(:exchange) { create(:exchange) }
   let(:evidence) { MimePart.new(mime_type: EvidenceType::PDF, content_id: 'cid:justificatif', content: "%PDF-1.4\nfake".b) }
 
   before { stub_request(:post, %r{https://fournisseur\.example/oots/document}).to_return(status: 200) }
 
-  it 'posts the evidence to the address the requester publishes' do
+  it 'posts the evidence to the delivery address the requester registered' do
     forwarder.deliver(evidence, requester, exchange)
 
     expect(a_request(:post, %r{https://fournisseur\.example/oots/document})
@@ -33,7 +35,7 @@ RSpec.describe EvidenceForwarder do
   # `ConversationId` whose messages « MUST relate to that user ». Both, because
   # a service provider leading two users at once places a delivery on neither
   # without them — and under the names
-  # `GET /requete/:exchange_id` answers, so that one vocabulary reaches a caller.
+  # `GET /api/v1/demandes/:echange` answers, so that one vocabulary reaches a caller.
   it 'carries the two identifiers the receiver correlates on' do
     forwarder.deliver(evidence, requester, exchange)
 

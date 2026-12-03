@@ -1,0 +1,37 @@
+# The token a registered service provider sends, sealed as `BeneficiaryToken`
+# expects it: signed with the requester's key, encrypted for ours. The two keys
+# are this module's, and `stub_token_keys` makes this deployment read them —
+# ours from `Settings`, the requester's from whatever key set it fetches.
+module RequesterTokens
+  def requester_signing_key = @requester_signing_key ||= OpenSSL::PKey::EC.generate('prime256v1')
+
+  def our_decryption_key = @our_decryption_key ||= OpenSSL::PKey::RSA.generate(2048)
+
+  def stub_token_keys
+    allow(Settings).to receive(:private_key_jwk)
+      .and_return(JWT::JWK.new(our_decryption_key).export(include_private: true).transform_keys(&:to_s))
+    allow(JwksFetcher).to receive(:new).and_return(requester_key_fetcher)
+  end
+
+  def requester_key_fetcher
+    @requester_key_fetcher ||= instance_double(JwksFetcher, call: JWT::JWK::Set.new([JWT::JWK.new(requester_signing_key).export]))
+  end
+
+  def beneficiary_claims
+    { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Dupont', 'prenom' => 'Sophie', 'dateNaissance' => '1965-11-25' }
+  end
+
+  # The four claims of the contract, each overridable — `nil` removes one.
+  def contract_claims(iss: '00000000000002', **overrides)
+    { 'iss' => iss, 'aud' => Settings.oots_france_url, 'exp' => 4.minutes.from_now.to_i, 'jti' => SecureRandom.uuid }
+      .merge(beneficiary_claims).merge(overrides.transform_keys(&:to_s)).compact
+  end
+
+  def requester_token(signing_key: requester_signing_key, **)
+    signed = JWT.encode(contract_claims(**), signing_key, 'ES256', kid: JWT::JWK.new(signing_key).export[:kid])
+
+    JWE.encrypt(signed, our_decryption_key.public_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
+  end
+
+  def bearer(token) = { 'Authorization' => "Bearer #{token}" }
+end

@@ -1,29 +1,22 @@
 require 'rails_helper'
 
-RSpec.describe 'GET /requete/pieceJustificative' do
-  let(:parameters) do
-    {
-      codeDemarche: ProcedureCode::SYSTEM_CHECK,
-      codePays: 'FR',
-      idRequeteur: '00000000000002',
-      beneficiaire: 'un-jeton-chiffré',
-    }
-  end
+RSpec.describe 'POST /api/v1/demandes' do
+  let(:parameters) { { codeDemarche: ProcedureCode::SYSTEM_CHECK, codePays: 'FR' } }
+  let(:requester) { build(:evidence_requester) }
   let(:exchange) { create(:exchange) }
   let(:fetch_result) { Interactor::Context.build(exchange:) }
 
   before do
-    allow(Settings).to receive_messages(
-      evidence_request_enabled?: true,
-      evidence_requesters_data: { '00000000000002' => { 'nom' => 'Requêteur', 'url' => 'http://localhost:4000' } },
-    )
+    allow(Settings).to receive(:evidence_request_enabled?).and_return(true)
+    allow(EvidenceRequest::Authenticate).to receive(:call)
+      .and_return(Interactor::Context.build(requester:, beneficiary: build(:natural_person)))
     allow(EvidenceRequest::Fetch).to receive(:call).and_return(fetch_result)
   end
 
   # The answer is not something a request can sit and wait for, so the caller
   # is told the exchange was accepted and under which identifier.
   it 'accepts at once, without waiting for the gateway' do
-    get '/requete/pieceJustificative', params: parameters
+    demand(parameters)
 
     expect(response).to have_http_status(:accepted)
     expect(response.parsed_body).to include(
@@ -31,68 +24,38 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     )
   end
 
-  # The beneficiary token is filtered out of the request log, and the filter
-  # covering the authorization code of FranceConnect+ is anchored so that it
-  # does not take the two parameters of the requester's contract with it.
-  describe 'what the request log keeps of the query string' do
-    it 'filters the beneficiary token and leaves the contract parameters readable' do
-      get '/requete/pieceJustificative', params: parameters
+  it 'asks on behalf of the requester and for the beneficiary the token names' do
+    demand(parameters)
 
-      expect(request.filtered_path).to include('codeDemarche=', 'codePays=FR', 'beneficiaire=[FILTERED]')
-      expect(request.filtered_path).not_to include('un-jeton-chiffré')
-    end
+    expect(EvidenceRequest::Authenticate).to have_received(:call).with(hash_including(token: 'un-jeton'))
+    expect(EvidenceRequest::Fetch).to have_received(:call)
+      .with(hash_including(requester:, beneficiary: an_instance_of(NaturalPerson)))
   end
 
   describe 'the feature flag' do
     # Unchanged: the system is not accredited, and the querying stays shut in
     # production until it is.
-    it 'answers 501 when the querying is not enabled' do
+    it 'answers 501 under its own code when the querying is not enabled, before anything is opened' do
       allow(Settings).to receive(:evidence_request_enabled?).and_return(false)
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:not_implemented)
+      expect(response.parsed_body).to include('code' => 'service_ferme', 'erreur' => be_present)
+      expect(EvidenceRequest::Authenticate).not_to have_received(:call)
     end
   end
 
   describe 'what it refuses' do
-    it 'refuses a request with no beneficiary, before calling anything' do
-      get '/requete/pieceJustificative', params: parameters.except(:beneficiaire)
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to eq('Le bénéficiaire doit être renseigné')
-    end
-
     # Refused by a `before_action` rather than by a failed interactor, which is
     # exactly how a refusal escapes being journalled if nobody looks.
     it 'journals a refusal pronounced before any interactor runs' do
-      get '/requete/pieceJustificative', params: parameters.except(:beneficiaire)
+      demand(parameters.merge(idConversation: 'pas-un-uuid'))
 
       expect(AuditEvent.last).to have_attributes(
-        event_type: 'request_refused',
-        country_code: parameters[:codePays],
-        detail: 'Le bénéficiaire doit être renseigné',
+        event_type: 'request_refused', evidence_requester_id: requester.id,
+        country_code: parameters[:codePays], detail: I18n.t('evidence_requests.conversation_invalid'),
       )
-    end
-
-    # The resolution itself is `ResolveRequester`'s, and has its own spec: what
-    # is checked here is that its structured failure reaches the caller.
-    it 'refuses a requester the directory does not know' do
-      allow(EvidenceRequest::Fetch).to receive(:call)
-        .and_return(failure(:unknown_requester, 'Le requêteur avec comme identifiant « 00000000000009 » est inexistant.'))
-
-      get '/requete/pieceJustificative', params: parameters.merge(idRequeteur: '00000000000009')
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to include('00000000000009')
-    end
-
-    it 'reports a rejected token as the caller fault' do
-      allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(:invalid_token, 'Jeton invalide'))
-
-      get '/requete/pieceJustificative', params: parameters
-
-      expect(response).to have_http_status(:unprocessable_content)
     end
 
     # The gateway refusing is a failure upstream of the caller: blaming them
@@ -100,7 +63,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'reports a gateway refusal as 502, not as the caller fault' do
       allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(:gateway_refused, 'connexion refusée'))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
     end
@@ -111,7 +74,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       cause = submission_refusal.message
       allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(:gateway_refused, cause))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body['erreur']).to include(*refusal_cause)
@@ -120,12 +83,12 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     end
 
     # A central directory that is down is upstream of the caller in the same
-    # way, and the keys have to stay in step with `FAILURE_STATUSES`.
+    # way.
     it 'reports a directory that cannot be reached as 502 too' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:common_services_refused, 'Annuaire injoignable.'))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
     end
@@ -137,20 +100,19 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:invalid_directory_entry, "L'exigence annoncée par l'annuaire : …"))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
     end
 
     # A directory that returned an access point contradicting the `specification`
-    # filter the query carried is the same kind of upstream fault, and the keys
-    # have to stay in step with `FAILURE_STATUSES`.
+    # filter the query carried is the same kind of upstream fault.
     it 'reports an access point that does not speak our version as 502 too' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:unsupported_specification,
           "Le point d'accès AP_DE_01 annonce oots-edm:v1.2, et non oots-edm:v2.0 : la requête n'est pas émise."))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body['erreur']).to include('oots-edm:v1.2', 'oots-edm:v2.0')
@@ -164,7 +126,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:invalid_configuration, 'La configuration de cette installation ne permet pas de construire la requête : Le requêteur : …'))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:internal_server_error)
       expect(response.parsed_body).to include('erreur' => /cette installation/)
@@ -173,16 +135,16 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     # A refusal here produces no ebMS message at all, so the gateway holds no
     # trace of it — and article 17 asks for the errors as much as the exchanges.
     it 'journals the refusal, which no gateway log would hold' do
-      allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(:invalid_token, 'Jeton invalide'))
+      allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(:no_provider, 'Aucun fournisseur'))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(AuditEvent.last).to have_attributes(
         event_type: 'request_refused',
-        evidence_requester_id: parameters[:idRequeteur],
+        evidence_requester_id: requester.id,
         procedure_code: parameters[:codeDemarche],
         country_code: parameters[:codePays],
-        detail: 'Jeton invalide',
+        detail: 'Aucun fournisseur',
       )
     end
   end
@@ -197,7 +159,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     let(:exigence) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
 
     it 'passes on the one it was given' do
-      get '/requete/pieceJustificative', params: parameters.merge(idExigence: exigence)
+      demand(parameters.merge(idExigence: exigence))
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requirement_id: exigence))
     end
@@ -205,7 +167,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     # Optional throughout: a caller naming none is answered the first
     # requirement the country publishes for.
     it 'names none when the caller named none' do
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requirement_id: nil))
     end
@@ -217,7 +179,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:unknown_requirement, "L'exigence « #{exigence} » n'est pas une exigence de la démarche"))
 
-      get '/requete/pieceJustificative', params: parameters.merge(idExigence: exigence)
+      demand(parameters.merge(idExigence: exigence))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['erreur']).to include(exigence)
@@ -230,13 +192,13 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     let(:type) { 'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/AT/198ab7cc-0000' }
 
     it 'passes on the one it was given' do
-      get '/requete/pieceJustificative', params: parameters.merge(idTypeJustificatif: type)
+      demand(parameters.merge(idTypeJustificatif: type))
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(evidence_type_id: type))
     end
 
     it 'names none when the caller named none' do
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(evidence_type_id: nil))
     end
@@ -245,7 +207,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:unknown_evidence_type, "Le type de justificatif « #{type} » n'est pas publié"))
 
-      get '/requete/pieceJustificative', params: parameters.merge(idTypeJustificatif: type)
+      demand(parameters.merge(idTypeJustificatif: type))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['erreur']).to include(type)
@@ -259,32 +221,32 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     let(:answer) { { '1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03' } }
 
     it 'passes on the answers it was given, by classification' do
-      get '/requete/pieceJustificative', params: parameters.merge(classificationFournisseur: answer)
+      demand(parameters.merge(classificationFournisseur: answer))
 
       expect(EvidenceRequest::Fetch).to have_received(:call)
         .with(hash_including(provider_classification_answers: answer))
     end
 
     it 'passes none when the caller answered none' do
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(provider_classification_answers: {}))
     end
 
     # An answer may describe the subject, as the token does.
     it 'filters the answers from the request log' do
-      get '/requete/pieceJustificative', params: parameters.merge(classificationFournisseur: { answer.keys.first => 'AB123456' })
+      demand(parameters.merge(classificationFournisseur: { answer.keys.first => 'AB123456' }))
 
-      expect(request.filtered_path).not_to include('AB123456')
+      expect(request.filtered_parameters.to_s).not_to include('AB123456')
     end
 
     # `R-EDM-REQ-C023` (FATAL) refuses an empty value, and an answer that is
     # no value at all is no answer.
     it 'refuses a blank answer, or one that is no value, before calling anything' do
-      get '/requete/pieceJustificative', params: parameters.merge(classificationFournisseur: { answer.keys.first => ' ' })
+      demand(parameters.merge(classificationFournisseur: { answer.keys.first => ' ' }))
       expect(response).to have_http_status(:unprocessable_content)
 
-      get "/requete/pieceJustificative?#{parameters.to_query}&classificationFournisseur=TC03"
+      demand(parameters.merge(classificationFournisseur: 'TC03'))
       expect(response).to have_http_status(:unprocessable_content)
 
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
@@ -292,7 +254,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
 
     # `R-EDM-REQ-C019` (FATAL) would refuse the slot further on.
     it 'refuses an answer not named by a UUID, before calling anything' do
-      get '/requete/pieceJustificative', params: parameters.merge(classificationFournisseur: { 'test-case' => 'TC03' })
+      demand(parameters.merge(classificationFournisseur: { 'test-case' => 'TC03' }))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
@@ -303,7 +265,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:provider_classification_required, "L'annuaire attend une précision"))
 
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
       expect(AuditEvent.find_by(event_type: 'request_refused').detail).to include('précision')
@@ -315,25 +277,26 @@ RSpec.describe 'GET /requete/pieceJustificative' do
   # procedure.
   describe 'a requirement asked for outside its procedure' do
     let(:exigence) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
-    let(:outside) { parameters.merge(codeDemarche: 'T1', idExigence: exigence, exigenceHorsDemarche: 'true') }
+    let(:outside) { parameters.merge(codeDemarche: 'T1', idExigence: exigence, exigenceHorsDemarche: true) }
 
-    it 'passes the flag on, bare as well as true' do
-      get '/requete/pieceJustificative', params: outside.merge(exigenceHorsDemarche: '')
+    it 'passes the flag on' do
+      demand(outside)
 
       expect(EvidenceRequest::Fetch).to have_received(:call)
         .with(hash_including(outside_procedure: true, requirement_id: exigence, procedure_code: 'T1'))
     end
 
     it 'leaves it down when the caller does not set it' do
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(outside_procedure: false))
     end
 
     it 'refuses it without a requirement to start from, before calling anything' do
-      get '/requete/pieceJustificative', params: outside.except(:idExigence)
+      demand(outside.except(:idExigence))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('parametre_manquant')
       expect(response.parsed_body['erreur']).to include('idExigence')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused')
@@ -343,9 +306,10 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     # Evidence Broker is skipped, so the contract does, before anything is
     # decrypted or asked of a directory.
     it 'refuses a code neither the list nor the system check is, before calling anything' do
-      get '/requete/pieceJustificative', params: outside.merge(codeDemarche: 'Z9')
+      demand(outside.merge(codeDemarche: 'Z9'))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('demarche_inconnue')
       expect(response.parsed_body['erreur']).to include('Procedures')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused', procedure_code: 'Z9')
@@ -355,7 +319,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:unknown_requirement, "Exigence « #{exigence} » inconnue de l'Evidence Broker"))
 
-      get '/requete/pieceJustificative', params: outside
+      demand(outside)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['erreur']).to include(exigence)
@@ -366,15 +330,14 @@ RSpec.describe 'GET /requete/pieceJustificative' do
   # that two requests can be said to be one user's.
   describe 'the conversation the caller may name' do
     it 'passes on the one it was given' do
-      get '/requete/pieceJustificative',
-        params: parameters.merge(idConversation: '5fe50e16-d6b8-4005-b5ec-0ab097f34448')
+      demand(parameters.merge(idConversation: '5fe50e16-d6b8-4005-b5ec-0ab097f34448'))
 
       expect(EvidenceRequest::Fetch).to have_received(:call)
         .with(hash_including(conversation_id: '5fe50e16-d6b8-4005-b5ec-0ab097f34448'))
     end
 
     it 'leaves it to be minted when the caller names none' do
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(conversation_id: nil))
     end
@@ -383,14 +346,14 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     # every message of this exchange. Refused before anything is decrypted or
     # any directory called.
     it 'refuses one that is not a UUID, before calling anything' do
-      get '/requete/pieceJustificative', params: parameters.merge(idConversation: 'pas-un-uuid')
+      demand(parameters.merge(idConversation: 'pas-un-uuid'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
     it 'journals that refusal, which no gateway log would hold' do
-      get '/requete/pieceJustificative', params: parameters.merge(idConversation: 'pas-un-uuid')
+      demand(parameters.merge(idConversation: 'pas-un-uuid'))
 
       expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused',
         detail: I18n.t('evidence_requests.conversation_invalid'))
@@ -400,14 +363,14 @@ RSpec.describe 'GET /requete/pieceJustificative' do
   # Optional, for the screens of the demonstration: one per line.
   describe 'the line the caller may ask for' do
     it 'passes on the one it was given' do
-      get '/requete/pieceJustificative', params: parameters.merge(specification: 'oots-edm:v1.2')
+      demand(parameters.merge(specification: 'oots-edm:v1.2'))
 
       expect(EvidenceRequest::Fetch).to have_received(:call)
         .with(hash_including(requested_specification: EdmSpecification::V1_2))
     end
 
     it 'asks for none when the caller named none' do
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requested_specification: nil))
     end
@@ -419,7 +382,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
         .and_return(failure(:unannounced_specification,
           "Le point d'accès AP_DE_01 annonce oots-edm:v2.0 ; la version demandée, oots-edm:v1.2, n'en est pas."))
 
-      get '/requete/pieceJustificative', params: parameters.merge(specification: 'oots-edm:v1.2')
+      demand(parameters.merge(specification: 'oots-edm:v1.2'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['erreur']).to include('oots-edm:v1.2', 'oots-edm:v2.0')
@@ -427,7 +390,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
 
     %w[oots-edm:v1.0 2.0].each do |value|
       it "refuses #{value} before calling anything, and journals it" do
-        get '/requete/pieceJustificative', params: parameters.merge(specification: value)
+        demand(parameters.merge(specification: value))
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.parsed_body['erreur']).to include('oots-edm:v2.0', 'oots-edm:v1.2')
@@ -442,20 +405,20 @@ RSpec.describe 'GET /requete/pieceJustificative' do
   # Evidence Requester.
   describe 'the format the caller may name' do
     it 'passes on the one it was given' do
-      get '/requete/pieceJustificative', params: parameters.merge(format: 'application/json')
+      demand(parameters.merge(format: 'application/json'))
 
       expect(response).to have_http_status(:accepted)
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requested_format: 'application/json'))
     end
 
     it 'asks for none when the caller named none' do
-      get '/requete/pieceJustificative', params: parameters
+      demand(parameters)
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requested_format: nil))
     end
 
     it 'refuses a format outside the list before calling anything, and journals it' do
-      get '/requete/pieceJustificative', params: parameters.merge(format: 'text/plain')
+      demand(parameters.merge(format: 'text/plain'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['erreur']).to include('application/json', 'image/svg+xml')
@@ -465,7 +428,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
 
     # `permit` drops an array: read as absent, it would fall back on the default.
     it 'refuses a format named as a list' do
-      get '/requete/pieceJustificative', params: parameters.merge(format: ['application/json'])
+      demand(parameters.merge(format: ['application/json']))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
@@ -475,7 +438,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:format_not_published, 'Le format « application/json » n’est pas publié'))
 
-      get '/requete/pieceJustificative', params: parameters.merge(format: 'application/json')
+      demand(parameters.merge(format: 'application/json'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
@@ -486,10 +449,10 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'answers the format the exchange requested' do
       exchange.update!(request_basis: build(:exchange, :with_request_basis, requested_format: 'application/xml').request_basis)
 
-      get '/requete/pieceJustificative', params: parameters.merge(format: 'application/xml')
+      demand(parameters.merge(format: 'application/xml'))
       expect(response.parsed_body).to include('format' => 'application/xml')
 
-      get "/requete/#{exchange.exchange_id}"
+      get "/api/v1/demandes/#{exchange.exchange_id}"
       expect(response.parsed_body).to include('format' => 'application/xml')
     end
   end
@@ -500,7 +463,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'reports the EDM code a correspondent refused with' do
       exchange.failed!(code: 'EDM:ERR:0004', description: 'Object not found')
 
-      get "/requete/#{exchange.exchange_id}"
+      get "/api/v1/demandes/#{exchange.exchange_id}"
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include('statut' => 'failed', 'codeErreur' => 'EDM:ERR:0004')
@@ -513,7 +476,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'reports the date a correspondent announced the evidence for' do
       exchange.deferred!(Time.zone.parse('2026-09-01T08:00:00Z'))
 
-      get "/requete/#{exchange.exchange_id}"
+      get "/api/v1/demandes/#{exchange.exchange_id}"
 
       expect(response.parsed_body).to include(
         'statut' => 'deferred', 'dateDisponibilite' => '2026-09-01T10:00:00+02:00',
@@ -524,7 +487,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'reports that no evidence matched, with neither code nor date' do
       exchange.unmatched!
 
-      get "/requete/#{exchange.exchange_id}"
+      get "/api/v1/demandes/#{exchange.exchange_id}"
 
       expect(response.parsed_body).to include('statut' => 'unmatched')
       expect(response.parsed_body).not_to include('codeErreur', 'dateDisponibilite')
@@ -535,7 +498,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'reports a request the access point refused as a failure with no code' do
       exchange.refused_by_access_point!(DeliveryError.new(code: 'EBMS_0003', detail: 'No matching party found'))
 
-      get "/requete/#{exchange.exchange_id}"
+      get "/api/v1/demandes/#{exchange.exchange_id}"
 
       expect(response.parsed_body).to include('statut' => 'failed')
       expect(response.parsed_body).not_to include('codeErreur')
@@ -544,7 +507,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'says nothing of a date on an exchange nobody deferred' do
       exchange.delivered!
 
-      get "/requete/#{exchange.exchange_id}"
+      get "/api/v1/demandes/#{exchange.exchange_id}"
 
       expect(response.parsed_body).not_to have_key('dateDisponibilite')
     end
@@ -555,7 +518,7 @@ RSpec.describe 'GET /requete/pieceJustificative' do
       exchange.preview_required!('https://previsualisation.example.si/espace',
         descriptions: [{ 'language' => 'EN', 'text' => 'Check' }, { 'language' => 'FR', 'text' => 'Vérifiez' }])
 
-      get "/requete/#{exchange.exchange_id}"
+      get "/api/v1/demandes/#{exchange.exchange_id}"
 
       expect(response.parsed_body).to include(
         'statut' => 'preview_required',
@@ -569,18 +532,360 @@ RSpec.describe 'GET /requete/pieceJustificative' do
     it 'says nothing of the preview once the portal has confirmed it' do
       confirmed = create(:exchange, :preview_confirmed, preview_descriptions: [{ 'language' => 'EN', 'text' => 'x' }])
 
-      get "/requete/#{confirmed.exchange_id}"
+      get "/api/v1/demandes/#{confirmed.exchange_id}"
 
       expect(response.parsed_body).to include('statut' => 'sent')
       expect(response.parsed_body.keys).not_to include('adressePrevisualisation', 'descriptionPrevisualisation')
     end
 
-    it 'answers 404 for an exchange it never opened' do
-      get '/requete/un-echange-inconnu'
+    it 'answers 404 under its own code for an exchange it never opened' do
+      get '/api/v1/demandes/un-echange-inconnu'
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['erreur']).to be_present
+      expect(response.parsed_body).to include('code' => 'demande_inconnue', 'erreur' => be_present)
     end
+
+    # RG8 of OOTS-345: open to whoever holds the identifier until OOTS-349.
+    it 'asks for no token' do
+      get "/api/v1/demandes/#{exchange.exchange_id}"
+
+      expect(response).to have_http_status(:ok)
+      expect(EvidenceRequest::Authenticate).not_to have_received(:call)
+    end
+  end
+
+  # RG15 to RG17 of OOTS-345: an integration programs against the code, a
+  # person reads the sentence.
+  describe 'the code each refusal carries' do
+    {
+      unknown_requester: ['requeteur_inconnu', :forbidden],
+      invalid_token: ['jeton_invalide', :unauthorized],
+      unknown_procedure: ['demarche_inconnue', :unprocessable_content],
+      unknown_country: ['pays_inconnu', :unprocessable_content],
+      unknown_requirement: ['exigence_inconnue', :unprocessable_content],
+      common_services_refused: ['annuaires_injoignables', :bad_gateway],
+      procedure_not_registered: ['demarche_non_inscrite', :forbidden],
+      exemption_not_declared: ['dispense_non_declaree', :unprocessable_content],
+    }.each do |key, (code, status)|
+      it "answers #{key} as #{code}, #{status}" do
+        allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(key, 'motif'))
+
+        demand(parameters)
+
+        expect(response).to have_http_status(status)
+        expect(response.parsed_body).to eq('code' => code, 'erreur' => 'motif')
+      end
+    end
+
+    # CA19: upstream, and none of the codes the directories' refusals carry.
+    it 'answers a gateway refusal as 502 under a code of its own' do
+      allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(:gateway_refused, 'refusé'))
+
+      demand(parameters)
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(response.parsed_body['code']).to eq('passerelle_refusee')
+    end
+
+    it 'answers a body that is no JSON under a code of its own, and journals it' do
+      post '/api/v1/demandes', params: '{pas du json', headers: bearer('un-jeton').merge('Content-Type' => 'application/json')
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['code']).to eq('corps_illisible')
+      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
+    end
+
+    it 'answers a text carrying a null character as an unreadable body, and journals it' do
+      demand(parameters.merge(codeDemarche: "R\u00001"))
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['code']).to eq('corps_illisible')
+      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
+    end
+
+    it 'answers a query string carrying a null character as an unreadable body' do
+      post '/api/v1/demandes?codeDemarche=R%001&codePays=XX', params: {}, as: :json, headers: bearer('un-jeton')
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['code']).to eq('corps_illisible')
+    end
+
+    it 'answers an exchange identifier carrying a null character as an unreadable request' do
+      get '/api/v1/demandes/a%00b'
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['code']).to eq('corps_illisible')
+    end
+
+    it 'gives every reason a status Rack knows' do
+      expect(RendersContractRefusals::REFUSALS.values.map(&:status))
+        .to all(satisfy { |status| Rack::Utils::SYMBOL_TO_STATUS_CODE.key?(status) })
+    end
+
+    # CA17: one reason, one code.
+    it 'names no two reasons by the same code' do
+      codes = RendersContractRefusals::REFUSALS.values.map(&:code)
+
+      expect(codes).to all(match(/\A[a-z]+(_[a-z]+)*\z/))
+      expect(codes).to eq(codes.uniq)
+    end
+
+    # Every failure the chain may end on has its code: a key absent from the
+    # table would answer an unhandled 500.
+    it 'has a code for every failure the request chain may end on' do
+      raised = Rails.root.glob('app/interactors/evidence_request/*.rb')
+        .flat_map { |file| File.read(file).scan(/fail_(?:with_error|exchange)\((?:[\w.]+, )?:(\w+)/).flatten }
+        .map(&:to_sym).uniq
+
+      expect(RendersContractRefusals::REFUSALS.keys).to include(*raised)
+    end
+  end
+
+  # RG2 of OOTS-345: the two parameters without which nothing can be asked.
+  describe 'the procedure and the country' do
+    %i[codeDemarche codePays].each do |name|
+      it "refuses a request without #{name}, before calling anything" do
+        demand(parameters.except(name))
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['code']).to eq('parametre_manquant')
+        expect(response.parsed_body['erreur']).to include(name.to_s)
+        expect(EvidenceRequest::Fetch).not_to have_received(:call)
+      end
+    end
+
+    # CA26.
+    it 'refuses a country code that is no country\'s' do
+      demand(parameters.merge(codePays: 'ZZ'))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('pays_inconnu')
+      expect(EvidenceRequest::Fetch).not_to have_received(:call)
+    end
+  end
+
+  # A JSON body may carry numbers and lists where a text is awaited.
+  describe 'a value of the wrong JSON type' do
+    it 'refuses a country code that is no string, before calling anything' do
+      demand(parameters.merge(codePays: 33))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('parametre_invalide')
+      expect(EvidenceRequest::Fetch).not_to have_received(:call)
+    end
+
+    it 'refuses a flag sent as a list rather than reading it absent' do
+      demand(parameters.merge(previsualisation: [false]))
+
+      expect(response.parsed_body['code']).to eq('parametre_invalide')
+      expect(EvidenceRequest::Fetch).not_to have_received(:call)
+    end
+  end
+
+  # RG12 and RG13 of OOTS-345: chapter 4.5.1 §2.6 gives `PossibilityForPreview`
+  # no default, and the user's right to preview is the default here.
+  describe 'the preview' do
+    it 'is offered when the caller says nothing of it' do
+      demand(parameters)
+
+      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(preview_possible: true))
+    end
+
+    it 'is waived when the caller says false' do
+      demand(parameters.merge(previsualisation: false))
+
+      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(preview_possible: false))
+    end
+
+    # Read as true, `"false"` would take from the caller the exemption it
+    # believes it declared; read as false, the user's preview.
+    it 'is refused as anything but a JSON boolean' do
+      demand(parameters.merge(previsualisation: 'false'))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('parametre_invalide')
+      expect(EvidenceRequest::Fetch).not_to have_received(:call)
+    end
+  end
+
+  # RG3 to RG7, RG14, RG17, RG21 of OOTS-345, through the real chain up to the
+  # directories: a provider registered in the database, its token sealed with
+  # its key.
+  describe 'the token of a registered provider' do
+    let(:siret) { '00000000000002' }
+
+    before do
+      allow(EvidenceRequest::Authenticate).to receive(:call).and_call_original
+      stub_token_keys
+      RequesterRegistration.register!(siret:, name: 'Mairie de test', jwks_url: 'https://mairie.example/cles',
+        delivery_url: 'https://mairie.example/reception', procedures: { '00' => nil, 'T1' => 'Décret de test' })
+    end
+
+    # CA21.
+    it 'asks on behalf of the registration, checking the signature against its keys' do
+      demand(parameters, token: requester_token)
+
+      expect(response).to have_http_status(:accepted)
+      expect(requester_key_fetcher).to have_received(:call).with('https://mairie.example/cles', force: anything)
+      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(
+        requester: have_attributes(id: siret, delivery_url: 'https://mairie.example/reception'),
+        beneficiary: have_attributes(family_name: 'Dupont'),
+      ))
+    end
+
+    # CA3: the token travels in the header, and nowhere else.
+    it 'refuses a token passed in the body rather than the header' do
+      demand(parameters.merge(beneficiaire: requester_token), token: nil)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(EvidenceRequest::Fetch).not_to have_received(:call)
+    end
+
+    # The header is read before anything is decrypted, and what it announces is
+    # quoted in the refusal: neither the journal nor the answer may choke on it.
+    it 'refuses as jeton_invalide a header announcing a null character' do
+      header = JWE::Base64.jwe_encode({ alg: "RSA\u0000", enc: 'A256GCM' }.to_json)
+      demand(parameters, token: "#{header}.a.b.c.d")
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(AuditEvent.sole.detail).not_to include("\u0000")
+    end
+
+    it 'challenges a caller that presents no token for a Bearer one' do
+      demand(parameters, token: nil)
+
+      expect(response.headers['WWW-Authenticate']).to eq('Bearer')
+    end
+
+    it 'challenges a caller whose token it refuses, naming why' do
+      demand(parameters, token: 'pas-un-jeton')
+
+      expect(response.headers['WWW-Authenticate']).to eq('Bearer error="invalid_token"')
+    end
+
+    {
+      'signed with a key the registration does not publish' => -> { { signing_key: OpenSSL::PKey::EC.generate('prime256v1') } },
+      'addressed to another deployment' => -> { { aud: 'https://autre.example' } },
+      'expiring in ten minutes' => -> { { exp: 10.minutes.from_now.to_i } },
+      'expired' => -> { { exp: 1.minute.ago.to_i } },
+      'without exp' => -> { { exp: nil } },
+      'without jti' => -> { { jti: nil } },
+      'without aud' => -> { { aud: nil } },
+    }.each do |what, claims|
+      it "refuses a token #{what} as jeton_invalide" do
+        demand(parameters, token: requester_token(**instance_exec(&claims)))
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body['code']).to eq('jeton_invalide')
+        expect(EvidenceRequest::Fetch).not_to have_received(:call)
+      end
+    end
+
+    # CA7.
+    it 'refuses a token presented a second time' do
+      token = requester_token
+
+      demand(parameters, token:)
+      demand(parameters, token:)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(EvidenceRequest::Fetch).to have_received(:call).once
+    end
+
+    # RG7: a token serves once, whatever the call it carried became.
+    it 'refuses a token a refused request has already spent' do
+      token = requester_token
+
+      demand(parameters.except(:codePays), token:)
+      demand(parameters, token:)
+
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(EvidenceRequest::Fetch).not_to have_received(:call)
+    end
+
+    # CA14, from the registration in the database to the flag handed on.
+    it 'waives the preview under a procedure whose registration declares the exemption' do
+      demand(parameters.merge(codeDemarche: 'T1', previsualisation: false), token: requester_token)
+
+      expect(response).to have_http_status(:accepted)
+      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(preview_possible: false))
+    end
+
+    it 'answers 502 under its own code when the keys of the requester cannot be read' do
+      allow(requester_key_fetcher).to receive(:call).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
+
+      demand(parameters, token: requester_token)
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+    end
+
+    # CA18.
+    it 'refuses a SIRET nobody registered as requeteur_inconnu' do
+      allow(Settings).to receive(:evidence_requesters_data).and_return({})
+
+      demand(parameters, token: requester_token(iss: '00000000000009'))
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body['code']).to eq('requeteur_inconnu')
+    end
+
+    # CA23: `DONNEES_REQUETEURS` speaks for the demonstration alone.
+    it 'ignores a SIRET DONNEES_REQUETEURS declares beside the demonstration' do
+      allow(Settings).to receive(:evidence_requesters_data)
+        .and_return({ '00000000000009' => { 'nom' => 'Ancien', 'url' => 'https://ancien.example' } })
+
+      demand(parameters, token: requester_token(iss: '00000000000009'))
+
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
+  # CA15, CA13 and CA14, through the real check of the registration.
+  describe 'what the registration allows' do
+    let(:requester) { build(:evidence_requester, procedure_codes: %w[T1], preview_exemptions: []) }
+    let(:gateway) { instance_double(DomibusClient) }
+
+    before do
+      allow(EvidenceRequest::Fetch).to receive(:call).and_call_original
+      allow(DomibusClient).to receive(:new).and_return(gateway)
+      allow(Directories::CommonServices).to receive(:new).and_raise('no directory is to be asked')
+    end
+
+    it 'refuses a procedure the registration does not carry, and sends nothing' do
+      demand(parameters.merge(codeDemarche: 'R1'))
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body['code']).to eq('demarche_non_inscrite')
+    end
+
+    it 'refuses to waive the preview under a procedure that declares no exemption, and sends nothing' do
+      demand(parameters.merge(codeDemarche: 'T1', previsualisation: false))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('dispense_non_declaree')
+    end
+  end
+
+  # RG10 of OOTS-345.
+  describe 'the routes it replaces' do
+    it 'answers none of them' do
+      get '/requete/pieceJustificative', params: parameters
+      expect(response).to have_http_status(:not_found)
+
+      get "/requete/#{exchange.exchange_id}"
+      expect(response).to have_http_status(:not_found)
+
+      post "/requete/#{exchange.exchange_id}/previsualisation"
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  def demand(body, token: 'un-jeton')
+    post '/api/v1/demandes', params: body, as: :json, headers: token ? bearer(token) : {}
   end
 
   # A real context rather than a double: `Interactor::Context` answers through

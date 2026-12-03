@@ -76,7 +76,8 @@ RSpec.describe EvidenceRequestBuilder do
 
     let(:demonstration) do
       Directories::EvidenceRequesters.new(
-        '00000000000003' => { 'nom' => 'Université de démonstration', 'url' => 'http://oots.test/demo' },
+        { '00000000000003' => { 'nom' => 'Université de démonstration', 'url' => 'http://oots.test/demo' } },
+        demo_ids: ['00000000000003'],
       ).find('00000000000003')
     end
 

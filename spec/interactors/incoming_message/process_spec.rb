@@ -7,7 +7,8 @@ RSpec.describe IncomingMessage::Process do
     {
       evidence_forwarder: instance_double(EvidenceForwarder),
       requesters: Directories::EvidenceRequesters.new(
-        '00000000000002' => { 'nom' => 'Requêteur', 'url' => 'http://localhost:4000' },
+        { '00000000000002' => { 'nom' => 'Requêteur', 'url' => 'http://localhost:4000' } },
+        demo_ids: ['00000000000002'],
       ),
       uuid: UuidGenerator.new,
       audit_trail: AuditTrail.new,
@@ -401,7 +402,7 @@ RSpec.describe IncomingMessage::Process do
     # ever. Ours to fix, not the correspondent's: the entry is missing from the
     # directory the environment carries, and no retry conjures it back.
     describe 'an answer whose requester the directory no longer holds' do
-      before { collaborators[:requesters] = Directories::EvidenceRequesters.new({}) }
+      before { collaborators[:requesters] = Directories::EvidenceRequesters.new({}, demo_ids: []) }
 
       it 'settles the exchange, and still lets the failure surface' do
         expect { process }.to raise_error(EvidenceRequesterNotFound)

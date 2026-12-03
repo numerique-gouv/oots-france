@@ -8,9 +8,9 @@
 # refuse a freshly published key until expiry.
 #
 # Addressed by URL and not by the correspondent that publishes it: the two
-# callers name their endpoint differently — one derives it from a requester's
-# base URL, the other reads it off a discovery document — and neither has to
-# become an object this class knows.
+# callers get their endpoint differently — one from the `jwks_url` a requester
+# declares, the other off a discovery document — and neither has to become an
+# object this class knows.
 class JwksFetcher
   CACHE_DURATION = 5.minutes
 

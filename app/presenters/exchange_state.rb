@@ -1,5 +1,5 @@
 # What a French service provider reads of an exchange it asked for, as the JSON
-# the requester interface answers — the state of `GET /requete/:exchange_id`,
+# the requester interface answers — the state of `GET /api/v1/demandes/:exchange_id`,
 # and the ground the answer to a preview confirmation stands on.
 #
 # The EDM code travels with the state: a correspondent that refuses says why,

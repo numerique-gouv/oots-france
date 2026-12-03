@@ -6,12 +6,30 @@ fr:
   # échouerait bien, mais avec le message générique de Rails.
   activerecord:
     attributes:
+      requester_registration:
+        siret: Le SIRET
+        jwks_url: L'adresse des clés
+        delivery_url: L'adresse de réception
+        origins: Les origines
+      requester_registration/procedure:
+        procedure_code: Le code de démarche
+        preview_exemption_basis: La base légale de la dispense de prévisualisation
       exchange:
         exchange_id: L'identifiant d'échange
         conversation_id: L'identifiant de conversation
         preview_location: L'adresse de prévisualisation
     errors:
       models:
+        # Ce que l'exploitant lit en console sur le serveur quand une
+        # inscription est refusée.
+        requester_registration:
+          attributes:
+            jwks_url:
+              not_admitted: doit être une adresse absolue en https://
+            delivery_url:
+              not_admitted: doit être une adresse absolue en https://
+            origins:
+              not_bare: "doivent nommer un schéma, un hôte et au plus un port, sans chemin : %{origins}"
         exchange:
           attributes:
             exchange_id:
@@ -1176,6 +1194,11 @@ fr:
       preview_confirmation_client:
         unreachable: "Le contrat n'a pas répondu à la confirmation de la prévisualisation : %{error}"
     beneficiary_token:
+      claim_missing: "Le jeton ne porte pas de claim %{claim}."
+      jti_unusable: "Le claim jti doit tenir en %{longest} caractères, sans caractère nul."
+      compressed: "Jeton bénéficiaire compressé (%{zip}) : la compression n'est pas admise."
+      header_unreadable: L'en-tête du jeton n'est pas un objet JSON.
+      long_lived: "Le jeton expire à plus de %{minutes} minutes : il est refusé."
       gender: "Sexe « %{value} » refusé : le jeton du bénéficiaire n'en porte que %{admitted}."
       invalid: "Jeton bénéficiaire invalide : %{error}"
       unexpected_algorithms: Jeton bénéficiaire chiffré en %{announced}, attendu %{expected}.
@@ -1243,6 +1266,13 @@ fr:
       unexpected_type: "Réponse UserInfo de ProConnect en « %{type} », ni application/json ni application/jwt."
       unreadable_userinfo: "Réponse UserInfo de ProConnect illisible : %{error}"
   controllers:
+    # Les phrases des refus du contrat requêteur que ni un interacteur ni un
+    # contrôle du corps ne dit : chacune voyage dans `erreur`, sous son `code`.
+    renders_contract_refusals:
+      service_closed: Le requêtage n'est pas ouvert sur ce déploiement.
+      unreadable_body: Le corps de la demande n'est pas un JSON lisible.
+      unreadable_text: Un texte de la demande porte un caractère nul, ou des octets qui ne sont pas de l'UTF-8.
+      token_missing: "Le jeton doit être porté dans l'en-tête Authorization: Bearer."
     admin:
       demo:
         # Écrit dans le log : la carte ne dit qu'une phrase pour toutes les
@@ -2309,7 +2339,10 @@ fr:
         token_beneficiary: Le bénéficiaire du jeton
   evidence_requests:
     unknown: Cette demande est inconnue.
-    beneficiary_required: Le bénéficiaire doit être renseigné
+    parameter_missing: "Paramètre manquant : %{names}"
+    country_unknown: "Le code pays « %{code} » n'est le code d'aucun pays."
+    text_invalid: "Doit être une chaîne : %{names}"
+    flag_invalid: "Doit valoir true ou false, en booléen JSON : %{names}"
     conversation_invalid: L'identifiant de conversation doit être un UUID
     provider_classification_invalid: Chaque classificationFournisseur doit être nommée par l'UUID de sa classification et porter une valeur
     specification_invalid: "La version demandée doit être %{spoken}"
@@ -2325,10 +2358,9 @@ fr:
   # appel de l'interface requêteur.
   preview_confirmations:
     create:
-      beneficiary_required: Le bénéficiaire doit être renseigné
-      not_awaited: Cet échange n'attend pas la confirmation d'une prévisualisation.
+      preview_not_awaited: Cet échange n'attend pas la confirmation d'une prévisualisation.
       resume_location_invalid: L'adresse de retour doit être une adresse absolue en https:// ou http://
-      provider_classifications_required: Chaque classificationFournisseur de la première requête doit être redonnée
+      provider_classifications_incomplete: Chaque classificationFournisseur de la première requête doit être redonnée
   # Ce que l'adresse de retour répond quand elle ne ramène personne : du texte
   # brut, aucune page n'étant rendue à l'usager.
   returns:
@@ -2473,6 +2505,8 @@ fr:
       # que l'usager n'en a choisi aucun : rien n'est refusé, rien n'est encore
       # demandé au Data Service Directory.
       evidence_type_unchosen: Aucun type de justificatif choisi parmi ceux que le pays publie
+      # Refus que l'inscription du requêteur oppose, avant tout annuaire.
+      exemption_not_declared: Dispense de prévisualisation non déclarée
       format_not_published: Format non publié pour ce justificatif
       gateway_refused: La passerelle a refusé le message
       identification_refused: L'identification par FranceConnect+ n'a pas abouti
@@ -2483,6 +2517,9 @@ fr:
       no_evidence_type: Aucun type de justificatif dans ce pays
       no_provider: Aucun fournisseur dans ce pays
       preview_not_awaited: Aucune prévisualisation n'attend de confirmation
+      # Refus que l'inscription du requêteur oppose, avant tout annuaire.
+      procedure_not_registered: Démarche absente de l'inscription du requêteur
+      requester_keys_unreachable: Les clés du requêteur n'ont pas pu être lues
       provider_classification_required: L'annuaire attend une précision de l'usager pour désigner le fournisseur
       unknown_country: Pays inconnu des annuaires
       unknown_evidence_type: Type de justificatif non publié pour l'exigence
@@ -2599,6 +2636,13 @@ fr:
       reject_unidentified_request:
         unidentified: L'entête ne porte pas les deux identifiants de corrélation exigés.
     evidence_request:
+      check_registration:
+        procedure_not_registered: "La démarche %{procedure_code} n'est pas inscrite pour ce requêteur."
+        exemption_not_declared: >-
+          La prévisualisation ne peut être écartée que sous une démarche dont l'inscription déclare la
+          dispense, et celle de la démarche %{procedure_code} n'en déclare pas.
+      consume_token:
+        replayed: "Ce jeton a déjà été présenté : chaque appel, accepté ou refusé, en demande un neuf."
       confirm_exchange:
         not_awaited: "L'échange n'attend plus la confirmation d'une prévisualisation : elle a déjà été donnée, ou le délai T2 est écoulé."
       # Le point d'accès retenu n'annonce aucune des deux versions que la France

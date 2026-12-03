@@ -17,7 +17,8 @@ module Demo
   # `409` for a preview that is under way.
   #
   # The beneficiary token is sealed at this instant from the identity the
-  # session holds, like the one the click sent: the exchange never kept it.
+  # session holds, under the entrance's SIRET, like the one the click sent: the
+  # exchange never kept the subject, and a token serves once.
   #
   # Every variant of the description is kept with the link: only the state
   # awaiting the confirmation carries them, and the departure page chooses one
@@ -44,7 +45,8 @@ module Demo
 
     def confirm(request)
       client.confirm(exchange_id: request.exchange_id,
-        encrypted_beneficiary: token_writer.call(context.identity), resume_location: context.resume_location,
+        token: token_writer.call(context.identity, requester_id: context.requester_id),
+        resume_location: context.resume_location,
         provider_classifications: request.provider_classifications)
     end
 
