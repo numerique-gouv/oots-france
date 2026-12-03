@@ -42,11 +42,7 @@ RSpec.describe Directories::FrenchDeclaration do
     expect(declaration.access_services.sole.conforms_to).to eq(%w[oots-edm:v2.0])
   end
 
-  it 'gives no object a registry identifier, which only the base draws' do
-    expect(declaration.entries.map(&:registry_object_id)).to all(be_nil)
-  end
-
-  it 'refuses, naming them, the elements the base cannot hold rather than lose them' do
+  it 'refuses, naming them, the elements a declaration cannot hold rather than lose them' do
     answers[{ 'evidence-type-classification' => FrenchDeclarationAnswers::STUDENT_STATUS, 'country-code' => 'FR' }] =
       answer('DataServiceEvidenceType', student_status_service.sub(
         '</sdg:DataServiceEvidenceType>',

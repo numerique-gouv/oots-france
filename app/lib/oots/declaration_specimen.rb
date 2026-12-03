@@ -9,9 +9,6 @@ module Oots
   # The test requirement is met by a combination and declared by no procedure,
   # so that removing it from the message leaves one association dangling and no
   # other: what the refused specimen needs.
-  #
-  # The registry identifiers are drawn in order, so that two runs write the
-  # same bytes.
   class DeclarationSpecimen
     REQUIREMENT = 'https://sr.oots.tech.ec.europa.eu/requirements/315cfd75-6605-49c4-b0fe-799833b41099'.freeze
     TEST_REQUIREMENT = 'https://sr.oots.tech.ec.europa.eu/requirements/00000000-0000-0000-0000-000000000000'.freeze
@@ -22,10 +19,6 @@ module Oots
 
     PROVIDER = ['urn:cef.eu:names:identifier:EAS:0009', '13002526500013'].freeze
     ACCESS_SERVICE = ['urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR', 'AP_FR_01'].freeze
-
-    def initialize(uuid: SequentialUuids.new(prefix: '5d6e7f80-0000-4000-8000'))
-      @uuid = uuid
-    end
 
     def declaration
       @declaration ||= Declaration.new(
@@ -50,17 +43,15 @@ module Oots
 
     private
 
-    def drawn = @uuid.next
-
     def requirements
       [
         Declaration::Requirement.new(
-          registry_object_id: drawn, identifier: REQUIREMENT,
+          identifier: REQUIREMENT,
           names: { 'EN' => 'Proof of student status', 'FR' => 'Preuve du statut étudiant' },
           descriptions: { 'EN' => 'Proof that the person is enrolled in higher education.' },
         ),
         Declaration::Requirement.new(
-          registry_object_id: drawn, identifier: TEST_REQUIREMENT,
+          identifier: TEST_REQUIREMENT,
           names: { 'EN' => '(TEST) Test Requirement' }, descriptions: {},
         ),
       ]
@@ -75,7 +66,7 @@ module Oots
 
     def framework(identifier, procedure_code, french, english)
       Declaration::ReferenceFramework.new(
-        registry_object_id: drawn, identifier:, procedure_code:, country: 'FR',
+        identifier:, procedure_code:, country: 'FR',
         titles: { 'FR' => french, 'EN' => english }, descriptions: { 'FR' => "#{french} & suivi" },
         requirements: [REQUIREMENT],
       )
@@ -84,12 +75,12 @@ module Oots
     def evidence_type_lists
       [
         Declaration::EvidenceTypeList.new(
-          registry_object_id: drawn, identifier: '91ecb80f-c74a-48bd-ad43-2a6f1bdb5a7d',
+          identifier: '91ecb80f-c74a-48bd-ad43-2a6f1bdb5a7d',
           names: { 'FR' => 'Statut étudiant et attestation' }, match_type: nil, match_descriptions: {},
           country: 'FR', requirement: REQUIREMENT, evidence_types: [STUDENT_STATUS, ATTESTATION],
         ),
         Declaration::EvidenceTypeList.new(
-          registry_object_id: drawn, identifier: '7f3e2d1c-0b9a-4876-a543-210fedcba987',
+          identifier: '7f3e2d1c-0b9a-4876-a543-210fedcba987',
           names: { 'EN' => 'Test evidence type list' }, match_type: nil, match_descriptions: {},
           country: 'FR', requirement: TEST_REQUIREMENT, evidence_types: [ATTESTATION],
         ),
@@ -99,12 +90,12 @@ module Oots
     def evidence_types
       [
         Declaration::EvidenceType.new(
-          registry_object_id: drawn, classification: STUDENT_STATUS,
+          classification: STUDENT_STATUS,
           titles: { 'EN' => 'Student status', 'FR' => 'Statut étudiant' }, descriptions: {},
           distributions: [{ 'format' => 'application/json', 'conforms_to' => DATA_MODEL }],
         ),
         Declaration::EvidenceType.new(
-          registry_object_id: drawn, classification: ATTESTATION,
+          classification: ATTESTATION,
           titles: { 'FR' => "Attestation d'inscription" }, descriptions: {}, distributions: [],
         ),
       ]
@@ -124,7 +115,7 @@ module Oots
 
     def service(identifier, evidence_type, distributions)
       Declaration::DataService.new(
-        registry_object_id: drawn, identifier:, evidence_type:, distributions:,
+        identifier:, evidence_type:, distributions:,
         titles: { 'FR' => 'Statut étudiant (MESRI)' }, descriptions: {}, level_of_assurance: 'Substantial',
         notes: { 'FR' => 'Gratuit' }, evidence_provider: PROVIDER, access_service: ACCESS_SERVICE,
       )
@@ -133,7 +124,7 @@ module Oots
     def evidence_providers
       [
         Declaration::EvidenceProvider.new(
-          registry_object_id: drawn, identifier: PROVIDER.last, scheme_id: PROVIDER.first,
+          identifier: PROVIDER.last, scheme_id: PROVIDER.first,
           names: { 'FR' => "Ministère de l'Enseignement supérieur et de la Recherche" },
           address: { 'PostCode' => '75005', 'PostCityName' => 'Paris', 'AdminUnitLevel1' => 'FR' }, country: 'FR',
         ),
@@ -143,7 +134,7 @@ module Oots
     def access_services
       [
         Declaration::AccessService.new(
-          registry_object_id: drawn, identifier: ACCESS_SERVICE.last, scheme_id: ACCESS_SERVICE.first,
+          identifier: ACCESS_SERVICE.last, scheme_id: ACCESS_SERVICE.first,
           names: { 'EN' => 'AP_FR_01' }, conforms_to: %w[oots-edm:v1.2 oots-edm:v2.0],
         ),
       ]

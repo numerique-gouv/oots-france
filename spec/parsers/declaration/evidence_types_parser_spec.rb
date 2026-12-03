@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Declaration::EvidenceTypesParser do
   def read(list) = described_class.new(answer('Requirement', requirement(FrenchDeclarationAnswers::REQUIREMENT, lists: [list])))
 
-  it 'refuses an element of a combination the base does not hold' do
+  it 'refuses an element of a combination a declaration does not hold' do
     list = evidence_type_list.sub('<sdg:Jurisdiction>', '<sdg:Ailleurs>X</sdg:Ailleurs><sdg:Jurisdiction>')
 
     expect { read(list) }.to raise_error(CommonServicesError, /sdg:Ailleurs/)

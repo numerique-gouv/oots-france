@@ -1,7 +1,7 @@
 require 'rails_helper'
 
-# What the base cannot hold is refused, never dropped: a submission built
-# from the base would remove it from the directories.
+# What a declaration cannot hold is refused, never dropped: a submission built
+# from it would remove it from the directories.
 RSpec.describe Declaration::DataServicesParser do
   def read(service) = described_class.new(answer('DataServiceEvidenceType', service)).data_services
 
@@ -15,9 +15,9 @@ RSpec.describe Declaration::DataServicesParser do
     'a jurisdiction refined further' => ['<sdg:Jurisdiction><sdg:AdminUnitLevel1>FR</sdg:AdminUnitLevel1></sdg:Jurisdiction></sdg:Publisher>',
                                          '<sdg:Jurisdiction><sdg:AdminUnitLevel1>FR</sdg:AdminUnitLevel1><sdg:AdditionalJurisdictionClassification>X</sdg:AdditionalJurisdictionClassification></sdg:Jurisdiction></sdg:Publisher>',
                                          /sdg:AdditionalJurisdictionClassification/],
-    'an address line the base does not know' => ['<sdg:PostCode>75005</sdg:PostCode>', '<sdg:PostCode>75005</sdg:PostCode><sdg:Elsewhere>X</sdg:Elsewhere>', /sdg:Elsewhere/],
+    'an address line a declaration does not know' => ['<sdg:PostCode>75005</sdg:PostCode>', '<sdg:PostCode>75005</sdg:PostCode><sdg:Elsewhere>X</sdg:Elsewhere>', /sdg:Elsewhere/],
     'a title without language' => ['<sdg:Title lang="FR">', '<sdg:Title>', /sdg:Title/],
-    'an attribute the base does not hold' => ['<sdg:Identifier>ffffffff', '<sdg:Identifier schemeID="x">ffffffff', %r{Identifier/@schemeID}],
+    'an attribute a declaration does not hold' => ['<sdg:Identifier>ffffffff', '<sdg:Identifier schemeID="x">ffffffff', %r{Identifier/@schemeID}],
     'an attribute on an address line' => ['<sdg:PostCode>', '<sdg:PostCode listID="x">', %r{PostCode/@listID}],
     'a held name in another namespace' => ['<sdg:Title lang="FR">Statut étudiant (MESRI)</sdg:Title>',
                                            '<sdg:Title lang="FR">Statut étudiant (MESRI)</sdg:Title><x:Note xmlns:x="urn:x" lang="EN">Ailleurs</x:Note>', /x:Note/],

@@ -17,9 +17,7 @@ RSpec.describe DeclarationSubmitting::Submit do
     Nokogiri::XML(outcome.submission.message)
   end
 
-  it 'hands the gateway the combined submission of what the directories publish, the base holding nothing' do
-    expect(Declaration).not_to be_kept
-
+  it 'hands the gateway the combined submission of what the directories publish' do
     outcome
 
     expect(gateway).to have_received(:submit).with(include('LifecycleManager'))

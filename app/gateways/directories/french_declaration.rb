@@ -1,7 +1,7 @@
 module Directories
   # What the directories the deployment queries publish for France, read as a
-  # `Declaration`: what a submission would replace (chapter 3.6.3 §3.1), what
-  # `declaration:submit` submits, and what the base starts from.
+  # `Declaration`: what a submission would replace (chapter 3.6.3 §3.1), and
+  # what `declaration:submit` submits.
   #
   # No query of the Evidence Broker starts from a provider country, so its
   # combinations are swept requirement by requirement across the catalogue, and
@@ -106,7 +106,7 @@ module Directories
     # refused when they do not, keeping either copy would lose the other.
     def merged(entries, except: [])
       entries.group_by(&:key).map do |key, same|
-        next same.first if same.map { |entry| entry.published.except(*except) }.uniq.one?
+        next same.first if same.map { |entry| entry.to_h.except(*except) }.uniq.one?
 
         raise CommonServicesError, I18n.t('gateways.directories.french_declaration.inconsistent', key: Array(key).join(' '))
       end

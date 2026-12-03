@@ -9,35 +9,6 @@ RSpec.describe Declaration do
     declaration.with(kind => entries)
   end
 
-  describe '#persist! then .load' do
-    it 'gives back the declaration written, its registry identifiers aside' do
-      declaration.persist!
-
-      expect(described_class.load.entries.map(&:published)).to eq(declaration.entries.map(&:published))
-    end
-
-    it 'keeps every element an entry may carry' do
-      full = replacing(:evidence_type_lists, 1, match_type: 'NoMatch', match_descriptions: { 'FR' => 'Aucun' }, evidence_types: [])
-        .then { it.with(evidence_types: it.evidence_types.map { |type| type.with(descriptions: { 'FR' => 'Décrit' }) }) }
-        .then { it.with(data_services: it.data_services.map { |service| service.with(descriptions: { 'EN' => 'Described' }) }) }
-      full.persist!
-
-      expect(described_class.load.entries.map(&:published)).to eq(full.entries.map(&:published))
-    end
-  end
-
-  # A member without a column would be dropped on writing, and the next
-  # submission would remove it from the directories.
-  it 'stores every element of every entry, by column or by link' do
-    described_class::KINDS.each do |kind|
-      model = Declared.model(kind)
-      linked = model.reflect_on_all_associations.map(&:name)
-
-      expect(model.entry_class.members - %i[registry_object_id] - model.column_names.map(&:to_sym) - linked).to be_empty, kind.to_s
-    end
-    expect(Declared::WRITING_ORDER).to match_array(described_class::KINDS)
-  end
-
   describe '#missing' do
     it 'finds nothing missing in a declaration the rules accept' do
       expect(declaration.missing).to be_empty
@@ -89,12 +60,6 @@ RSpec.describe Declaration do
   end
 
   describe '#difference' do
-    it 'sees no difference in a registry identifier alone' do
-      published = replacing(:evidence_types, registry_object_id: SecureRandom.uuid)
-
-      expect(declaration.difference(published)).to be_none
-    end
-
     it 'compares lists of identifiers whatever order they were read in' do
       published = replacing(:evidence_type_lists, evidence_types: declaration.evidence_type_lists.first.evidence_types.reverse)
 
