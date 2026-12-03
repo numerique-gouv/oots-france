@@ -25,6 +25,7 @@ RSpec.configure do |config|
   config.include FactoryBot::Syntax::Methods
   config.include StateMachinesRspec::Matchers
   config.include Fixtures
+  config.include LongNames
   config.include PreviewRequests
   config.include ReceivedRequests
   config.include Correlation

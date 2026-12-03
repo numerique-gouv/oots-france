@@ -119,6 +119,40 @@ RSpec.describe AuditEvent do
       )
     end
 
+    describe 'a subject whose key could not be indexed' do
+      let(:person) { build(:natural_person, family_name: unindexable_name) }
+
+      it 'writes the whole subject, and no key' do
+        expect(described_class.subject(person)).to include(
+          evidence_subject: include(person.family_name),
+          evidence_subject_key: nil,
+        )
+      end
+
+      it 'is a line the database accepts' do
+        expect { create(:audit_event, **described_class.subject(person)) }.to change(described_class, :count).by(1)
+      end
+    end
+
+    # The bound is on the key as the column writes it, so what decides is how
+    # far Rails compresses it, never how many characters it holds.
+    describe 'a subject whose key, once encrypted, stays under the bound' do
+      def keyed(family_name)
+        written = described_class.subject(build(:natural_person, family_name:))
+        create(:audit_event, **written)
+
+        written[:evidence_subject_key]
+      end
+
+      it 'keeps the key of a long name that compresses well' do
+        expect(keyed('a' * LongNames::UNINDEXABLE_LENGTH)).to be_present
+      end
+
+      it 'keeps the key of a random name just under the bound' do
+        expect(keyed(SecureRandom.alphanumeric(2_700))).to be_present
+      end
+    end
+
     # The two attributes chapter 2.1 §2.4 leaves optional: logged where the
     # exchange carried them, absent where it did not, so the journal shows what
     # circulated rather than a shape this application chose.
