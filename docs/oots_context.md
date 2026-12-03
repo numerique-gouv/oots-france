@@ -123,8 +123,8 @@ La [démarche de démonstration](espace_administration.md) est **un client de ce
 ```
 app/models/          Objets de valeur du domaine (ActiveModel, sans base) et
                      Exchange, l'état d'un aller-retour, dont la machine
-                     déclare les transitions légales ; Declaration et ses
-                     tables Declared::*, ce que la France publie aux annuaires
+                     déclare les transitions légales ; Declaration, ce que
+                     la France publie aux annuaires, lu d'eux
 app/gateways/        Ce qu'on demande à un annuaire et ce que devient son
                      refus : directories/ tient l'annuaire des requêteurs et
                      la façade des annuaires centraux
