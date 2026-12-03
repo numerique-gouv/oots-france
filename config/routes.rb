@@ -178,6 +178,13 @@ Rails.application.routes.draw do
       concerns :demo_walk
     end
 
+    # What France declares to the directories, read from what they publish and
+    # never from the tables of the declaration.
+    namespace :declaration do
+      root to: 'home#show'
+      resources :requirements, only: :index, path: 'exigences'
+    end
+
     # The log is walked through its events, and only through them: the listing
     # is the one at the root, narrowed by whichever identifier one holds. An
     # exchange and a conversation have a page each, reached from an event —

@@ -1,0 +1,17 @@
+<% content_for :title, t('admin.declaration.home.show.title') %>
+
+<%= render DeclarationBreadcrumbsComponent.new %>
+
+<h1 class="fr-h3"><%= t('admin.declaration.home.show.title') %></h1>
+
+<div class="fr-grid-row fr-grid-row--gutters fr-mb-4w">
+  <div class="fr-col-12 fr-col-md-6">
+    <%= dsfr_tile(title: t('admin.declaration.home.show.requirements_title'),
+          url: admin_declaration_requirements_path,
+          description: t('admin.declaration.home.show.requirements_description')) %>
+  </div>
+  <div class="fr-col-12 fr-col-md-6">
+    <%= render 'admin/unlinked_tile', title: t('admin.declaration.home.show.procedures_title'),
+          description: t('admin.declaration.home.show.procedures_description') %>
+  </div>
+</div>

@@ -18,14 +18,8 @@
       <%= dsfr_tile(title: t('admin.common_services.countries.show.requester'),
             url: admin_common_services_country_procedures_path(@country), description: declared) %>
     <% else %>
-      <div class="fr-tile">
-        <div class="fr-tile__body">
-          <div class="fr-tile__content">
-            <h4 class="fr-tile__title"><%= t('admin.common_services.countries.show.requester') %></h4>
-            <p class="fr-tile__desc"><%= declared %></p>
-          </div>
-        </div>
-      </div>
+      <%= render 'admin/unlinked_tile', title: t('admin.common_services.countries.show.requester'),
+            description: declared %>
     <% end %>
   </div>
   <div class="fr-col-12 fr-col-md-6">

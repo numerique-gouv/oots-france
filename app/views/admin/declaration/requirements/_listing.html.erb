@@ -1,0 +1,48 @@
+<%= render SearchFieldComponent.new(
+      label: t('admin.declaration.requirements.index.search'),
+      id: 'recherche-exigence-declaree',
+      entries: '#exigences-declarees > *',
+      tally: '#decompte-exigences-declarees',
+      empty: '#aucune-exigence-declaree',
+      choice: { id: 'etat-exigence', label: t('admin.declaration.requirements.listing.state'),
+                all: t('admin.declaration.requirements.listing.states.all'),
+                options: [[t('admin.declaration.requirements.listing.states.declared'), 'declared'],
+                          [t('admin.declaration.requirements.listing.states.undeclared'), 'undeclared']] },
+    ) %>
+
+<%= render 'admin/common_services/results_count', id: 'decompte-exigences-declarees', count: @declared.size %>
+
+<div id="exigences-declarees">
+  <%# A `NoMatch` declares no evidence, and falls on the side without. %>
+  <% @declared.each do |requirement, lists| %>
+    <div data-filter-keys="<%= lists.any?(&:published?) ? 'declared' : 'undeclared' %>">
+      <%= render CardComponent.new(title: requirement.display_name, heading_level: 2, dense: true) do |carte| %>
+        <% carte.with_list do %>
+          <% if lists.any? %>
+            <%= render 'admin/common_services/evidence_type_lists', lists:, requirement:, providers: false,
+                  formats: @formats %>
+          <% else %>
+            <p class="fr-mb-0"><%= t('admin.declaration.requirements.listing.none_declared') %></p>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<p id="aucune-exigence-declaree" <%= 'hidden' if @declared.any? %>>
+  <%= t('admin.common_services.requirements.empty') %>
+</p>
+
+<%# One query per requirement: `requirement-id` is the only mandatory
+    parameter of the evidence types query (chapter 3.2.4). %>
+<%= render DirectoryQueryComponent.new(
+      query: :evidence_types,
+      asked: asked_swept(@swept),
+    ) %>
+
+<%# One query per French type, where France publishes it: the formats are the
+    Data Service Directory's to say (chapter 3.1.4). %>
+<% if @formats.any? %>
+  <%= render DirectoryQueryComponent.new(query: :data_services, asked: asked_formats) %>
+<% end %>
