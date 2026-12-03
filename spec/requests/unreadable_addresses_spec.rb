@@ -74,7 +74,8 @@ RSpec.describe 'An address of /api/v1 carrying bytes that are not UTF-8' do
     end
 
     it 'reads a path in valid UTF-8 as usual' do
-      get '/api/v1/demandes/%C3%A9'
+      register_reader
+      get '/api/v1/demandes/%C3%A9', headers: bearer(call_token)
 
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body['code']).to eq('demande_inconnue')

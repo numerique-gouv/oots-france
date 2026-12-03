@@ -1,12 +1,13 @@
 # Fetches the public keys a correspondent publishes, so the signature of what it
-# signed can be checked: the beneficiary token a French service provider sends,
-# the ID Token FranceConnect+ issues to the demonstration procedure, and the
-# delivery that procedure receives from this deployment.
+# signed can be checked: the beneficiary token and the call token a French
+# service provider sends, the ID Token FranceConnect+ issues to the
+# demonstration procedure, and the delivery that procedure receives from this
+# deployment.
 #
 # Cached, because a token is opened on every request. `force` is what keeps that
 # cache from breaking key rotation: the verifier calls back with it when the
 # `kid` a token names is absent from the set we hold, which would otherwise
-# refuse a freshly published key until expiry. For a beneficiary token, that
+# refuse a freshly published key until expiry. For a provider's token, that
 # call comes before any signature is checked, so anyone who can send a token
 # naming a registered requester could otherwise have its keys read on every
 # request: a forced reading happens once a minute per address at most, whether

@@ -38,6 +38,7 @@ class EvidenceRequestsController < ActionController::API
     before_action :check_format
     before_action :check_outside_procedure
   end
+  before_action :authenticate_caller, only: :show
 
   def create
     result = EvidenceRequest::Fetch.call(**fetch_arguments)
@@ -48,13 +49,37 @@ class EvidenceRequestsController < ActionController::API
   end
 
   def show
-    exchange = Exchange.find_by(exchange_id: params.expect(:exchange_id))
+    exchange = called_exchange
     return render_refusal(:unknown_exchange, I18n.t('evidence_requests.unknown')) if exchange.nil?
 
     render json: ExchangeState.new(exchange).to_h
   end
 
   private
+
+  # The call token, and not the beneficiary token: a reading names nobody, and
+  # spends nothing. Its refusals are not journalled, a reading being neither an
+  # exchange nor a request refused.
+  def authenticate_caller
+    token = bearer_token
+    return render_refusal(:invalid_token, I18n.t('controllers.renders_contract_refusals.token_missing')) if token.nil?
+
+    opened = EvidenceRequest::OpenCallToken.call(token:)
+    return render_refusal(opened.error[:key], printable(opened.error[:errors].join(' ; '))) unless opened.success?
+
+    @requester = opened.requester
+    @call = opened.call
+  end
+
+  # Only an exchange France asked for, and for the requester that opened it:
+  # one it answers, or another requester's, is as unknown as one never opened —
+  # and so is any exchange but the one a narrowed token names.
+  def called_exchange
+    exchange_id = params.expect(:exchange_id)
+    return unless @call.admits?(exchange_id)
+
+    Exchange.find_by(exchange_id:, incoming: false, evidence_requester_id: @requester.id)
+  end
 
   # The body as the JSON read it, which `permit` would have emptied of a list
   # or an object where a scalar is awaited.

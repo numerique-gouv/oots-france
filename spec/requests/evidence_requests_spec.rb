@@ -452,7 +452,8 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(format: 'application/xml'))
       expect(response.parsed_body).to include('format' => 'application/xml')
 
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+      register_reader
+      read_state(exchange)
       expect(response.parsed_body).to include('format' => 'application/xml')
     end
   end
@@ -460,10 +461,12 @@ RSpec.describe 'POST /api/v1/demandes' do
   # The exchange settles on another connection entirely, so this is where a
   # caller holding the identifier learns how it ended.
   describe 'reading the state back' do
+    before { register_reader }
+
     it 'reports the EDM code a correspondent refused with' do
       exchange.failed!(code: 'EDM:ERR:0004', description: 'Object not found')
 
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+      read_state(exchange)
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include('statut' => 'failed', 'codeErreur' => 'EDM:ERR:0004')
@@ -476,7 +479,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'reports the date a correspondent announced the evidence for' do
       exchange.deferred!(Time.zone.parse('2026-09-01T08:00:00Z'))
 
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+      read_state(exchange)
 
       expect(response.parsed_body).to include(
         'statut' => 'deferred', 'dateDisponibilite' => '2026-09-01T10:00:00+02:00',
@@ -487,7 +490,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'reports that no evidence matched, with neither code nor date' do
       exchange.unmatched!
 
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+      read_state(exchange)
 
       expect(response.parsed_body).to include('statut' => 'unmatched')
       expect(response.parsed_body).not_to include('codeErreur', 'dateDisponibilite')
@@ -498,7 +501,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'reports a request the access point refused as a failure with no code' do
       exchange.refused_by_access_point!(DeliveryError.new(code: 'EBMS_0003', detail: 'No matching party found'))
 
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+      read_state(exchange)
 
       expect(response.parsed_body).to include('statut' => 'failed')
       expect(response.parsed_body).not_to include('codeErreur')
@@ -507,7 +510,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'says nothing of a date on an exchange nobody deferred' do
       exchange.delivered!
 
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+      read_state(exchange)
 
       expect(response.parsed_body).not_to have_key('dateDisponibilite')
     end
@@ -518,7 +521,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       exchange.preview_required!('https://previsualisation.example.si/espace',
         descriptions: [{ 'language' => 'EN', 'text' => 'Check' }, { 'language' => 'FR', 'text' => 'Vérifiez' }])
 
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+      read_state(exchange)
 
       expect(response.parsed_body).to include(
         'statut' => 'preview_required',
@@ -532,25 +535,141 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'says nothing of the preview once the portal has confirmed it' do
       confirmed = create(:exchange, :preview_confirmed, preview_descriptions: [{ 'language' => 'EN', 'text' => 'x' }])
 
-      get "/api/v1/demandes/#{confirmed.exchange_id}"
+      read_state(confirmed)
 
       expect(response.parsed_body).to include('statut' => 'sent')
       expect(response.parsed_body.keys).not_to include('adressePrevisualisation', 'descriptionPrevisualisation')
     end
 
     it 'answers 404 under its own code for an exchange it never opened' do
-      get '/api/v1/demandes/un-echange-inconnu'
+      read_state('un-echange-inconnu')
 
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body).to include('code' => 'demande_inconnue', 'erreur' => be_present)
     end
 
-    # RG8 of OOTS-345: open to whoever holds the identifier until OOTS-349.
-    it 'asks for no token' do
-      get "/api/v1/demandes/#{exchange.exchange_id}"
+    # RG6 of OOTS-349: a reading spends nothing, and the beneficiary token is not asked.
+    it 'reads twice under the same call token' do
+      token = call_token
+
+      2.times { read_state(exchange, token:) }
 
       expect(response).to have_http_status(:ok)
       expect(EvidenceRequest::Authenticate).not_to have_received(:call)
+    end
+  end
+
+  # OOTS-349: the state of an exchange, to the service provider that opened it
+  # alone, under a call token it signs.
+  describe 'who may read the state' do
+    before { register_reader }
+
+    # CA1 of OOTS-349.
+    it 'answers the requester that opened the exchange' do
+      read_state(exchange)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('echange' => exchange.exchange_id)
+    end
+
+    # CA2 of OOTS-349.
+    it 'answers 404 to another registered requester, as for an exchange never opened' do
+      RequesterRegistration.register!(siret: '00000000000003', name: 'Autre mairie', jwks_url: 'https://autre.example/cles',
+        delivery_url: 'https://autre.example/reception', procedures: { '00' => nil })
+
+      read_state(exchange, token: call_token(iss: '00000000000003'))
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['code']).to eq('demande_inconnue')
+    end
+
+    # CA3 of OOTS-349.
+    it 'answers 404 for an exchange France answers rather than asked' do
+      read_state(create(:exchange, :received))
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['code']).to eq('demande_inconnue')
+    end
+
+    # CA4 of OOTS-349.
+    it 'answers 401 without a token, challenging for one and saying nothing of the state' do
+      read_state(exchange, token: nil)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body.keys).not_to include('statut', 'codeErreur')
+      expect(response.headers['WWW-Authenticate']).to eq('Bearer')
+    end
+
+    {
+      'expired' => -> { { exp: 1.minute.ago.to_i } },
+      'expiring in ten minutes' => -> { { exp: 10.minutes.from_now.to_i } },
+      'signed with a key the registration does not publish' => -> { { signing_key: OpenSSL::PKey::EC.generate('prime256v1') } },
+      'addressed to another deployment' => -> { { aud: 'https://autre.example' } },
+    }.each do |what, claims|
+      it "answers 401 to a token #{what}" do
+        read_state(exchange, token: call_token(**instance_exec(&claims)))
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body['code']).to eq('jeton_invalide')
+        expect(response.headers['WWW-Authenticate']).to eq('Bearer error="invalid_token"')
+      end
+    end
+
+    # CA6 of OOTS-349: the beneficiary token is not a call token.
+    it 'answers 401 to the beneficiary token' do
+      read_state(exchange, token: requester_token)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+    end
+
+    # CA5 of OOTS-349.
+    it 'answers 403 to a SIRET nobody registered' do
+      allow(Settings).to receive(:evidence_requesters_data).and_return({})
+
+      read_state(exchange, token: call_token(iss: '00000000000009'))
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body['code']).to eq('requeteur_inconnu')
+    end
+
+    it 'answers 501 when the querying is not enabled, before the token is opened' do
+      allow(Settings).to receive(:evidence_request_enabled?).and_return(false)
+
+      read_state(exchange, token: nil)
+
+      expect(response).to have_http_status(:not_implemented)
+      expect(response.parsed_body['code']).to eq('service_ferme')
+    end
+
+    it 'answers 502 when the keys of the requester cannot be read' do
+      allow(requester_key_fetcher).to receive(:call).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
+
+      read_state(exchange)
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+    end
+
+    # CA10 of OOTS-349: a token narrowed to one exchange reads that one alone.
+    it 'reads the exchange a narrowed token names, and no other' do
+      other = create(:exchange)
+      token = call_token(echange: exchange.exchange_id)
+
+      read_state(exchange, token:)
+      expect(response).to have_http_status(:ok)
+
+      read_state(other, token:)
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['code']).to eq('demande_inconnue')
+    end
+
+    it 'journals none of its refusals' do
+      read_state(exchange, token: nil)
+      read_state(create(:exchange, :received))
+
+      expect(AuditEvent.count).to eq(0)
     end
   end
 
@@ -899,6 +1018,11 @@ RSpec.describe 'POST /api/v1/demandes' do
       post "/requete/#{exchange.exchange_id}/previsualisation"
       expect(response).to have_http_status(:not_found)
     end
+  end
+
+  def read_state(exchange, token: call_token)
+    exchange_id = exchange.is_a?(Exchange) ? exchange.exchange_id : exchange
+    get "/api/v1/demandes/#{exchange_id}", headers: token ? bearer(token) : {}
   end
 
   def demand(body, token: 'un-jeton')
