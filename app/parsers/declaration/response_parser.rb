@@ -1,10 +1,11 @@
 class Declaration
   # What the readings of France's declaration share: they read what a
   # directory publishes as it is, without the validation an exchange applies,
-  # and refuse what the base cannot hold rather than drop it — a submission
-  # leaving it out would remove it from the directories (chapter 3.6.3 §3.1).
+  # and refuse what a declaration cannot hold rather than drop it — a
+  # submission leaving it out would remove it from the directories (chapter
+  # 3.6.3 §3.1).
   class ResponseParser < CommonServicesResponseParser
-    # What the base holds of each element it reads: the children, then those
+    # What a declaration holds of each element read: the children, then those
     # it holds several of. Anything else — an element, a second one, an
     # attribute — would be lost, and is refused. One exception: a title under
     # `RelatedTo` is read past, R-LCM-SUB-S040 forbidding it in a submission.
@@ -91,8 +92,8 @@ class Declaration
 
     def french(nodes) = nodes.reject { |node| foreign?(node) }
 
-    # What names an object in the directories, without which the base can
-    # neither hold it nor tell it from another.
+    # What names an object in the directories, without which a declaration
+    # can neither link it nor tell it from another.
     def identifier(found, owner:) = required(text(found, './sdg:Identifier'), 'Identifier', owner:)
 
     def required(value, element, owner:)

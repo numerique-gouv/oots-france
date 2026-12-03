@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -72,116 +72,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["party_name"], name: "index_connectivity_tests_on_party_name", unique: true
-  end
-
-  create_table "declared_access_services", force: :cascade do |t|
-    t.uuid "registry_object_id", default: -> { "gen_random_uuid()" }, null: false
-    t.string "identifier", null: false
-    t.string "scheme_id", null: false
-    t.jsonb "names", default: {}, null: false
-    t.jsonb "conforms_to", default: [], null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["registry_object_id"], name: "index_declared_access_services_on_registry_object_id", unique: true
-    t.index ["scheme_id", "identifier"], name: "index_declared_access_services_on_scheme_id_and_identifier", unique: true
-  end
-
-  create_table "declared_data_services", force: :cascade do |t|
-    t.uuid "registry_object_id", default: -> { "gen_random_uuid()" }, null: false
-    t.string "identifier", null: false
-    t.bigint "evidence_type_id", null: false
-    t.jsonb "titles", default: {}, null: false
-    t.jsonb "descriptions", default: {}, null: false
-    t.jsonb "distributions", default: [], null: false
-    t.string "level_of_assurance"
-    t.jsonb "notes", default: {}, null: false
-    t.bigint "evidence_provider_id", null: false
-    t.bigint "access_service_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["access_service_id"], name: "index_declared_data_services_on_access_service_id"
-    t.index ["evidence_provider_id"], name: "index_declared_data_services_on_evidence_provider_id"
-    t.index ["evidence_type_id"], name: "index_declared_data_services_on_evidence_type_id"
-    t.index ["identifier"], name: "index_declared_data_services_on_identifier", unique: true
-    t.index ["registry_object_id"], name: "index_declared_data_services_on_registry_object_id", unique: true
-  end
-
-  create_table "declared_evidence_providers", force: :cascade do |t|
-    t.uuid "registry_object_id", default: -> { "gen_random_uuid()" }, null: false
-    t.string "identifier", null: false
-    t.string "scheme_id", null: false
-    t.jsonb "names", default: {}, null: false
-    t.jsonb "address", default: {}, null: false
-    t.string "country"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["registry_object_id"], name: "index_declared_evidence_providers_on_registry_object_id", unique: true
-    t.index ["scheme_id", "identifier"], name: "index_declared_evidence_providers_on_scheme_id_and_identifier", unique: true
-  end
-
-  create_table "declared_evidence_type_lists", force: :cascade do |t|
-    t.uuid "registry_object_id", default: -> { "gen_random_uuid()" }, null: false
-    t.string "identifier", null: false
-    t.jsonb "names", default: {}, null: false
-    t.string "match_type"
-    t.jsonb "match_descriptions", default: {}, null: false
-    t.string "country"
-    t.bigint "requirement_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["identifier"], name: "index_declared_evidence_type_lists_on_identifier", unique: true
-    t.index ["registry_object_id"], name: "index_declared_evidence_type_lists_on_registry_object_id", unique: true
-    t.index ["requirement_id"], name: "index_declared_evidence_type_lists_on_requirement_id"
-  end
-
-  create_table "declared_evidence_type_lists_evidence_types", id: false, force: :cascade do |t|
-    t.bigint "evidence_type_list_id", null: false
-    t.bigint "evidence_type_id", null: false
-    t.index ["evidence_type_id"], name: "idx_on_evidence_type_id_674baef9d4"
-    t.index ["evidence_type_list_id", "evidence_type_id"], name: "index_declared_lists_evidence_types", unique: true
-  end
-
-  create_table "declared_evidence_types", force: :cascade do |t|
-    t.uuid "registry_object_id", default: -> { "gen_random_uuid()" }, null: false
-    t.string "classification", null: false
-    t.jsonb "titles", default: {}, null: false
-    t.jsonb "descriptions", default: {}, null: false
-    t.jsonb "distributions", default: [], null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["classification"], name: "index_declared_evidence_types_on_classification", unique: true
-    t.index ["registry_object_id"], name: "index_declared_evidence_types_on_registry_object_id", unique: true
-  end
-
-  create_table "declared_reference_frameworks", force: :cascade do |t|
-    t.uuid "registry_object_id", default: -> { "gen_random_uuid()" }, null: false
-    t.string "identifier", null: false
-    t.jsonb "titles", default: {}, null: false
-    t.jsonb "descriptions", default: {}, null: false
-    t.string "procedure_code"
-    t.string "country"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["identifier"], name: "index_declared_reference_frameworks_on_identifier", unique: true
-    t.index ["registry_object_id"], name: "index_declared_reference_frameworks_on_registry_object_id", unique: true
-  end
-
-  create_table "declared_reference_frameworks_requirements", id: false, force: :cascade do |t|
-    t.bigint "reference_framework_id", null: false
-    t.bigint "requirement_id", null: false
-    t.index ["reference_framework_id", "requirement_id"], name: "index_declared_frameworks_requirements", unique: true
-    t.index ["requirement_id"], name: "idx_on_requirement_id_d97f36d5c7"
-  end
-
-  create_table "declared_requirements", force: :cascade do |t|
-    t.uuid "registry_object_id", default: -> { "gen_random_uuid()" }, null: false
-    t.string "identifier", null: false
-    t.jsonb "names", default: {}, null: false
-    t.jsonb "descriptions", default: {}, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["identifier"], name: "index_declared_requirements_on_identifier", unique: true
-    t.index ["registry_object_id"], name: "index_declared_requirements_on_registry_object_id", unique: true
   end
 
   create_table "demo_cards", force: :cascade do |t|
@@ -481,14 +371,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.index ["siret"], name: "index_requester_registrations_on_siret", unique: true
   end
 
-  add_foreign_key "declared_data_services", "declared_access_services", column: "access_service_id"
-  add_foreign_key "declared_data_services", "declared_evidence_providers", column: "evidence_provider_id"
-  add_foreign_key "declared_data_services", "declared_evidence_types", column: "evidence_type_id"
-  add_foreign_key "declared_evidence_type_lists", "declared_requirements", column: "requirement_id"
-  add_foreign_key "declared_evidence_type_lists_evidence_types", "declared_evidence_type_lists", column: "evidence_type_list_id", on_delete: :cascade
-  add_foreign_key "declared_evidence_type_lists_evidence_types", "declared_evidence_types", column: "evidence_type_id", on_delete: :cascade
-  add_foreign_key "declared_reference_frameworks_requirements", "declared_reference_frameworks", column: "reference_framework_id", on_delete: :cascade
-  add_foreign_key "declared_reference_frameworks_requirements", "declared_requirements", column: "requirement_id", on_delete: :cascade
   add_foreign_key "directory_snapshot_answers", "directory_snapshots", on_delete: :cascade
   add_foreign_key "lcm_responses", "lcm_submissions"
   add_foreign_key "requester_registration_procedures", "requester_registrations", on_delete: :cascade

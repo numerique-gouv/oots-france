@@ -164,16 +164,6 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         .with(query: hash_including('requirement-id'))).to have_been_made.times(53)
     end
 
-    # The page shows what the directories publish: a record the tables hold and
-    # the directories do not is not shown.
-    it 'reads nothing of the tables of the declaration, and writes nothing to them' do
-      Declared::EvidenceType.create!(classification: 'https://sr/evidencetypeclassifications/FR/local',
-        titles: { 'EN' => 'Only in the tables' })
-
-      expect { get admin_declaration_requirements_path(listing: 1) }.not_to change(Declared::EvidenceType, :count)
-      expect(response.body).not_to include('Only in the tables')
-    end
-
     context 'when France declares it issues nothing for a requirement' do
       before do
         stub_directory_signature

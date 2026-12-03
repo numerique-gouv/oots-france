@@ -6,9 +6,9 @@
 # combined example. No classification scheme: France publishes none.
 #
 # The `id` of the request and those of the objects, which the associations
-# name, are drawn once per builder and never read from the base; those of the
-# classifications and the associations at each rendering. §3.2 asks for a UUID
-# v4 `urn:uuid:` (`R-LCM-SUB-S059`).
+# name, are drawn once per builder, never taken from an answer of the
+# directories; those of the classifications and the associations at each
+# rendering. §3.2 asks for a UUID v4 `urn:uuid:` (`R-LCM-SUB-S059`).
 class SubmitObjectsRequestBuilder < ApplicationBuilder
   SPECIFICATION_IDENTIFIER = 'oots-cs:v2.0'.freeze
 
@@ -81,8 +81,8 @@ class SubmitObjectsRequestBuilder < ApplicationBuilder
     end
   end
 
-  # Chapter 3.1.6 §6.4 links the access point to the provider, where the base
-  # holds it per data service: one association per pair.
+  # Chapter 3.1.6 §6.4 links the access point to the provider, where the
+  # declaration holds it per data service: one association per pair.
   def provided_access_services
     declaration.data_services.uniq { |service| [service.evidence_provider, service.access_service] }.map do |service|
       association('UsesAccessService', id(:evidence_providers, service.evidence_provider), id(:access_services, service.access_service))

@@ -5,9 +5,8 @@ class Declaration
   # chapter 3.6.3 §3.1 having a submission replace everything a member state
   # published.
   #
-  # Objects are matched by business identifier, never by `registry_object_id`:
-  # the TDD promise nothing of the `id` an answer gives an object staying the
-  # same, and the base's is its own.
+  # Objects are matched by business identifier, never by the `id` an answer
+  # gives them: the TDD promise nothing of it staying the same.
   class Difference < Data.define(:added, :changed, :removed)
     # One object present on both sides, and the elements whose value differs,
     # each as `[published, declared]`.
@@ -26,8 +25,8 @@ class Declaration
     def self.indexed(declaration) = declaration.entries.index_by { |entry| [entry.class, entry.key] }
 
     def self.change(before, after)
-      published = before.published
-      elements = after.published.reject { |element, value| published[element] == value }
+      published = before.to_h
+      elements = after.to_h.reject { |element, value| published[element] == value }
         .to_h { |element, value| [element, [published[element], value]] }
 
       Change.new(after, elements) unless elements.empty?

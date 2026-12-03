@@ -2,10 +2,10 @@ require 'rails_helper'
 
 # A submission replaces everything France publishes (chapter 3.6.3 §3.1): what
 # the directories publish must come back, value for value, in the submission
-# rendered from the base they initialised. Both sides are walked as bare XML,
+# rendered from what they were read as. Both sides are walked as bare XML,
 # never through `Declaration::ResponseParser`, so that a blind spot of the
 # reader cannot hide on both sides at once.
-RSpec.describe 'A declaration read from the directories, kept, then submitted' do
+RSpec.describe 'A declaration read from the directories, then submitted' do
   let(:requirement_id) { FrenchDeclarationAnswers::REQUIREMENT }
   let(:other_requirement_id) { FrenchDeclarationAnswers::OTHER_REQUIREMENT }
   let(:status) { FrenchDeclarationAnswers::STUDENT_STATUS }
@@ -26,8 +26,7 @@ RSpec.describe 'A declaration read from the directories, kept, then submitted' d
   let(:documents) { answers.values.map { Nokogiri::XML(it) } }
 
   let(:message) do
-    french_directories(answers).read.persist!
-    Nokogiri::XML(SubmitObjectsRequestBuilder.new(declaration: Declaration.load).render)
+    Nokogiri::XML(SubmitObjectsRequestBuilder.new(declaration: french_directories(answers).read).render)
   end
 
   let(:namespaces) { OotsNamespaces::NAMESPACES }
@@ -111,9 +110,9 @@ RSpec.describe 'A declaration read from the directories, kept, then submitted' d
       '<sdg:Jurisdiction><sdg:AdminUnitLevel1>FR</sdg:AdminUnitLevel1></sdg:Jurisdiction></sdg:Publisher></sdg:AccessService>'
   end
 
-  # Every line, in the order of `sdg:AddressType`, which the base's `jsonb`
-  # would otherwise reorder by key length.
-  def address = Declaration::EvidenceProvider::ADDRESS_LINES.map { |line| "<sdg:#{line}>#{odd(line)}</sdg:#{line}>" }.join
+  # Every line, in the reverse of the order of `sdg:AddressType`, so that the
+  # submission proves the builder restores it.
+  def address = Declaration::EvidenceProvider::ADDRESS_LINES.reverse.map { |line| "<sdg:#{line}>#{odd(line)}</sdg:#{line}>" }.join
 
   # The objects of the two directories' model, each named by what names it
   # there: an identifier, with its scheme for a party, or a classification.
@@ -171,7 +170,7 @@ RSpec.describe 'A declaration read from the directories, kept, then submitted' d
     expect(submitted.to_set).to eq(published.to_set)
   end
 
-  it 'writes the address lines in the order of the SDG schema, whatever order the base keeps them in' do
+  it 'writes the address lines in the order of the SDG schema, whatever order the directories publish them in' do
     expect(message.xpath('//sdg:Publisher/sdg:Address', namespaces).map { it.element_children.map(&:name) })
       .to all(eq(Declaration::EvidenceProvider::ADDRESS_LINES))
   end

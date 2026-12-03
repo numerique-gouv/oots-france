@@ -7,21 +7,19 @@
 # One collection per object the combined submission carries (chapters 3.2.5
 # §5.2 and 3.1.6 §6.3), each object linked to the others by what identifies it
 # in the directories — a requirement's address, an evidence type's
-# classification, a provider's identifier and scheme —, never by the
-# `registry_object_id` the base gives it: chapters 3.2.4 and 3.1.4 give each
-# object of an answer an `id` and promise nothing of it staying the same, so
-# only the business identifier compares the base with what the directories
-# publish.
+# classification, a provider's identifier and scheme —, never by the `id` an
+# answer gives it: chapters 3.2.4 and 3.1.4 promise nothing of that `id`
+# staying the same, so only the business identifier compares what was
+# submitted with what the directories publish.
 #
-# A value that never touches the base, except to be loaded from it and
-# persisted to it: `scripts/validate_schematron.sh` renders a submission from
-# one on a runner without a database.
+# A value: `scripts/validate_schematron.sh` renders a submission from one on a
+# runner without a database.
 class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_type_lists, :evidence_types,
   :data_services, :evidence_providers, :access_services)
   COUNTRY = 'FR'.freeze
 
   # In the order of the combined example of chapter 3.6.3, which the message
-  # follows; the reading of a base and a difference follow it too.
+  # follows; a difference follows it too.
   KINDS = %i[evidence_types evidence_type_lists requirements reference_frameworks evidence_providers access_services
              data_services].freeze
 
@@ -31,19 +29,15 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
     def to_s = "#{[kind, Array(key).join(' ').presence, element].compact.join(' / ')} (#{rule})"
   end
 
-  # What every object of the declaration shares: what it says once the base's
-  # identifier is set aside, and what the submission demands of it.
+  # What every object of the declaration shares: what the submission demands of
+  # it.
   module Entry
-    def initialize(registry_object_id: nil, **) = super
-
-    def published = to_h.except(:registry_object_id)
-
     # What the combined submission demands of this object and it lacks;
     # `types` are the declaration's evidence types, by classification.
     def missing(_types) = []
   end
 
-  ReferenceFramework = Data.define(:registry_object_id, :identifier, :titles, :descriptions, :procedure_code,
+  ReferenceFramework = Data.define(:identifier, :titles, :descriptions, :procedure_code,
     :country, :requirements) do
     include Entry
 
@@ -60,7 +54,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
     end
   end
 
-  Requirement = Data.define(:registry_object_id, :identifier, :names, :descriptions) do
+  Requirement = Data.define(:identifier, :names, :descriptions) do
     include Entry
 
     def key = identifier
@@ -68,7 +62,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
 
   # A combination: the evidence types that together meet one requirement in
   # France, or `NoMatch` with none (chapter 3.2.5 §5.4.2).
-  EvidenceTypeList = Data.define(:registry_object_id, :identifier, :names, :match_type, :match_descriptions,
+  EvidenceTypeList = Data.define(:identifier, :names, :match_type, :match_descriptions,
     :country, :requirement, :evidence_types) do
     include Entry
 
@@ -79,7 +73,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
 
   # `distributions` are the `sdg:StructuredEvidenceTypeDistribution`s, each a
   # `{ 'format' =>, 'conforms_to' => }`.
-  EvidenceType = Data.define(:registry_object_id, :classification, :titles, :descriptions, :distributions) do
+  EvidenceType = Data.define(:classification, :titles, :descriptions, :distributions) do
     include Entry
 
     def key = classification
@@ -97,7 +91,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
   # `distributions` are the `sdg:DistributedAs`, each a
   # `{ 'format' =>, 'languages' => [], 'conforms_to' => }`; `evidence_provider`
   # and `access_service` the `[scheme_id, identifier]` of each.
-  class DataService < Data.define(:registry_object_id, :identifier, :evidence_type, :titles, :descriptions,
+  class DataService < Data.define(:identifier, :evidence_type, :titles, :descriptions,
     :distributions, :level_of_assurance, :notes, :evidence_provider, :access_service)
     include Entry
 
@@ -138,7 +132,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
   end
 
   # `address` holds the lines of `sdg:Address`, by element name.
-  class EvidenceProvider < Data.define(:registry_object_id, :identifier, :scheme_id, :names, :address, :country)
+  class EvidenceProvider < Data.define(:identifier, :scheme_id, :names, :address, :country)
     include Entry
 
     # In the order of `sdg:AddressType` in the SDG schema.
@@ -147,7 +141,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
     def key = [scheme_id, identifier]
   end
 
-  AccessService = Data.define(:registry_object_id, :identifier, :scheme_id, :names, :conforms_to) do
+  AccessService = Data.define(:identifier, :scheme_id, :names, :conforms_to) do
     include Entry
 
     def key = [scheme_id, identifier]
@@ -159,11 +153,6 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
     evidence_providers: 'R-LCM-SUB-S060', data_services: 'R-LCM-SUB-S061', access_services: 'R-LCM-SUB-S062',
     evidence_type_lists: 'R-LCM-SUB-S066', reference_frameworks: 'R-LCM-SUB-S068',
   }.freeze
-
-  # The declaration the base holds.
-  def self.load = new(**KINDS.index_with { |kind| Declared.model(kind).for_declaration.map(&:to_declaration) })
-
-  def self.kept? = KINDS.any? { |kind| Declared.model(kind).exists? }
 
   def entries = KINDS.flat_map { |kind| public_send(kind) }
 
@@ -182,8 +171,4 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
   # What a submission of this declaration would change in what `published`
   # holds, object by object and by business identifier.
   def difference(published) = Difference.between(published, self)
-
-  # Writes the declaration into an empty base, the base giving each object its
-  # `registry_object_id`.
-  def persist! = ActiveRecord::Base.transaction { Declared.write(self) }
 end

@@ -1767,9 +1767,7 @@ en:
         lost: "LCM response %{id} (%{action}) lost, the database refused it: %{error}. Body received: %{content}"
     failures:
       common_services_refused: The directory refused
-      declaration_already_kept: The French declaration is already in the database
       declaration_incomplete: The directories do not publish what the combined submission demands, nothing was sent
-      declaration_not_kept: No French declaration in the database, initialise it first
       agent_refused: The agent's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_evidence_empty: The evidence delivered contained no bytes

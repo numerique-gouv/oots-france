@@ -2464,11 +2464,7 @@ fr:
       # littéralement, sur des pages où aucun interacteur ne tourne — sa note
       # dit ce que les récrire séparément coûterait.
       common_services_refused: L'annuaire a refusé
-      # La déclaration française ne s'initialise qu'une fois : la base est la
-      # source ensuite, et une relecture des annuaires ne doit pas l'effacer.
-      declaration_already_kept: La déclaration française est déjà en base
       declaration_incomplete: Les annuaires ne publient pas ce que la soumission combinée exige, rien n'est parti
-      declaration_not_kept: Aucune déclaration française en base, à initialiser d'abord
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
       # d'administration : l'agent identifié ni dans un domaine admis ni
       # invité, et le retour qui ne vérifie pas. La page de connexion dit les

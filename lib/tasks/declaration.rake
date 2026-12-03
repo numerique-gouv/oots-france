@@ -9,48 +9,19 @@ namespace :declaration do
     abort [I18n.t("interactors.failures.#{outcome.error[:key]}"), *outcome.error[:errors]].join(' : ')
   end
 
-  desc 'Initialise la déclaration française en base depuis ce que les annuaires publient pour la France'
-  task initialize: :environment do
-    outcome = DeclarationKeeping::Initialize.call
-    fail_on.call(outcome)
-
-    puts outcome.kept ? 'Déclaration française initialisée depuis les annuaires.' : 'Les annuaires ne publient rien pour la France : rien n\'est gardé.'
-    if outcome.missing.empty?
-      puts 'Rien ne manque à la soumission combinée.'
-    else
-      puts 'Ce que la soumission combinée exige et que les annuaires ne publient pas :'
-      outcome.missing.each { |missing| puts "  - #{missing}" }
-    end
-  end
-
-  desc "Rend l'écart entre la déclaration en base et ce que les annuaires publient pour la France"
-  task compare: :environment do
-    outcome = DeclarationKeeping::Compare.call
-    fail_on.call(outcome)
-
-    difference = outcome.difference
-    puts 'Ajouté par une soumission :'
-    difference.added.each { |entry| puts "  + #{describe.call(entry)}" }
-    puts 'Modifié par une soumission :'
-    difference.changed.each do |change|
-      puts "  ~ #{describe.call(change.entry)}"
-      change.elements.each { |element, (published, declared)| puts "      #{element} : #{published.inspect} → #{declared.inspect}" }
-    end
-    puts 'Retiré par une soumission :'
-    difference.removed.each { |entry| puts "  - #{describe.call(entry)}" }
-  end
-
-  desc 'Écrit la soumission LCM combinée de la déclaration en base dans le fichier donné'
+  desc 'Écrit dans le fichier donné la soumission LCM combinée de ce que les annuaires publient pour la France'
   task :submission, %i[file] => :environment do |_task, arguments|
     file = arguments[:file]
     raise ArgumentError, 'Usage : rake "declaration:submission[fichier]"' if file.blank?
 
-    abort I18n.t('interactors.failures.declaration_not_kept') unless Declaration.kept?
-
-    declaration = Declaration.load
+    declaration = Directories::FrenchDeclaration.new.read
     File.write(file, SubmitObjectsRequestBuilder.new(declaration:).render)
     puts "Soumission combinée écrite dans #{file}"
     declaration.missing.each { |missing| warn "  ! #{missing}" }
+  rescue CommonServicesError => e
+    abort "#{I18n.t('interactors.failures.common_services_refused')} : #{e.message}"
+  rescue ConfigurationError => e
+    abort "#{I18n.t('interactors.failures.invalid_configuration')} : #{e.message}"
   end
 
   exceptions = lambda do |response|
