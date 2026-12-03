@@ -53,6 +53,10 @@ module FakeFranceConnect
 
     attr_reader :configuration, :authentication, :delivery
 
+    def tokens = configuration.tokens
+
+    def store = configuration.store
+
     def dispatch(request, response)
       path = request.path
 
@@ -99,9 +103,10 @@ module FakeFranceConnect
       return not_found(response) unless request.request_method == 'POST'
 
       case name
-      when '/rotate-signing-key' then configuration.tokens.rotate
-      when '/age-authorization-codes' then configuration.store.age_codes(seconds(request))
-      when '/age-access-tokens' then configuration.store.age_access_tokens(seconds(request))
+      when '/rotate-signing-key' then tokens.rotate
+      when '/restore-signing-key' then tokens.restore
+      when '/age-authorization-codes' then store.age_codes(seconds(request))
+      when '/age-access-tokens' then store.age_access_tokens(seconds(request))
       else return not_found(response)
       end
 
@@ -131,7 +136,7 @@ module FakeFranceConnect
     end
 
     def key_set(response)
-      cacheable_json(response, configuration.tokens.key_set, 'application/jwk-set+json')
+      cacheable_json(response, tokens.key_set, 'application/jwk-set+json')
     end
 
     def seconds(request) = request.query['seconds'].to_i

@@ -58,6 +58,8 @@ module FakeFranceConnect
 
     def rotate_signing_key = command('rotate-signing-key')
 
+    def restore_signing_key = command('restore-signing-key')
+
     def age_authorization_codes(seconds) = command('age-authorization-codes', 'seconds' => seconds.to_s)
 
     def age_access_tokens(seconds) = command('age-access-tokens', 'seconds' => seconds.to_s)
