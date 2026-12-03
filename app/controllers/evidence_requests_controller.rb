@@ -176,9 +176,8 @@ class EvidenceRequestsController < ActionController::API
   def check_provider_classifications
     asked = params[:classificationFournisseur]
     return if asked.nil?
-    return if asked.is_a?(ActionController::Parameters) && provider_classification_answers.all? do |id, value|
-      id.match?(EvidenceProviderClassification::IDENTIFIER) && value.is_a?(String) && value.present?
-    end
+    return if asked.is_a?(ActionController::Parameters) &&
+              EvidenceProviderClassification.well_formed_answers?(provider_classification_answers)
 
     refuse(:provider_classification_invalid, I18n.t('evidence_requests.provider_classification_invalid'))
   end

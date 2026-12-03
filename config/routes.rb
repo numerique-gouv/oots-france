@@ -47,6 +47,10 @@ Rails.application.routes.draw do
     # Chapter 4.9: the procedure confirms the preview a correspondent asked for,
     # and France emits the second request.
     post 'demandes/:exchange_id/previsualisation', to: 'preview_confirmations#create', as: :preview_confirmation
+
+    # What the directories publish for a procedure in a country, read before
+    # any request: it asks the directories alone, and opens nothing.
+    get 'resolution', to: 'resolutions#show', as: :resolution
   end
 
   # Where a correspondent's preview space sends the user back (chapter 4.9 §5):

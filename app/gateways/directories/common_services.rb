@@ -69,7 +69,7 @@ module Directories
     # again for it would be a second round trip for a value already in hand.
     def required_evidence_for_procedure(procedure_code, country_code)
       deferred = nil
-      found = requirements(procedure_code)
+      found = procedure_requirements(procedure_code)
 
       resolved = refusing(UNKNOWN_REQUIREMENT, procedure_code, country_code) do
         found.map do |requirement|
@@ -82,6 +82,40 @@ module Directories
       raise deferred if deferred && resolved.none?(&:published?)
 
       resolved
+    end
+
+    # The requirements of one of our procedures, read in our own jurisdiction.
+    #
+    # Every requirement is validated, not merely the one an exchange ends up
+    # carrying: an identifier R-EDM-REQ-C008 refuses says the same thing about
+    # the directory wherever it sits in the answer, and passing over it would
+    # hide that until a correspondent rejected the message.
+    def procedure_requirements(procedure_code)
+      found = translating(UNKNOWN_PROCEDURE, ProcedureCodeNotFound,
+        'gateways.directories.common_services.unknown_procedure', procedure: procedure_code) do
+        @evidence_broker.requirements(
+          procedure_code:, country_code: Settings.common_services_country_code,
+        )
+      end
+
+      raise ProcedureCodeNotFound, "#{unknown_procedure(procedure_code)}." if found.empty?
+
+      found.map { |requirement| vetted(requirement, :announced_requirement) }
+    end
+
+    # The Evidence Type Lists a country publishes for one requirement, grouped
+    # as the directory groups them: the user chooses one list, every type of
+    # which is required (chapter 3.2.2 §2.3). None where the directory holds no
+    # information about it there, `EB:ERR:0001`; `EB:ERR:0002` is the
+    # requirement unknown, and any other refusal travels on.
+    def evidence_type_lists(requirement_id, country_code)
+      unknown_requirement_refusing(requirement_id) do
+        @evidence_broker.evidence_type_lists(requirement_id:, country_code:)
+      end
+    rescue CommonServicesError => e
+      raise unless NO_EVIDENCE_INFORMATION.include?(e.code)
+
+      []
     end
 
     # A requirement the caller already knows, asked for by the second query
@@ -148,23 +182,6 @@ module Directories
     # (see `DirectoryLookup::Resolve`).
     def vetted(published, subject) = published&.validate!(subject, error: InvalidDirectoryEntry)
 
-    # Every requirement is validated, not merely the one an exchange ends up
-    # carrying: an identifier R-EDM-REQ-C008 refuses says the same thing about
-    # the directory wherever it sits in the answer, and passing over it would
-    # hide that until a correspondent rejected the message.
-    def requirements(procedure_code)
-      found = translating(UNKNOWN_PROCEDURE, ProcedureCodeNotFound,
-        'gateways.directories.common_services.unknown_procedure', procedure: procedure_code) do
-        @evidence_broker.requirements(
-          procedure_code:, country_code: Settings.common_services_country_code,
-        )
-      end
-
-      raise ProcedureCodeNotFound, "#{unknown_procedure(procedure_code)}." if found.empty?
-
-      found.map { |requirement| vetted(requirement, :announced_requirement) }
-    end
-
     # What the country publishes for this requirement, or nothing and the
     # refusal handed to the block for its caller to hold back. Only
     # `NO_EVIDENCE_INFORMATION` is caught here; every other refusal travels on
@@ -188,12 +205,16 @@ module Directories
     # The two refusals of the second query, said of the requirement rather than
     # of a procedure nobody asked about.
     def requirement_refusing(requirement_id, country_code, &)
-      translating(UNKNOWN_REQUIREMENT, RequirementNotFound,
-        'gateways.directories.common_services.unknown_requirement', requirement: requirement_id) do
+      unknown_requirement_refusing(requirement_id) do
         translating(NO_EVIDENCE_INFORMATION, EvidenceTypeNotFound,
           'gateways.directories.common_services.no_evidence_for_requirement',
           requirement: requirement_id, country: country_code, &)
       end
+    end
+
+    def unknown_requirement_refusing(requirement_id, &)
+      translating(UNKNOWN_REQUIREMENT, RequirementNotFound,
+        'gateways.directories.common_services.unknown_requirement', requirement: requirement_id, &)
     end
 
     def unknown_procedure(code)

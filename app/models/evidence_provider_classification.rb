@@ -79,6 +79,13 @@ class EvidenceProviderClassification
   # separate answer must be provided by the user ».
   def self.all_answered?(questions, given) = answers_for(questions, given).size == questions.size
 
+  # Whether each answer is named by the UUID of its question, as
+  # `R-EDM-REQ-C019` (FATAL) requires of the request that carries it, and is a
+  # value `R-EDM-REQ-C023` (FATAL) does not refuse as empty.
+  def self.well_formed_answers?(given)
+    given.all? { |id, value| id.to_s.match?(IDENTIFIER) && value.is_a?(String) && value.present? }
+  end
+
   def code_list? = type == CODE_LIST
 
   def boolean? = type == BOOLEAN

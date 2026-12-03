@@ -39,6 +39,26 @@ Quand(
     beneficiaire: ETUDIANT.merge('lieuNaissance' => place))
 end
 
+# Read before any request, without a token: what the directories publish for
+# the procedure in the country, and whom a request would address.
+Quand('le portail lit la résolution de la démarche {string} pour la France') do |procedure|
+  @resolution = Faraday.get("#{oots_france_url}/api/v1/resolution", codeDemarche: procedure, codePays: 'FR')
+end
+
+Alors('la résolution nomme un fournisseur pour un type de justificatif de l\'exigence demandée') do
+  expect(@resolution.status).to eq(200)
+
+  requirement = JSON.parse(@resolution.body)['exigences'].find { |entry| entry['id'] == REQUESTED_REQUIREMENT }
+  @resolved_type = requirement['combinaisons'].flat_map { |combination| combination['types'] }
+    .find { |type| type['statut'] == 'demandable' }
+
+  expect(@resolved_type).to include('fournisseur' => include('nom' => be_present))
+end
+
+Quand('le portail demande ce type de justificatif pour la démarche {string}') do |procedure|
+  @response = demande(procedure, evidence_type: @resolved_type['id'], format: @resolved_type['formats'].first)
+end
+
 # Chapter 4.4: the conversation identifies the user and their session, and the
 # portal is the one that knows two requests are the same person's. It says so by
 # naming the same conversation twice.
