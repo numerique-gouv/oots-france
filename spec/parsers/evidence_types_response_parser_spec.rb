@@ -17,10 +17,23 @@ RSpec.describe EvidenceTypesResponseParser do
     expect(evidence_types.first.descriptions).to include('EN' => 'FR - Test Evidence Type')
   end
 
-  # An unstructured evidence type declares no format, and the model's default
-  # is what the rest of the chain expects.
-  it 'leaves the distribution format to its default when none is declared' do
-    expect(evidence_types.first.distribution_formats).to eq([EvidenceType::PDF])
+  # Chapter 3.2.4 gives `StructuredEvidenceTypeDistribution` `0..n`, for an
+  # OOTS data model alone: a type without one has no format, and
+  # `R-EB-SUB-C048` keeps the PDF from being one.
+  it 'gives no format to a type that publishes no distribution' do
+    expect(evidence_types.first.distribution_formats).to eq([])
+  end
+
+  it 'reads the format of the distribution a structured type publishes' do
+    structured = body.sub('</sdg:EvidenceType>', <<~XML)
+      <sdg:StructuredEvidenceTypeDistribution>
+        <sdg:Format>application/json</sdg:Format>
+        <sdg:ConformsTo>https://sr.oots.tech.ec.europa.eu/datamodels/example</sdg:ConformsTo>
+      </sdg:StructuredEvidenceTypeDistribution>
+      </sdg:EvidenceType>
+    XML
+
+    expect(described_class.new(structured).evidence_types.first.distribution_formats).to eq(['application/json'])
   end
 
   # The Finnish answer to the same requirement, and the type the DSD fixture
@@ -210,7 +223,7 @@ RSpec.describe EvidenceTypesResponseParser do
       list = lists(italian).first
 
       expect([list.match_type, list.match_descriptions]).to eq([nil, {}])
-      expect(list.evidence_types.first.distribution_formats).to eq([EvidenceType::PDF])
+      expect(list.evidence_types.first.distribution_formats).to eq([])
     end
 
     # CA16: the 1.2 has no `NoMatch` to say an emptiness is meant.

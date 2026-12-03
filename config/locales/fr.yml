@@ -45,7 +45,6 @@ fr:
         eidas_identifier: L'identifiant eIDAS
       evidence_type:
         id: L'identifiant
-        distribution_formats: Les formats de distribution
       requirement:
         id: L'identifiant
       evidence_provider_classification:
