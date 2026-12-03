@@ -34,3 +34,7 @@ module FakeFranceConnect
     attr_accessor :running
   end
 end
+
+# A scenario that changed the signing key gives the fake its former one back:
+# see `FakeFranceConnect::Tokens#restore`.
+After { @rotated_france_connect&.restore_signing_key }

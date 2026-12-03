@@ -5,6 +5,18 @@
 # rather than a stub: the application really fetches its key set over HTTP, and
 # really posts the evidence to it.
 class FakeRequester
+  # Kept from one run to the next, as a portal keeps its key: a fresh one at the
+  # same address is a rotation, and the application forces a reading of the key
+  # set for an unknown `kid` once a minute at most, so a second scenario or run
+  # within that minute would be refused.
+  SIGNING_KEY_FILE = Rails.root.join('tmp/fake_requester_signing_key.pem')
+  SIGNING_KEY =
+    if SIGNING_KEY_FILE.exist?
+      OpenSSL::PKey::EC.new(SIGNING_KEY_FILE.read)
+    else
+      OpenSSL::PKey::EC.generate('prime256v1').tap { |key| SIGNING_KEY_FILE.write(key.to_pem) }
+    end
+
   # What the last delivery carried: the bytes, and the two identifiers chapter
   # 4.4 §4.3.2 defines. Both are kept, because a fake that
   # took delivery of anything would prove only that a POST was made — and the
@@ -21,7 +33,6 @@ class FakeRequester
   attr_reader :received_return
 
   def initialize
-    @signing_key = OpenSSL::PKey::EC.generate('prime256v1')
     @received_evidence = nil
     @received_delivery = nil
   end
@@ -55,7 +66,7 @@ class FakeRequester
     published = JWT::JWK.new(key_set['keys'].first)
 
     signed = JWT.encode(claims.merge(usable_once(oots_france_url, requester_id)),
-      @signing_key, 'ES256', kid: JWT::JWK.new(@signing_key).export[:kid])
+      SIGNING_KEY, 'ES256', kid: JWT::JWK.new(SIGNING_KEY).export[:kid])
 
     JWE.encrypt(signed, published.verify_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
   end
@@ -69,7 +80,7 @@ class FakeRequester
   def mount
     @server.mount_proc('/auth/cles_publiques') do |_request, response|
       response['Content-Type'] = 'application/json'
-      response.body = { keys: [JWT::JWK.new(@signing_key).export] }.to_json
+      response.body = { keys: [JWT::JWK.new(SIGNING_KEY).export] }.to_json
     end
 
     @server.mount_proc('/oots/document') { |request, response| take_delivery(request, response) }

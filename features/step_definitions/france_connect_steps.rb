@@ -340,6 +340,7 @@ end
 
 Quand('le faux FranceConnect+ change de clé de signature') do
   @france_connect.rotate_signing_key
+  @rotated_france_connect = @france_connect
 end
 
 Alors('le kid du jeton est absent du JWKS lu avant la rotation') do

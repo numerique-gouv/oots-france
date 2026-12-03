@@ -103,4 +103,21 @@ RSpec.describe FakeFranceConnect::Tokens do
       expect(tokens.kids.size).to eq(before_rotation.size + 1)
     end
   end
+
+  describe '#restore' do
+    it 'défait la dernière rotation' do
+      before_rotation = tokens.kids
+      tokens.rotate
+      tokens.restore
+
+      expect(tokens.kids).to eq(before_rotation)
+    end
+
+    it 'garde la dernière clé quand aucune rotation n\'est à défaire' do
+      before_restore = tokens.kids
+      tokens.restore
+
+      expect(tokens.kids).to eq(before_restore)
+    end
+  end
 end

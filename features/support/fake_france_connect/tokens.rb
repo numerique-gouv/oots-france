@@ -47,6 +47,12 @@ module FakeFranceConnect
     # minute ago is still verifiable.
     def rotate = mutex.synchronize { signing_keys.unshift(OpenSSL::PKey::EC.generate(SIGNING_CURVE)) }
 
+    # Undoes the last rotation, so that a scenario leaves the fake as it found
+    # it: the application forces a reading of a key set for an unknown `kid`
+    # once a minute at most, and a key it never read would otherwise refuse the
+    # identifications of the scenarios that follow within that minute.
+    def restore = mutex.synchronize { signing_keys.shift if signing_keys.size > 1 }
+
     def seal(claims) = encrypt(sign(claims))
 
     # `computeSubV1`: a digest of the service provider's reference, of a digest
