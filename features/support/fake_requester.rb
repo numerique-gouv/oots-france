@@ -71,6 +71,14 @@ class FakeRequester
     JWE.encrypt(signed, published.verify_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
   end
 
+  # The token the server of a service provider reads the state of its exchanges
+  # under: signed with the same key, not encrypted, and narrowed to no exchange
+  # — the other form the contract admits, which the demonstration does not use.
+  def call_token(oots_france_url, requester_id:)
+    JWT.encode({ 'iss' => requester_id, 'aud' => oots_france_url, 'exp' => Time.current.to_i + 240 },
+      SIGNING_KEY, 'ES256', kid: JWT::JWK.new(SIGNING_KEY).export[:kid])
+  end
+
   private
 
   def usable_once(oots_france_url, requester_id)

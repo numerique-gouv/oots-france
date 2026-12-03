@@ -252,7 +252,9 @@ def etat_de(response)
 end
 
 def etat_de_l_echange
-  JSON.parse(Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}").body)
+  token = @fake_requester.call_token(oots_france_url, requester_id: @requester_id)
+  JSON.parse(Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}", nil,
+    'Authorization' => "Bearer #{token}").body)
 end
 
 def oots_france_url = ENV.fetch('URL_OOTS_FRANCE')
