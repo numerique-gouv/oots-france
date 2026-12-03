@@ -63,7 +63,7 @@ class FakeRequester
   # carries, and refuses it on the next.
   def beneficiary_token(oots_france_url, claims, requester_id:)
     key_set = JSON.parse(Faraday.get("#{oots_france_url}/auth/cles_publiques").body)
-    published = JWT::JWK.new(key_set['keys'].first)
+    published = JWT::JWK.new(key_set['keys'].find { |key| key['use'] == 'enc' })
 
     signed = JWT.encode(claims.merge(usable_once(oots_france_url, requester_id)),
       SIGNING_KEY, 'ES256', kid: JWT::JWK.new(SIGNING_KEY).export[:kid])

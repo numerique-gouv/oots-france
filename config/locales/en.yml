@@ -899,7 +899,7 @@ en:
       unexpected_size: Directory signature of unexpected size.
     demo:
       beneficiary_token_writer:
-        no_key: "The key set published at %{url} carries no key: the beneficiary token cannot be encrypted for anyone."
+        no_key: "The key set published at %{url} carries no encryption key (use: enc): the beneficiary token cannot be encrypted for anyone."
         unreadable: "Unreadable key set at %{url}: %{error}"
       contract_answer:
         unreadable: "Unreadable response from %{path} (%{status}): %{error}"

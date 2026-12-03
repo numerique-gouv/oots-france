@@ -96,6 +96,12 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
   # Reading it is what makes the demonstration exercise the publishing route;
   # deriving it from `Settings.private_key_jwk` would sidestep that route, and
   # leave a broken one invisible.
+  # CA10 of OOTS-346: the route publishes the signing key first, and the token
+  # is still encrypted for the other one.
+  it 'encrypts for the key published to encrypt for, wherever it stands in the set' do
+    expect(JWE.decrypt(token, oots_france_key)).to be_present
+  end
+
   it 'encrypts for the key it reads from the publishing route' do
     token
 
@@ -115,11 +121,13 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
     {
       'a body that is no JSON at all' => '<html>maintenance</html>',
       'a set published empty' => { keys: [] }.to_json,
-      'a key whose kty is absent' => { keys: [{ crv: 'P-256', x: 'ab', y: 'cd' }] }.to_json,
+      'a set publishing no key to encrypt for' =>
+        { keys: [PublicKeySet.new(Settings.delivery_signing_key_jwk, use: 'sig').public_key] }.to_json,
+      'a key whose kty is absent' => { keys: [{ use: 'enc', crv: 'P-256', x: 'ab', y: 'cd' }] }.to_json,
       'a coordinate in broken base64' =>
-        { keys: [{ kty: 'EC', crv: 'P-256', x: 'pas-du-base64-!!', y: 'def' }] }.to_json,
+        { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: 'pas-du-base64-!!', y: 'def' }] }.to_json,
       'a coordinate that is not even text' =>
-        { keys: [{ kty: 'EC', crv: 'P-256', x: 1, y: 2 }] }.to_json,
+        { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: 1, y: 2 }] }.to_json,
     }.each do |cas, corps|
       it "refuses to seal anything on #{cas}" do
         stub_published_key_set(corps)
@@ -130,7 +138,7 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
 
     it 'refuses to seal anything on a point that is not on the curve' do
       stub_published_key_set(
-        { keys: [{ kty: 'EC', crv: 'P-256', x: hors_courbe("\x01"), y: hors_courbe("\x02") }] }.to_json,
+        { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: hors_courbe("\x01"), y: hors_courbe("\x02") }] }.to_json,
       )
 
       expect { token }.to raise_error(UnusableKeySetError, /cles_publiques/)

@@ -1179,7 +1179,7 @@ fr:
     # un corps vide.
     demo:
       beneficiary_token_writer:
-        no_key: "Le jeu de clés publié en %{url} ne porte aucune clé : le jeton du bénéficiaire ne peut être chiffré pour personne."
+        no_key: "Le jeu de clés publié en %{url} ne porte aucune clé de chiffrement (use: enc) : le jeton du bénéficiaire ne peut être chiffré pour personne."
         unreadable: "Jeu de clés illisible en %{url} : %{error}"
       # Posée sur la réponse et non sur l'un des deux clients : les deux appellent
       # le même contrat, et un corps qui n'est pas un objet JSON est la même
