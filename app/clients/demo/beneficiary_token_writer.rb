@@ -69,6 +69,9 @@ module Demo
         'jti' => uuid.next }
     end
 
+    # Chosen by its `use` and not by its place: the route publishes the key the
+    # delivery is signed with beside it (RFC 7517 §4.2).
+    #
     # Read from the route rather than derived from `Settings.private_key_jwk`.
     # Reading it is what makes the demonstration exercise the publishing route;
     # deriving it would sidestep that route, and leave a broken one invisible.
@@ -103,7 +106,7 @@ module Demo
     # `Faraday::Error` alone travels on: unreachable and unusable are two
     # different things to tell the user, and the caller already names the first.
     def read_key(url)
-      key_fetcher.call(url).keys.first&.verify_key
+      key_fetcher.call(url).find { |key| key[:use] == PublicKeySet::ENCRYPTION }&.verify_key
     rescue Faraday::Error
       raise
     rescue StandardError => e

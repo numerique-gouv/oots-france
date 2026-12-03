@@ -709,6 +709,25 @@ RSpec.describe Settings do
     end
   end
 
+  describe '.delivery_signing_key_jwk' do
+    it 'decodes the base64-wrapped JWK, distinctly from the key of the beneficiary token' do
+      with_environment(
+        'CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => Base64.strict_encode64({ 'kid' => 'remise' }.to_json),
+        'CLE_PRIVEE_JWK_EN_BASE64' => Base64.strict_encode64({ 'kid' => 'jeton' }.to_json),
+      ) do
+        expect(described_class.delivery_signing_key_jwk).to eq('kid' => 'remise')
+        expect(described_class.private_key_jwk).to eq('kid' => 'jeton')
+      end
+    end
+
+    # CA5 of OOTS-346: refused at startup, by name, like every key.
+    it 'is guarded by REQUIRED rather than at the point of use' do
+      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => nil)) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64/)
+      end
+    end
+  end
+
   describe 'the key of the demonstration procedure' do
     it 'decodes the base64-wrapped JWK, distinctly from the key of the beneficiary token' do
       with_environment(
@@ -768,6 +787,41 @@ RSpec.describe Settings do
     it 'refuses to start on a signing key that declares no curve at all' do
       with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key(crv: nil))) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /sans valeur/)
+      end
+    end
+
+    # The delivery of the evidence is signed in ES256 too, with a key of its own.
+    it 'refuses to start on a delivery signing key that is not on that curve, naming it' do
+      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(crv: 'P-384'))) do
+        expect { described_class.verify! }
+          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*P-384/)
+      end
+    end
+
+    # A public key passes the curve and signs nothing: refused here rather than
+    # at the first delivery.
+    it 'refuses to start on a signing key that carries no private scalar' do
+      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(private: false))) do
+        expect { described_class.verify! }
+          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*clé privée EC/)
+      end
+    end
+
+    it 'refuses to start on a signing key whose point is not on the curve' do
+      off_curve = JSON.parse(Base64.decode64(demo_signing_key)).merge('y' => Base64.urlsafe_encode64("\x02" * 32, padding: false))
+
+      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => Base64.strict_encode64(off_curve.to_json))) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*clé privée EC/)
+      end
+    end
+
+    it 'names both signing keys at once when both are off the curve' do
+      off = demo_signing_key(crv: 'P-384')
+
+      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => off,
+        'CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => off)) do
+        expect { described_class.verify! }
+          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64.*CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64/)
       end
     end
 

@@ -48,4 +48,26 @@ RSpec.describe 'GET /auth/cles_publiques' do
     expect(response.parsed_body['keys'].first.keys).not_to include(*PublicKeySet::SECRET_MEMBERS)
     expect(response.body).not_to include(JWT::JWK.new(rsa).export(include_private: true)[:d])
   end
+
+  # CA3 of OOTS-346: the key the delivery of the evidence is signed with, beside
+  # the one the token is encrypted for, each under its `use` and its own `kid`.
+  describe 'the two keys' do
+    let(:keys) { response.parsed_body['keys'] }
+
+    before { get '/auth/cles_publiques' }
+
+    it 'publishes one to encrypt for and one to verify with, under distinct kids' do
+      expect(keys.pluck('use')).to eq(%w[enc sig])
+      expect(keys.pluck('kid').uniq.size).to eq(2)
+    end
+
+    it 'publishes as sig the delivery signing key, on P-256' do
+      expect(keys.last).to include('kty' => 'EC', 'crv' => 'P-256',
+        'kid' => PublicKeySet.new(Settings.delivery_signing_key_jwk).kid)
+    end
+
+    it 'never serves a private member of either' do
+      expect(keys.flat_map(&:keys)).not_to include(*PublicKeySet::SECRET_MEMBERS)
+    end
+  end
 end

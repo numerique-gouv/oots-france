@@ -8,7 +8,9 @@
 # may use this information to inform the user to pause the procedure and to
 # return at a later point … ». So does the format the evidence will be handed
 # in: chapter 1 §4.2 leaves any « format transformation » to the portal, which
-# can only plan one knowing what it will receive.
+# can only plan one knowing what it will receive. So does the reference the
+# service provider gave for its case, absent when it gave none: it finds its
+# case by it without having kept the exchange identifier.
 class ExchangeState
   # `preview_link`: the link the portal presents once it has confirmed a
   # preview, which the answer to that confirmation carries.
@@ -19,8 +21,7 @@ class ExchangeState
 
   def to_h
     {
-      echange: exchange.exchange_id,
-      conversation: exchange.conversation_id,
+      **identifiers,
       statut: exchange.status,
       format: exchange.requested_format,
       codeErreur: exchange.edm_error_code,
@@ -33,6 +34,10 @@ class ExchangeState
   private
 
   attr_reader :exchange, :preview_link
+
+  def identifiers
+    { echange: exchange.exchange_id, conversation: exchange.conversation_id, reference: exchange.reference }
+  end
 
   # Chapter 4.9 v1.2.3 §5 sends a `POST` or a `PUT` with the return address in
   # its body, hence the third field.

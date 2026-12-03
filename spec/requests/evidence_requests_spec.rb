@@ -733,6 +733,23 @@ RSpec.describe 'POST /api/v1/demandes' do
       ))
     end
 
+    # CA6 and CA7 of OOTS-346: the reference the token gives reaches the
+    # exchange the request opens.
+    it 'hands the chain the reference the token gives' do
+      demand(parameters, token: requester_token(reference: 'dossier-2026/42'))
+
+      expect(response).to have_http_status(:accepted)
+      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(reference: 'dossier-2026/42'))
+    end
+
+    it 'refuses a reference of 129 characters as jeton_invalide, opening nothing' do
+      demand(parameters, token: requester_token(reference: 'a' * 129))
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(EvidenceRequest::Fetch).not_to have_received(:call)
+    end
+
     # CA3: the token travels in the header, and nowhere else.
     it 'refuses a token passed in the body rather than the header' do
       demand(parameters.merge(beneficiaire: requester_token), token: nil)

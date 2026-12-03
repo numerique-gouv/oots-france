@@ -42,7 +42,7 @@ Comptez plusieurs minutes la première fois, dont l'essentiel revient au déploi
 
 | Étape | Ce qu'elle pose |
 | --- | --- |
-| Environnement | `.env`, `.env.oots`, `.env.domibus` et `.env.postgres`, dérivés de leurs templates — qui portent, variable par variable, la valeur d'un poste de développement — et trois clés engendrées à la volée. Une configuration déjà présente est conservée telle quelle |
+| Environnement | `.env`, `.env.oots`, `.env.domibus` et `.env.postgres`, dérivés de leurs templates — qui portent, variable par variable, la valeur d'un poste de développement — et quatre clés engendrées à la volée. Une configuration déjà présente est conservée telle quelle |
 | Bases | MySQL, celle de Domibus, qui se crée à son premier démarrage ; PostgreSQL, qui porte l'état des échanges, le [journal des échanges](docs/journal_des_echanges.md) et la file des jobs, son schéma, et le rôle applicatif restreint décrit plus bas |
 | Passerelle | Domibus, avec des certificats à elle, le PMode d'exemple, un compte d'accès à son API, et le redémarrage qui active ses notifications |
 

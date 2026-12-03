@@ -139,5 +139,6 @@ module RendersContractRefusals
 
     @requester = authentication.requester
     @beneficiary = authentication.beneficiary
+    @reference = authentication.reference
   end
 end

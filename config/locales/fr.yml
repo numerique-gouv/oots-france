@@ -1178,8 +1178,13 @@ fr:
     # l'usager ; la troisième ne va qu'aux logs, la requête se poursuivant sur
     # un corps vide.
     demo:
+      delivery_signature_verifier:
+        payload_unreadable: La charge signée n'est pas un objet JSON.
+        mismatched: "La charge signée ne correspond pas à la remise reçue sur : %{claims}."
+        unusable: "Le jeu de clés publié en %{url} ne se lit pas : %{error}"
+        no_key: "Le jeu de clés publié en %{url} ne porte aucune clé de signature (use: sig) : aucune remise ne peut y être vérifiée."
       beneficiary_token_writer:
-        no_key: "Le jeu de clés publié en %{url} ne porte aucune clé : le jeton du bénéficiaire ne peut être chiffré pour personne."
+        no_key: "Le jeu de clés publié en %{url} ne porte aucune clé de chiffrement (use: enc) : le jeton du bénéficiaire ne peut être chiffré pour personne."
         unreadable: "Jeu de clés illisible en %{url} : %{error}"
       # Posée sur la réponse et non sur l'un des deux clients : les deux appellent
       # le même contrat, et un corps qui n'est pas un objet JSON est la même
@@ -1196,6 +1201,7 @@ fr:
     beneficiary_token:
       claim_missing: "Le jeton ne porte pas de claim %{claim}."
       jti_unusable: "Le claim jti doit tenir en %{longest} caractères, sans caractère nul."
+      reference_unusable: "Le claim reference, facultatif, est une chaîne de 1 à 128 caractères ASCII imprimables."
       compressed: "Jeton bénéficiaire compressé (%{zip}) : la compression n'est pas admise."
       header_unreadable: L'en-tête du jeton n'est pas un objet JSON.
       long_lived: "Le jeton expire à plus de %{minutes} minutes : il est refusé."
@@ -1434,11 +1440,12 @@ fr:
       france_connect_absent: "Aucun FranceConnect+ déclaré : la démarche de démonstration n'aurait aucune manière de s'identifier. Renseigner les trois variables de l'un au moins parmi %{names}."
       proconnect_incomplete: "Déclaration de ProConnect à trous : il manque %{names}. ProConnect se déclare par son issuer et ses deux identifiants, ou pas du tout."
       agent_domains_absent: "%{name} est vide : l'espace d'administration n'admettrait aucun agent. Y lister, séparés par des virgules, les domaines d'adresse admis, ex. numerique.gouv.fr."
-      demo_signing_key_unreadable: "CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
-      # Le jeton du bénéficiaire ne se signe qu'en ES256, et ES256 n'existe que
-      # sur P-256 : une clé d'un autre type échouerait à la première signature,
-      # loin d'ici.
-      demo_signing_curve: "CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 déclare une clé %{kty} sur %{crv} : le jeton du bénéficiaire se signe en ES256, qui exige une clé EC sur P-256."
+      signing_key_unreadable: "%{name} ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
+      # Le jeton du bénéficiaire et la remise du justificatif ne se signent
+      # qu'en ES256, et ES256 n'existe que sur P-256 : une clé d'un autre type
+      # échouerait à la première signature, loin d'ici.
+      signing_curve: "%{name} déclare une clé %{kty} sur %{crv} : elle signe en ES256, qui exige une clé EC sur P-256."
+      signing_key_unusable: "%{name} ne se lit pas en une clé privée EC : une clé de signature porte x, y et d, un point de la courbe et son scalaire privé."
       # Les règles qui jugent l'identifiant d'un agent n'admettent qu'un code EAS
       # ou le repli « unregistered » suivi d'un pays OOTS ou de « oots ».
       french_provider_scheme: "%{name} vaut « %{value} » : le schéma de l'identifiant d'un agent est urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS, ou urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays OOTS ou de oots."
@@ -2496,11 +2503,13 @@ fr:
       # Le message rendu par le contrat voyage sous le titre, jamais dedans :
       # c'est là que se lit `EB:ERR:0001`. Seul `demo_unexpected` ne peut pas
       # nommer ce qui s'est passé, et porte donc le statut dans son corps.
-      # Les deux refus que la démarche oppose à une remise de justificatif, et
+      # Les refus que la démarche oppose à une remise de justificatif, et
       # que personne ne lit à l'écran : c'est `EvidenceForwarder` qui les reçoit,
       # en statut. Écrits ici parce qu'un `fail_with_error` sur une clé absente
       # de `FAILURES` n'a pas de libellé, et qu'une clé sans libellé est une
       # alerte vide le jour où une page la rend.
+      demo_delivery_keys_unreachable: Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier la remise
+      demo_delivery_unauthenticated: La remise du justificatif ne porte pas de signature d'OOTS-France qui la vérifie
       demo_evidence_empty: Le justificatif remis ne portait aucun octet
       demo_evidence_untyped: Le justificatif remis ne portait aucun type de la liste OOTSMediaTypes
       demo_unplaceable: Le justificatif remis ne se rattache à aucune demande
@@ -2554,6 +2563,7 @@ fr:
     # que l'exploitant lit sous le titre ci-dessus, et qui doit lui dire ce qui
     # a cédé sans qu'il ait à ouvrir les logs.
     demo:
+      unnamed: non fourni
       # Écrit dans les logs : l'identité est oubliée quoi qu'il arrive, et
       # FranceConnect+ ferme sa propre session d'elle-même.
       end_identification:
@@ -2564,6 +2574,10 @@ fr:
         unreachable: "Contrat de requête de justificatif injoignable, ou jeu de clés inexploitable : %{error}"
       confirm_preview:
         unconfirmed: "La prévisualisation de l'échange %{exchange} n'a pas pu être confirmée : %{error}"
+      authenticate_delivery:
+        unsigned: "Justificatif remis sans en-tête Oots-Signature pour l'échange %{exchange} : remise refusée."
+        unverified: "Justificatif remis pour l'échange %{exchange} sous une signature qui ne se vérifie pas (%{error}) : remise refusée."
+        keys_unreachable: "Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier une remise (%{error}) : remise refusée."
       # Consignés dans le journal applicatif et jamais à l'écran : le lecteur est
       # OOTS-France, qui reçoit un statut, et l'usager de la démarche n'a rien
       # demandé au moment où ces lignes s'écrivent. Le chapitre 4.10 §4.1,
@@ -2577,7 +2591,6 @@ fr:
           la démarche de démonstration n'a ouvert aucune demande sous ces identifiants, remise refusée.
         empty: "Justificatif remis sans aucun octet pour l'échange %{exchange} : remise refusée."
         untyped: "Justificatif remis sous le type %{type}, hors de la liste OOTSMediaTypes, pour l'échange %{exchange} : remise refusée."
-        unnamed: non fourni
       complete_identification:
         refused_by_portal: "FranceConnect+ a refusé l'identification (%{error}) : %{description}"
         # Porte son point : c'est elle qui clôt la phrase quand le portail ne

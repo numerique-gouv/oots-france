@@ -25,6 +25,7 @@ module EvidenceRequest
       context.beneficiary = opened.beneficiary
       context.token_id = opened.jti
       context.token_expiry = opened.expires_at
+      context.reference = opened.reference
     end
 
     def token_opener = context.token_opener ||= BeneficiaryToken.new(clock:)

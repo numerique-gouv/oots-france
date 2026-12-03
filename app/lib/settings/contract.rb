@@ -18,7 +18,7 @@ module Settings
       reject_unless_france_connect_whole
       reject_unless_a_france_connect_declared
       reject_unless_france_connect_algorithm
-      reject_unless_demo_signing_curve
+      reject_unless_signing_curves
       reject_unless_proconnect_whole
       reject_unless_agent_domains
       reject_unless_requesters_readable
@@ -235,20 +235,39 @@ module Settings
       refuse(I18n.t('lib.settings.france_connect_algorithm', algorithm:, expected:))
     end
 
-    # The key the demonstration procedure signs its beneficiary token with, and
-    # the one algorithm `BeneficiaryToken::SIGNATURE` admits to open it.
-    # Refused here for the reason the rule above is: published on any other
-    # curve, the key fails at the first signature instead — with a user midway
-    # through a request, and far from anything this deployment can read.
-    def reject_unless_demo_signing_curve
-      key = decoded_jwk('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64')
-      return refuse(I18n.t('lib.settings.demo_signing_key_unreadable')) if key.nil?
+    # The keys this deployment signs with, and the one algorithm
+    # `BeneficiaryToken::SIGNATURE` admits. Refused here for the reason the rule
+    # above is: on any other curve, a key fails at its first signature instead —
+    # midway through an exchange, and far from anything this deployment can read.
+    # Every offending key named at once.
+    def reject_unless_signing_curves
+      offences = SIGNING_KEYS.filter_map { |name| signing_offence(name) }
+      refuse(offences.join(' ')) if offences.any?
+    end
 
-      return if [key['kty'], key['crv']] == DEMO_SIGNING_CURVE
+    def signing_offence(name)
+      key = decoded_jwk(name)
+      return I18n.t('lib.settings.signing_key_unreadable', name:) if key.nil?
+      return signing_curve_offence(name, key) unless [key['kty'], key['crv']] == SIGNING_CURVE
 
-      refuse(I18n.t('lib.settings.demo_signing_curve',
+      I18n.t('lib.settings.signing_key_unusable', name:) unless private_key?(key)
+    end
+
+    # Built here, as the first signature would build it: a public key passes the
+    # curve, and so does a point off it, and either would fail at the first
+    # signature — midway through an exchange. Rescued broadly for the reason
+    # `Demo::BeneficiaryTokenWriter#read_key` gives: what a malformed JWK raises
+    # shares no common parent.
+    def private_key?(key)
+      JWT::JWK.new(key).signing_key.private?
+    rescue StandardError
+      false
+    end
+
+    def signing_curve_offence(name, key)
+      I18n.t('lib.settings.signing_curve', name:,
         kty: key['kty'].presence || I18n.t('lib.settings.unnamed_member'),
-        crv: key['crv'].presence || I18n.t('lib.settings.unnamed_member')))
+        crv: key['crv'].presence || I18n.t('lib.settings.unnamed_member'))
     end
 
     def france_connect_key = decoded_jwk('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64')

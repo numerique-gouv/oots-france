@@ -898,8 +898,13 @@ en:
       base64_unreadable: "Unreadable base64 in the directory signature: %{error}."
       unexpected_size: Directory signature of unexpected size.
     demo:
+      delivery_signature_verifier:
+        payload_unreadable: The signed payload is not a JSON object.
+        mismatched: "The signed payload does not match the delivery received on: %{claims}."
+        unusable: "The key set published at %{url} cannot be read: %{error}"
+        no_key: "The key set published at %{url} carries no signing key (use: sig): no delivery can be verified against it."
       beneficiary_token_writer:
-        no_key: "The key set published at %{url} carries no key: the beneficiary token cannot be encrypted for anyone."
+        no_key: "The key set published at %{url} carries no encryption key (use: enc): the beneficiary token cannot be encrypted for anyone."
         unreadable: "Unreadable key set at %{url}: %{error}"
       contract_answer:
         unreadable: "Unreadable response from %{path} (%{status}): %{error}"
@@ -911,6 +916,7 @@ en:
     beneficiary_token:
       claim_missing: "The token carries no %{claim} claim."
       jti_unusable: "The jti claim must hold in %{longest} characters, with no null character."
+      reference_unusable: "The reference claim, optional, is a string of 1 to 128 printable ASCII characters."
       compressed: "Beneficiary token compressed (%{zip}): compression is not admitted."
       header_unreadable: The header of the token is no JSON object.
       long_lived: "The token expires more than %{minutes} minutes ahead: it is refused."
@@ -1069,8 +1075,9 @@ en:
       france_connect_absent: "No FranceConnect+ declared: the demonstration procedure would have no way to identify. Fill in the three variables of at least one among %{names}."
       proconnect_incomplete: "ProConnect declaration with gaps: %{names} missing. ProConnect is declared by its issuer and its two identifiers, or not at all."
       agent_domains_absent: "%{name} is empty: Administration would admit no agent. List the admitted address domains in it, separated by commas, e.g. numerique.gouv.fr."
-      demo_signing_key_unreadable: "CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 does not decode to a JWK key: the expected value is a JSON object encoded in base64."
-      demo_signing_curve: "CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 declares a %{kty} key on %{crv}: the beneficiary token is signed with ES256, which requires an EC key on P-256."
+      signing_key_unreadable: "%{name} does not decode to a JWK key: the expected value is a JSON object encoded in base64."
+      signing_curve: "%{name} declares a %{kty} key on %{crv}: it signs with ES256, which requires an EC key on P-256."
+      signing_key_unusable: "%{name} does not read as a private EC key: a signing key carries x, y and d, a point of the curve and its private scalar."
       french_provider_scheme: "%{name} is \"%{value}\": an agent's identifier scheme is urn:cef.eu:names:identifier:EAS: followed by a code of the EAS list, or urn:oasis:names:tc:ebcore:partyid-type:unregistered: followed by an OOTS country code or oots."
       requesters_unreadable: "%{name} cannot be read: the expected value is a JSON object whose every member, keyed by a requester's SIRET, is an object."
       requesters_url_malformed: "%{name} carries urls that are not absolute http or https addresses naming a host: %{entries}."
@@ -1779,6 +1786,8 @@ en:
       agent_refused: The agent's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_evidence_empty: The evidence delivered contained no bytes
+      demo_delivery_keys_unreachable: The key set of OOTS-France could not be read to verify the delivery
+      demo_delivery_unauthenticated: The delivery of the evidence carries no signature of OOTS-France that verifies it
       demo_evidence_untyped: The evidence delivered carried no type of the OOTSMediaTypes list
       demo_unplaceable: The evidence delivered matches no request
       demo_locked: Querying is locked on this deployment
@@ -1820,6 +1829,7 @@ en:
       end_pro_connect_session:
         unreachable: "Ending the ProConnect session was impossible, the agent is signed out anyway: %{error}"
     demo:
+      unnamed: not provided
       end_identification:
         unreachable: "Ending the FranceConnect+ session was impossible, the identity is forgotten anyway: %{error}"
       start_identification:
@@ -1828,13 +1838,16 @@ en:
         unreachable: "Evidence request contract unreachable, or key set unusable: %{error}"
       confirm_preview:
         unconfirmed: "The preview of exchange %{exchange} could not be confirmed: %{error}"
+      authenticate_delivery:
+        unsigned: "Evidence delivered with no Oots-Signature header for exchange %{exchange}: delivery refused."
+        unverified: "Evidence delivered for exchange %{exchange} under a signature that does not verify (%{error}): delivery refused."
+        keys_unreachable: "The key set of OOTS-France could not be read to verify a delivery (%{error}): delivery refused."
       receive_evidence:
         unplaceable: >-
           Evidence delivered for exchange %{exchange} and conversation %{conversation}:
           the demonstration procedure opened no request under these identifiers, delivery refused.
         empty: "Evidence delivered with no bytes for exchange %{exchange}: delivery refused."
         untyped: "Evidence delivered under the type %{type}, outside the OOTSMediaTypes list, for exchange %{exchange}: delivery refused."
-        unnamed: not provided
       complete_identification:
         refused_by_portal: "FranceConnect+ refused the identification (%{error}): %{description}"
         no_description: with no further explanation.

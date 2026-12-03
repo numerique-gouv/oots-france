@@ -17,7 +17,7 @@ module SettingsEnvironment
       .merge('DELAI_REDIRECTION_REQUETEUR_MINUTES' => '15', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '16')
       .merge('DELAI_PREVISUALISATION_REQUETEUR_MINUTES' => '41', 'DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES' => '40')
       .merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key)
-      .merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key)
+      .merge(Settings::SIGNING_KEYS.index_with { demo_signing_key })
       .merge(Settings::EVIDENCE_REQUESTERS => evidence_requesters)
   end
 
@@ -52,8 +52,16 @@ module SettingsEnvironment
 
   # Read as well, and on another axis: it is the type and the curve that decide
   # here, ES256 being defined on P-256 alone.
-  def demo_signing_key(kty: 'EC', crv: 'P-256')
-    Base64.strict_encode64({ kty:, crv:, use: 'sig' }.compact.to_json)
+  # A real P-256 key, drawn once: the contract builds it as a signature would.
+  def demo_signing_key(kty: 'EC', crv: 'P-256', private: true)
+    jwk = SettingsEnvironment.signing_jwk.merge('kty' => kty, 'crv' => crv, 'use' => 'sig').compact
+
+    Base64.strict_encode64((private ? jwk : jwk.except('d')).to_json)
+  end
+
+  def self.signing_jwk
+    @signing_jwk ||= JWT::JWK.new(OpenSSL::PKey::EC.generate('prime256v1')).export(include_private: true)
+      .transform_keys(&:to_s)
   end
 
   def with_environment(variables)

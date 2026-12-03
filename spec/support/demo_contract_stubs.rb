@@ -22,10 +22,17 @@ module DemoContractStubs
   # token with, and which the procedure has to read rather than derive.
   def oots_france_key = @oots_france_key ||= OpenSSL::PKey::RSA.generate(2048)
 
+  # Both keys the route publishes, the one the delivery is signed with first: a
+  # reader that took the first key rather than the one under `use: enc` would
+  # encrypt for a key that opens nothing.
   def stub_oots_france_public_keys
+    keys = PublicKeySet.document(
+      PublicKeySet.new(Settings.delivery_signing_key_jwk, use: PublicKeySet::SIGNATURE),
+      PublicKeySet.new(JWT::JWK.new(oots_france_key).export),
+    )
+
     stub_request(:get, "#{Settings.oots_france_url}/auth/cles_publiques")
-      .to_return(body: { keys: [JWT::JWK.new(oots_france_key).export] }.to_json,
-        headers: { 'Content-Type' => 'application/json' })
+      .to_return(body: keys.to_json, headers: { 'Content-Type' => 'application/json' })
   end
 
   def stub_evidence_request(status: 202, body: nil)

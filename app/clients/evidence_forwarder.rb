@@ -19,18 +19,28 @@
 # are named the way `GET /api/v1/demandes/:exchange_id` names them (`echange`,
 # `conversation`), so that a caller reads one vocabulary from this deployment
 # and not two.
+#
+# What proves the sender is the `Oots-Signature` header `DeliverySignature`
+# writes: the same two identifiers, the digest of the body and the service
+# provider's own reference, signed with a key this deployment publishes.
 class EvidenceForwarder
-  def initialize(connection: nil)
+  def initialize(connection: nil, signature: DeliverySignature.new)
     @connection = connection
+    @signature = signature
   end
 
   def deliver(evidence, requester, exchange)
-    connection.post(requester.delivery_url, evidence.content, 'Content-Type' => evidence.mime_type) do |request|
+    headers = { 'Content-Type' => evidence.mime_type,
+                DeliverySignature::HEADER => signature.call(evidence.content, exchange) }
+
+    connection.post(requester.delivery_url, evidence.content, headers) do |request|
       request.params.update(echange: exchange.exchange_id, conversation: exchange.conversation_id)
     end
   end
 
   private
+
+  attr_reader :signature
 
   def connection
     @connection ||= Faraday.new do |builder|
