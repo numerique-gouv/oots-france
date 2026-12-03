@@ -1,0 +1,337 @@
+require 'rails_helper'
+
+RSpec.describe 'GET /api/v1/resolution' do
+  let(:sr) { 'https://sr.oots.tech.ec.europa.eu' }
+  let(:diploma) { build(:requirement, id: "#{sr}/requirements/11111111-1111-1111-1111-111111111111", descriptions: { 'EN' => 'Proof of diploma', 'FR' => 'Preuve de diplôme' }) }
+  let(:enrolment) { build(:requirement, id: "#{sr}/requirements/22222222-2222-2222-2222-222222222222") }
+
+  let(:requestable) { evidence_type('aaaaaaaa', 'Bachelorzeugnis') }
+  let(:asking) { evidence_type('bbbbbbbb', 'Abschlusszeugnis') }
+  let(:outdated) { evidence_type('cccccccc', 'Alter Nachweis') }
+  let(:unpublished) { evidence_type('dddddddd', 'Kein Anbieter') }
+  let(:failing) { evidence_type('eeeeeeee', 'Ausfall') }
+
+  let(:provider) { build(:evidence_provider, descriptions: { 'DE' => 'Universität Heidelberg' }) }
+  let(:service) { data_service(provider) }
+  let(:outdated_service) do
+    data_service(build(:evidence_provider, descriptions: { 'DE' => 'Altes Amt' }, access_point: build(:access_point, :outdated)))
+  end
+  let(:question) { build(:evidence_provider_classification) }
+  let(:free_question) do
+    build(:evidence_provider_classification, id: '2a3b4c5d-0000-4000-8000-000000000000',
+      type: 'string', scheme_id: nil, value_expression: nil, descriptions: { 'EN' => 'Your student number' })
+  end
+
+  let(:broker) do
+    instance_double(EvidenceBrokerClient, requirements: [diploma, enrolment]).tap do |broker|
+      allow(broker).to receive(:evidence_type_lists) do |requirement_id:, **|
+        raise CommonServicesError.new('vide', code: 'EB:ERR:0001') if requirement_id == enrolment.id
+
+        [list('10', [requestable, asking]), list('20', [outdated]), list('30', [unpublished, failing])]
+      end
+    end
+  end
+  let(:dsd) do
+    instance_double(DataServiceDirectoryClient).tap do |dsd|
+      allow(dsd).to receive(:data_services) do |evidence_type_classification:, classifications:, **|
+        directory_answer(evidence_type_classification, classifications)
+      end
+    end
+  end
+  let(:values) { instance_double(ClassificationValuesClient, values: [['Test case one', 'TC1']]) }
+
+  before do
+    allow(Settings).to receive(:evidence_request_enabled?).and_return(true)
+    allow(Directories::CommonServices).to receive(:new)
+      .and_return(Directories::CommonServices.new(evidence_broker: broker, data_service_directory: dsd))
+    allow(ClassificationValuesClient).to receive(:new).and_return(values)
+  end
+
+  it 'renders every requirement of the procedure, each with the combinations the country publishes' do
+    resolve
+
+    expect(response).to have_http_status(:ok)
+    expect(body).to include('codeDemarche' => '00', 'codePays' => 'DE')
+    expect(body['exigences'].pluck('id')).to eq([diploma.id, enrolment.id])
+    expect(body['exigences'].first['intitules']).to eq('EN' => 'Proof of diploma', 'FR' => 'Preuve de diplôme')
+    expect(body['exigences'].first['combinaisons'].pluck('id')).to eq(%w[10 20 30])
+  end
+
+  it 'reads the broker for the procedure in our jurisdiction, and for each requirement in the country' do
+    resolve
+
+    expect(broker).to have_received(:requirements).with(procedure_code: '00', country_code: 'FR')
+    expect(broker).to have_received(:evidence_type_lists).with(requirement_id: enrolment.id, country_code: 'DE')
+  end
+
+  it 'leaves a requirement the country publishes nothing for without combination' do
+    resolve
+
+    expect(body['exigences'].last['combinaisons']).to eq([])
+  end
+
+  it 'names the provider of a requestable type, in its language, with the formats its service publishes' do
+    resolve
+
+    expect(type_entry(requestable)).to eq(
+      'id' => requestable.id, 'intitule' => 'Bachelorzeugnis', 'langue' => 'DE', 'statut' => 'demandable',
+      'fournisseur' => { 'nom' => 'Universität Heidelberg', 'langue' => 'DE' },
+      'formats' => ['application/pdf', 'application/json'],
+    )
+  end
+
+  it 'names a provider whose access point speaks no line of ours, with the lines it announces' do
+    resolve
+
+    expect(type_entry(outdated)).to include(
+      'statut' => 'ligne_non_parlee', 'fournisseur' => { 'nom' => 'Altes Amt', 'langue' => 'DE' },
+      'lignesAnnoncees' => ['oots-edm:v1.0'],
+    )
+  end
+
+  it 'renders the questions of a DSD:ERR:0005, the values of a code list read in clear' do
+    resolve
+
+    expect(type_entry(asking)).to include('statut' => 'classification_requise')
+    expect(type_entry(asking)['questions']).to eq([
+      { 'id' => question.id, 'libelles' => question.descriptions, 'type' => 'codelist',
+        'valeurs' => [{ 'code' => 'TC1', 'libelle' => 'Test case one' }] },
+      { 'id' => free_question.id, 'libelles' => free_question.descriptions, 'type' => 'string' },
+    ])
+    expect(values).to have_received(:values).with(question.value_expression, language: 'EN')
+  end
+
+  it 'renders a code list it could not read as no values, the question still asked' do
+    allow(values).to receive(:values).and_return(nil)
+
+    resolve
+
+    expect(type_entry(asking)['questions'].first['valeurs']).to be_nil
+  end
+
+  it 'names the provider once the questions are answered, asking the directory with the answers' do
+    resolve(classificationFournisseur: { asking.id => { question.id => 'TC1', free_question.id => '42' } })
+
+    expect(type_entry(asking)).to include('statut' => 'demandable', 'fournisseur' => { 'nom' => 'Universität Heidelberg', 'langue' => 'DE' })
+    expect(dsd).to have_received(:data_services)
+      .with(evidence_type_classification: asking.id, country_code: 'DE', classifications: { question.id => 'TC1', free_question.id => '42' })
+    expect(dsd).to have_received(:data_services)
+      .with(evidence_type_classification: requestable.id, country_code: 'DE', classifications: {})
+  end
+
+  it 'says nobody provides a type the directory publishes no provider for' do
+    resolve
+
+    expect(type_entry(unpublished)).to eq(
+      'id' => unpublished.id, 'intitule' => 'Kein Anbieter', 'langue' => 'DE', 'statut' => 'aucun_fournisseur',
+    )
+  end
+
+  it 'keeps the other types standing when the directory fails on one' do
+    resolve
+
+    expect(type_entry(failing)).to include('statut' => 'annuaire_sans_reponse')
+    expect(type_entry(requestable)).to include('statut' => 'demandable')
+  end
+
+  it 'answers a malformed question as a directory without usable answer' do
+    allow(question).to receive(:valid?).and_return(false)
+
+    resolve
+
+    expect(type_entry(asking)).to include('statut' => 'annuaire_sans_reponse')
+    expect(type_entry(asking)).not_to have_key('questions')
+  end
+
+  it 'answers a DSD:ERR:0005 asking no question as a directory without usable answer' do
+    allow(question).to receive(:valid?).and_return(true)
+    allow(dsd).to receive(:data_services).and_raise(CommonServicesError.new('précision', code: 'DSD:ERR:0005'))
+
+    resolve
+
+    expect(type_entry(asking)).to include('statut' => 'annuaire_sans_reponse')
+  end
+
+  it 'reads a country code written in lower case as the country' do
+    resolve(codePays: 'de')
+
+    expect(body['codePays']).to eq('DE')
+    expect(broker).to have_received(:evidence_type_lists).with(requirement_id: diploma.id, country_code: 'DE')
+  end
+
+  it 'asks the directory once for a type two requirements share' do
+    allow(broker).to receive(:evidence_type_lists).and_return([list('10', [requestable])])
+
+    resolve
+
+    expect(dsd).to have_received(:data_services).once
+  end
+
+  it 'renders only the requirement idExigence names' do
+    resolve(idExigence: enrolment.id)
+
+    expect(body['exigences'].pluck('id')).to eq([enrolment.id])
+    expect(body['exigences'].first['combinaisons']).to eq([])
+  end
+
+  it 'asks for no token, opens no exchange and journals nothing' do
+    expect { resolve }.not_to(change { [Exchange.count, AuditEvent.count] })
+
+    expect(response).to have_http_status(:ok)
+  end
+
+  describe 'its refusals' do
+    it 'answers 501 when the querying is not enabled' do
+      allow(Settings).to receive(:evidence_request_enabled?).and_return(false)
+
+      resolve
+
+      expect_refusal(:not_implemented, 'service_ferme')
+    end
+
+    it 'refuses a request missing the procedure or the country' do
+      get api_resolution_path, params: { codePays: 'DE' }
+
+      expect_refusal(:unprocessable_content, 'parametre_manquant', /codeDemarche/)
+    end
+
+    %i[codeDemarche codePays idExigence].each do |name|
+      it "refuses #{name} repeated as a list, or nested as an object" do
+        malformed_values = [%w[DE FR], { 'a' => 'b' }]
+        malformed_values.each do |malformed|
+          resolve(name => malformed)
+
+          expect_refusal(:unprocessable_content, 'parametre_invalide', /#{name}/)
+        end
+      end
+    end
+
+    it 'refuses a country code no country carries' do
+      resolve(codePays: 'ZZ')
+
+      expect_refusal(:unprocessable_content, 'pays_inconnu', /ZZ/)
+    end
+
+    [
+      'TC1',
+      { asking: 'TC1' },
+      { 'https://sr/type' => { '1254f10f-406e-4f28-b1ba-d107b93fa264' => %w[TC1] } },
+      { 'https://sr/type' => { 'pas-un-uuid' => 'TC1' } },
+      { 'https://sr/type' => { '1254f10f-406e-4f28-b1ba-d107b93fa264' => '' } },
+    ].each do |malformed|
+      it "refuses classificationFournisseur shaped as #{malformed}" do
+        resolve(classificationFournisseur: malformed)
+
+        expect_refusal(:unprocessable_content, 'classification_invalide')
+      end
+    end
+
+    it 'refuses a procedure the broker does not know' do
+      allow(broker).to receive(:requirements).and_raise(CommonServicesError.new('vide', code: 'EB:ERR:0005'))
+
+      resolve
+
+      expect_refusal(:unprocessable_content, 'demarche_inconnue')
+    end
+
+    it 'refuses a requirement the procedure does not carry' do
+      resolve(idExigence: "#{sr}/requirements/99999999-9999-9999-9999-999999999999")
+
+      expect_refusal(:unprocessable_content, 'exigence_inconnue', /99999999/)
+    end
+
+    it 'refuses a requirement the broker says it does not know' do
+      allow(broker).to receive(:evidence_type_lists).and_raise(CommonServicesError.new('inconnue', code: 'EB:ERR:0002'))
+
+      resolve
+
+      expect_refusal(:unprocessable_content, 'exigence_inconnue')
+    end
+
+    it 'answers 502 on a published requirement this application cannot carry' do
+      allow(broker).to receive(:requirements).and_return([build(:requirement, id: 'pas une exigence')])
+
+      resolve
+
+      expect_refusal(:bad_gateway, 'annuaire_incoherent')
+    end
+
+    it 'answers 502 when the broker cannot be reached for the combinations' do
+      allow(broker).to receive(:evidence_type_lists).and_raise(CommonServicesError, 'annuaire injoignable')
+
+      resolve
+
+      expect_refusal(:bad_gateway, 'annuaires_injoignables', /injoignable/)
+    end
+
+    it 'answers 502 when the broker cannot be reached' do
+      allow(broker).to receive(:requirements).and_raise(CommonServicesError, 'annuaire injoignable')
+
+      resolve
+
+      expect_refusal(:bad_gateway, 'annuaires_injoignables', /injoignable/)
+    end
+  end
+
+  # The provider named here is the one a request with the same parameters
+  # addresses, in a format it accepts: both go through the same façade method.
+  describe 'against the request' do
+    it 'names the provider the request resolves, and formats it accepts' do
+      answers = { question.id => 'TC1', free_question.id => '42' }
+      resolve(classificationFournisseur: { asking.id => answers })
+      named = type_entry(asking)
+
+      resolved = EvidenceRequest::ResolveProvider.call(
+        evidence_type: asking, country_code: 'DE', provider_classification_answers: answers,
+        requested_format: named['formats'].last, common_services: Directories::CommonServices.new(evidence_broker: broker, data_service_directory: dsd),
+      )
+
+      expect(resolved).to be_success
+      expect(resolved.provider.label).to eq(named['fournisseur']['nom'])
+      expect(resolved.data_service.distribution_format).to eq('application/json')
+    end
+  end
+
+  def resolve(overrides = {})
+    get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE', **overrides }
+  end
+
+  def body = response.parsed_body
+
+  def type_entry(type)
+    body['exigences'].flat_map { |requirement| requirement['combinaisons'] }
+      .flat_map { |combination| combination['types'] }.find { |entry| entry['id'] == type.id }
+  end
+
+  def expect_refusal(status, code, reason = anything)
+    expect(response).to have_http_status(status)
+    expect(body).to match('code' => code, 'erreur' => reason)
+  end
+
+  def evidence_type(prefix, title)
+    build(:evidence_type, id: "#{sr}/evidencetypeclassifications/DE/#{prefix}-0000-4000-8000-000000000000", descriptions: { 'DE' => title })
+  end
+
+  def list(id, types) = build(:evidence_type_list, id:, country: 'DE', evidence_types: types)
+
+  def data_service(provider)
+    build(:data_service, providers: [provider],
+      distributions: [Distribution.new(format: 'application/pdf'), Distribution.new(format: 'application/json')])
+  end
+
+  def directory_answer(type_id, classifications)
+    case type_id
+    when requestable.id then [service]
+    when outdated.id then [outdated_service]
+    when unpublished.id then raise CommonServicesError.new('aucun', code: 'DSD:ERR:0001')
+    when failing.id then raise CommonServicesError, 'annuaire injoignable'
+    when asking.id then answer_or_ask(classifications)
+    end
+  end
+
+  def answer_or_ask(classifications)
+    return [service] if classifications.present?
+
+    raise CommonServicesError.new('précision', code: 'DSD:ERR:0005', classifications: [question, free_question])
+  end
+end

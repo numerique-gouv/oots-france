@@ -1273,6 +1273,10 @@ fr:
       unreadable_body: Le corps de la demande n'est pas un JSON lisible.
       unreadable_text: Un texte de la demande porte un caractère nul, ou des octets qui ne sont pas de l'UTF-8.
       token_missing: "Le jeton doit être porté dans l'en-tête Authorization: Bearer."
+    # La lecture des annuaires avant toute demande, `GET /api/v1/resolution`,
+    # où les réponses sont nommées par type de justificatif puis par question.
+    resolutions:
+      provider_classification_invalid: Chaque classificationFournisseur doit être nommée par l'identifiant d'un type de justificatif, puis par l'UUID de sa classification, et porter une valeur
     admin:
       demo:
         # Écrit dans le log : la carte ne dit qu'une phrase pour toutes les
@@ -2439,6 +2443,15 @@ fr:
     directory_lookup:
       fetch_providers:
         malformed_question: "Question du Data Service Directory non conforme, pas posée (%{id}) : %{errors}"
+    # La lecture des annuaires avant toute demande : `not_in_procedure` part
+    # dans `erreur`, `unanswered` dans le log, la réponse ne disant que le
+    # statut du type.
+    portal_resolution:
+      fetch_requirements:
+        not_in_procedure: Exigence « %{requirement} » absente de la démarche « %{procedure} »
+      resolve_evidence_types:
+        no_question: Le DSD:ERR:0005 ne pose aucune question
+        unanswered: "Data Service Directory sans réponse exploitable pour le type de justificatif « %{evidence_type} » dans le pays « %{country} » : %{reason}"
     connectivity_testing:
       submit_test:
         no_identifier: La passerelle a accepté le message de test sans lui donner d'identifiant.

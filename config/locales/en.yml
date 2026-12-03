@@ -967,6 +967,8 @@ en:
       unreadable_body: The body of the request is no readable JSON.
       unreadable_text: A text of the request carries a null character, or bytes that are not UTF-8.
       token_missing: "The token must be carried in the Authorization: Bearer header."
+    resolutions:
+      provider_classification_invalid: Each classificationFournisseur must be named by the identifier of an evidence type, then by the UUID of its classification, and carry a value
     admin:
       demo:
         countries:
@@ -1750,6 +1752,12 @@ en:
     directory_lookup:
       fetch_providers:
         malformed_question: "Non-compliant Data Service Directory question, not asked (%{id}): %{errors}"
+    portal_resolution:
+      fetch_requirements:
+        not_in_procedure: Requirement “%{requirement}” is not part of procedure “%{procedure}”
+      resolve_evidence_types:
+        no_question: The DSD:ERR:0005 asks no question
+        unanswered: "No usable Data Service Directory answer for evidence type “%{evidence_type}” in country “%{country}”: %{reason}"
     connectivity_testing:
       submit_test:
         no_identifier: The gateway accepted the test message without giving it an identifier.
