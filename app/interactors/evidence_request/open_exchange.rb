@@ -20,7 +20,7 @@ module EvidenceRequest
 
     private
 
-    # `context` is aliased rather than read six times: each `context.foo` counts
+    # `context` is aliased rather than read at each line: each `context.foo` counts
     # twice against `Metrics/AbcSize`.
     def opened
       asked = context
@@ -31,6 +31,7 @@ module EvidenceRequest
         procedure_code: asked.procedure_code,
         country_code: asked.country_code,
         evidence_requester_id: asked.requester.id,
+        reference: asked.reference,
         request_basis: basis,
       }
     end

@@ -8,9 +8,9 @@ RSpec.describe EvidenceRequest::OpenExchange do
 
   let(:provider) { build(:evidence_provider) }
 
-  def open_one(conversation_id: nil)
+  def open_one(conversation_id: nil, reference: nil)
     described_class.call(
-      requester:, procedure_code: ProcedureCode::SYSTEM_CHECK, country_code: 'DE', uuid:, conversation_id:,
+      requester:, procedure_code: ProcedureCode::SYSTEM_CHECK, country_code: 'DE', uuid:, conversation_id:, reference:,
       requirement: build(:requirement), provider:, recipient: provider.access_point,
       data_service: build(:data_service), evidence_type: build(:evidence_type), preview_possible: true,
     )
@@ -31,6 +31,16 @@ RSpec.describe EvidenceRequest::OpenExchange do
     expect(open_exchange.exchange)
       .to have_attributes(evidence_requester_id: requester.id, procedure_code: ProcedureCode::SYSTEM_CHECK,
         country_code: 'DE')
+  end
+
+  # Kept with the exchange, to be handed back with the delivery and in its
+  # state: the token that opened the exchange is the one that names it.
+  it 'keeps the reference the token gave' do
+    expect(open_one(reference: 'dossier-42').exchange.reload.reference).to eq('dossier-42')
+  end
+
+  it 'keeps no reference when the token gave none' do
+    expect(open_exchange.exchange.reload.reference).to be_nil
   end
 
   # Chapter 4.9 §2 step 12: should a correspondent ask for a preview, the

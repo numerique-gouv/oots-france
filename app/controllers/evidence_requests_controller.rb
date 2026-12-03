@@ -83,6 +83,7 @@ class EvidenceRequestsController < ActionController::API
     {
       requester: @requester,
       beneficiary: @beneficiary,
+      reference: @reference,
       conversation_id: body[:idConversation],
       procedure_code: body[:codeDemarche],
       **asked_evidence,

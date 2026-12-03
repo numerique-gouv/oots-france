@@ -1196,6 +1196,7 @@ fr:
     beneficiary_token:
       claim_missing: "Le jeton ne porte pas de claim %{claim}."
       jti_unusable: "Le claim jti doit tenir en %{longest} caractères, sans caractère nul."
+      reference_unusable: "Le claim reference, facultatif, est une chaîne de 1 à 128 caractères ASCII imprimables."
       compressed: "Jeton bénéficiaire compressé (%{zip}) : la compression n'est pas admise."
       header_unreadable: L'en-tête du jeton n'est pas un objet JSON.
       long_lived: "Le jeton expire à plus de %{minutes} minutes : il est refusé."

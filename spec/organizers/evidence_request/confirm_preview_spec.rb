@@ -25,7 +25,7 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
 
   let(:first) do
     EvidenceRequest::Fetch.call(
-      requester:, beneficiary:, conversation_id: nil,
+      requester:, beneficiary:, conversation_id: nil, reference: 'dossier-42',
       procedure_code: ProcedureCode::SYSTEM_CHECK, country_code: 'SI', preview_possible: true,
       common_services:, gateway:, uuid:, audit_trail: AuditTrail.new,
     )
@@ -39,12 +39,12 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
     first
   end
 
-  def confirm(method: nil, answers: {})
+  def confirm(method: nil, answers: {}, reference: nil)
     exchange = Exchange.find(first.exchange.id)
     exchange.preview_required!(preview, method:)
 
     described_class.call(
-      exchange:, requester:, beneficiary:,
+      exchange:, requester:, beneficiary:, reference:,
       resume_location: 'https://demarche.example.fr/reprise', gateway:, uuid:,
       provider_classification_answers: answers, audit_trail: AuditTrail.new,
     )
@@ -161,6 +161,14 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
     confirm
 
     expect(Exchange.find(first.exchange.id).attributes.to_json).not_to include('Dupont')
+  end
+
+  # The reference is the one the token that opened the exchange gave: the
+  # token of the confirmation names the same case, and changes nothing of it.
+  it 'keeps the reference of the first request under a confirmation giving another' do
+    confirm(reference: 'autre')
+
+    expect(ExchangeState.new(Exchange.find(first.exchange.id)).to_h).to include(reference: 'dossier-42')
   end
 
   # RG16 of OOTS-67: the requester's « URL visited by user » is the link it

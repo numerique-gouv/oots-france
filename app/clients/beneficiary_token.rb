@@ -23,7 +23,12 @@ class BeneficiaryToken
   LONGEST_VALIDITY = 5.minutes
   LONGEST_JTI = 255
 
-  Opened = Data.define(:requester, :beneficiary, :jti, :expires_at)
+  # The service provider's own reference for its case, handed back with the
+  # delivery: printable ASCII and bounded, so that the `Oots-Signature` header
+  # carrying it keeps a known size.
+  REFERENCE = /\A[\x20-\x7E]{1,128}\z/
+
+  Opened = Data.define(:requester, :beneficiary, :jti, :expires_at, :reference)
 
   # FranceConnect+ publishes the sex of a European user in the lower case of the
   # eIDAS SAML attribute, where `Gender-CodeList` codes it capitalised — hence
@@ -44,7 +49,8 @@ class BeneficiaryToken
     requester = requesters.find(announced_issuer(signed_token))
     payload = verified_payload(signed_token, requester)
 
-    Opened.new(requester:, beneficiary: beneficiary(payload), jti: payload['jti'], expires_at: Time.zone.at(payload['exp']))
+    Opened.new(requester:, beneficiary: beneficiary(payload), jti: payload['jti'], expires_at: Time.zone.at(payload['exp']),
+      reference: payload['reference'])
   rescue InvalidTokenError, EvidenceRequesterNotFound
     raise
   # Narrow, because a `StandardError` here would also catch the call to the
@@ -115,6 +121,7 @@ class BeneficiaryToken
   # `jti` is, are ours to check.
   def reject_unusable(payload)
     reject_unusable_jti(payload['jti'])
+    reject_unusable_reference(payload)
     return if payload['exp'].is_a?(Numeric) && payload['exp'] <= (clock.now + LONGEST_VALIDITY).to_i
 
     raise InvalidTokenError, I18n.t('clients.beneficiary_token.long_lived', minutes: LONGEST_VALIDITY.in_minutes.to_i)
@@ -126,6 +133,13 @@ class BeneficiaryToken
     return if jti.length <= LONGEST_JTI && jti.exclude?("\0")
 
     raise InvalidTokenError, I18n.t('clients.beneficiary_token.jti_unusable', longest: LONGEST_JTI)
+  end
+
+  def reject_unusable_reference(payload)
+    return unless payload.key?('reference')
+    return if payload['reference'].is_a?(String) && payload['reference'].match?(REFERENCE)
+
+    raise InvalidTokenError, I18n.t('clients.beneficiary_token.reference_unusable')
   end
 
   # A callback and not a resolved set: the verifier asks again with

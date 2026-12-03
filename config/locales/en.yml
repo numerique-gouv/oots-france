@@ -911,6 +911,7 @@ en:
     beneficiary_token:
       claim_missing: "The token carries no %{claim} claim."
       jti_unusable: "The jti claim must hold in %{longest} characters, with no null character."
+      reference_unusable: "The reference claim, optional, is a string of 1 to 128 printable ASCII characters."
       compressed: "Beneficiary token compressed (%{zip}): compression is not admitted."
       header_unreadable: The header of the token is no JSON object.
       long_lived: "The token expires more than %{minutes} minutes ahead: it is refused."

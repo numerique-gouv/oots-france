@@ -256,6 +256,27 @@ RSpec.describe BeneficiaryToken do
       expect { opener.open(encrypt(sign(claims.merge('jti' => 42)))) }.to raise_error(InvalidTokenError, /jti/)
     end
 
+    # The service provider's own reference for its case, handed back with the
+    # delivery and in the state of the exchange.
+    it 'carries the reference the token gives' do
+      expect(opener.open(encrypt(sign(claims.merge('reference' => 'dossier-2026/42')))).reference).to eq('dossier-2026/42')
+    end
+
+    it 'carries no reference when the token gives none' do
+      expect(opener.open(token).reference).to be_nil
+    end
+
+    ['a' * 129, '', 'dossier-é', "dossier\n42", 42].each do |reference|
+      it "refuses a reference of #{reference.inspect.truncate(20)}" do
+        expect { opener.open(encrypt(sign(claims.merge('reference' => reference)))) }
+          .to raise_error(InvalidTokenError, /reference/)
+      end
+    end
+
+    it 'admits a reference of 128 printable characters' do
+      expect(opener.open(encrypt(sign(claims.merge('reference' => '~' * 128)))).reference).to eq('~' * 128)
+    end
+
     it 'lets the directory say that the iss names nobody' do
       allow(requesters).to receive(:find).and_raise(EvidenceRequesterNotFound, 'inconnu')
 

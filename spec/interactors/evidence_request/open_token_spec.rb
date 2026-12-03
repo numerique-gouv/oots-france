@@ -10,9 +10,10 @@ RSpec.describe EvidenceRequest::OpenToken do
     beneficiary = build(:natural_person)
     allow(token_opener).to receive(:open).with('un-jeton').and_return(BeneficiaryToken::Opened.new(
       requester:, beneficiary:, jti: 'jeton-1', expires_at: Time.zone.parse('2026-12-02T10:04:00Z'),
+      reference: 'dossier-42',
     ))
 
-    expect(open).to have_attributes(requester:, beneficiary:, token_id: 'jeton-1')
+    expect(open).to have_attributes(requester:, beneficiary:, token_id: 'jeton-1', reference: 'dossier-42')
   end
 
   it 'says an iss nobody registered as an unknown requester' do
