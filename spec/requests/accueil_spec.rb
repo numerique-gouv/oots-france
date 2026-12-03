@@ -166,7 +166,7 @@ RSpec.describe 'Accueil' do
       expect(steps[1]).to include('FranceConnect+', 'eIDAS')
       documentation = page.css('main a').select { it.text.squish == 'Documentation technique' }
       expect(documentation.pluck('href')).to eq(['https://github.com/numerique-gouv/oots-france'] * 2)
-      expect(response.body).not_to include('/requete/', '/auth/cles_publiques')
+      expect(response.body).not_to include('/api/v1/', '/auth/cles_publiques')
     end
 
     # CA12

@@ -60,6 +60,10 @@ ignore_unused:
   # `unused` reports what the locale files still carry under its name.
   - activerecord.attributes.exchange.{exchange_id,conversation_id,preview_location}
   - activerecord.errors.models.exchange.attributes.{exchange_id,conversation_id,preview_location}.format
+  - activerecord.attributes.requester_registration.{siret,jwks_url,delivery_url,origins}
+  - activerecord.attributes.requester_registration/procedure.{procedure_code,preview_exemption_basis}
+  - activerecord.errors.models.requester_registration.attributes.{jwks_url,delivery_url}.not_admitted
+  - activerecord.errors.models.requester_registration.attributes.origins.not_bare
   - activemodel.attributes.address.country
   - activemodel.attributes.ebms_identity.{id,type_id}
   - activemodel.attributes.access_point.{id,type_id}

@@ -138,7 +138,7 @@ if Rails.env.development?
     { status: 'sent', country_code: 'NL', procedure_code: 'S1',
       specification: EdmSpecification::V2_0, events: %w[request_sent] },
     # La démarche de démonstration, qui est un requêteur comme un autre : elle
-    # appelle `GET /requete/pieceJustificative` sous son propre SIRET, et
+    # appelle `POST /api/v1/demandes` sous son propre SIRET, et
     # l'échange qu'elle ouvre se relit au journal sous celui-là. Le pays
     # sollicité est `FR` — la démonstration fait discuter la France avec la
     # France.

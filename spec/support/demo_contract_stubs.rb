@@ -1,4 +1,4 @@
-# The contract of `GET /requete/pieceJustificative` as the demonstration
+# The contract of `POST /api/v1/demandes` as the demonstration
 # procedure meets it — from the outside, over HTTP, exactly as the server of a
 # French service provider meets it.
 #
@@ -7,7 +7,7 @@
 # all, and a double standing in for the client would prove only that a method
 # was called.
 module DemoContractStubs
-  PATH = '/requete/pieceJustificative'.freeze
+  PATH = '/api/v1/demandes'.freeze
 
   ACCEPTED_EXCHANGE = 'aaaaaaaa-0000-4000-8000-000000000001'.freeze
   ACCEPTED_CONVERSATION = 'bbbbbbbb-0000-4000-8000-000000000001'.freeze
@@ -29,8 +29,7 @@ module DemoContractStubs
   end
 
   def stub_evidence_request(status: 202, body: nil)
-    stub_request(:get, "#{Settings.oots_france_url}#{PATH}")
-      .with(query: hash_including({}))
+    stub_request(:post, "#{Settings.oots_france_url}#{PATH}")
       .to_return(status:, body: body || accepted_body.to_json,
         headers: { 'Content-Type' => 'application/json' })
   end
@@ -44,8 +43,8 @@ module DemoContractStubs
   # requirement is what makes two clicks two exchanges rather than one read
   # twice.
   def stub_evidence_request_for(uuid, exchange_id)
-    stub_request(:get, "#{Settings.oots_france_url}#{PATH}")
-      .with(query: hash_including('idExigence' => requirement_uri(uuid)))
+    stub_request(:post, "#{Settings.oots_france_url}#{PATH}")
+      .with(body: hash_including('idExigence' => requirement_uri(uuid)))
       .to_return(status: 202, headers: { 'Content-Type' => 'application/json' },
         body: { echange: exchange_id, conversation: ACCEPTED_CONVERSATION, statut: 'pending' }.to_json)
   end
@@ -57,17 +56,17 @@ module DemoContractStubs
   def stub_evidence_request_for_type(evidence_type_id, exchange_id, status: 202, error: nil)
     body = status == 202 ? { echange: exchange_id, conversation: ACCEPTED_CONVERSATION, statut: 'pending' } : { erreur: error }
 
-    stub_request(:get, "#{Settings.oots_france_url}#{PATH}")
-      .with(query: hash_including('idTypeJustificatif' => evidence_type_id))
+    stub_request(:post, "#{Settings.oots_france_url}#{PATH}")
+      .with(body: hash_including('idTypeJustificatif' => evidence_type_id))
       .to_return(status:, headers: { 'Content-Type' => 'application/json' }, body: body.to_json)
   end
 
-  # The other half of the same contract: `GET /requete/:exchange_id`, which the
+  # The other half of the same contract: `GET /api/v1/demandes/:echange`, which the
   # zone of the documents page reads the state of its exchange from. Stubbed at the HTTP
   # boundary for the reason above — the point is that the procedure asks the
   # contract, not that a method was called.
   def stub_exchange_state(exchange_id = accepted_body.fetch(:echange), status: 200, **state)
-    stub_request(:get, "#{Settings.oots_france_url}/requete/#{exchange_id}")
+    stub_request(:get, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}")
       .to_return(status:,
         body: { echange: exchange_id, conversation: accepted_body.fetch(:conversation) }.merge(state).to_json,
         headers: { 'Content-Type' => 'application/json' })
@@ -76,7 +75,7 @@ module DemoContractStubs
   # The contract taking a confirmation, and answering the link to present as
   # `ExchangeState` writes it.
   def stub_preview_confirmation(exchange_id = accepted_body.fetch(:echange), status: 202, **link)
-    stub_request(:post, "#{Settings.oots_france_url}/requete/#{exchange_id}/previsualisation")
+    stub_request(:post, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}/previsualisation")
       .to_return(status:,
         body: { echange: exchange_id, conversation: accepted_body.fetch(:conversation), statut: 'pending',
                 adressePrevisualisation: 'https://ap.example/preview', methodePrevisualisation: 'GET' }
@@ -94,22 +93,33 @@ module DemoContractStubs
   # and rspec-mocks' where the two share a World.
   def contract_demands
     WebMock::RequestRegistry.instance.requested_signatures.hash.keys
-      .select { |signature| signature.uri.path == PATH }
+      .select { |signature| signature.method == :post && signature.uri.path == PATH }
   end
+
+  # What one call to the contract carried, read back as the route reads it.
+  def demand_body(demand) = JSON.parse(demand.body.to_s)
 
   # The conversation each call to the contract named, in the order they were
   # made. Read off the demands rather than compared to a constant: the journey
   # mints the conversation, so what matters of two clicks is whether they named
   # the same one, never which value it took.
   def conversations_asked
-    contract_demands.map { |demand| Rack::Utils.parse_nested_query(demand.uri.query.to_s)['idConversation'] }
+    contract_demands.map { |demand| demand_body(demand)['idConversation'] }
+  end
+
+  # The token a call carried in its header, and the claims inside it, opened
+  # with the key the stubs above publish for this deployment.
+  def demand_token(demand = contract_demands.last) = demand.headers['Authorization'].to_s.delete_prefix('Bearer ')
+
+  def demand_claims(demand = contract_demands.last)
+    JWT.decode(JWE.decrypt(demand_token(demand), oots_france_key), nil, false).first
   end
 
   # What the last call to the contract carried, read back as the route reads it.
   # The last and not the first: the examples about the conversation of chapter
   # 4.4 make two calls and ask what the second one said.
   def evidence_request_query
-    Rack::Utils.parse_nested_query(contract_demands.last&.uri&.query.to_s)
+    contract_demands.last&.then { |demand| demand_body(demand) } || {}
   end
 
   # The register the procedure keeps of what it asked for, and which a delivery

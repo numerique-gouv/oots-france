@@ -2,7 +2,8 @@ require 'rails_helper'
 
 RSpec.describe Demo::ConfirmPreview do
   subject(:result) do
-    described_class.call(request:, state:, identity:, resume_location:, confirmation_client: client, token_writer:)
+    described_class.call(request:, state:, identity:, resume_location:, requester_id: '00000000000003',
+      confirmation_client: client, token_writer:)
   end
 
   let(:request) { registered_request }
@@ -25,9 +26,9 @@ RSpec.describe Demo::ConfirmPreview do
   it 'confirms with a token sealed from the identity and the return address it was given' do
     result
 
-    expect(token_writer).to have_received(:call).with(identity)
+    expect(token_writer).to have_received(:call).with(identity, requester_id: '00000000000003')
     expect(client).to have_received(:confirm).with(exchange_id: request.exchange_id,
-      encrypted_beneficiary: 'un-jeton-chiffré', resume_location:, provider_classifications: {})
+      token: 'un-jeton-chiffré', resume_location:, provider_classifications: {})
   end
 
   context 'when the request answered questions of the Data Service Directory' do

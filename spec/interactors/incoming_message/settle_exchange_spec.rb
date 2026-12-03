@@ -9,7 +9,8 @@ RSpec.describe IncomingMessage::SettleExchange do
   let(:evidence_forwarder) { instance_double(EvidenceForwarder, deliver: nil) }
   let(:requesters) do
     Directories::EvidenceRequesters.new(
-      '00000000000002' => { 'nom' => 'Requêteur', 'url' => 'http://localhost:4000' },
+      { '00000000000002' => { 'nom' => 'Requêteur', 'url' => 'http://localhost:4000' } },
+      demo_ids: ['00000000000002'],
     )
   end
   let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
@@ -162,7 +163,7 @@ RSpec.describe IncomingMessage::SettleExchange do
 
       expect(evidence_forwarder).to have_received(:deliver)
         .with(have_attributes(mime_type: EvidenceType::PDF, content: start_with('%PDF')),
-          have_attributes(id: '00000000000002', url: 'http://localhost:4000'), exchange)
+          have_attributes(id: '00000000000002', delivery_url: 'http://localhost:4000/oots/document'), exchange)
     end
 
     it 'records the exchange as delivered' do

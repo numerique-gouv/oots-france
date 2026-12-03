@@ -1,6 +1,6 @@
 # The country of the two records the console lists by it. Eight places write
 # one — six writers of the journal, two openers of an exchange — and the value
-# comes from an ebMS agent's address, a French provider's query string, or an
+# comes from an ebMS agent's address, a French provider's JSON body, or an
 # operator's form, none of which agree on a case.
 #
 # So it is settled here rather than at each of them: both filters upcase what

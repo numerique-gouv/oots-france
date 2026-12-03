@@ -31,15 +31,14 @@ RSpec.describe 'Admin::Demo::Requests' do
       get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
     end
 
-    # CA3: the request goes out through the contract, with the query string a
-    # French service provider's server would send.
-    it 'asks for the evidence through GET /requete/pieceJustificative' do
+    # CA3: the request goes out through the contract, with the body and the
+    # token a French service provider's server would send.
+    it 'asks for the evidence through POST /api/v1/demandes, the preview left to its default' do
       post demande_path
 
-      expect(evidence_request_query).to include(
-        'codeDemarche' => 'T1', 'codePays' => 'FR',
-        'previsualisationRequise' => 'true', 'idRequeteur' => '00000000000003',
-      )
+      expect(evidence_request_query).to include('codeDemarche' => 'T1', 'codePays' => 'FR')
+      expect(evidence_request_query).not_to have_key('previsualisation')
+      expect(demand_claims).to include('iss' => '00000000000003', 'aud' => Settings.oots_france_url)
     end
 
     # CA4 of OOTS-253: whatever card it comes from, the request names the
@@ -49,7 +48,7 @@ RSpec.describe 'Admin::Demo::Requests' do
     it 'asks under the procedure of the journey, the requirement outside it, and registers the code' do
       post demande_path
 
-      expect(evidence_request_query).to include('codeDemarche' => 'T1', 'exigenceHorsDemarche' => 'true',
+      expect(evidence_request_query).to include('codeDemarche' => 'T1', 'exigenceHorsDemarche' => true,
         'idExigence' => requirement_uri(exigence), 'specification' => 'oots-edm:v2.0')
       expect(Demo::Request.last.procedure_code).to eq('T1')
     end
@@ -57,8 +56,8 @@ RSpec.describe 'Admin::Demo::Requests' do
     it 'sends a beneficiary token and never the pseudonym FranceConnect+ handed it' do
       post demande_path
 
-      expect(evidence_request_query['beneficiaire']).to be_present
-      expect(evidence_request_query['beneficiaire']).not_to include(FranceConnectStubs::DANISH_USERINFO.fetch('sub'))
+      expect(demand_token).to be_present
+      expect(demand_claims.values.join).not_to include(FranceConnectStubs::DANISH_USERINFO.fetch('sub'))
     end
 
     # A request that left comes back as the zone it was clicked in, waiting: the
@@ -228,8 +227,7 @@ RSpec.describe 'Admin::Demo::Requests' do
       # question est que le client laisse bien échapper la panne, pas que
       # l'interacteur sache la traiter.
       it 'says the service could not be reached when nothing answers at all' do
-        stub_request(:get, "#{Settings.oots_france_url}/requete/pieceJustificative")
-          .with(query: hash_including({})).to_timeout
+        stub_request(:post, "#{Settings.oots_france_url}/api/v1/demandes").to_timeout
 
         post demande_path
 
@@ -322,8 +320,7 @@ RSpec.describe 'Admin::Demo::Requests' do
     it 'asks the contract nothing, and sends the user back' do
       post demande_path
 
-      expect(a_request(:get, "#{Settings.oots_france_url}/requete/pieceJustificative")
-        .with(query: hash_including({}))).not_to have_been_made
+      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/demandes")).not_to have_been_made
       expect(response).to redirect_to(admin_demo_documents_path(version: 'v2.0', procedure: 'T1'))
     end
   end
@@ -347,8 +344,7 @@ RSpec.describe 'Admin::Demo::Requests' do
     it 'asks the contract nothing for a requirement the session has not named' do
       post demande_path('11111111-2222-3333-4444-555555555555')
 
-      expect(a_request(:get, "#{Settings.oots_france_url}/requete/pieceJustificative")
-        .with(query: hash_including({}))).not_to have_been_made
+      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/demandes")).not_to have_been_made
       expect(response).to redirect_to(admin_demo_documents_path(version: 'v2.0', procedure: 'T1'))
       expect(Demo::Request.count).to eq(0)
     end
@@ -356,8 +352,7 @@ RSpec.describe 'Admin::Demo::Requests' do
     it 'asks the contract nothing when no requirement is named at all' do
       post admin_demo_demande_path(version: 'v2.0', procedure: 'T1')
 
-      expect(a_request(:get, "#{Settings.oots_france_url}/requete/pieceJustificative")
-        .with(query: hash_including({}))).not_to have_been_made
+      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/demandes")).not_to have_been_made
       expect(response).to redirect_to(admin_demo_documents_path(version: 'v2.0', procedure: 'T1'))
       expect(Demo::Request.count).to eq(0)
     end
@@ -375,8 +370,7 @@ RSpec.describe 'Admin::Demo::Requests' do
     it 'asks the contract nothing' do
       post demande_path
 
-      expect(a_request(:get, "#{Settings.oots_france_url}/requete/pieceJustificative")
-        .with(query: hash_including({}))).not_to have_been_made
+      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/demandes")).not_to have_been_made
     end
 
     it 'sends the user back to the page that names what would be asked' do
@@ -493,7 +487,7 @@ RSpec.describe 'Admin::Demo::Requests' do
     # Le contrat injoignable ne dit rien de l'échange : la zone rapporte la panne
     # là où elle rapporterait un refus, et cesse d'attendre.
     it 'reports an unreachable contract rather than presenting it as an answer' do
-      stub_request(:get, %r{/requete/}).to_timeout
+      stub_request(:get, %r{/api/v1/demandes/}).to_timeout
 
       get demande_path
 
@@ -539,7 +533,7 @@ RSpec.describe 'Admin::Demo::Requests' do
   # Chapter 4.9 §5: the portal recognises the preview the first flow asks for,
   # and presents a departure page to it.
   describe 'GET /admin/demo/demande, the correspondent asking for a preview' do
-    let(:confirmation) { "#{Settings.oots_france_url}/requete/#{DemoContractStubs::ACCEPTED_EXCHANGE}/previsualisation" }
+    let(:confirmation) { "#{Settings.oots_france_url}/api/v1/demandes/#{DemoContractStubs::ACCEPTED_EXCHANGE}/previsualisation" }
 
     before do
       stub_oots_france_public_keys
@@ -558,9 +552,8 @@ RSpec.describe 'Admin::Demo::Requests' do
       get demande_path
 
       expect(a_request(:post, confirmation).with do |sent|
-        form = Rack::Utils.parse_nested_query(sent.body)
-        form['beneficiaire'].present? &&
-          form['adresseRetour'] == "#{Settings.oots_france_url}/admin/demo/v2.0/T1/documents#exigence-#{exigence}"
+        sent.headers['Authorization'].to_s.start_with?('Bearer ') &&
+          JSON.parse(sent.body)['adresseRetour'] == "#{Settings.oots_france_url}/admin/demo/v2.0/T1/documents#exigence-#{exigence}"
       end).to have_been_made.once
     end
 
@@ -631,7 +624,7 @@ RSpec.describe 'Admin::Demo::Requests' do
 
     it 'has the user brought back under the segments of its line and its procedure, on the card' do
       expect(a_request(:post, %r{/previsualisation}).with do |sent|
-        Rack::Utils.parse_nested_query(sent.body)['adresseRetour'] ==
+        JSON.parse(sent.body)['adresseRetour'] ==
           "#{Settings.oots_france_url}/admin/demo/v1.2/00/documents#exigence-#{exigence}"
       end).to have_been_made.once
     end
@@ -693,7 +686,7 @@ RSpec.describe 'Admin::Demo::Requests' do
       post demande_path(premiere)
       post demande_path(seconde)
 
-      expect(contract_demands.map { |demand| Rack::Utils.parse_nested_query(demand.uri.query)['idExigence'] })
+      expect(contract_demands.map { |demand| demand_body(demand)['idExigence'] })
         .to eq([requirement_uri(premiere), requirement_uri(seconde)])
     end
 

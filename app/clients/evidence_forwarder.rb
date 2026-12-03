@@ -16,17 +16,16 @@
 # logging for end-to-end correlation, tracking and tracing of data flows ». A
 # service provider leading two users at once can place a delivery only if it
 # receives them: without any, it holds bytes and no question they answer. They
-# are spelled the way `GET /requete/:exchange_id` already answers them, so that a
-# caller reads one vocabulary from this deployment and not two.
+# are named the way `GET /api/v1/demandes/:exchange_id` names them (`echange`,
+# `conversation`), so that a caller reads one vocabulary from this deployment
+# and not two.
 class EvidenceForwarder
-  PATH = '/oots/document'.freeze
-
   def initialize(connection: nil)
     @connection = connection
   end
 
   def deliver(evidence, requester, exchange)
-    connection.post("#{requester.url}#{PATH}", evidence.content, 'Content-Type' => evidence.mime_type) do |request|
+    connection.post(requester.delivery_url, evidence.content, 'Content-Type' => evidence.mime_type) do |request|
       request.params.update(echange: exchange.exchange_id, conversation: exchange.conversation_id)
     end
   end

@@ -1,8 +1,9 @@
 # The French service provider asking for a piece of evidence — C1 of the
 # four-corner model, on whose behalf the Evidence Requester issues the request.
 #
-# It also carries the URL where its own JWKS lives: the beneficiary token is
-# signed by the requester, so its public keys have to be fetched from it.
+# A French one also carries the two addresses its registration declares — where
+# its own JWKS lives, the beneficiary token being signed by the requester, and
+# where it receives the evidence — and the procedures it may ask under.
 class EvidenceRequester
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -19,7 +20,10 @@ class EvidenceRequester
 
   attribute :id, :string
   attribute :name, :string
-  attribute :url, :string
+  attribute :jwks_url, :string
+  attribute :delivery_url, :string
+  attribute :procedure_codes, default: -> { [] }
+  attribute :preview_exemptions, default: -> { [] }
   attribute :type_id, :string
   attribute :language, :string
 
@@ -36,8 +40,8 @@ class EvidenceRequester
   # built from foreign messages, where a missing `schemeID` would then relabel
   # a foreign party as a French SIRET holder — a *valid* identity, which
   # nothing downstream catches before it travels back out.
-  def self.french(id:, name:, url: nil)
-    new(id:, name:, url:, type_id: IdentifierScheme::FRENCH, language: 'FR')
+  def self.french(id:, name:, **registration)
+    new(id:, name:, **registration, type_id: IdentifierScheme::FRENCH, language: 'FR')
   end
 
   # OOTS-France declares itself as a second agent on every request it relays.
@@ -53,5 +57,10 @@ class EvidenceRequester
 
   def ebms_identity = EbmsIdentity.new(id:, type_id:)
 
-  def jwks_url = "#{url}/auth/cles_publiques"
+  def procedure_registered?(code) = code.in?(procedure_codes)
+
+  # Chapter 4.5.1 §2.6, `PossibilityForPreview`: « The flag is set by the ER,
+  # when such an exemption is required for the execution of the specific
+  # procedure. »
+  def preview_exempted?(code) = procedure_registered?(code) && code.in?(preview_exemptions)
 end

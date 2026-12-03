@@ -107,8 +107,8 @@ URL_FAUX_FRANCE_CONNECT="${URL_FAUX_FRANCE_CONNECT-http://localhost:$PORT_FAUX_F
 # Where the demonstration procedure receives what is addressed to it, which is
 # **not** a path under URL_OOTS_FRANCE: the evidence is delivered by the
 # background worker, in a container of its own where `localhost` is the worker.
-# A service name, as the fake requester of the end-to-end suite already uses —
-# see docs/test_e2e.md.
+# A service name, as the fake requester of the end-to-end suite, which
+# registers itself in the database, already uses — see docs/test_e2e.md.
 URL_DEMARCHE="http://web:$PORT_OOTS_FRANCE/demo"
 
 # Written out rather than defaulted with `${VAR-…}`: the value carries braces of
@@ -116,7 +116,7 @@ URL_DEMARCHE="http://web:$PORT_OOTS_FRANCE/demo"
 # object — which produces a truncated directory nothing complains about until a
 # requester goes unrecognised.
 if ! printenv DONNEES_REQUETEURS >/dev/null 2>&1; then
-  DONNEES_REQUETEURS="{\"00000000000002\":{\"nom\":\"Requêteur de test\",\"url\":\"http://web:4000\"},\"00000000000003\":{\"nom\":\"Université de démonstration\",\"url\":\"$URL_DEMARCHE\"},\"00000000000004\":{\"nom\":\"Démonstration publique d'OOTS-France\",\"url\":\"$URL_DEMARCHE\"}}"
+  DONNEES_REQUETEURS="{\"00000000000003\":{\"nom\":\"Université de démonstration\",\"url\":\"$URL_DEMARCHE\"},\"00000000000004\":{\"nom\":\"Démonstration publique d'OOTS-France\",\"url\":\"$URL_DEMARCHE\"}}"
 fi
 
 export PORT_OOTS_FRANCE PORT_FAUX_FRANCE_CONNECT

@@ -1,8 +1,10 @@
 require 'rails_helper'
 
-RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
+RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
   let(:exchange) { create(:exchange, :preview_required, :with_request_basis) }
-  let(:parameters) { { beneficiaire: 'un-jeton-chiffré', adresseRetour: 'https://demarche.example.fr/reprise' } }
+  let(:parameters) { { adresseRetour: 'https://demarche.example.fr/reprise' } }
+  let(:requester) { build(:evidence_requester, id: exchange.evidence_requester_id) }
+  let(:beneficiary) { build(:natural_person) }
   let(:confirmed) do
     # The exchange as the chain leaves it, the second request gone.
     reopened = build(:exchange, :preview_confirmed, exchange_id: exchange.exchange_id,
@@ -16,10 +18,15 @@ RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
 
   before do
     allow(Settings).to receive(:evidence_request_enabled?).and_return(true)
+    allow(EvidenceRequest::Authenticate).to receive(:call)
+      .and_return(Interactor::Context.build(requester:, beneficiary:))
     allow(EvidenceRequest::ConfirmPreview).to receive(:call).and_return(confirmed)
   end
 
-  def confirm(params = parameters, awaiting: exchange) = post("/requete/#{awaiting.exchange_id}/previsualisation", params:)
+  def confirm(params = parameters, awaiting: exchange, token: 'un-jeton')
+    post("/api/v1/demandes/#{awaiting.exchange_id}/previsualisation", params:, as: :json,
+      headers: token ? bearer(token) : {})
+  end
 
   # CA2 of OOTS-67.
   it 'accepts, and answers with the link to present' do
@@ -33,12 +40,12 @@ RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
     expect(response.parsed_body).not_to have_key('corpsPrevisualisation')
   end
 
-  it 'hands the chain the token and the address it was given' do
+  it 'hands the chain what the token names and the address it was given' do
     confirm
 
+    expect(EvidenceRequest::Authenticate).to have_received(:call).with(hash_including(token: 'un-jeton'))
     expect(EvidenceRequest::ConfirmPreview).to have_received(:call).with(hash_including(
-      exchange:, encrypted_beneficiary: 'un-jeton-chiffré', resume_location: 'https://demarche.example.fr/reprise',
-      requester_id: exchange.evidence_requester_id,
+      exchange:, requester:, beneficiary:, resume_location: 'https://demarche.example.fr/reprise',
     ))
   end
 
@@ -65,6 +72,14 @@ RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
         .with(hash_including(provider_classification_answers: { question.id => 'TC03' }))
     end
 
+    it 'refuses an answer that is no text, before emitting anything' do
+      confirm(parameters.merge(classificationFournisseur: { question.id => { 'valeur' => 'TC03' } }))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('classification_invalide')
+      expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
+    end
+
     it 'refuses a confirmation that does not give it again, before emitting anything' do
       confirm
 
@@ -76,10 +91,33 @@ RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
   # CA3 of OOTS-67.
   describe 'what it refuses before emitting anything' do
     it 'refuses a confirmation without its token' do
-      confirm(parameters.except(:beneficiaire))
+      confirm(token: nil)
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to be_present
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).to include('code' => 'jeton_invalide', 'erreur' => be_present)
+      expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
+    end
+
+    # CA17: the same reason, the same code, on every route.
+    it 'refuses a token the authentication refused, under the code of the request' do
+      allow(EvidenceRequest::Authenticate).to receive(:call).and_return(failure(:invalid_token, 'déjà présenté'))
+
+      confirm
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).to eq('code' => 'jeton_invalide', 'erreur' => 'déjà présenté')
+    end
+
+    # RG9 of OOTS-345: another requester's exchange is as unknown as one that
+    # never existed.
+    it 'answers 404 under the token of a requester that did not open the exchange' do
+      allow(EvidenceRequest::Authenticate).to receive(:call)
+        .and_return(Interactor::Context.build(requester: build(:evidence_requester, id: '00000000000009'), beneficiary:))
+
+      confirm
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['code']).to eq('demande_inconnue')
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
@@ -90,18 +128,11 @@ RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
-    it 'refuses a token the chain could not read' do
-      allow(EvidenceRequest::ConfirmPreview).to receive(:call).and_return(failure(:invalid_token, 'illisible'))
-
-      confirm
-
-      expect(response).to have_http_status(:unprocessable_content)
-    end
-
     it 'refuses an exchange that awaits no confirmation' do
       confirm(awaiting: create(:exchange, :delivered))
 
       expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body['code']).to eq('previsualisation_non_attendue')
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
@@ -112,6 +143,7 @@ RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
       confirm
 
       expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body['code']).to eq('previsualisation_non_attendue')
     end
 
     it 'answers 404 for an exchange France did not ask for' do
@@ -121,10 +153,19 @@ RSpec.describe 'POST /requete/:exchange_id/previsualisation' do
     end
 
     it 'journals the refusal, which no gateway log would hold' do
-      confirm(parameters.except(:beneficiaire))
+      confirm(parameters.merge(adresseRetour: 'retour'))
 
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused', exchange_id: exchange.exchange_id)
     end
+  end
+
+  it 'answers 501 under its own code when the querying is not enabled' do
+    allow(Settings).to receive(:evidence_request_enabled?).and_return(false)
+
+    confirm
+
+    expect(response).to have_http_status(:not_implemented)
+    expect(response.parsed_body['code']).to eq('service_ferme')
   end
 
   # CA13 of OOTS-67: on 1.2, a POST sends the return address in its body.

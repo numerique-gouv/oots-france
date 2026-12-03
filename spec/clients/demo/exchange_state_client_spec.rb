@@ -8,8 +8,8 @@ RSpec.describe Demo::ExchangeStateClient do
   # Over HTTP and through the published contract: the procedure holds no
   # privilege over the deployment it calls, and this is the address
   # `docs/oots_context.md` gives a French service provider.
-  it 'reads the state at GET /requete/:exchange_id' do
-    stub_request(:get, "#{Settings.oots_france_url}/requete/#{exchange_id}")
+  it 'reads the state at GET /api/v1/demandes/:echange' do
+    stub_request(:get, "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}")
       .to_return(body: { statut: 'failed', codeErreur: 'EDM:ERR:0004' }.to_json,
         headers: { 'Content-Type' => 'application/json' })
 
@@ -22,7 +22,7 @@ RSpec.describe Demo::ExchangeStateClient do
   # A refusal is an answer to a service provider, so no `raise_error`
   # middleware: the page has to show the status and the message it carried.
   it 'returns the refusal rather than raising on it' do
-    stub_request(:get, "#{Settings.oots_france_url}/requete/#{exchange_id}")
+    stub_request(:get, "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}")
       .to_return(status: 404, body: { erreur: 'Échange inconnu' }.to_json,
         headers: { 'Content-Type' => 'application/json' })
 
@@ -33,7 +33,7 @@ RSpec.describe Demo::ExchangeStateClient do
   end
 
   it 'reads a body that is no JSON object as no answer at all' do
-    stub_request(:get, "#{Settings.oots_france_url}/requete/#{exchange_id}")
+    stub_request(:get, "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}")
       .to_return(status: 501, body: 'Not Implemented Yet!')
 
     expect(client.fetch(exchange_id).exchange_status).to be_nil
@@ -43,7 +43,7 @@ RSpec.describe Demo::ExchangeStateClient do
   # stops here: the page that follows the exchange must never be the place where
   # this deployment names its HTTP library.
   it 'raises an outage of its own rather than letting the transport through' do
-    stub_request(:get, "#{Settings.oots_france_url}/requete/#{exchange_id}").to_timeout
+    stub_request(:get, "#{Settings.oots_france_url}/api/v1/demandes/#{exchange_id}").to_timeout
 
     expect { client.fetch(exchange_id) }
       .to raise_error(DemoContractError, /Le contrat n'a pas répondu/)

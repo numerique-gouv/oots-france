@@ -27,26 +27,27 @@ Rails.application.routes.draw do
     get 'franceconnect/retour_connexion', to: 'france_connect#retour_connexion'
     get 'franceconnect/retour_deconnexion', to: 'france_connect#retour_deconnexion'
 
-    # Where the evidence is delivered to the procedure. `EvidenceForwarder`
-    # appends this path to the URL a requester publishes, and carries on it the
-    # two identifiers chapter 4.4 §4.3.2 defines; it is
-    # therefore the address of a service provider's server, and no more part of
-    # the console than the four above.
+    # Where the evidence is delivered to the procedure, under the URL
+    # `DONNEES_REQUETEURS` declares for it; `EvidenceForwarder` carries on it
+    # the two identifiers chapter 4.4 §4.3.2 defines. It is therefore the
+    # address of a service provider's server, and no more part of the console
+    # than the four above.
     post 'oots/document', to: 'demo/evidence_deliveries#create'
   end
 
-  # The path is the one the procedures already call; it has no reason to change
-  # because the implementation behind it does.
-  get '/requete/pieceJustificative', to: 'evidence_requests#create'
+  # The requester contract a French service provider programs against,
+  # described in docs/oots_context.md.
+  scope 'api/v1', as: :api do
+    post 'demandes', to: 'evidence_requests#create', as: :evidence_requests
 
-  # Chapter 4.9: the procedure confirms the preview a correspondent asked for,
-  # and France emits the second request.
-  post '/requete/:exchange_id/previsualisation', to: 'preview_confirmations#create', as: :preview_confirmation
+    # The exchange settles afterwards, on another connection: the procedure
+    # reads back here the state of the exchange whose identifier it was given.
+    get 'demandes/:exchange_id', to: 'evidence_requests#show', as: :evidence_request
 
-  # The exchange settles afterwards, on another connection: the procedure reads
-  # back here the state of the exchange whose identifier it was given. The
-  # route is greedy: whatever must live under /requete is declared before it.
-  get '/requete/:exchange_id', to: 'evidence_requests#show', as: :exchange
+    # Chapter 4.9: the procedure confirms the preview a correspondent asked for,
+    # and France emits the second request.
+    post 'demandes/:exchange_id/previsualisation', to: 'preview_confirmations#create', as: :preview_confirmation
+  end
 
   # Where a correspondent's preview space sends the user back (chapter 4.9 §5):
   # a relay that renders nothing and redirects to the procedure.

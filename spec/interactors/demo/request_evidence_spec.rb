@@ -24,8 +24,9 @@ RSpec.describe Demo::RequestEvidence do
   it 'asks under the procedure of the journey, in the member state the card named, as the requester it is given' do
     result
 
+    expect(token_writer).to have_received(:call).with(identity, requester_id: '00000000000004')
     expect(client).to have_received(:fetch).with(
-      hash_including(requester_id: '00000000000004', procedure_code: 'U1', country_code: 'FI'),
+      hash_including(token: 'un-jeton-chiffré', procedure_code: 'U1', country_code: 'FI'),
     )
     expect(Demo::Request.sole.procedure_code).to eq('U1')
   end

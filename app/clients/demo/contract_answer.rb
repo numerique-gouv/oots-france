@@ -3,9 +3,9 @@ module Demo
   # service provider's server would read it: a status, and whatever the body
   # carried.
   #
-  # The body is a hash even when the answer carried no JSON at all — the feature
-  # switch answers `Not Implemented Yet!` as plain text — so that reading a field
-  # is always the same gesture. Held here rather than trusted from the caller:
+  # The body is a hash even when the answer carried no JSON at all — a proxy in
+  # front of the contract may answer an HTML page — so that reading a field is
+  # always the same gesture. Held here rather than trusted from the caller:
   # a class that documents an invariant its callers must keep is a class that
   # loses it the day a second caller appears.
   #

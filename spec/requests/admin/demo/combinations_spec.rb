@@ -92,8 +92,8 @@ RSpec.describe 'Admin::Demo::Combinations' do
     it 'asks for the first type alone, the second staying queued' do
       post demande_path(type: projectathon)
 
-      expect(contract_demands.map { |demand| query_of(demand)['idTypeJustificatif'] }).to eq([type_id(projectathon)])
-      expect(query_of(contract_demands.sole)['classificationFournisseur']).to eq(question => 'TC03')
+      expect(contract_demands.map { |demand| demand_body(demand)['idTypeJustificatif'] }).to eq([type_id(projectathon)])
+      expect(demand_body(contract_demands.sole)['classificationFournisseur']).to eq(question => 'TC03')
       expect(Demo::Request.sole).to have_attributes(exchange_id: projectathon_exchange, evidence_type_list_id: compound)
       expect(response.parsed_body.at_css('.demo-request__body')['data-outcome']).to eq('pending queued')
     end
@@ -113,7 +113,7 @@ RSpec.describe 'Admin::Demo::Combinations' do
       stub_exchange_state(projectathon_exchange, statut: 'failed', codeErreur: 'EDM:ERR:0003')
       post demande_path(type: simple)
 
-      expect(contract_demands.map { |demand| query_of(demand)['idTypeJustificatif'] }).to eq([type_id(projectathon)])
+      expect(contract_demands.map { |demand| demand_body(demand)['idTypeJustificatif'] }).to eq([type_id(projectathon)])
     end
 
     it 'sends nothing for the second type while the first waits on its preview, nor once it is declined' do
@@ -124,8 +124,8 @@ RSpec.describe 'Admin::Demo::Combinations' do
       stub_exchange_state(projectathon_exchange, statut: 'declined')
       post demande_path(type: simple)
 
-      expect(contract_demands.map { |demand| query_of(demand)['idTypeJustificatif'] }).to eq([type_id(projectathon)])
-      expect(a_request(:post, %r{/requete/#{projectathon_exchange}/previsualisation})).to have_been_made.once
+      expect(contract_demands.map { |demand| demand_body(demand)['idTypeJustificatif'] }).to eq([type_id(projectathon)])
+      expect(a_request(:post, %r{/api/v1/demandes/#{projectathon_exchange}/previsualisation})).to have_been_made.once
     end
 
     # Requirement 27 of chapter 1 §2: a click names the type it asks for.
@@ -188,7 +188,7 @@ RSpec.describe 'Admin::Demo::Combinations' do
       it 'asks for the second type, under the same conversation and another exchange' do
         post demande_path(type: simple)
 
-        expect(contract_demands.map { |demand| query_of(demand)['idTypeJustificatif'] })
+        expect(contract_demands.map { |demand| demand_body(demand)['idTypeJustificatif'] })
           .to eq([type_id(projectathon), type_id(simple)])
         expect(conversations_asked.uniq.size).to eq(1)
         expect(Demo::Request.order(:id).pluck(:exchange_id)).to eq([projectathon_exchange, simple_exchange])
@@ -207,7 +207,7 @@ RSpec.describe 'Admin::Demo::Combinations' do
         stub_exchange_state('aaaaaaaa-0000-4000-8000-0000000000c2', statut: 'pending')
         post demande_path(type: simple)
         expect(contract_demands.size).to eq(3)
-        expect(query_of(contract_demands.last)['idTypeJustificatif']).to eq(type_id(simple))
+        expect(demand_body(contract_demands.last)['idTypeJustificatif']).to eq(type_id(simple))
 
         Demo::Request.find_by(exchange_id: 'aaaaaaaa-0000-4000-8000-0000000000c2')
           .receive_evidence!("%PDF-1.4\nsimple".b, EvidenceType::PDF)
@@ -309,8 +309,6 @@ RSpec.describe 'Admin::Demo::Combinations' do
   def demande_path(**) = admin_demo_demande_path(exigence:, version: 'v1.2', procedure: 'T1', **)
 
   def type_id(uuid) = "https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/EL/#{uuid}"
-
-  def query_of(demand) = Rack::Utils.parse_nested_query(demand.uri.query.to_s)
 
   def choose_combination(list = compound)
     patch admin_demo_combinaison_path(exigence:, version: 'v1.2', procedure: 'T1'), params: { combinaison: list }

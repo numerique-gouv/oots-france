@@ -1,11 +1,11 @@
 require 'rails_helper'
 
 RSpec.describe Demo::BeneficiaryTokenWriter do
-  subject(:token) { described_class.new(clock:).call(identity) }
+  subject(:token) { described_class.new(clock:).call(identity, requester_id: '00000000000003') }
 
   # Now, and not a date written down: the token carries an `exp`, and
   # `BeneficiaryToken` verifies it against the wall clock. A fixed instant makes
-  # these examples pass until that instant is ten minutes old and fail for ever
+  # these examples pass until that instant is five minutes old and fail for ever
   # after, which is a failure nothing in the tree explains.
   let(:clock) { instance_double(Clock, now: Time.current) }
   let(:identity) do
@@ -22,9 +22,10 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
   # and a token signed prove nothing apart — it is that OOTS-France opens *this*
   # token with *those* keys that the contract rests on.
   describe 'the token OOTS-France then opens' do
-    subject(:beneficiary) { BeneficiaryToken.new(requester).beneficiary(token) }
+    subject(:beneficiary) { BeneficiaryToken.new(requesters:).open(token).beneficiary }
 
-    let(:requester) { EvidenceRequester.french(id: '00000000000003', name: 'Université', url: 'http://oots.test/demo') }
+    let(:requesters) { Directories::EvidenceRequesters.new(directory, demo_ids: ['00000000000003']) }
+    let(:directory) { { '00000000000003' => { 'nom' => 'Université', 'url' => 'http://oots.test/demo' } } }
 
     before do
       allow(Settings).to receive(:private_key_jwk)
@@ -82,6 +83,13 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
 
     it 'expires, so that a token read off a log is worth nothing later' do
       expect(claims['exp']).to eq(clock.now.to_i + described_class::VALIDITY.to_i)
+    end
+
+    # RG11 of OOTS-345: the entrance it asks under, this deployment, and a name
+    # of its own, which the contract spends.
+    it 'names its issuer, its audience and itself' do
+      expect(claims).to include('iss' => '00000000000003', 'aud' => Settings.oots_france_url,
+        'jti' => match(Exchange::UUID))
     end
   end
 
