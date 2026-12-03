@@ -62,6 +62,10 @@ module OotsFrance
     config.autoload_paths -= [Rails.root.join('app/templates').to_s]
     config.eager_load_paths -= [Rails.root.join('app/templates').to_s]
 
+    # The middleware is placed in the stack at boot, before the reloadable
+    # autoloader may serve a constant.
+    config.autoload_once_paths << Rails.root.join('app/middleware').to_s
+
     # Don't generate system test files.
     config.generators.system_tests = nil
   end
