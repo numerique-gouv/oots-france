@@ -429,7 +429,7 @@ Alors('le contrat a reçu la demande pour le type {string}') do |title|
   asked = austrian_type_id(AUSTRIAN_TYPES.fetch(title))
 
   wait_until("Le contrat n'a reçu aucune demande pour le type #{title}.") do
-    contract_demands.any? { |demand| Rack::Utils.parse_nested_query(demand.uri.query.to_s)['idTypeJustificatif'] == asked }
+    contract_demands.any? { |demand| demand_body(demand)['idTypeJustificatif'] == asked }
   end
 end
 
@@ -480,7 +480,7 @@ end
 
 Alors('le contrat a reçu la demande pour le pays {string}') do |code|
   wait_until("Le contrat n'a reçu aucune demande pour le pays #{code}.") do
-    contract_demands.any? { |demand| Rack::Utils.parse_nested_query(demand.uri.query.to_s)['codePays'] == code }
+    contract_demands.any? { |demand| demand_body(demand)['codePays'] == code }
   end
 end
 
@@ -490,7 +490,7 @@ Alors('le contrat a reçu la demande de la {word} carte') do |rank|
   asked = requirement_uri(REQUIREMENTS.fetch(rank))
 
   wait_until("Le contrat n'a reçu aucune demande pour la #{rank} exigence.") do
-    contract_demands.any? { |demand| Rack::Utils.parse_nested_query(demand.uri.query.to_s)['idExigence'] == asked }
+    contract_demands.any? { |demand| demand_body(demand)['idExigence'] == asked }
   end
 end
 
@@ -907,7 +907,7 @@ end
 Alors('le contrat a reçu la demande avec la réponse {string} à la question {string}') do |value, question|
   wait_until("Le contrat n'a reçu aucune demande portant la réponse #{value}.") do
     contract_demands.any? do |demand|
-      Rack::Utils.parse_nested_query(demand.uri.query.to_s).dig('classificationFournisseur', QUESTIONS.fetch(question)) == value
+      demand_body(demand).dig('classificationFournisseur', QUESTIONS.fetch(question)) == value
     end
   end
 end

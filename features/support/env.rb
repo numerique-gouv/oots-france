@@ -53,8 +53,8 @@ end
 # has it: a variable declared empty is what `Settings` refuses, and an empty
 # string is not `nil`. A real value still wins.
 Before('not @bout_en_bout') do
-  # The SIRET the procedure is registered under in `DONNEES_REQUETEURS`, sent as
-  # `idRequeteur`. The same test value `spec/support/test_environment.rb` gives
+  # The SIRET the procedure is declared under in `DONNEES_REQUETEURS`, named in
+  # the `iss` of its tokens. The same test value `spec/support/test_environment.rb` gives
   # RSpec and `scripts/ci/prepare_environment.sh` writes for the stack.
   ENV['IDENTIFIANT_REQUETEUR_DEMARCHE'] =
     ENV['IDENTIFIANT_REQUETEUR_DEMARCHE'].presence || '00000000000003'

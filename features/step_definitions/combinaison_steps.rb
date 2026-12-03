@@ -157,12 +157,12 @@ Alors("le contrat a reçu, dans l'ordre et sous la même conversation, les deman
   expected = table.hashes.map { |row| greek_type_id(row.fetch('type')) }
 
   wait_until("Le contrat n'a pas reçu les #{expected.size} demandes attendues.") { every_demand.size >= expected.size }
-  expect(every_demand.map { |demand| demand_query(demand)['idTypeJustificatif'] }).to eq(expected)
+  expect(every_demand.map { |demand| demand_body(demand)['idTypeJustificatif'] }).to eq(expected)
   expect(conversations_asked.uniq.size).to eq(1)
 end
 
 Alors("le contrat n'a reçu de demande que pour {string}") do |title|
-  expect(every_demand.map { |demand| demand_query(demand)['idTypeJustificatif'] }).to eq([greek_type_id(title)])
+  expect(every_demand.map { |demand| demand_body(demand)['idTypeJustificatif'] }).to eq([greek_type_id(title)])
 end
 
 Alors("la zone affiche, dans l'ordre :") do |table|
@@ -268,7 +268,7 @@ def state_readings(exchange)
   # A copy taken in one call: the server thread adds to the registry while it is
   # read, and a hash grown during iteration raises there.
   WebMock::RequestRegistry.instance.requested_signatures.hash.to_a
-    .sum { |signature, times| signature.uri.path == "/requete/#{exchange}" ? times : 0 }
+    .sum { |signature, times| signature.uri.path == "#{DemoContractStubs::PATH}/#{exchange}" ? times : 0 }
 end
 
 # Each demand as many times as it was made: `contract_demands` counts two
@@ -276,18 +276,18 @@ end
 # must see.
 def every_demand
   WebMock::RequestRegistry.instance.requested_signatures.hash.to_a
-    .flat_map { |signature, times| signature.uri.path == DemoContractStubs::PATH ? [signature] * times : [] }
+    .flat_map { |signature, times| signature.method == :post && signature.uri.path == DemoContractStubs::PATH ? [signature] * times : [] }
 end
 
 # The address the procedure asked the contract to bring the user back to.
 def confirmed_resume_location(exchange)
   confirmation = WebMock::RequestRegistry.instance.requested_signatures.hash.keys
-    .find { |signature| signature.method == :post && signature.uri.path == "/requete/#{exchange}/previsualisation" }
+    .find { |signature| signature.method == :post && signature.uri.path == "#{DemoContractStubs::PATH}/#{exchange}/previsualisation" }
 
-  Rack::Utils.parse_nested_query(confirmation.body)['adresseRetour']
+  JSON.parse(confirmation.body)['adresseRetour']
 end
 
-def demand_query(demand) = Rack::Utils.parse_nested_query(demand.uri.query.to_s)
+def demand_body(demand) = demand_body(demand)
 
 # What an element says, less what `DirectoryValueComponent` adds for a screen
 # reader after each value the directories publish.
