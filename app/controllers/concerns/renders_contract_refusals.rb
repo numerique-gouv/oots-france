@@ -89,13 +89,28 @@ module RendersContractRefusals
   # The token, and nowhere else: `Authorization: Bearer`.
   def bearer_token = request.authorization.to_s[/\ABearer +(\S+)\z/, 1]
 
+  # Rails decodes the query string before any callback, inside the action's
+  # instrumentation, and raises out of the controller on bytes that are not
+  # UTF-8: the same text, refused the same way as a null character there.
+  def process_action(...)
+    super
+  rescue ActionController::BadRequest
+    raise if CGI.unescape(request.query_string).force_encoding(Encoding::UTF_8).valid_encoding?
+
+    refuse_unreadable_text
+  end
+
   def check_readable_body
     return if readable?(request.parameters)
 
-    unreadable = I18n.t('controllers.renders_contract_refusals.unreadable_text')
-    refuse_unreadable(unreadable, unreadable)
+    refuse_unreadable_text
   rescue ActionDispatch::Http::Parameters::ParseError => e
     refuse_unreadable(e.message, I18n.t('controllers.renders_contract_refusals.unreadable_body'))
+  end
+
+  def refuse_unreadable_text
+    unreadable = I18n.t('controllers.renders_contract_refusals.unreadable_text')
+    refuse_unreadable(unreadable, unreadable)
   end
 
   def refuse_unreadable(detail, reason)
