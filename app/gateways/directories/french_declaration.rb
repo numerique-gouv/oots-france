@@ -17,7 +17,10 @@ module Directories
   class FrenchDeclaration
     COUNTRY = Declaration::COUNTRY
 
-    def initialize(evidence_broker: nil, data_service_directory: nil)
+    # `fresh: false` for what a page only shows, read through the cache like
+    # the rest of the console.
+    def initialize(evidence_broker: nil, data_service_directory: nil, fresh: true)
+      @fresh = fresh
       @evidence_broker = evidence_broker || EvidenceBrokerClient.new(query: french_query(CommonServicesInstance::EVIDENCE_BROKER))
       @data_service_directory = data_service_directory ||
                                 DataServiceDirectoryClient.new(query: french_query(CommonServicesInstance::DATA_SERVICE_DIRECTORY))
@@ -37,9 +40,27 @@ module Directories
       )
     end
 
+    # One requirement of the catalogue as the Evidence Broker publishes it,
+    # whether France declares anything for it or not. It is the requirement a
+    # new combination points to (`R-LCM-SUB-S073`); `nil` when the catalogue
+    # holds no such requirement.
+    def requirement(identifier)
+      asking(:evidence_broker, 'requirement-id': identifier) do
+        @evidence_broker.requirement_evidence(requirement_id: identifier, country_code: nil, parser: Declaration::CatalogueRequirementParser)
+          .requirement
+      end
+    end
+
+    # What France publishes for one requirement: its combinations, `NoMatch`
+    # included, and the evidence types they carry.
+    def declared_for(requirement_id) = combinations(requirement_id)
+
+    # The data services publishing one French evidence type.
+    def services_of(classification) = data_services(classification).map(&:data_service)
+
     private
 
-    def french_query(service) = CommonServicesQuery.new(service, instance: CommonServicesInstance.new(service, country: COUNTRY), fresh: true)
+    def french_query(service) = CommonServicesQuery.new(service, instance: CommonServicesInstance.new(service, country: COUNTRY), fresh: @fresh)
 
     # The catalogue, and whatever requirement a French procedure declares that
     # the catalogue would leave out: each its own question.

@@ -98,6 +98,8 @@ ignore_unused:
   - activemodel.errors.models.test_run.{attributes.test_case.format,attributes.run.format,unreadable}
   - activemodel.errors.models.demo/user_identity.attributes.{birthdate,eidas_identifier}.format
   - activemodel.errors.models.demo/user_identity.attributes.{level_of_assurance,gender}.inclusion
+  - activemodel.attributes.evidence_type_form.{title_en,title_fr,description_en,description_fr,formats,level_of_assurance}
+  - activemodel.errors.models.evidence_type_form.attributes.formats.{structured_alone,modelled_withdrawn}
   # Composed at run time, out of the reach of `strict: false`, which infers only
   # from a key written in the call itself, interpolated or ending on a dot. One
   # line per set.
@@ -114,6 +116,11 @@ ignore_unused:
   # `EvidenceDocumentBuilder::SUBJECT_FIELDS` le donnant selon le type de sujet.
   - builders.evidence_document_builder.fields.*
   - interactors.failures.*
+  # Composé de l'issue d'une soumission LCM, que `LcmSubmissionStatus` lit sur
+  # la soumission ; et le refus de la passerelle, que le formulaire d'un
+  # justificatif passe en flash comme une clé.
+  - presenters.lcm_submission_status.{pending,succeeded,unanswered,unattributed,failed,unreadable,not_sent}
+  - admin.declaration.evidence_types.not_sent
   # Composé du code que FranceConnect+ publie pour le sexe d'un usager européen.
   - presenters.identity.genders.*
   # Composé du nom sous lequel `Settings::FRANCE_CONNECT` déclare chacun des

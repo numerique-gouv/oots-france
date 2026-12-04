@@ -113,6 +113,13 @@ fr:
         subject: L'identifiant FranceConnect+
         id_token: L'ID Token
         france_connect: Le FranceConnect+ ayant attesté l'identité
+      evidence_type_form:
+        title_en: Nom en anglais
+        title_fr: Nom en français
+        description_en: Description en anglais
+        description_fr: Description en français
+        formats: Formats délivrés
+        level_of_assurance: Niveau de garantie
     errors:
       models:
         address:
@@ -216,6 +223,13 @@ fr:
               inclusion: "vaut « %{value} », alors que les TDD n'admettent que %{admitted}"
             gender:
               inclusion: "vaut « %{value} », alors que FranceConnect+ n'en publie que %{admitted}"
+        evidence_type_form:
+          attributes:
+            formats:
+              # R-DSD-SUB_RF-C038 et C040 : le formulaire ne saisit aucun modèle
+              # de données.
+              structured_alone: "ne peuvent pas être seulement JSON ou XML sans modèle de données, accompagnez-les d'un PDF ou d'une image (%{rules})"
+              modelled_withdrawn: "ne peuvent pas perdre ici %{formats}, publié avec un modèle de données"
   # La page de présentation. Ce qu'elle dit des Common Services suit les
   # chapitres 1, 3.2 et 3.3, ce qu'elle dit de la prévisualisation le
   # chapitre 4.9.
@@ -2474,6 +2488,22 @@ fr:
         male: Homme
         female: Femme
         unspecified: Non précisé
+    # Où en est la dernière publication aux annuaires : sur la liste des
+    # exigences, et à la sortie de la page d'attente. Ce que les Common Services
+    # ont répondu se lit sous le titre, chaque ligne coupée à 400 caractères.
+    lcm_submission_status:
+      pending: Une publication aux annuaires attend la réponse des Common Services.
+      succeeded: La publication aux annuaires a réussi.
+      unanswered: >-
+        Les Common Services n'ont pas répondu à la publication dans le délai : elle n'est ni confirmée ni refusée.
+        La liste dit ce que les annuaires publient.
+      unattributed: >-
+        Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : celle-ci
+        n'est ni confirmée ni refusée. La liste dit ce que les annuaires publient.
+      failed: Les Common Services ont refusé la publication.
+      unreadable: La réponse des Common Services à la publication est illisible.
+      not_sent: La passerelle a refusé la publication, rien n'est parti.
+      received_under: "Reçue sous l'action %{action} :"
   models:
     # La règle `R-EDM-*` enfreinte et ce qu'elle dit, composées en une phrase :
     # c'est sous cette forme que le journal la consigne.
@@ -2485,6 +2515,11 @@ fr:
     associated_document:
       unrequestable: >-
         Documents associés inconnus : %{values}. Seuls %{requestable} peuvent être demandés.
+    # Ce qu'un refus de `Declaration::Revision` dit sous son titre.
+    declaration:
+      revision:
+        services: "%{classification} : %{count} services de données publiés"
+        parties: "%{providers} fournisseur(s), %{access_services} point(s) d'accès publiés pour la France"
     # Le code ebMS d'une tentative de remise et ce que la passerelle en a dit,
     # tels que la raison d'un échec les cite.
     delivery_error:
@@ -2735,6 +2770,16 @@ fr:
       invalid_directory_entry: L'annuaire a publié une entrée qu'un message ne peut pas porter
       invalid_token: Jeton bénéficiaire invalide
       lcm_submission_waiting: Une soumission LCM attend sa réponse, aucune autre ne part avant son issue ou son terme
+      # Les refus de la console avant toute soumission d'un justificatif : les
+      # annuaires, relus, ne publient plus ce que le formulaire modifiait, ne
+      # disent pas à qui rattacher un justificatif nouveau, déclarent `NoMatch`
+      # pour l'exigence, ou publient un format avec un modèle de données que le
+      # formulaire retirerait.
+      evidence_type_unpublished: Les annuaires ne publient plus ce type de justificatif pour la France, rien n'est parti
+      evidence_type_services: Ce type de justificatif n'est pas publié sous un seul service de données, rien n'est parti
+      french_parties: Les annuaires ne publient pas pour la France un seul fournisseur et un seul point d'accès, rien n'est parti
+      modelled_format_withdrawn: Les annuaires publient ce format avec un modèle de données, qui ne se retire pas d'ici, rien n'est parti
+      requirement_no_match: La France déclare ne délivrer aucun justificatif pour cette exigence (NoMatch), rien n'est parti
       no_evidence_type: Aucun type de justificatif dans ce pays
       no_provider: Aucun fournisseur dans ce pays
       preview_not_awaited: Aucune prévisualisation n'attend de confirmation
@@ -3294,6 +3339,38 @@ fr:
             declared: Avec un justificatif déclaré par la France
             undeclared: Sans justificatif déclaré par la France
           none_declared: Aucun justificatif français n'est déclaré pour cette exigence.
+          add: Ajouter un justificatif français
+      # Le formulaire d'un justificatif français, dont l'enregistrement publie
+      # aussitôt aux annuaires tout ce que la France publie, avec ce seul
+      # changement.
+      evidence_types:
+        new:
+          title: Ajouter un justificatif français
+          requirement_html: Pour l'exigence %{requirement}.
+        edit:
+          title: Modifier « %{name} »
+          requirement_html: Justificatif français de l'exigence %{requirement}.
+        form:
+          refused: Le formulaire n'est pas enregistré
+          limit:
+            one: "%{count} caractère au plus."
+            other: "%{count} caractères au plus."
+          formats_hint: Les formats dans lesquels le service de données délivre ce justificatif.
+          levels:
+            Low: Faible
+            Substantial: Substantiel
+            High: Élevé
+          save: Enregistrer et publier
+          cancel: Annuler
+        # La passerelle a refusé l'envoi : rien n'est parti, aucune attente.
+        not_sent: La passerelle a refusé la publication, rien n'est parti
+      # La page d'attente : aucune action, l'issue seule en fait sortir.
+      submissions:
+        show:
+          title: Publication aux annuaires en cours
+          waiting: >-
+            La publication est partie vers les Common Services de la Commission européenne. Cette page attend leur
+            réponse et se met à jour d'elle-même.
     home:
       show:
         heading: Administration
@@ -3610,6 +3687,7 @@ fr:
         combination_html: Combinaison <strong>%{label}</strong>, exigée d'un bloc
         no_format: Aucun format publié au Data Service Directory
         see_providers: Voir les fournisseurs
+        edit: Modifier
       # Ce que le pays déclare, et non ce que l'annuaire ignore : le chapitre
       # 3.2.4 sépare ce cas d'`EB:ERR:0001`, qui dit que l'Evidence Broker n'a
       # aucune information. La raison, quand l'annuaire en publie une, s'affiche

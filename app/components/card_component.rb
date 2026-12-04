@@ -8,9 +8,11 @@
 # What a card carries beside its title comes as content; the `list` slot is
 # rendered in the DSFR footer, under a rule of its own. The two are not the same
 # thing to read: the first describes the entry, the second says what hangs off
-# it.
+# it. The `action` slot stands to the right of the title: what can be done to
+# the entry itself.
 class CardComponent < ViewComponent::Base
   renders_one :list
+  renders_one :action
 
   def initialize(title:, href: nil, heading_level: 2, hint: nil, dense: false, clickable: false, whole: false)
     @title = title

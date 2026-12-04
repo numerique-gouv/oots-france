@@ -1,0 +1,6 @@
+<%# Where one submission stands, and what the Common Services or the gateway
+    said of it. %>
+<% alert = status.alert %>
+<%= dsfr_alert(type: alert.type, title: t(alert.title), html_attributes: { class: 'fr-mb-4w', id: 'etat-soumission' }) do %>
+  <%= safe_join(alert.details, tag.br) %>
+<% end %>

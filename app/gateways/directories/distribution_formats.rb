@@ -11,6 +11,7 @@ module Directories
     def initialize(country:, data_service_directory:)
       @data_service_directory = data_service_directory
       @country = country
+      @services = {}
     end
 
     # By classification, the formats of every distribution its services
@@ -18,6 +19,9 @@ module Directories
     def of(evidence_types)
       evidence_types.map(&:id).uniq.index_with { |classification| distributed_as(classification) }
     end
+
+    # How many data services publish one type, once `of` has read it.
+    def services_count(classification) = @services.fetch(classification, []).size
 
     # What the query for one type names, for the reader of the page.
     def parameters(classification) = { 'evidence-type-classification' => classification, 'country-code' => @country }
@@ -28,8 +32,8 @@ module Directories
     # one: either way the type has no format to show. Any other refusal is the
     # page's, as a sweep of the catalogue raises its own.
     def distributed_as(classification)
-      @data_service_directory.data_services(evidence_type_classification: classification, country_code: @country)
-        .flat_map(&:distribution_formats).uniq
+      @services[classification] = @data_service_directory.data_services(evidence_type_classification: classification, country_code: @country)
+      @services[classification].flat_map(&:distribution_formats).uniq
     rescue CommonServicesError => e
       raise unless e.nothing_published? || e.code == ProviderClassificationRequired::CODE
 

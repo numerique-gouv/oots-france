@@ -1,8 +1,11 @@
 <%# `providers: false` where the page leads from a type to no providers;
     `formats`, by classification, where the page read them from the Data
     Service Directory rather than the Evidence Broker. %>
+<%# `edit` gives the address that changes a type, or nothing where it
+    cannot be changed from here. %>
 <% providers = local_assigns.fetch(:providers, true) %>
 <% formats = local_assigns[:formats] %>
+<% edit = local_assigns[:edit] %>
 <ul class="entry-list <%= 'entry-list--clickable' if providers %>">
   <% lists.each do |list| %>
     <%# Two combinations are alternatives, and the evidence types within one
@@ -27,6 +30,10 @@
         <% end %>
         <% if formats && type_formats.empty? %>
           <span class="fr-hint-text"><%= t('admin.common_services.evidence_type_lists.no_format') %></span>
+        <% end %>
+        <% if edit && (edit_path = edit.call(type)) %>
+          <%= link_to t('admin.common_services.evidence_type_lists.edit'), edit_path,
+                class: 'entry__action fr-btn fr-btn--tertiary fr-btn--sm fr-btn--icon-left fr-icon-edit-line' %>
         <% end %>
         <% if providers %>
           <%# The arrow in a `span` rather than through `fr-link--icon-right`:

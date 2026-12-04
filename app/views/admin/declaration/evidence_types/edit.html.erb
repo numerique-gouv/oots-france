@@ -1,0 +1,12 @@
+<% title = t('admin.declaration.evidence_types.edit.title', name: evidence_type.titles['FR'] || evidence_type.titles['EN'] || evidence_type.key) %>
+<% content_for :title, title %>
+
+<%= render DeclarationBreadcrumbsComponent.new(trail: [
+      [t('admin.declaration.requirements.index.crumb'), admin_declaration_requirements_path],
+      [title, nil],
+    ]) %>
+
+<h1 class="fr-h3"><%= title %></h1>
+<p class="fr-text--lead"><%= t('admin.declaration.evidence_types.edit.requirement_html', requirement: tag.strong(requirement.display_name)) %></p>
+
+<%= render 'form', url: admin_declaration_requirement_evidence_type_path(requirement.uuid, params[:id]), method: :patch %>

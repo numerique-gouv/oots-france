@@ -1,0 +1,16 @@
+<%# One text field, with what the form refused of it underneath. %>
+<% messages = @form.errors.full_messages_for(attribute) %>
+<div class="fr-input-group <%= 'fr-input-group--error' if messages.any? %>">
+  <%= form.label attribute, class: 'fr-label' do %>
+    <%= EvidenceTypeForm.human_attribute_name(attribute) %><%= ' *' if local_assigns[:required] %>
+    <% if local_assigns[:hint] %><span class="fr-hint-text"><%= hint %></span><% end %>
+  <% end %>
+  <% if local_assigns[:multiline] %>
+    <%= form.text_area attribute, class: 'fr-input', rows: 3 %>
+  <% else %>
+    <%= form.text_field attribute, class: 'fr-input', required: local_assigns[:required] %>
+  <% end %>
+  <% messages.each do |message| %>
+    <p class="fr-error-text"><%= message %></p>
+  <% end %>
+</div>

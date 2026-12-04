@@ -380,8 +380,9 @@ module Settings
 
     # The Common Services LCM access point, as the PMode loaded writes it:
     # « CS-LCM-AP » in chapter 3.6.3 §3.6, and one party for the UAT and another
-    # for acceptance. Outside REQUIRED, as every setting of the LCM is: only
-    # `declaration:submit` reads them.
+    # for acceptance. Outside REQUIRED, as every setting of the LCM is: a
+    # deployment that publishes nothing need not set them, and what submits —
+    # `declaration:submit`, the evidence type form — reads them as it sends.
     def lcm_party = required('IDENTIFIANT_PARTIE_LCM')
 
     # The `originalSender` of a submission, « the identifier of the competent
@@ -395,7 +396,8 @@ module Settings
     end
 
     # How long a submission waits for its answer before another may leave:
-    # chapter 3.6.3 promises no delay.
+    # chapter 3.6.3 promises no delay. Read again wherever a submission sent is
+    # shown — the waiting page, the list of requirements.
     def lcm_response_timeout = whole('DELAI_REPONSE_LCM_MINUTES').minutes
 
     private
