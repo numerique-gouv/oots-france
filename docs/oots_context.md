@@ -150,8 +150,9 @@ app/errors/          Hiérarchie d'exceptions et codes EDM
 app/controllers/     Requête, état d'un échange, JWKS, notifications de la passerelle,
                      et admin/ pour l'espace d'administration
 app/views/           Les pages HTML : le site public (accueil, justificatifs
-                     disponibles, /raccorder, démonstration), la prévisualisation
-                     et l'espace d'administration
+                     disponibles, /raccorder, espace du fournisseur de service,
+                     démonstration), la prévisualisation et l'espace
+                     d'administration
 app/components/      ViewComponent, pour ce que le DSFR ne fournit pas
 app/filters/         Ce qu'une page dérive de ses paramètres de requête
 app/lib/             Settings (seule porte sur l'environnement), horloge, UUID,

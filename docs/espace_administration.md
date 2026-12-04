@@ -298,9 +298,9 @@ Le ProConnect d'un déploiement se déclare par trois variables de `.env.oots`, 
 
 Ce qu'on déclare à ProConnect pour ce déploiement :
 
-- **les deux adresses de retour**, `<URL_OOTS_FRANCE>/admin/proconnect/retour_connexion` et `<URL_OOTS_FRANCE>/admin/proconnect/retour_deconnexion` — ProConnect refuse toute adresse qu'on ne lui a pas déclarée ;
+- **les quatre adresses de retour**, `<URL_OOTS_FRANCE>/admin/proconnect/retour_connexion` et `<URL_OOTS_FRANCE>/admin/proconnect/retour_deconnexion` pour la console, `<URL_OOTS_FRANCE>/espace-fournisseur/proconnect/retour_connexion` et `<URL_OOTS_FRANCE>/espace-fournisseur/proconnect/retour_deconnexion` pour [l'espace du fournisseur de service](#nommer-les-agents-de-lespace-du-fournisseur) — ProConnect refuse toute adresse qu'on ne lui a pas déclarée ;
 - **un algorithme de signature asymétrique**, `RS256` ou `ES256` : la console vérifie l'un et l'autre, et refuse `HS256` ;
-- les scopes `openid` et `email`, seuls demandés.
+- les scopes `openid` et `email`, seuls demandés par la console, et `siret` en plus, demandé par l'espace du fournisseur de service seul — ProConnect ouvre par défaut tous ses scopes aux fournisseurs de service intégrés depuis août 2024 ([scopes et claims](https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/scope-claims)), rien n'est à demander pour lui.
 
 > [!WARNING]
 > **L'intégration ne restreint rien** : son fournisseur d'identité de test accepte toute adresse en `@test.proconnect.gouv.fr` qu'on lui tape ([Identifiants de test](https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/identifiants-fi-test)). Elle ne sert qu'à vérifier la cinématique — sur un poste, en déclarant `DOMAINES_AGENTS_PROCONNECT=test.proconnect.gouv.fr` dans son `.env.oots` — et un serveur exposé déclare la production.
@@ -315,7 +315,8 @@ make console
     siret: '12345678901234', name: 'Mairie de Exemple',
     jwks_url: 'https://demarche.exemple.fr/oots/cles', delivery_url: 'https://demarche.exemple.fr/oots/justificatif',
     origins: ['https://demarche.exemple.fr'],
-    procedures: { 'T1' => nil, 'R1' => 'Décret n° … du …, article …' })
+    procedures: { 'T1' => nil, 'R1' => 'Décret n° … du …, article …' },
+    agent_emails: ['prenom.nom@mairie-exemple.fr'])
 > RequesterRegistration.find_by!(siret: '12345678901234').update!(delivery_url: 'https://…')
 > RequesterRegistration.find_by!(siret: '12345678901234').replace_procedures!('T1' => nil)
 > RequesterRegistration.withdraw('12345678901234')
@@ -325,6 +326,19 @@ L'inscription porte le SIRET, le nom que la requête émise donnera au correspon
 
 > [!NOTE]
 > Les origines sont enregistrées et ne sont encore lues par rien : elles serviront à la carte de demande qu'un portail pose chez lui ([OOTS-351](https://linear.app/pole-api/issue/OOTS-351)).
+
+### Nommer les agents de l'espace du fournisseur
+
+Un fournisseur de service inscrit modifie lui-même son raccordement dans **l'espace du fournisseur de service**, `/espace-fournisseur`, une page du site public : les origines de son portail, l'adresse de ses clés, son adresse de réception, et la dispense de prévisualisation de chacune de ses démarches avec sa base légale. Il n'y change ni le SIRET, ni le nom, ni la liste des démarches, ni les agents : c'est l'équipe qui les tient, ici. L'espace ne s'ouvre qu'aux **agents nommés** de l'inscription, les adresses ProConnect que l'équipe a écrites dans `agent_emails` :
+
+```sh
+make console
+> registration = RequesterRegistration.find_by!(siret: '12345678901234')
+> registration.update!(agent_emails: registration.agent_emails + ['prenom.nom@mairie-exemple.fr'])
+> registration.update!(agent_emails: registration.agent_emails - ['prenom.nom@mairie-exemple.fr'])
+```
+
+L'agent s'identifie par ProConnect, qui rend son adresse et le SIRET de son organisation ([données fournies](https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/donnees_fournies)) ; l'espace s'ouvre si une inscription porte ce SIRET **et** nomme cette adresse — comparée sans tenir compte de la casse, quel que soit son domaine : `DOMAINES_AGENTS_PROCONNECT` et les invitations n'y jouent pas. Un SIRET qu'aucune inscription ne porte lit qu'il n'est pas inscrit et qu'il doit écrire à l'équipe, un agent du SIRET que l'inscription ne nomme pas lit qu'il ne l'est pas, sans rien voir de l'inscription au-delà de son nom ; une inscription qui ne nomme personne n'ouvre son espace à personne. L'inscription et ses agents se relisent **à chaque requête** : retirer un agent, ou l'inscription, ferme son espace dès sa page suivante, et ce qu'il enregistre vaut dès la demande suivante, comme une modification faite ici. La session de l'espace est la sienne : elle n'ouvre rien sous `/admin`, et celle de la console n'ouvre pas l'espace — une connexion à l'un, qui renouvelle la session, ferme l'autre.
 
 Les deux entrées de la démarche de démonstration n'y sont pas : elles restent déclarées dans `DONNEES_REQUETEURS`, la seule chose que cette variable déclare encore ([oots_context.md](oots_context.md#côté-evidence-requester-la-france-demande-un-justificatif)).
 
@@ -377,6 +391,8 @@ Les scripts du DSFR, eux, restent hors de la carte : ils sont chargés par adres
 ## Y accéder en local
 
 `make up`, puis `http://localhost:3000/admin` — au port que `PORT_OOTS_FRANCE` publie, décalé dans un worktree. **En développement et en test seulement**, la page de connexion offre sous le bouton ProConnect un second bouton, « *Se connecter sans ProConnect (Dev)* », qui ouvre l'espace comme `administrateur.demonstration@` suivi du premier domaine de `DOMAINES_AGENTS_PROCONNECT` — une session que la garde admet comme toute autre. C'est par lui qu'entrent un poste sans identifiants ProConnect et les deux suites Cucumber. Le seed de développement **nomme cet agent administrateur**, pour que le journal et les jobs s'ouvrent dès `make setup` ; la suite par défaut, dont la base n'est jamais semée, le nomme dans l'étape qui le connecte. En production, le seed ne nomme personne et le dit. Sa route n'est tracée que si `Rails.env` est `development` ou `test`, jamais selon une variable qu'un déploiement pourrait poser : en production l'adresse n'existe pas.
+
+L'espace du fournisseur de service, `/espace-fournisseur`, offre de même « *Se connecter sans ProConnect (Dev)* », en développement et en test seulement, sous l'adresse `agent.demonstration@fournisseur-exemple.gouv.fr` et le SIRET `00000000000005` que `ProviderAgent.demonstration` fixe : le seed de développement inscrit ce SIRET, le faux portail de démarche, et y nomme cette adresse ; la suite par défaut l'inscrit dans l'étape qui connecte.
 
 Un poste qui détient la clé des credentials de développement n'a rien à saisir : le ProConnect d'intégration y est déclaré, chiffré, et le bouton ProConnect y mène — le [README](../README.md#les-identifiants-proconnect-du-poste) dit où poser la clé. Contre l'intégration, `DOMAINES_AGENTS_PROCONNECT=test.proconnect.gouv.fr` dans son `.env.oots` admet les identités de test.
 
