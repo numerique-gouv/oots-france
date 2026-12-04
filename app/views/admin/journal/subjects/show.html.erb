@@ -11,34 +11,51 @@
   <%= t('admin.journal.subjects.show.exact_only') %>
 <% end %>
 
+<%# Its own title: a search naming both identities was read perfectly well and
+    refused all the same, so « critères illisibles » would say the wrong thing.
+    Above the first form, where the DSFR's forms pattern puts the alert that
+    sums up the errors. %>
+<%= render 'admin/erreurs', errors: @search.errors, title: t('admin.journal.subjects.show.refused') %>
+
 <%= form_with url: admin_journal_subjects_path, method: :get, class: 'fr-mb-4w fr-mt-4w' do |form| %>
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend"><%= t('admin.journal.subjects.show.person_legend') %></legend>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <div class="fr-input-group">
-        <%= form.label :family_name, t('admin.journal.subjects.attributes.family_name'), class: 'fr-label' %>
-        <%= form.text_field :family_name, value: @search.family_name, class: 'fr-input' %>
-      </div>
-    </div>
+    <div class="fr-fieldset__element">
+      <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--top">
+        <div class="fr-col-12 fr-col-md-3">
+          <div class="<%= field_group_class('fr-input-group', @search.errors, :family_name) %>">
+            <%= form.label :family_name, t('admin.journal.subjects.attributes.family_name'), class: 'fr-label' %>
+            <%= form.text_field :family_name, value: @search.family_name, class: 'fr-input',
+                  **field_error_attributes(@search.errors, :family_name) %>
+            <%= field_error_messages(@search.errors, :family_name) %>
+          </div>
+        </div>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <div class="fr-input-group">
-        <%= form.label :given_name, t('admin.journal.subjects.attributes.given_name'), class: 'fr-label' %>
-        <%= form.text_field :given_name, value: @search.given_name, class: 'fr-input' %>
-      </div>
-    </div>
+        <div class="fr-col-12 fr-col-md-3">
+          <div class="<%= field_group_class('fr-input-group', @search.errors, :given_name) %>">
+            <%= form.label :given_name, t('admin.journal.subjects.attributes.given_name'), class: 'fr-label' %>
+            <%= form.text_field :given_name, value: @search.given_name, class: 'fr-input',
+                  **field_error_attributes(@search.errors, :given_name) %>
+            <%= field_error_messages(@search.errors, :given_name) %>
+          </div>
+        </div>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <div class="fr-input-group">
-        <%= form.label :date_of_birth, t('admin.journal.subjects.attributes.date_of_birth'), class: 'fr-label' %>
-        <%= form.text_field :date_of_birth, value: @search.date_of_birth,
-              class: 'fr-input', inputmode: 'numeric', maxlength: 10, placeholder: 'AAAA-MM-JJ' %>
-      </div>
-    </div>
+        <div class="fr-col-12 fr-col-md-3">
+          <div class="<%= field_group_class('fr-input-group', @search.errors, :date_of_birth) %>">
+            <%= form.label :date_of_birth, t('admin.journal.subjects.attributes.date_of_birth'), class: 'fr-label' %>
+            <%= form.text_field :date_of_birth, value: @search.date_of_birth,
+                  class: 'fr-input', inputmode: 'numeric', maxlength: 10, placeholder: 'AAAA-MM-JJ',
+                  **field_error_attributes(@search.errors, :date_of_birth) %>
+            <%= field_error_messages(@search.errors, :date_of_birth) %>
+          </div>
+        </div>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <button type="submit" class="fr-btn"><%= t('admin.journal.subjects.show.person_submit') %></button>
+        <%# On a line of its own: beside three fields, its label would wrap. %>
+        <div class="fr-col-12">
+          <button type="submit" class="fr-btn"><%= t('admin.journal.subjects.show.person_submit') %></button>
+        </div>
+      </div>
     </div>
   </fieldset>
 <% end %>
@@ -50,23 +67,25 @@
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend"><%= t('admin.journal.subjects.show.organisation_legend') %></legend>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <div class="fr-input-group">
-        <%= form.label :legal_person_identifier,
-              t('admin.journal.subjects.attributes.legal_person_identifier'), class: 'fr-label' %>
-        <%= form.text_field :legal_person_identifier, value: @search.legal_person_identifier, class: 'fr-input' %>
-      </div>
-    </div>
+    <div class="fr-fieldset__element">
+      <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--top">
+        <div class="fr-col-12 fr-col-md-3">
+          <div class="<%= field_group_class('fr-input-group', @search.errors, :legal_person_identifier) %>">
+            <%= form.label :legal_person_identifier,
+                  t('admin.journal.subjects.attributes.legal_person_identifier'), class: 'fr-label' %>
+            <%= form.text_field :legal_person_identifier, value: @search.legal_person_identifier, class: 'fr-input',
+                  **field_error_attributes(@search.errors, :legal_person_identifier) %>
+            <%= field_error_messages(@search.errors, :legal_person_identifier) %>
+          </div>
+        </div>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <button type="submit" class="fr-btn"><%= t('admin.journal.subjects.show.organisation_submit') %></button>
+        <div class="fr-col-12 fr-col-md fr-mt-md-4w">
+          <button type="submit" class="fr-btn"><%= t('admin.journal.subjects.show.organisation_submit') %></button>
+        </div>
+      </div>
     </div>
   </fieldset>
 <% end %>
-
-<%# Its own title: a search naming both identities was read perfectly well and
-    refused all the same, so « critères illisibles » would say the wrong thing. %>
-<%= render 'admin/erreurs', errors: @search.errors, title: t('admin.journal.subjects.show.refused') %>
 
 <% if @search.searched? %>
   <p class="fr-text--sm fr-mb-2w"><%= t('admin.journal.events.count', count: @events.size) %></p>

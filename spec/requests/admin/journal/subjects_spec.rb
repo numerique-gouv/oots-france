@@ -59,6 +59,21 @@ RSpec.describe 'Admin::Journal::Subjects' do
     expect(response.body).not_to include(I18n.t('admin.journal.subjects.show.empty.person'))
   end
 
+  SubjectSearch.permitted.each do |criterion|
+    it "writes under its field that the criterion #{criterion} could not be read" do
+      get admin_journal_subjects_path(criterion => %w[a b])
+
+      expect_field_in_error(response.parsed_body, criterion.to_s)
+    end
+  end
+
+  it 'writes the refusal of the date of birth under its field, the alert above the forms' do
+    get admin_journal_subjects_path(family_name: 'Königreich', given_name: 'Ada', date_of_birth: '01/01/1990')
+
+    expect_field_in_error(response.parsed_body, 'date_of_birth')
+    expect_alert_above_form(response.parsed_body, admin_journal_subjects_path)
+  end
+
   it 'refuses a date of birth the calendar has not' do
     get admin_journal_subjects_path(family_name: 'Königreich', given_name: 'Ada', date_of_birth: '1990-13-32')
 

@@ -26,9 +26,9 @@
           'https://eur-lex.europa.eu/eli/reg_impl/2022/1463/oj')) %>
 </p>
 
-<%= render 'admin/journal/filtre', filter: @filter, url: admin_journal_root_path %>
-
 <%= render 'admin/erreurs', errors: @filter.errors %>
+
+<%= render 'admin/journal/filtre', filter: @filter, url: admin_journal_root_path %>
 
 <p class="fr-text--sm fr-mb-2w"><%= t('admin.journal.events.count', count: @total) %></p>
 

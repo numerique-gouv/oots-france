@@ -349,6 +349,8 @@ Cette page-là n'a d'identité que par le retour de FranceConnect+, et un naviga
 
 Les scripts du DSFR, eux, restent hors de la carte : ils sont chargés par adresse et ne résolvent aucun identifiant nu.
 
+**Le filtre du journal, la recherche par sujet et la question de résolution disent chaque erreur sous le champ qu'elle vise**, dans l'état d'erreur du [composant Champ de saisie du DSFR](https://github.com/GouvernementFR/dsfr/blob/main/src/dsfr/component/input/_part/doc/code/index.md) : le groupe marqué, le champ en `aria-invalid`, et le message dans un `fr-messages-group` que nomme son `aria-describedby` — `FieldErrorsHelper` les écrit. L'alerte de `admin/_erreurs` les récapitule au-dessus du formulaire, comme le veut le [modèle Formulaires](https://github.com/GouvernementFR/dsfr/blob/main/src/dsfr/layout/pattern/forms/_part/doc/index.md), et porte seule ce qu'aucun champ ne porte : deux identités à la fois, un critère sans champ.
+
 `dsfr-view-components` **ne fournit aucun composant de formulaire** : les formulaires de filtres sont écrits en `fr-*` à la main, étiquettes comprises. Il n'expose ni pagination ni tableau, et sa carte enveloppe tout dans un lien unique — quand une carte d'ici garde un lien par ligne dans son pied, sous un titre qui mène ailleurs. Ce que la gem ne donne pas vit dans `app/components/` :
 
 | Composant | Ce qu'il porte |
