@@ -39,8 +39,11 @@ Rails.application.routes.draw do
   end
 
   # The requester contract a French service provider programs against,
-  # described in docs/oots_context.md.
+  # described in docs/openapi.yml — every route of this scope but the one that
+  # serves that description.
   scope 'api/v1', as: :api do
+    get 'openapi.json', to: 'api_descriptions#show', as: :description, format: false
+
     post 'demandes', to: 'evidence_requests#create', as: :evidence_requests
 
     # The exchange settles afterwards, on another connection: the procedure
@@ -55,6 +58,9 @@ Rails.application.routes.draw do
     # any request: it asks the directories alone, and opens nothing.
     get 'resolution', to: 'resolutions#show', as: :resolution
   end
+
+  # The same description, rendered by Swagger UI.
+  get 'api/docs', to: 'api_documentation#show', as: :api_documentation
 
   # Where a correspondent's preview space sends the user back (chapter 4.9 §5):
   # a relay that renders nothing and redirects to the procedure.

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title><%= ContractDescription.title %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= stylesheet_link_tag 'swagger-ui' %>
+  </head>
+  <body>
+    <div id="swagger-ui" data-description-url="<%= api_description_path %>"></div>
+    <%= javascript_include_tag 'swagger-ui-bundle', 'api_documentation' %>
+  </body>
+</html>
