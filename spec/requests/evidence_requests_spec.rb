@@ -950,6 +950,16 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(preview_possible: false))
     end
 
+    it 'answers 502 under its own code when the address of the keys does not answer' do
+      allow(JwksFetcher).to receive(:new).and_call_original
+      stub_request(:get, 'https://mairie.example/cles').to_timeout
+
+      demand(parameters, token: requester_token)
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+    end
+
     it 'answers 502 under its own code when the keys of the requester cannot be read' do
       allow(requester_key_fetcher).to receive(:call).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
 

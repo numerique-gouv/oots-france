@@ -26,6 +26,17 @@ RSpec.describe JwksFetcher do
     expect(a_request(:get, url)).to have_been_made.once
   end
 
+  it 'gives up on an address after ten seconds, opening as answering' do
+    expect(fetcher.send(:connection).options.to_h).to include(open_timeout: 10, timeout: 10)
+  end
+
+  it 'raises on an address that does not answer, and holds nothing' do
+    stub_request(:get, url).to_timeout
+
+    expect { fetcher.call(url) }.to raise_error(Faraday::Error)
+    expect(Rails.cache.exist?("jwks/#{url}")).to be(false)
+  end
+
   describe 'a forced reading' do
     before do
       publish(url, old_key)

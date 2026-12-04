@@ -20,6 +20,7 @@
 module OpenidDiscovery
   DISCOVERY_PATH = '/.well-known/openid-configuration'.freeze
   CACHE_DURATION = 1.hour
+  TIMEOUT = 10
 
   # What is left of a published address once the base is taken off it: plain
   # segments and nothing else. The negative lookahead is the whole point of the
@@ -165,7 +166,7 @@ module OpenidDiscovery
   def post(url, parameters) = connection.post(url, parameters)
 
   def connection
-    @connection ||= Faraday.new do |builder|
+    @connection ||= Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
       builder.request(:url_encoded)
       builder.response(:raise_error)
       builder.adapter(Faraday.default_adapter)

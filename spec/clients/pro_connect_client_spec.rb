@@ -43,6 +43,10 @@ RSpec.describe ProConnectClient do
       'post_logout_redirect_uri' => "#{ProConnectStubs::CONSOLE_URL}/admin/proconnect/retour_deconnexion")
   end
 
+  it 'gives up on the provider after ten seconds, opening as answering' do
+    expect(client.send(:connection).options.to_h).to include(open_timeout: 10, timeout: 10)
+  end
+
   # `OpenidDiscovery` is FranceConnect+'s defence too, and its specs prove it in
   # full; this one proves ProConnect is behind it.
   it 'refuses an endpoint the document publishes off the configured issuer' do
