@@ -1091,11 +1091,11 @@ end
 
 # The service provider whose space `ProviderAgent.demonstration` opens, which
 # names that agent: its keys and its delivery on the addresses of the
-# demonstration procedure, its origin the deployment's, no exemption. The SIRET
+# demonstration procedure, under the `<URL_OOTS_FRANCE>/demo` it declares, its origin the deployment's, no exemption. The SIRET
 # is that of the fake procedure portal, so that one registration carries both.
 if Rails.env.development?
   agent = ProviderAgent.demonstration
-  demo_address = Settings.evidence_requesters_data.dig(Settings.demo_requester_id, 'url')
+  demo_address = "#{Settings.oots_france_url}/demo"
   provider = RequesterRegistration.find_or_initialize_by(siret: agent.siret)
   provider.update!(
     name: 'Faux portail de démarche', jwks_url: "#{demo_address}/auth/cles_publiques",
