@@ -1,6 +1,6 @@
 # Déployer OOTS-France sur un serveur
 
-> Ce document décrit **comment installer l'application sur un serveur de test ou de démonstration**, avec la composition Docker du dépôt : le gabarit de la machine, l'ordre des opérations et ce qui les rend irréversibles, ce qu'il faut exposer et ce qu'il faut cacher, et comment mettre à jour. Il ne redit pas ce qui est écrit ailleurs :
+> Ce document décrit **comment installer l'application sur un serveur de test ou de démonstration**, avec la composition Docker du dépôt : le gabarit de la machine, l'ordre des opérations et ce qui les rend irréversibles, ce qu'il faut exposer et ce qu'il faut cacher, comment mettre à jour, revenir en arrière, sauvegarder et restaurer. Il ne redit pas ce qui est écrit ailleurs :
 >
 > | Pour… | Voir |
 > | --- | --- |
@@ -230,14 +230,44 @@ Les journaux de `web` et `worker` vont dans `docker logs`, bornés par la rotati
 
 ## Ce qu'il faut sauvegarder
 
-Tout ce que le dépôt ne reconstruit pas, et que `.gitignore` laisse sur la machine :
+```sh
+$ make backup
+```
 
-- les fichiers `.env*`, qui portent tous les secrets, et le `docker-compose.override.yml` s'il existe ;
-- le keystore de nos clés privées, `oots_acceptance_keystore.jks`, là où [`scripts/pki/`](../scripts/pki/) l'a créé, son *keystore password* et le *keypair password* de chaque clé : sans eux, le certificat de la PKI ne sert plus à rien ;
-- le volume `postgres_data` — l'état des échanges, le journal des échanges que l'article 17 impose de garder douze mois, la file des jobs ;
-- le volume `shared_db_file_system` — la base de Domibus, où vivent le PMode, le compte d'accès, les filtres de message et les messages échangés ;
-- le répertoire `./domibus`, **fichiers cachés compris** : le keystore et le truststore que la passerelle relit à chaque démarrage, sous `keystores/`, le PMode et le truststore que le Technical Support Dashboard a publiés et leurs `*.precedent`, et les règles de notification que `configure_domibus.sh` a écrites — sans `.configured`, l'image rejoue son initialisation au démarrage suivant et écrase ces règles et ces stores ;
-- ce que le frontal garde sur cette machine — avec le gabarit du dépôt, le répertoire `./nginx` : la configuration éditée, le compte Let's Encrypt et les certificats, dont le renouvellement forcé compte dans les limites de l'autorité.
+[`scripts/backup_server.sh`](../scripts/backup_server.sh) écrit sous `sauvegardes/<date UTC>/`, à la racine du dépôt — que `.gitignore` et `.dockerignore` tiennent hors du dépôt et de l'image —, tout ce que le dépôt ne reconstruit pas :
+
+- `application.sql` — la base de l'application, volume `postgres_data` : l'état des échanges, le journal des échanges que l'article 17 impose de garder douze mois, la file des jobs. Exportée par `pg_dump`, sans propriétaire ni droits : la restauration les repose par `rails db:privileges` ;
+- `passerelle.sql` — la base de Domibus, volume `shared_db_file_system`, où vivent le PMode, le compte d'accès, les filtres de message et les messages échangés ;
+- `domibus.tgz` — le répertoire `./domibus`, **fichiers cachés compris** : le keystore et le truststore que la passerelle relit à chaque démarrage, sous `keystores/`, le PMode et le truststore que le Technical Support Dashboard a publiés et leurs `*.precedent`, et les règles de notification que `configure_domibus.sh` a écrites — sans `.configured`, l'image rejoue son initialisation au démarrage suivant et écrase ces règles et ces stores ;
+- `nginx.tgz`, s'il existe, le répertoire `./nginx` du gabarit : la configuration éditée du frontal, le compte Let's Encrypt et les certificats, dont le renouvellement forcé compte dans les limites de l'autorité ; et `docker-compose.override.yml` s'il existe.
+
+Chaque export se vérifie avant que la sauvegarde ne prenne son nom — la ligne de fin de chaque dump, la lecture de chaque archive — ; un export incomplet fait sortir la commande en erreur, sans laisser de répertoire. Les archives se font dans un conteneur de l'image de l'application, en `root` : `./domibus` appartient à l'utilisateur de l'image de la passerelle, et se lit sans les ACL de [l'installation](#3-installer). La machine garde les `SAUVEGARDES_GARDEES` dernières — 7 dans `.env.template` ; absente de `.env`, la sauvegarde refuse de tourner, celle de `make update` comprise —, celles de `make backup` comme celles que `make update` prend, et jamais ne retire celle qu'a prise la dernière mise à jour. L'heure à laquelle on la lance est celle de l'exploitant : rien ne la planifie.
+
+> [!IMPORTANT]
+> **Une sauvegarde ne suffit pas à rendre le serveur : il faut les fichiers `.env*`, qu'elle ne contient jamais.** Ils portent les secrets qui déchiffrent le journal — en perdre un le rend définitivement illisible, [journal_des_echanges.md](journal_des_echanges.md) — et le mot de passe du keystore que `./domibus` porte : ils ne voyagent pas avec ce qu'ils protègent. Se gardent aussi à part le keystore de nos clés privées, `oots_acceptance_keystore.jks`, là où [`scripts/pki/`](../scripts/pki/) l'a créé, son *keystore password* et le *keypair password* de chaque clé, et la configuration d'un frontal qui tourne hors de la composition.
+
+> [!WARNING]
+> **Une sauvegarde porte, sans les chiffrer, les clés privées de la passerelle et du frontal** — `keystores/gateway_keystore.p12` dans `domibus.tgz`, les clés Let's Encrypt dans `nginx.tgz` — et une copie du journal que la purge nocturne n'atteint plus. Le répertoire n'est lisible que de l'exploitant (`umask 077`) ; où une copie part hors de la machine, et sous quelle protection, n'est pas encore écrit.
+
+### Restaurer
+
+```sh
+$ make restore SAUVEGARDE=<date> ECRASER="application passerelle"   # tout
+$ make restore SAUVEGARDE=<date> SEULEMENT=application ECRASER=application   # la base de l'application seule
+```
+
+[`scripts/restore_server.sh`](../scripts/restore_server.sh) refuse, avant d'arrêter quoi que ce soit, une sauvegarde dont un export est tronqué ou une archive illisible, et d'écraser ce qu'`ECRASER` ne nomme pas : la base de l'application dès qu'elle porte une table, la base et le répertoire de la passerelle dans tous les cas — l'image de la passerelle initialise sa base dès son premier démarrage, et une base qui paraît vide ne prouve rien. Puis il arrête `web`, `worker` et `fake-france-connect` — et la passerelle pour une restauration entière —, recrée la base de l'application depuis l'export, en une seule transaction, et rejoue `rails db:privileges` ; pour une restauration entière, il remplace la base de la passerelle par son export, vide `./domibus` et y désarchive le sien. `./nginx` et `docker-compose.override.yml` ne reviennent que s'ils manquent : la configuration d'un frontal qui tourne n'est pas écrasée. Les bases qu'il a dû démarrer restent démarrées. Parmi `web`, `worker`, `fake-france-connect` et la passerelle, il redémarre ce qui tournait avant lui, et rien d'autre — sauf quand la base remise précède la version de l'arbre, qui attend encore des migrations sur elle : `web`, `worker` et `fake-france-connect` restent alors arrêtés, et c'est `make rollback` qui les démarre, sur la version que la dernière mise à jour a consignée — sans elle, `make rollback` n'a rien à ramener, et c'est à l'exploitant de remettre l'arbre à une version qui ne les attend pas. De même quand elle porte des migrations que l'arbre ne connaît pas — une sauvegarde prise sur une version plus récente, restaurée après un retour : ils restent arrêtés, et `make update` ramène la version qui les porte. Une fois restauré il le dit, puis redémarre ce qui tournait, et sort en erreur si `/up` ne répond pas ou si un service redémarré ne tourne pas.
+
+**La restauration se rejoue à blanc** sur une pile jetable, par exemple un worktree (`scripts/worktree.sh`, puis `make setup`) qui reçoit les mêmes `.env*` et la sauvegarde sous `sauvegardes/` :
+
+```sh
+$ make backup
+$ docker compose down --volumes
+$ make restore SAUVEGARDE=<date> ECRASER="application passerelle"
+$ docker compose up --detach --no-deps postgres web worker
+```
+
+Le journal se relit alors dans `/admin/journal`, la fiche d'un événement affichant son sujet déchiffré : la preuve que les secrets et la sauvegarde vont ensemble.
 
 ## Mettre à jour
 
@@ -248,12 +278,25 @@ $ make update
 [`scripts/update_server.sh`](../scripts/update_server.sh) enchaîne, dans cet ordre, et s'arrête au premier pas qui échoue :
 
 1. `git pull --ff-only` — puis il se relance lui-même depuis la copie tirée, pour ne pas jouer la moitié d'une version et la moitié de la suivante. Un arbre qui ne s'avance pas en *fast-forward* a été édité sur place, et le script s'y arrête ;
-2. `make check-env` et `make check-secrets` — avant de rien construire, pour qu'une variable gagnée par un template soit nommée ici et non par un `web` qui refuse de démarrer une fois l'ancien conteneur parti. `make check-env` nomme les variables à ajouter aux `.env*` ; leurs templates disent ce qu'elles attendent, et la valeur qu'elles prennent sur un poste de développement — à ne pas recopier telle quelle, ce que `make check-secrets` vérifie pour celles qui sont des secrets ;
-3. `docker compose build web` ;
-4. `rails db:prepare` puis `rails db:privileges`, sur la nouvelle image, pendant que l'ancienne version sert encore : une migration qui échoue la laisse en place. `db:privileges` se rejoue après chaque migration, pour la raison que `lib/database_privileges.rb` donne ;
-5. `make assets` ;
-6. `docker compose up -d --no-deps web worker`, et `fake-france-connect` avec eux s'il tournait — il emprunte le réseau de `web`, que la recréation détruit. `--no-deps` laisse la passerelle et sa base telles qu'elles tournent, même quand `docker-compose.yml` leur nomme une autre image : la commande le dit alors en finissant, et leur montée suit [la procédure plus bas](#monter-la-passerelle-dun-serveur-dont-la-base-existe) ;
-7. `curl` sur `/up`, jusqu'au `200`, deux minutes au plus.
+2. si l'arbre a changé depuis la version que la dernière mise à jour ou le dernier retour a laissée — tiré par ce `git pull` ou à la main —, il consigne dans `sauvegardes/.mise-a-jour` cette version et garde l'image de l'application sous le tag `precedente`, ce dont `make rollback` a besoin. Une mise à jour arrêtée en chemin puis rejouée, sans `make rollback` entre les deux, ne réécrit ni l'un ni l'autre : le retour mène toujours à la dernière version qui a réussi ;
+3. `make check-env` et `make check-secrets` — avant de rien construire, pour qu'une variable gagnée par un template soit nommée ici et non par un `web` qui refuse de démarrer une fois l'ancien conteneur parti. `make check-env` nomme les variables à ajouter aux `.env*` ; leurs templates disent ce qu'elles attendent, et la valeur qu'elles prennent sur un poste de développement — à ne pas recopier telle quelle, ce que `make check-secrets` vérifie pour celles qui sont des secrets ;
+4. `docker compose build web` ;
+5. les migrations en attente, lues par `rails db:migrate:status` sur la nouvelle image :
+   - **aucune** : `rails db:prepare` pendant que l'ancienne version sert encore, jusqu'au redémarrage ;
+   - **au moins une** : `web`, `worker` et `fake-france-connect` s'arrêtent, `make backup` prend une sauvegarde — rien ne s'écrit entre elle et la première migration —, puis `rails db:prepare` les joue. Le dépôt s'autorise une migration sans fenêtre de compatibilité ([CLAUDE.md](../CLAUDE.md#architecture-rules)) : l'ancien code ne saurait pas forcément lire le schéma qu'elle pose, et le service est coupé le temps qu'elles passent. Une sauvegarde qui échoue arrête tout, aucune migration jouée ; une migration qui échoue aussi, et la sortie nomme celles qui ont passé, celle qui a échoué, puis les deux commandes du retour, dans l'ordre — `make restore SAUVEGARDE=<celle d'avant> SEULEMENT=application ECRASER=application`, puis `make rollback`. Quand cette mise à jour n'a consigné aucun départ — l'arbre n'ayant pas changé depuis la version qui tourne —, seule la restauration est proposée : il n'y a pas de version d'avant où revenir. Dans les deux cas l'application **reste arrêtée** : le dépôt est monté dans `web`, et relancer l'ancienne image lui ferait charger le code tiré ;
+
+   puis `rails db:privileges`, qui se rejoue après chaque migration pour la raison que `lib/database_privileges.rb` donne ;
+6. `make assets` ;
+7. `docker compose up -d --no-deps web worker`, et `fake-france-connect` avec eux s'il a un conteneur — il emprunte le réseau de `web`, que la recréation détruit. `--no-deps` laisse la passerelle et sa base telles qu'elles tournent, même quand `docker-compose.yml` leur nomme une autre image : la commande le dit alors en finissant, et leur montée suit [la procédure plus bas](#monter-la-passerelle-dun-serveur-dont-la-base-existe) ;
+8. `curl` sur `/up`, jusqu'au `200`, deux minutes au plus ([`scripts/ci/wait_for_web.sh`](../scripts/ci/wait_for_web.sh)).
+
+### Revenir à la version d'avant
+
+```sh
+$ make rollback
+```
+
+[`scripts/rollback_server.sh`](../scripts/rollback_server.sh) ramène le serveur au commit que la dernière mise à jour a consigné. Il confronte d'abord la table `schema_migrations` aux migrations que ce commit connaît : si la base en porte une qu'il ignore, il la nomme, nomme la sauvegarde prise avant elle — ou dit qu'elle n'existe plus — et la commande qui la restaure, et s'arrête sans rien toucher. Il ne restaure jamais la base lui-même : restaurer efface ce qui s'est écrit depuis, le journal compris, et c'est le geste de l'exploitant. Sinon il arrête `web`, `worker` et `fake-france-connect` s'il a un conteneur, ramène l'arbre par `git reset --keep` — la branche reste `main`, et le `make update` suivant ramènera la version nouvelle —, remet l'image gardée sous son nom, rejoue `make assets` pour cet arbre, recrée ces services et attend le `200` de `/up` ; un pas qui échoue après l'arrêt le dit, l'application arrêtée. La passerelle n'est pas touchée. Le retour clôt la mise à jour : la suivante consigne son propre départ.
 
 Si la mise à jour touche ce que `scripts/configure_domibus.sh` écrit dans `ws-plugin.properties`, le rejouer puis redémarrer la passerelle. Il lit ses variables dans les `.env*` —
 
@@ -355,7 +398,7 @@ $ <dépôt>/scripts/pki/generate_csr.sh        # demande le keystore password, �
 Le premier crée `oots_acceptance_keystore.jks` et y engendre notre clé privée, une clé RSA de 3072 bits — le [chapitre 4.7](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932931#id-4.7eDeliveryProfilingandConfigurationv2.0.1%28July2026%29-4.2SecurityprofilingforuseofeDeliveryAS41.16) recommande plus de 3000 bits au § 4.2 —, sous le sujet `CN=OOTS_AP_ACC_FR_001, OU=OOTS, O=DINUM, C=FR`, les trois derniers champs étant ceux que le [§ 4.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932931#id-4.7eDeliveryProfilingandConfigurationv2.0.1%28July2026%29-4.3SecurityprofilingforuseofeDeliveryAS42.0) demande au certificat d'un point d'accès ; le second en tire le CSR, qui part à la PKI eDelivery. Pour un renouvellement, les deux se rejouent dans le même répertoire : le premier ajoute au keystore une clé sous un alias neuf, `OOTS_AP_ACC_FR_001-2`, puis `-3`…, sans toucher les précédentes — celle du certificat déployé sert jusqu'à ce que le nouveau soit installé —, et le second tire le CSR de la dernière ajoutée, celle dont l'alias porte le plus haut numéro, dans `<alias>.csr`, sans jamais écraser un CSR déjà écrit. La PKI rend, dans S-CIRCABC, `OOTS_AP_ACC_FR_001.pem`, notre certificat, `OOTS_AP_ACC_FR_001-bundle.pem`, sa chaîne, et `OOTS_AP_ACC_FR_001.p7b`, les mêmes au format PKCS#7, qui ne sert pas ici.
 
 > [!IMPORTANT]
-> `oots_acceptance_keystore.jks` et ses mots de passe sont la seule copie de nos clés privées : la PKI ne les rend jamais, et sans elles le certificat ne sert à rien. Les deux scripts refusent de tourner dans un dépôt git, pour que ce fichier n'y entre jamais ; [la sauvegarde](#ce-quil-faut-sauvegarder) l'emporte.
+> `oots_acceptance_keystore.jks` et ses mots de passe sont la seule copie de nos clés privées : la PKI ne les rend jamais, et sans elles le certificat ne sert à rien. Les deux scripts refusent de tourner dans un dépôt git, pour que ce fichier n'y entre jamais, et [`make backup`](#ce-quil-faut-sauvegarder) ne l'emporte pas : il se garde à part, avec ses mots de passe, hors de la machine.
 
 Le point d'accès se déclare sur le [Technical Support Dashboard](https://tsd-acc.oots.tech.ec.europa.eu) de la Commission, que le coordinateur national ouvre à un *Technical Contact Point* — la démarche est celle du [Service Desk OOTS](https://ec.europa.eu/digital-building-blocks/sites/display/OOTS/Service+Desk). La déclaration porte la partie `AP_FR_01` sous `urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR` — celle que le DSD publie —, l'URL `https://<domaine>/domibus/services/msh`, l'adresse IP publique du serveur, et le certificat que la PKI eDelivery a rendu sur un CSR engendré ici, dont la clé privée n'a jamais quitté le serveur. Validée par un second TCP puis activée, elle fait publier par le Technical Support Dashboard un **PMode** (`AP_FR_01.xml`) et un **truststore** (`gateway_truststore.jks`, mot de passe `test123`), l'un et l'autre regénérés à chaque changement d'un point d'accès, quel que soit l'État membre : le Technical Support Dashboard le notifie, et il faut alors les recharger.
 
