@@ -207,6 +207,14 @@ RSpec.describe DemoRequestZoneComponent, type: :component do
       expect(page).to have_css('[lang="DE"]', text: 'Ihre Bescheinigung')
     end
 
+    # OOTS-377 RG12: a description without a language declares none.
+    it 'declares no language for a description that names none' do
+      request.preview_descriptions = [{ 'language' => nil, 'text' => 'Ihre Bescheinigung' }]
+      render_inline(zone)
+
+      expect(page).to have_css('.demo-request__description:not([lang])', text: 'Ihre Bescheinigung')
+    end
+
     # Implementing regulation 2022/1463, article 11(2)(b): the user is told
     # they will be redirected, by the procedure where the correspondent said nothing.
     it 'says where the user is going when the correspondent wrote no description' do

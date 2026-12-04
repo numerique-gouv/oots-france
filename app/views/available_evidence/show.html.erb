@@ -16,10 +16,10 @@
 
   <section aria-labelledby="titre-exigence">
     <p class="fr-mb-1w fr-text-mention--grey"><%= t('available_evidence.show.kicker') %></p>
-    <h2 id="titre-exigence" lang="<%= requirement.label_language&.downcase %>"><%= requirement.display_name %></h2>
+    <%= tag.h2(requirement.display_name, id: 'titre-exigence', lang: requirement.label_language&.downcase.presence) %>
     <% if requirement.detail.present? %>
-      <p class="fr-col-12 fr-col-lg-8 fr-px-0 fr-mb-4w" lang="<%= requirement.detail_language&.downcase %>"><%=
-            requirement.detail %></p>
+      <%= tag.p(requirement.detail, class: 'fr-col-12 fr-col-lg-8 fr-px-0 fr-mb-4w',
+            lang: requirement.detail_language&.downcase.presence) %>
     <% end %>
 
     <% if @availability.nothing_published? %>

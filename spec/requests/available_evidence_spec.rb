@@ -302,6 +302,39 @@ RSpec.describe 'AvailableEvidence' do
     end
   end
 
+  # OOTS-377 CA11 and CA12: a language the copy does not carry is declared
+  # nowhere, and the tab names the page, then the site.
+  describe 'a requirement named in no known language' do
+    before do
+      answers = snapshot_answers
+      key = snapshot_key({ queryId: EvidenceBrokerClient::REQUIREMENTS_QUERY })
+      answers[key] = answers[key].gsub(/(<sdg:(?:Name|Description)) lang="[^"]*"/, '\\1')
+      result = Directories::ProductionSweep::Result.new(answers: answers.transform_values { recorded(it) },
+        own_instances: [], absences: {})
+      DirectorySnapshot.record!(result, taken_at: Time.current)
+    end
+
+    it 'declares no language for its name, and no empty one anywhere' do
+      get available_evidence_path(requirement_uuid)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.at_css('h2#titre-exigence')['lang']).to be_nil
+      expect(response.body).not_to include('lang=""')
+      expect(page.at_css('title').text).to eq("#{page.at_css('h2#titre-exigence').text} - OOTS-France")
+    end
+  end
+
+  # OOTS-377 RG12: a title without a language, beside one with, declares none.
+  it 'declares no language for a title the directory published without one' do
+    evidence_type = EvidenceType.new(id: 'type',
+      descriptions: { 'FR' => 'Justificatif', nil => 'Nachweis', '' => 'Bescheinigung' })
+    html = Nokogiri::HTML.fragment(ApplicationController.render(partial: 'available_evidence/titles',
+      locals: { evidence_type: }))
+
+    expect(html.to_html).not_to include('lang=""')
+    expect(html.css('p').map { it.text.squish }).to eq(%w[Justificatif Nachweis Bescheinigung])
+  end
+
   # CA5, RG5: the deployment exchanges in acceptance through a proxy; the
   # pages show the production copy all the same, and ask no directory.
   context 'when the deployment exchanges in acceptance' do

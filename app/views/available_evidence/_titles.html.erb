@@ -2,7 +2,8 @@
     first: a type is usually titled in its own language alone, and the reader
     needs the original to recognise it. %>
 <% chosen = evidence_type.label_language %>
-<p class="fr-mb-0" lang="<%= chosen&.downcase %>"><%= evidence_type.label || evidence_type.id %></p>
+<%= tag.p(evidence_type.label || evidence_type.id, class: 'fr-mb-0', lang: chosen&.downcase.presence) %>
 <% evidence_type.descriptions.except(chosen).each do |language, title| %>
-  <p class="fr-text--xs fr-mb-0 fr-text-mention--grey"><%= language %> · <%= tag.span(title, lang: language.to_s.downcase) %></p>
+  <p class="fr-text--xs fr-mb-0 fr-text-mention--grey"><%=
+    safe_join([language, tag.span(title, lang: language&.downcase.presence)].compact_blank, ' · ') %></p>
 <% end %>

@@ -49,8 +49,8 @@
     <div class="fr-callout fr-mb-0 demo-request__preview">
       <p class="fr-callout__title"><%= t('components.demo_request_zone.preview_title') %></p>
       <% if preview_description.present? %>
-        <p class="fr-callout__text demo-request__description"
-          lang="<%= preview_description_language %>"><%= preview_description %></p>
+        <%= tag.p(preview_description, class: 'fr-callout__text demo-request__description',
+              lang: preview_description_language.presence) %>
       <% else %>
         <p class="fr-callout__text"><%= t('components.demo_request_zone.preview_lead') %></p>
       <% end %>
