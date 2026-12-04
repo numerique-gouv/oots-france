@@ -57,6 +57,57 @@ RSpec.describe 'scripts/check_secrets.sh' do
     expect(output).to include('JETON_API_PARTICULIER porte encore la valeur de développement')
   end
 
+  # CA9.
+  it 'admet le jeton public à côté du staging écrit avec une barre finale' do
+    output, status = verdict_with('JETON_API_PARTICULIER' => public_token,
+      'URL_API_PARTICULIER' => "#{template_value('URL_API_PARTICULIER')}/")
+
+    expect(status).to be_success, output
+  end
+
+  describe 'le faux FranceConnect+ sur un déploiement de production' do
+    # CA5.
+    it 'le refuse sur les annuaires de production' do
+      output, status = verdict_with('JETON_API_PARTICULIER' => public_token, 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod')
+
+      expect(status).not_to be_success
+      expect(output).to include('le faux FranceConnect+ est déclaré sur un déploiement de production',
+        'ENVIRONNEMENT_SERVICES_COMMUNS=prod')
+    end
+
+    it 'le refuse à côté d’une autre API Particulier' do
+      output, status = verdict_with('JETON_API_PARTICULIER' => 'jeton-datapass',
+        'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr')
+
+      expect(status).not_to be_success
+      expect(output).to include('le faux FranceConnect+ est déclaré', 'URL_API_PARTICULIER hors du staging')
+    end
+
+    it 'lit les annuaires de production quelle que soit leur casse' do
+      output, status = verdict_with('JETON_API_PARTICULIER' => public_token, 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'PROD')
+
+      expect(status).not_to be_success
+      expect(output).to include('ENVIRONNEMENT_SERVICES_COMMUNS=prod')
+    end
+
+    it 'nomme les deux marqueurs à la fois' do
+      output, status = verdict_with('JETON_API_PARTICULIER' => 'jeton-datapass', 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
+        'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr')
+
+      expect(status).not_to be_success
+      expect(output).to include('ENVIRONNEMENT_SERVICES_COMMUNS=prod, URL_API_PARTICULIER hors du staging')
+    end
+
+    it 'admet la production qui ne déclare que le vrai' do
+      output, status = verdict_with({ 'JETON_API_PARTICULIER' => 'jeton-datapass',
+                                      'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
+                                      'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr' }
+        .merge(only_the_real_france_connect))
+
+      expect(status).to be_success, output
+    end
+  end
+
   it 'refuse toujours une autre valeur de développement' do
     output, status = verdict_with('JETON_API_PARTICULIER' => public_token,
       'POSTGRES_PASSWORD' => template_value('POSTGRES_PASSWORD'))

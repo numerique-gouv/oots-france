@@ -8,7 +8,10 @@
 # set, and everything else takes the value its template carries — which the
 # command line overrides, one variable at a time,
 # scripts/ci/prepare_environment.sh letting the environment win. It demands
-# `URL_OOTS_FRANCE`, having no default worth taking.
+# `URL_OOTS_FRANCE`, having no default worth taking. And it refuses to install
+# a deployment of production — `ENVIRONNEMENT_SERVICES_COMMUNS=prod`, or an
+# `URL_API_PARTICULIER` other than the staging — unless the three variables of
+# the fake FranceConnect+ are passed empty.
 #
 # It stops there, before `make setup`: what follows creates the containers, and
 # an operator has a firewall and a docker-compose.override.yml to put in place
@@ -99,9 +102,36 @@ adresseDuGabarit() {
   printf '%s' "${lue%% #*}"
 }
 
+# The address passed, compared as `Settings.api_particulier_url` reads it: a
+# final slash names the same API.
+apiParticulierReelle() {
+  passee=$(printenv URL_API_PARTICULIER 2>/dev/null || adresseDuGabarit)
+  gabarit=$(adresseDuGabarit)
+  [ "${passee%/}" != "${gabarit%/}" ]
+}
+
 jetonPublicDuStaging() {
-  [ "$1" = JETON_API_PARTICULIER ] &&
-    [ "$(printenv URL_API_PARTICULIER 2>/dev/null || adresseDuGabarit)" = "$(adresseDuGabarit)" ]
+  [ "$1" = JETON_API_PARTICULIER ] && ! apiParticulierReelle
+}
+
+# A deployment of production, as `Settings::Contract` recognises one: the
+# directories of `prod`, whatever its case, or an API Particulier other than the
+# staging.
+deProduction() {
+  [ "$(printenv ENVIRONNEMENT_SERVICES_COMMUNS 2>/dev/null | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" = prod ] ||
+    apiParticulierReelle
+}
+
+# The three variables of the fake FranceConnect+ a deployment of production has
+# not passed empty — left out, they would take the template's values.
+passeeVide() {
+  printenv "$1" >/dev/null 2>&1 && [ -z "$(printenv "$1")" ]
+}
+
+fauxFranceConnectRestant() {
+  for nom in URL_FAUX_FRANCE_CONNECT IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT SECRET_CLIENT_FAUX_FRANCE_CONNECT; do
+    passeeVide "$nom" || printf ' %s' "$nom"
+  done
 }
 
 # Empty and absent are the same answer here, unlike everywhere else in
@@ -136,6 +166,19 @@ while read -r nom format; do
     ENGENDRES="$ENGENDRES $nom"
   fi
 done < scripts/secret_variables
+
+# Refused before anything is written: the fake lets a visitor type a real
+# person's identity by hand, and `Settings::Contract` would refuse to start on
+# it anyway, once the files are in place.
+if deProduction; then
+  RESTANTS=$(fauxFranceConnectRestant)
+  if [ -n "$RESTANTS" ]; then
+    echo "❌ Déploiement de production : le faux FranceConnect+ y laisserait saisir à la main l'identité d'une personne réelle." >&2
+    echo "   Passer vides à ce script :$RESTANTS, et déclarer le vrai FranceConnect+." >&2
+    echo "   Voir docs/deploiement.md." >&2
+    exit 1
+  fi
+fi
 
 # `db/seeds.rb` reads this to withhold the fifteen demonstration exchanges.
 # Set afterwards, the server already has them in its database — which is why it
