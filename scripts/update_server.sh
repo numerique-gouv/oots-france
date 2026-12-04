@@ -87,6 +87,7 @@ scripts/check_environment.sh
 scripts/check_secrets.sh
 
 echo "→ Image de l'application"
+. scripts/image_target.sh
 docker compose build web
 
 docker compose up --detach postgres

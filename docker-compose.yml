@@ -17,6 +17,9 @@ x-kit-node: &kit-node
 x-oots: &configuration-base
   build:
     context: .
+    # The image a workstation needs, browser included, unless the server
+    # scripts ask for the one without it: `scripts/image_target.sh`.
+    target: ${CIBLE_IMAGE:-development}
   # One image for `web`, `worker`, `test` and `fake-france-connect`: without
   # this explicit name, Compose derives one per service and `docker compose
   # build web` would build only one of the four. Compose always interpolates
@@ -26,6 +29,11 @@ x-oots: &configuration-base
   # Compose builds the missing image of a service with a `build:` section; left
   # unset, it first tries to pull it from Docker Hub, which never has it.
   pull_policy: never
+  # Never root, and the uid of whoever starts the stack, so that what it writes
+  # into the mounted repository — `tmp/`, `log/` — is theirs to remove.
+  # `scripts/ci/prepare_environment.sh` writes it into `.env`; the default is
+  # the image's own account.
+  user: ${UTILISATEUR_CONTENEURS:-1000:1000}
   env_file:
     - ./.env.oots
   # The key of the development credentials, when whoever starts the stack holds

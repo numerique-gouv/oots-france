@@ -90,12 +90,12 @@ termine "$EN_COURS/passerelle.sql" '^-- Dump completed' \
   || echoue "l'export de la base de la passerelle est tronqué"
 
 # Archived inside a container of the application's image, which mounts the
-# checkout and runs as root: ./domibus belongs to the uid of the gateway's
-# image, under a umask that leaves the operator unable to read it without the
-# ACLs of docs/deploiement.md. The archive comes out on the standard output,
-# so that the operator owns it.
+# checkout, run as root rather than under the image's account: ./domibus
+# belongs to the uid of the gateway's image, under a umask that leaves the
+# operator unable to read it without the ACLs of docs/deploiement.md. The
+# archive comes out on the standard output, so that the operator owns it.
 archive() {
-  docker compose run --rm --no-deps -T web tar czf - -C "$1" . > "$EN_COURS/$1.tgz" \
+  docker compose run --rm --no-deps -T --user root web tar czf - -C "$1" . > "$EN_COURS/$1.tgz" \
     || echoue "l'archive de ./$1 a échoué"
   tar tzf "$EN_COURS/$1.tgz" > /dev/null || echoue "l'archive de ./$1 est illisible"
 }

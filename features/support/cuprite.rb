@@ -15,8 +15,9 @@ require 'capybara/cuprite'
 Capybara.register_driver(:cuprite) do |app|
   Capybara::Cuprite::Driver.new(
     app,
-    # Chrome's own sandbox cannot start under the root this image runs as. This
-    # is Ferrum's own switch for it, and all it adds is `--no-sandbox` and
+    # Chrome's own sandbox cannot start in a container, which grants neither
+    # root nor user namespaces to the account the image runs as. This is
+    # Ferrum's own switch for it, and all it adds is `--no-sandbox` and
     # `--disable-setuid-sandbox`; `--disable-dev-shm-usage`, the other classic
     # container failure, is already in its defaults.
     dockerize: true,

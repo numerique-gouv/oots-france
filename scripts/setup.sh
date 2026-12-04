@@ -54,6 +54,7 @@ docker compose up --detach domibus
 # Tomcat takes a long time to deploy the webapp: building here fills that dead
 # time rather than waiting it out.
 echo "→ Image de l'application, pendant le déploiement de la webapp"
+. scripts/image_target.sh
 docker compose build web
 
 scripts/ci/wait_for_domibus.sh
