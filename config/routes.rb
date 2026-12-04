@@ -78,16 +78,16 @@ Rails.application.routes.draw do
 
   # The loader that frames the card, one address per version, each never
   # changing (RG3).
-  get 'carte/:version/chargeur.js', to: 'card/loaders#show', as: :card_loader, format: false,
-    constraints: { version: Regexp.union(Card::LoadersController::VERSIONS.keys) }
+  get 'carte/:version/chargeur.js', to: Card::LoaderEndpoint, as: :card_loader, format: false,
+    constraints: { version: Regexp.union(Card::LoaderEndpoint::VERSIONS.keys) }
 
   # A fake procedure portal placing the card from another origin, where the
   # card is looked at: on a development machine and in the suites, and
   # nowhere else, as the development session of the console.
   if Rails.env.local?
     get 'faux_portail', to: 'fake_portal#show', as: :fake_portal
-    post 'faux_portail/jeton', to: 'fake_portal#token', as: :fake_portal_token
-    post 'faux_portail/document', to: 'fake_portal#document', as: :fake_portal_document
+    post 'faux_portail/jeton', to: 'fake_portal/tokens#create', as: :fake_portal_token
+    post 'faux_portail/document', to: 'fake_portal/documents#create', as: :fake_portal_document
   end
 
   # Where a correspondent's preview space sends the user back (chapter 4.9 §5):

@@ -1096,7 +1096,13 @@ end
 # demonstration procedure, whose route it names, and receives the evidence on
 # its own route. No row of the card's memory: only a request writes one.
 if Rails.env.development?
-  demo_address = Settings.evidence_requesters_data.dig(Settings.demo_requester_id, 'url')
+  # The address the demonstration declares, the one the worker reaches the
+  # stack by; the deployment's own where it declares none.
+  demo_address = begin
+    Settings.evidence_requesters_data.dig(Settings.demo_requester_id, 'url')
+  rescue ConfigurationError
+    nil
+  end || "#{Settings.oots_france_url}/demo"
   portal = RequesterRegistration.find_or_initialize_by(siret: FakePortalController::SIRET)
   portal.update!(
     name: 'Faux portail de démarche', jwks_url: "#{demo_address}/auth/cles_publiques",

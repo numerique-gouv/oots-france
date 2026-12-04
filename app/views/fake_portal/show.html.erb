@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= stylesheet_link_tag 'dsfr.min' %>
     <script src="<%= Settings.oots_france_url %><%= card_loader_path(version: 'v1.0.0') %>"
-            integrity="<%= Card::LoadersController.integrity('v1.0.0') %>" crossorigin="anonymous" defer></script>
+            integrity="<%= Card::LoaderEndpoint.integrity('v1.0.0') %>" crossorigin="anonymous" defer></script>
   </head>
   <body>
     <main class="fr-container fr-my-4w">
