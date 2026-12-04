@@ -1285,6 +1285,7 @@ fr:
       service_closed: Le requêtage n'est pas ouvert sur ce déploiement.
       unreadable_body: Le corps de la demande n'est pas un JSON lisible.
       unreadable_text: Un texte de la demande porte un caractère nul, ou des octets qui ne sont pas de l'UTF-8.
+      unreadable_parameters: Les paramètres de la demande ne peuvent pas être lus.
       token_missing: "Le jeton doit être porté dans l'en-tête Authorization: Bearer."
     # La lecture des annuaires avant toute demande, `GET /api/v1/resolution`,
     # où les réponses sont nommées par type de justificatif puis par question.

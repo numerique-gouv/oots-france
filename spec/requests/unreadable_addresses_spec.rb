@@ -1,10 +1,13 @@
 require 'rails_helper'
 
-# An address of the requester contract whose query string or path decodes to
-# bytes that are not UTF-8: Rails refuses it before any callback, and the
-# caller still reads the code a null character in the same place receives.
-RSpec.describe 'An address of /api/v1 carrying bytes that are not UTF-8' do
+# An address of the requester contract Rails refuses to read before any
+# callback — a query string or a path decoding to bytes that are not UTF-8, or
+# parameters it cannot build: the caller still reads corps_illisible, as for a
+# null character in the same place.
+RSpec.describe 'An address of /api/v1 Rails refuses to read' do
   let(:exchange_id) { 'f5b2a0e4-6c1d-4b8e-9a3f-2d7c8e1b0a94' }
+
+  let(:reason) { I18n.t('controllers.renders_contract_refusals.unreadable_text') }
 
   before { allow(Settings).to receive(:evidence_request_enabled?).and_return(true) }
 
@@ -14,10 +17,7 @@ RSpec.describe 'An address of /api/v1 carrying bytes that are not UTF-8' do
         send(verb, address, headers:)
 
         expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body).to eq(
-          'code' => 'corps_illisible',
-          'erreur' => I18n.t('controllers.renders_contract_refusals.unreadable_text'),
-        )
+        expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
       end
     end
   end
@@ -82,12 +82,64 @@ RSpec.describe 'An address of /api/v1 carrying bytes that are not UTF-8' do
     end
   end
 
+  describe 'in parameters Rails refuses to build' do
+    let(:reason) { I18n.t('controllers.renders_contract_refusals.unreadable_parameters') }
+
+    {
+      'POST /api/v1/demandes' => [:post, '/api/v1/demandes'],
+      'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%<id>s'],
+      'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%<id>s/previsualisation'],
+    }.each do |route, (route_verb, path)|
+      describe "on #{route}" do
+        let(:verb) { route_verb }
+        let(:address) { "#{format(path, id: exchange_id)}?a=1&a[b]=2" }
+
+        it_behaves_like 'an unreadable request'
+        it_behaves_like 'a journalled refusal'
+      end
+    end
+
+    describe 'on GET /api/v1/resolution' do
+      let(:verb) { :get }
+      let(:address) { '/api/v1/resolution?a=1&a[b]=2' }
+
+      it_behaves_like 'an unreadable request'
+
+      it 'journals nothing, as for a null character' do
+        expect { get address }.not_to change(AuditEvent, :count)
+      end
+    end
+
+    it 'refuses a query string nested deeper than Rails builds' do
+      depth = ActionDispatch::ParamBuilder.default.param_depth_limit + 1
+      post "/api/v1/demandes?a#{'[a]' * depth}=1"
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
+    end
+
+    # Only the query string is read back for its bytes: a form body that is
+    # not UTF-8 reaches the caller as parameters Rails could not build.
+    { 'of a conflicting shape' => 'a=1&a[b]=2', 'carrying bytes that are not UTF-8' => 'x=%FF' }.each do |kind, body|
+      it "refuses a form body #{kind}" do
+        post '/api/v1/demandes', params: body, headers: { 'Content-Type' => 'application/x-www-form-urlencoded' }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
+      end
+    end
+  end
+
   # The refusal comes first, as for a null character: neither the closed
   # service nor the missing token is the caller's to read before it.
   describe 'with the querying closed and no token' do
     before { allow(Settings).to receive(:evidence_request_enabled?).and_return(false) }
 
-    { '/api/v1/demandes?x=%FF' => :post, '/api/v1/demandes/%FF' => :get }.each do |address, verb|
+    {
+      '/api/v1/demandes?x=%FF' => :post,
+      '/api/v1/demandes?a=1&a[b]=2' => :post,
+      '/api/v1/demandes/%FF' => :get,
+    }.each do |address, verb|
       it "refuses #{address} as unreadable" do
         send(verb, address)
 
@@ -115,8 +167,8 @@ RSpec.describe 'An address of /api/v1 carrying bytes that are not UTF-8' do
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'leaves to Rails a query string it refuses for another reason than its bytes' do
-      expect { post '/api/v1/demandes?a=1&a[b]=2' }.not_to change(AuditEvent, :count)
+    it 'leaves to Rails parameters it refuses on a route of the rest of the application' do
+      get '/retour/x?a=1&a[b]=2'
 
       expect(response).to have_http_status(:bad_request)
       expect(response.media_type).not_to eq('application/json')
