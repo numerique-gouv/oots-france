@@ -33,13 +33,15 @@ Mesuré sur la pile complète à vide, en septembre 2026, sur une machine à 2 v
 | --- | --- | --- |
 | `domibus` | 900 Mio | 2,3 Go |
 | `mysql` | 440 Mio | 0,9 Go |
-| `web` | 130 Mio | 2,3 Go (partagée avec `worker`) |
+| `web` | 130 Mio | 0,8 Go (partagée avec `worker`) |
 | `worker` | 130 Mio | |
 | `postgres` | 40 Mio | 0,4 Go |
 | `nginx` | | 0,1 Go |
-| **Total** | **~1,6 Gio** | **~6 Go** |
+| **Total** | **~1,6 Gio** | **~4,5 Go** |
 
 Le CPU n'est jamais le goulot : le trafic est machine à machine, et le seul pic est le déploiement de la webapp Domibus, quelques minutes sur un cœur à chaque démarrage de la passerelle.
+
+L'image de l'application est celle de l'étape `production` du `Dockerfile`, mesurée en décembre 2026 : ni navigateur ni compilateur, et ses processus tournent sous le compte de l'hôte, jamais en root. `make setup` et `make update` la choisissent d'eux-mêmes dès que `.env.oots` porte `RAILS_ENV=production` ; un `docker compose up` nu qui construirait faute d'image prendrait l'étape d'un poste, Chromium compris — moins durcie, rien de cassé.
 
 - **Minimum** : 2 vCPU, 4 Gio de RAM, 20 Go de disque. La pile tourne, sans marge pour construire l'image pendant qu'elle tourne.
 - **Recommandé** : 2 vCPU, 8 Gio, 40 Go. De quoi reconstruire l'image et migrer pendant que la pile tourne, sans pression mémoire.
@@ -47,7 +49,7 @@ Le CPU n'est jamais le goulot : le trafic est machine à machine, et le seul pic
 > [!NOTE]
 > La JVM de Domibus n'a pas de `-Xmx` : elle prend par défaut un quart de la mémoire visible comme tas maximal, soit 1 Gio sur une machine à 4 Gio. Suffisant à vide, sans marge. Pour la borner, ajouter `-Xmx` à `SERVER_INIT_PROPERTIES` dans `docker-compose.yml`, que l'image injecte dans `JAVA_OPTS`.
 
-Prérequis sur la machine : Git, `make` et Docker avec [Compose v2](https://docs.docker.com/compose/releases/migrate/) — 2.24 au moins, pour le `!override` employé plus bas —, rien d'autre ; [la section suivante](#installer-les-outils-sur-une-machine-nue) les installe. Sur le réseau : un nom de domaine qui pointe sur le serveur, les ports 80 et 443 ouverts en entrée **et tous les autres fermés avant la première commande** — `make setup` publie la console de la passerelle et la base sur toutes les interfaces, avec les identifiants par défaut de l'image, voir [plus bas](#ce-qui-est-exposé-et-ce-qui-ne-doit-pas-lêtre) —, et en sortie l'accès à `code.europa.eu:4567` (les images Domibus et MySQL), à `query.cs.acc.oots.tech.ec.europa.eu` en HTTPS, à Let's Encrypt, et une **résolution DNS qui rend les enregistrements NAPTR** — sans elle, toute demande de justificatif échoue en `502`.
+Prérequis sur la machine : Git, `make` et Docker avec [Compose v2](https://docs.docker.com/compose/releases/migrate/) — 2.24 au moins —, rien d'autre ; [la section suivante](#installer-les-outils-sur-une-machine-nue) les installe. Sur le réseau : un nom de domaine qui pointe sur le serveur, les ports 80 et 443 ouverts en entrée et les autres fermés par le pare-feu de l'hébergeur — la pile ne publie les siens que sur la boucle locale, voir [plus bas](#ce-qui-est-exposé-et-ce-qui-ne-doit-pas-lêtre) —, et en sortie l'accès à `code.europa.eu:4567` (les images Domibus et MySQL), à `query.cs.acc.oots.tech.ec.europa.eu` en HTTPS, à Let's Encrypt, et une **résolution DNS qui rend les enregistrements NAPTR** — sans elle, toute demande de justificatif échoue en `502`.
 
 ### Installer les outils sur une machine nue
 
@@ -155,7 +157,7 @@ Ensuite, dans la console Domibus — joignable sur le port `PORT_DOMIBUS` de la 
 
 Voir avec Jo.
 
-Ce que la pile attend du frontal, quel qu'il soit : il termine TLS, mandate `web` sur `PORT_OOTS_FRANCE`, et Rails le suppose (`config.assume_ssl`, `config.force_ssl`) — ce qui vaut aussi pour la passerelle, qui notifie `web` en HTTP sur le réseau docker sans que rien ne redirige cet appel-là. Le `nginx` de `docker-compose.yml` et son [gabarit](../nginx.template/conf/nginx.conf) sont une façon de le faire, pas la seule.
+Ce que la pile attend du frontal, quel qu'il soit : il termine TLS, mandate `web` sur `PORT_OOTS_FRANCE` **en transmettant l'en-tête `Host`** — la production refuse en `403` un hôte qui n'est ni celui d'`URL_OOTS_FRANCE`, ni celui d'une `url` de `DONNEES_REQUETEURS`, ni `web`, le nom sous lequel la passerelle la notifie ; le gabarit le transmet (`$http_host`) —, et Rails le suppose (`config.assume_ssl`, `config.force_ssl`) — ce qui vaut aussi pour la passerelle, qui notifie `web` en HTTP sur le réseau docker sans que rien ne redirige cet appel-là. Le `nginx` de `docker-compose.yml` et son [gabarit](../nginx.template/conf/nginx.conf) sont une façon de le faire, pas la seule.
 
 > [!IMPORTANT]
 > **Le frontal doit accepter des entêtes plus grandes que ses défauts, en réponse comme en requête.** L'application garde dans le navigateur plusieurs cookies chiffrés, que Rails laisse aller chacun jusqu'à 4 Ko : la session, l'identité que la démarche de démonstration a obtenue de FranceConnect+ et son ID Token — deux paires quand un même navigateur joue la démarche sur la console et sur le site public, ce qui peut dépasser à lui seul les 8 Ko par défaut —, l'ID Token ProConnect, le départ de l'identification de l'espace de prévisualisation et ses verdicts. En réponse, le tampon d'entêtes de nginx fait 4 Ko pour le bloc entier : les deux limites se croisent dès que la démarche identifie un usager, et la page revient en `502` — avec `upstream sent too big header` dans le journal d'erreur du frontal, sur une page que Rails avait pourtant rendue. En requête, l'en-tête `Cookie` qui les renvoie tous doit tenir dans un tampon de [`large_client_header_buffers`](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers), 8 Ko par défaut, faute de quoi nginx répond `400`. Le gabarit du dépôt porte les `proxy_buffer_size`, `proxy_buffers`, `proxy_busy_buffers_size` et `large_client_header_buffers` qu'il faut ; un frontal qui tourne hors du compose, comme celui de la machine d'acceptation, ou un autre frontal, a son réglage équivalent à poser à la main.
@@ -207,20 +209,10 @@ Le `401` prouve que le serveur écoute ; il ne dit rien de la passerelle. Dans l
 
 ## Ce qui est exposé, et ce qui ne doit pas l'être
 
-`docker-compose.yml` publie sur **toutes les interfaces** de la machine les ports que `.env` nomme : `PORT_DOMIBUS` (la console de la passerelle) et `PORT_POSTGRES` (la base), en plus de `PORT_OOTS_FRANCE` et `PORT_FAUX_FRANCE_CONNECT` sur `web`. Sur un serveur, **seuls 80 et 443 doivent être atteignables de l'extérieur**. Le navigateur de l'usager est renvoyé au faux FranceConnect+ par la démarche : donner à celui-ci un sous-domaine que le frontal mandate vers `PORT_FAUX_FRANCE_CONNECT` le sert en HTTPS sans rien ouvrir de plus — le faux ne parle pas TLS, et n'a pas à le faire. À défaut de sous-domaine, ce port doit alors être joignable, en clair ; il ne sert que des identités de test.
+`docker-compose.yml` publie les ports que `.env` nomme — `PORT_DOMIBUS` (la console de la passerelle), `PORT_POSTGRES` (la base), `PORT_OOTS_FRANCE` et `PORT_FAUX_FRANCE_CONNECT` sur `web` — **sur la boucle locale de la machine**, et seuls les 80 et 443 de `nginx` sur toutes ses interfaces. Deux réglages de `.env` nomment l'interface de ces publications, et valent `127.0.0.1` absents ou vides : `INTERFACE_PUBLICATION` pour les trois premiers, `INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT` pour le dernier. Le navigateur de l'usager est renvoyé au faux FranceConnect+ par la démarche : donner à celui-ci un sous-domaine que le frontal mandate vers `PORT_FAUX_FRANCE_CONNECT` le sert en HTTPS sans rien ouvrir de plus — le faux ne parle pas TLS, et n'a pas à le faire. À défaut de sous-domaine, ce port doit alors être joignable, en clair : `INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT=0.0.0.0` l'ouvre, lui seul ; il ne sert que des identités de test.
 
 > [!WARNING]
-> Un pare-feu devant les autres ports est indispensable, et il ne suffit pas d'y compter sur `iptables` posé à la main : Docker insère ses propres règles avant celles de l'hôte. Utiliser le pare-feu du fournisseur d'hébergement, ou lier ces publications à `127.0.0.1` dans un `docker-compose.override.yml`, que `.gitignore` laisse local et que Compose charge de lui-même, avec les mêmes variables que le fichier principal :
->
-> ```yaml
-> services:
->   domibus:
->     ports: !override ["127.0.0.1:${PORT_DOMIBUS}:8080"]
->   postgres:
->     ports: !override ["127.0.0.1:${PORT_POSTGRES}:5432"]
-> ```
->
-> `!override` parce qu'une liste de ports s'ajoute à celle du fichier principal au lieu de la remplacer ; il demande Compose 2.24. Écrit avant `make setup`, il vaut dès la création des conteneurs ; après, il faut les recréer.
+> Le pare-feu de l'hébergeur reste dû devant tout ce qui n'est pas 80 et 443 : la boucle locale protège de ce que la pile publie, pas de ce qu'un autre service de la machine écoute. Un `iptables` posé à la main n'y suffit pas pour ce que Docker publie, Docker insérant ses propres règles avant celles de l'hôte.
 
 La passerelle, elle, a une adresse publique par nature : `/domibus/services/msh`, où un correspondant envoie ses messages. Le frontal mandate ce chemin **et lui seul** : sous le même `/domibus/` vivent la console d'administration, son API `/domibus/rest/` et le plugin WS `/domibus/services/wsplugin` par lequel `web` soumet ses messages, qu'un mot de passe serait alors seul à garder. L'exploitant atteint la console par un tunnel SSH sur `PORT_DOMIBUS`, `web` le plugin par le réseau docker.
 
@@ -280,7 +272,7 @@ $ make update
 1. `git pull --ff-only` — puis il se relance lui-même depuis la copie tirée, pour ne pas jouer la moitié d'une version et la moitié de la suivante. Un arbre qui ne s'avance pas en *fast-forward* a été édité sur place, et le script s'y arrête ;
 2. si l'arbre a changé depuis la version que la dernière mise à jour ou le dernier retour a laissée — tiré par ce `git pull` ou à la main —, il consigne dans `sauvegardes/.mise-a-jour` cette version et garde l'image de l'application sous le tag `precedente`, ce dont `make rollback` a besoin. Une mise à jour arrêtée en chemin puis rejouée, sans `make rollback` entre les deux, ne réécrit ni l'un ni l'autre : le retour mène toujours à la dernière version qui a réussi ;
 3. `make check-env` et `make check-secrets` — avant de rien construire, pour qu'une variable gagnée par un template soit nommée ici et non par un `web` qui refuse de démarrer une fois l'ancien conteneur parti. `make check-env` nomme les variables à ajouter aux `.env*` ; leurs templates disent ce qu'elles attendent, et la valeur qu'elles prennent sur un poste de développement — à ne pas recopier telle quelle, ce que `make check-secrets` vérifie pour celles qui sont des secrets ;
-4. `docker compose build web` ;
+4. `docker compose build web`, l'étape `production` du `Dockerfile` puisque `.env.oots` porte `RAILS_ENV=production` ;
 5. les migrations en attente, lues par `rails db:migrate:status` sur la nouvelle image :
    - **aucune** : `rails db:prepare` pendant que l'ancienne version sert encore, jusqu'au redémarrage ;
    - **au moins une** : `web`, `worker` et `fake-france-connect` s'arrêtent, `make backup` prend une sauvegarde — rien ne s'écrit entre elle et la première migration —, puis `rails db:prepare` les joue. Le dépôt s'autorise une migration sans fenêtre de compatibilité ([CLAUDE.md](../CLAUDE.md#architecture-rules)) : l'ancien code ne saurait pas forcément lire le schéma qu'elle pose, et le service est coupé le temps qu'elles passent. Une sauvegarde qui échoue arrête tout, aucune migration jouée ; une migration qui échoue aussi, et la sortie nomme celles qui ont passé, celle qui a échoué, puis les deux commandes du retour, dans l'ordre — `make restore SAUVEGARDE=<celle d'avant> SEULEMENT=application ECRASER=application`, puis `make rollback`. Quand cette mise à jour n'a consigné aucun départ — l'arbre n'ayant pas changé depuis la version qui tourne —, seule la restauration est proposée : il n'y a pas de version d'avant où revenir. Dans les deux cas l'application **reste arrêtée** : le dépôt est monté dans `web`, et relancer l'ancienne image lui ferait charger le code tiré ;
@@ -289,6 +281,22 @@ $ make update
 6. `make assets` ;
 7. `docker compose up -d --no-deps web worker`, et `fake-france-connect` avec eux s'il a un conteneur — il emprunte le réseau de `web`, que la recréation détruit. `--no-deps` laisse la passerelle et sa base telles qu'elles tournent, même quand `docker-compose.yml` leur nomme une autre image : la commande le dit alors en finissant, et leur montée suit [la procédure plus bas](#monter-la-passerelle-dun-serveur-dont-la-base-existe) ;
 8. `curl` sur `/up`, jusqu'au `200`, deux minutes au plus ([`scripts/ci/wait_for_web.sh`](../scripts/ci/wait_for_web.sh)).
+
+### Passer à l'image sans root
+
+Une installation posée avant que l'image ne tourne sous le compte de l'hôte — serveur, poste ou worktree — garde dans le dépôt ce que root y a écrit : `tmp/`, `log/`, `public/assets`, `coverage/`. Les conteneurs, désormais sous le compte de l'hôte, ne peuvent plus y écrire, et `make assets` échoue le premier. **Avant le premier `make update` qui l'amène**, les rendre à ce compte, sans `sudo`, par un conteneur de l'image qui tourne déjà — `./domibus` et `./nginx` restent à qui les possède :
+
+```sh
+$ docker compose run --rm --no-deps --user root web find . -path ./domibus -prune -o -path ./nginx -prune -o -user 0 -exec chown "$(id -u):$(id -g)" {} +
+```
+
+Puis `make update` s'arrête sur `make check-env`, qui nomme trois variables à ajouter à `.env` :
+
+- `UTILISATEUR_CONTENEURS`, le compte sous lequel tournent les conteneurs, celui de l'exploitant : `echo "UTILISATEUR_CONTENEURS=$(id -u):$(id -g)" >> .env` ;
+- `INTERFACE_PUBLICATION=127.0.0.1` ;
+- `INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT=127.0.0.1`, ou `0.0.0.0` si le serveur sert le faux FranceConnect+ sans sous-domaine, [ce port devant alors être joignable](#ce-qui-est-exposé-et-ce-qui-ne-doit-pas-lêtre).
+
+Un `docker-compose.override.yml` écrit pour lier les ports à `127.0.0.1` n'a plus d'objet et peut se retirer. Un frontal qui tourne hors du compose, comme celui de la machine d'acceptation, doit transmettre l'en-tête `Host` à `web` : sans lui, l'application répond `403` à tout ce qui n'est pas `/up`, et la mise à jour finit pourtant au vert.
 
 ### Revenir à la version d'avant
 

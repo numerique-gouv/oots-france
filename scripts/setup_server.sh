@@ -14,8 +14,8 @@
 # the fake FranceConnect+ are passed empty.
 #
 # It stops there, before `make setup`: what follows creates the containers, and
-# an operator has a firewall and a docker-compose.override.yml to put in place
-# first. docs/deploiement.md owns that sequence.
+# an operator has the host's firewall to put in place first. docs/deploiement.md
+# owns that sequence.
 #
 # Usage: URL_OOTS_FRANCE=https://<domaine> scripts/setup_server.sh
 #
@@ -197,9 +197,10 @@ cat <<FIN
 
 ✅ Environnement écrit.$(printf '\n   Secrets engendrés :%s' "$ENGENDRES")
 
-   Avant de monter la pile, et non après — ce qui suit crée les conteneurs :
-   le pare-feu de l'hébergeur, ou un docker-compose.override.yml liant à
-   127.0.0.1 les ports que .env nomme. Voir docs/deploiement.md.
+   La pile ne publie ses ports que sur la boucle locale — seuls les 80 et 443
+   du frontal sont publics —, sauf ce que INTERFACE_PUBLICATION et
+   INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT ouvrent dans .env. Le pare-feu
+   de l'hébergeur reste dû, avant de monter la pile. Voir docs/deploiement.md.
 
    make setup    bases, passerelle configurée, schéma, rôle applicatif
    make assets   les feuilles de style, que la production ne compile pas seule
