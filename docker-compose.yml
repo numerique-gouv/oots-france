@@ -2,6 +2,18 @@ x-domibus: &env-domibus
   env_file:
     - ./.env.domibus
 
+# The part the two example servers of the Node kit share, described where
+# they are declared.
+x-kit-node: &kit-node
+  build: ./kits/node
+  image: oots-france-kit-node-${COMPOSE_PROJECT_NAME}
+  profiles:
+    - kit-node
+  network_mode: "service:web"
+  depends_on:
+    - web
+  command: "sh -c '{ grep -qs OOTS_CLE_SIGNATURE .env || oots-france cle; } && exec node --env-file-if-exists=.env serveur.js'"
+
 x-oots: &configuration-base
   build:
     context: .
@@ -119,6 +131,33 @@ services:
     network_mode: "service:web"
     depends_on:
       - web
+
+  # The two example servers of the Node kit, `kits/node/exemples/`, which the
+  # end-to-end suite registers as French service providers. Under a profile of
+  # their own: `make up` does not start them, `e2e.yml` names them.
+  #
+  # They share `web`'s network namespace, as the fake FranceConnect+ does, and
+  # for a kindred reason: `http://localhost:<port>` is then both the address
+  # they reach OOTS-France at and the `aud` it expects — and `web:4100` and
+  # `web:4200` the addresses the worker delivers to.
+  #
+  # Each draws its key with `oots-france cle` at its first start, into a `.env`
+  # inside the container: stable for the container's life, gone with it.
+  kit-node-avec:
+    <<: *kit-node
+    working_dir: /kit/exemples/avec-le-kit
+    environment:
+      OOTS_FRANCE_URL: http://localhost:${PORT_OOTS_FRANCE}
+      OOTS_SIRET: "00000000000005"
+      PORT: "4100"
+
+  kit-node-sans:
+    <<: *kit-node
+    working_dir: /kit/exemples/sans-le-kit
+    environment:
+      OOTS_FRANCE_URL: http://localhost:${PORT_OOTS_FRANCE}
+      OOTS_SIRET: "00000000000006"
+      PORT: "4200"
 
   # The worker runs in a process of its own: that is what makes the state of the
   # conversations have to be shared and persistent.
