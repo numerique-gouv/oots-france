@@ -4,7 +4,7 @@ class ApplicationController < ActionController::Base
 
   include DemoRoutes
 
-  helper_method :admin_section?, :presentation_page?
+  helper_method :admin_section?, :presentation_page?, :provider_space_page?
 
   # The header's navigation belongs to the administration space, and shows on
   # its pages alone.
@@ -13,6 +13,10 @@ class ApplicationController < ActionController::Base
   # The header of the public site carries the anchors of the presentation
   # page, the contact and the way into the administration space.
   def presentation_page? = false
+
+  # The header of the service provider's space carries the tools of the public
+  # site before the sign-in, and the agent's address and the sign-out after.
+  def provider_space_page? = false
 
   private
 

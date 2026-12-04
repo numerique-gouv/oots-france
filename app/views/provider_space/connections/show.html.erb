@@ -1,0 +1,48 @@
+<% content_for :title, @registration.name %>
+
+<% if @registration.errors.any? %>
+  <%= dsfr_alert(type: :error, title: t('provider_space.connections.show.refused', count: refused_fields(@registration)),
+        size: :md, html_attributes: { class: 'fr-mb-4w' }) %>
+<% end %>
+
+<h1 class="fr-h3 fr-mb-1w"><%= @registration.name %></h1>
+<%# Read, never entered: neither the name nor the SIRET is a field, not even a
+    disabled one. %>
+<dl class="provider-space__identity fr-mb-4w">
+  <dt><%= t('provider_space.connections.show.siret') %></dt>
+  <dd><%= spaced_siret(@registration.siret) %></dd>
+</dl>
+
+<%# `dsfr-view-components` ships no form component: the `fr-*` markup is
+    written out by hand, as in `admin/journal/_filtre`. %>
+<%= form_with url: provider_space_path, method: :patch, class: 'fr-col-12 fr-col-md-10' do |form| %>
+  <fieldset class="fr-fieldset">
+    <legend class="fr-fieldset__legend fr-h5"><%= t('provider_space.connections.show.portal') %></legend>
+    <%= render layout: 'field', locals: { form:, attribute: :origins } do |id, described_by, input_class| %>
+      <%= form.text_area :origins, value: @registration.origins.join("\n"), id:, rows: 3,
+            class: [input_class, 'provider-space__origins'], aria: { describedby: described_by } %>
+    <% end %>
+  </fieldset>
+
+  <fieldset class="fr-fieldset">
+    <legend class="fr-fieldset__legend fr-h5"><%= t('provider_space.connections.show.server') %></legend>
+    <% %i[jwks_url delivery_url].each do |attribute| %>
+      <%= render layout: 'field', locals: { form:, attribute: } do |id, described_by, input_class| %>
+        <%= form.url_field attribute, value: @registration.public_send(attribute), id:, class: input_class,
+              aria: { describedby: described_by } %>
+      <% end %>
+    <% end %>
+  </fieldset>
+
+  <fieldset class="fr-fieldset">
+    <legend class="fr-fieldset__legend fr-h5"><%= t('provider_space.connections.show.procedures') %></legend>
+    <div class="fr-fieldset__element provider-space__procedures">
+      <p class="fr-text--sm fr-mb-2w"><%= t('provider_space.connections.show.procedures_hint') %></p>
+      <% @registration.procedures.sort_by(&:procedure_code).each do |procedure| %>
+        <%= render 'procedure', form:, procedure:, name: @procedure_names[procedure.procedure_code] %>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <button type="submit" class="fr-btn"><%= t('provider_space.connections.show.submit') %></button>
+<% end %>

@@ -19,6 +19,16 @@ RSpec.describe 'db/seeds.rb' do
     expect(ConnectivityTest.where(outcome: 'not_submitted').pluck(:message_id)).to eq([nil])
   end
 
+  # CA22 of OOTS-348: the space the entry without ProConnect opens is one the
+  # seeds registered, under the agent they name.
+  it 'registers the service provider whose space the development entry opens, naming its agent' do
+    2.times { replay }
+
+    agent = ProviderAgent.demonstration
+    expect(RequesterRegistration.where(siret: agent.siret).count).to eq(1)
+    expect(agent.registration.names?(agent.email)).to be(true)
+  end
+
   it 'opens one exchange per status the console can show' do
     replay
 

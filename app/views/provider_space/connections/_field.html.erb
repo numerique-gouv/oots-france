@@ -1,0 +1,17 @@
+<%# One field of the registration: its label and hint, then the input the
+    block renders, given its identifier, what describes it and its classes, and
+    the refusals written under it. %>
+<% id = "provider-space-#{attribute.to_s.dasherize}" %>
+<% messages = refusals(@registration, attribute) %>
+<div class="fr-fieldset__element">
+  <%= tag.div class: ['fr-input-group', ('fr-input-group--error' if messages.any?)] do %>
+    <%= form.label attribute, for: id, class: 'fr-label' do %>
+      <%= t("provider_space.connections.show.fields.#{attribute}.label") %>
+      <span class="fr-hint-text"><%= t("provider_space.connections.show.fields.#{attribute}.hint") %></span>
+    <% end %>
+    <%= yield id, ("#{id}-refusal" if messages.any?), ['fr-input', ('fr-input--error' if messages.any?)] %>
+    <% if messages.any? %>
+      <%= tag.p safe_join(messages, tag.br), class: 'fr-error-text', id: "#{id}-refusal" %>
+    <% end %>
+  <% end %>
+</div>

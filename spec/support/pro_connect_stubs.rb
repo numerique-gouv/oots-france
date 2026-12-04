@@ -91,8 +91,8 @@ module ProConnectStubs
   #
   # Through the application's own helpers: once a request has reached the jobs
   # dashboard, the spec's are resolved against the engine's mount point.
-  def depart_for_pro_connect
-    post Rails.application.routes.url_helpers.admin_session_path
+  def depart_for_pro_connect(button = Rails.application.routes.url_helpers.admin_session_path)
+    post button
 
     URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h
   end
@@ -108,5 +108,17 @@ module ProConnectStubs
 
     get Rails.application.routes.url_helpers.admin_pro_connect_retour_connexion_path,
       params: { code: 'un-code', state: state || departure.fetch('state') }
+  end
+
+  # The same sign-in into the service provider space, whose UserInfo carries a
+  # SIRET as well — or none, when `siret` is nil.
+  def return_from_pro_connect_to_provider_space(email:, siret:)
+    routes = Rails.application.routes.url_helpers
+    stub_pro_connect(email:)
+    stub_pro_connect_userinfo({ 'sub' => AGENT_SUB, 'email' => email, 'siret' => siret }.compact)
+    nonce, state = depart_for_pro_connect(routes.provider_space_session_path).values_at('nonce', 'state')
+    stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce:)))
+
+    get routes.provider_space_pro_connect_retour_connexion_path, params: { code: 'un-code', state: }
   end
 end

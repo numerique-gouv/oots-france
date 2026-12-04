@@ -1088,3 +1088,21 @@ if Rails.env.development?
 
   puts "#{ConnectivityTest.count} tests de connectivité, un par issue réglée, l'échec avec et sans code."
 end
+
+# The service provider whose space `ProviderAgent.demonstration` opens, which
+# names that agent: its keys and its delivery on the addresses of the
+# demonstration procedure, under the `<URL_OOTS_FRANCE>/demo` it declares, its origin the deployment's, no exemption. The SIRET
+# is that of the fake procedure portal, so that one registration carries both.
+if Rails.env.development?
+  agent = ProviderAgent.demonstration
+  demo_address = "#{Settings.oots_france_url}/demo"
+  provider = RequesterRegistration.find_or_initialize_by(siret: agent.siret)
+  provider.update!(
+    name: 'Faux portail de démarche', jwks_url: "#{demo_address}/auth/cles_publiques",
+    delivery_url: "#{demo_address}/oots/document", origins: [Settings.oots_france_url], agent_emails: [agent.email],
+  )
+  provider.replace_procedures!('T1' => nil, 'T3' => nil)
+
+  puts "Fournisseur de service inscrit sous #{provider.siret}, qui nomme #{agent.email} : " \
+       "#{Settings.oots_france_url}/espace-fournisseur"
+end

@@ -8,3 +8,38 @@
   flex: 0 0 3rem;
   font-weight: 700;
 }
+
+/* The service provider's space: a procedure's title reads as a card title, its
+   name in the weight of the text, and the legal basis of an exemption shows
+   under a ticked box alone. A browser that cannot read `:has` drops the whole
+   rule, and shows the field always. */
+.provider-space__exemption .fr-checkbox-group {
+  margin-top: 0.5rem;
+}
+
+.provider-space__procedures .procedure__name {
+  font-weight: 400;
+}
+
+.provider-space__exemption:not(:has(.provider-space__exempted:checked)) .provider-space__basis {
+  display: none;
+}
+
+.provider-space__identity {
+  display: flex;
+  gap: 0.25rem 1rem;
+  color: var(--text-mention-grey);
+}
+
+.provider-space__identity dt {
+  font-weight: 700;
+}
+
+.provider-space__identity dd {
+  margin: 0;
+}
+
+.provider-space__origins {
+  min-height: 6rem;
+  font-family: monospace;
+}
