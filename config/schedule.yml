@@ -33,6 +33,10 @@ default: &commun
     cron: '* * * * *'
     class: ExpirePreviewSessionsJob
     description: Clôt les prévisualisations dont T2 ou T3 est écoulé, et efface ce qu'elles gardaient
+  effacement_justificatifs_gardes:
+    cron: '* * * * *'
+    class: EraseHeldEvidencesJob
+    description: Efface les justificatifs gardés pour un retrait que vingt-quatre heures n'ont pas vu venir
   verdicts_tests_de_connectivite:
     cron: '* * * * *'
     class: ReadConnectivityVerdictsJob

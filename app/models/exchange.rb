@@ -140,6 +140,10 @@ class Exchange < ApplicationRecord
   has_many :audit_events, -> { order(occurred_at: :asc) }, dependent: nil,
     primary_key: :exchange_id, foreign_key: :exchange_id, inverse_of: :exchange
 
+  # Destroyed with the exchange by the database, `on_delete: :cascade`: the
+  # evidence it holds outlives nothing it was held for.
+  has_one :held_evidence, dependent: nil, inverse_of: :exchange
+
   # Fixed at opening: both readings of `country_code` depend on it, and turning
   # it round would make `requester_country_code` name the solicited country.
   attr_readonly :incoming
@@ -332,6 +336,27 @@ class Exchange < ApplicationRecord
 
   def delivered! = answered(:deliver)
 
+  # Delivered all the same: the evidence has reached France for the requester,
+  # which withdraws it before `evidence_held_until`. The term is kept on the
+  # exchange, which outlives the evidence, so that a withdrawal tells evidence
+  # erased from evidence never held. Nothing is held where the exchange takes
+  # no delivery — the transition no `from:` admits stays the silent non-event
+  # it is for every answer.
+  def hold_evidence!(part)
+    transaction do
+      held = answered?(:deliver, evidence_held_until: HeldEvidence::RETENTION.from_now)
+      HeldEvidence.hold!(self, part) if held
+    end
+
+    self
+  end
+
+  # Read by the state a requester reads: past the term, the evidence is no
+  # longer handed over, whether or not the sweep has erased it yet.
+  def evidence_awaiting_withdrawal?
+    evidence_held_until&.future? && HeldEvidence.exists?(exchange_id: id)
+  end
+
   def declined! = answered(:decline)
 
   def unmatched! = answered(:match_nothing)
@@ -490,8 +515,12 @@ class Exchange < ApplicationRecord
   # are cleared unless the answer names its own, so that an exchange which stops
   # failing stops naming a failure.
   def answered(event, **attributes)
-    fire(event, edm_error_code: nil, error_description: nil, presumed_at: nil, **attributes)
+    fire(event, **answer_clears, **attributes)
   end
+
+  def answered?(event, **attributes) = fired?(event, **answer_clears, **attributes)
+
+  def answer_clears = { edm_error_code: nil, error_description: nil, presumed_at: nil }
 
   # Two races meet here, and this lock decides both. The fallback sweep can pick
   # up a message the push notification also delivered, so two workers record two

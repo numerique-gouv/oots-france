@@ -1,7 +1,8 @@
 # A French service provider the team running the deployment registered, in a
 # console on the server, to ask this deployment for evidence: its SIRET, the
 # address where it publishes the keys that sign its tokens, the address where it
-# receives the evidence, the origins of its portal, and the procedures it asks
+# receives the evidence pushed, if it declares one — without it, it withdraws
+# the evidence France holds for it (`HeldEvidence`) —, the origins of its portal, and the procedures it asks
 # under. Read again at every request: registering, amending or withdrawing takes
 # effect at the next one, without a restart.
 #
@@ -15,6 +16,7 @@ class RequesterRegistration < ApplicationRecord
   has_many :procedures, class_name: 'RequesterRegistration::Procedure', inverse_of: :registration,
     dependent: :destroy
 
+  normalizes :delivery_url, with: ->(address) { address.strip.presence }
   normalizes :origins, with: ->(origins) { origins.map { |origin| origin.to_s.strip } }
 
   validates :siret, format: { with: SIRET }, uniqueness: true
@@ -23,7 +25,7 @@ class RequesterRegistration < ApplicationRecord
 
   # `procedures` maps each procedure code to the legal basis of its exemption
   # from the preview, or to nil where the procedure declares none.
-  def self.register!(siret:, name:, jwks_url:, delivery_url:, origins: [], procedures: {})
+  def self.register!(siret:, name:, jwks_url:, delivery_url: nil, origins: [], procedures: {})
     new(siret:, name:, jwks_url:, delivery_url:, origins:).tap do |registration|
       registration.replace_procedures!(procedures)
     end
@@ -57,6 +59,8 @@ class RequesterRegistration < ApplicationRecord
   # provided by eDelivery Message Exchange ».
   def addresses_admitted
     { jwks_url:, delivery_url: }.each do |attribute, address|
+      next if attribute == :delivery_url && address.nil?
+
       errors.add(attribute, :not_admitted) unless admitted_address?(address)
     end
   end

@@ -23,6 +23,11 @@ class AuditEvent < ApplicationRecord
   # correspondent — the TDD open no error path that way — so the journal is the
   # only place the decision can be read afterwards.
   #
+  # `evidence_erased` is of that family too: evidence France held for a
+  # requester that never withdrew it, erased at the term. Article 17 does not
+  # ask for it; the operator needs it, the line saying that a document reached
+  # France and never reached the requester.
+  #
   # The last three are of that same family, and chapter 4.8 §3.3 says as much by
   # omission: it hands the logging of AS4 errors and SOAP faults to the access
   # points, and gives a submission that never got through no line at all, its
@@ -30,7 +35,7 @@ class AuditEvent < ApplicationRecord
   # message we could not read, one we could not handle, and an answer France
   # built and failed to hand over stop being invisible.
   EVENT_TYPES = %w[
-    request_sent request_refused response_received error_received evidence_delivered
+    request_sent request_refused response_received error_received evidence_delivered evidence_erased
     request_received response_sent error_sent response_refused
     message_unreadable message_unhandled answer_not_sent
     preview_visited preview_identified preview_decided return_to_procedure

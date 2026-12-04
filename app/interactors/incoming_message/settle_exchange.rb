@@ -93,9 +93,8 @@ module IncomingMessage
     # overrule the presumption it made.
     #
     # What it cannot do is hold across the handover, which is why
-    # `claim_delivery!` guards it. Nothing gives that reservation back: a POST
-    # that raises settles the exchange in `IncomingMessage::Process`, and
-    # releasing after one that reached the requester would license a second.
+    # `claim_delivery!` guards it. Nothing gives that reservation back:
+    # releasing after a POST that reached the requester would license a second.
     #
     # The part of the format the exchange requested, and no other: chapter
     # 4.5.2 §3.3 has a response provide the distributions « requested by the
@@ -107,12 +106,29 @@ module IncomingMessage
       return refuse(exchange, :already_delivering) unless exchange.claim_delivery!
 
       requester = requesters.find(exchange.evidence_requester_id)
-
       evidence = context.message.evidence(exchange.requested_format)
+
+      return exchange.hold_evidence!(evidence) if requester.delivery_url.nil?
+
+      push(exchange, evidence, requester)
+    end
+
+    # A delivery that fails once `EvidenceForwarder` has made its attempts is
+    # not tried again later: the evidence is held, for the requester to
+    # withdraw, as though it had declared no address. Only the forwarder's
+    # failure is caught here; anything else still settles the exchange in
+    # failure, in `IncomingMessage::Process`.
+    def push(exchange, evidence, requester)
       evidence_forwarder.deliver(evidence, requester, exchange)
       exchange.delivered!
 
       audit_trail.evidence_delivered(exchange:, evidence:)
+    rescue Faraday::Error => e
+      Rails.logger.error(
+        LogLine.t('interactors.incoming_message.settle_exchange.delivery_failed',
+          id: exchange.exchange_id, error: "#{e.class}: #{e.message}"),
+      )
+      exchange.hold_evidence!(evidence)
     end
 
     def record_error(exchange)

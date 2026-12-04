@@ -10,7 +10,10 @@
 # in: chapter 1 §4.2 leaves any « format transformation » to the portal, which
 # can only plan one knowing what it will receive. So does the reference the
 # service provider gave for its case, absent when it gave none: it finds its
-# case by it without having kept the exchange identifier.
+# case by it without having kept the exchange identifier. So does the instant
+# before which evidence France holds for it must be withdrawn, while it waits:
+# reading the state is how a provider without a delivery address learns that
+# there is a document to fetch.
 class ExchangeState
   # `preview_link`: the link the portal presents once it has confirmed a
   # preview, which the answer to that confirmation carries.
@@ -28,12 +31,15 @@ class ExchangeState
       **preview,
       **presented_link,
       dateDisponibilite: exchange.response_available_at&.iso8601,
+      documentARetirerAvant: withdrawal_term,
     }.compact
   end
 
   private
 
   attr_reader :exchange, :preview_link
+
+  def withdrawal_term = (exchange.evidence_held_until.iso8601 if exchange.evidence_awaiting_withdrawal?)
 
   def identifiers
     { echange: exchange.exchange_id, conversation: exchange.conversation_id, reference: exchange.reference }

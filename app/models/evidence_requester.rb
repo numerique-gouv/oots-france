@@ -3,7 +3,8 @@
 #
 # A French one also carries the two addresses its registration declares — where
 # its own JWKS lives, the beneficiary token being signed by the requester, and
-# where it receives the evidence — and the procedures it may ask under.
+# where it receives the evidence, nil where it withdraws it instead — and the
+# procedures it may ask under.
 class EvidenceRequester
   include ActiveModel::Model
   include ActiveModel::Attributes
