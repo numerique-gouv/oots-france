@@ -39,10 +39,11 @@ RSpec.describe TddRuleComponent, type: :component do
       href: 'https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/sch/MS-CLASS-SUB.sch')
   end
 
-  it 'opens the rule in a new window, and says so' do
-    render_inline(described_class.new(rule: 'R-DSD-RESP-C039'))
+  it 'opens the rule in a new window, its title starting with the rule' do
+    render_inline(described_class.new(rule: 'R-DSD-RESP-S027'))
 
     expect(page).to have_css("a[target='_blank'][rel='noopener']")
-    expect(page).to have_css("a[title*='nouvelle fenêtre']")
+    title = page.find_link('R-DSD-RESP-S027')['title']
+    expect(title).to start_with('R-DSD-RESP-S027').and include('Schematron').and end_with(' - nouvelle fenêtre')
   end
 end

@@ -451,5 +451,30 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
 
       expect(response.parsed_body.css('main').text).to include("n'atteste donc rien")
     end
+
+    describe 'the way back it offers' do
+      def back = response.parsed_body.at_css('main a.fr-btn')['href']
+
+      it 'leads a visitor without a session to the public entrance, not to a login' do
+        stub_france_connect
+        get '/demo/franceconnect/retour_deconnexion'
+
+        expect(back).to eq(demonstration_root_path)
+      end
+
+      it 'leads a signed-in administrator to the console' do
+        sign_in_as_administrator
+        get '/demo/franceconnect/retour_deconnexion'
+
+        expect(back).to eq(admin_demo_root_path)
+      end
+
+      it 'leads a visitor to the front page where the public entrance is closed' do
+        allow(Settings).to receive(:france_connect_instances).and_return([])
+        get '/demo/franceconnect/retour_deconnexion'
+
+        expect(back).to eq('/')
+      end
+    end
   end
 end

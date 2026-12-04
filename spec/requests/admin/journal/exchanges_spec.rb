@@ -152,6 +152,7 @@ RSpec.describe 'Admin::Exchanges' do
 
       expect(lien).to be_present
       expect(lien[:rel]).to include('noopener')
+      expect(lien[:title]).to eq("#{exchange.preview_location} - nouvelle fenêtre")
     end
 
     # A correspondent chooses this address, and `link_to` escapes the HTML

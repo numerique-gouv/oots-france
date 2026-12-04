@@ -27,9 +27,8 @@
     <%# Chapter 1 §4.2: the evidence is « made available to the specific
         procedure end-user that issued the query », and the user « cannot modify
         its content in any way » — so it is offered exactly as it arrived. %>
-    <%= link_to t('components.demo_request_zone.open'), evidence_path,
-          class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line',
-          target: '_blank', rel: 'noopener' %>
+    <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
+          class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line' %>
 
     <p class="fr-mb-0 demo-request__state">
       <span class="fr-icon-check-line demo-request__check" aria-hidden="true"></span>

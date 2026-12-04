@@ -16,6 +16,13 @@ RSpec.describe EdmErrorCodeComponent, type: :component do
     expect(page).to have_text("Délai d'expiration dépassé")
   end
 
+  it 'opens the chapter in a new window, its title starting with the code' do
+    render_inline(described_class.new(code: 'EDM:ERR:0005'))
+
+    title = page.find_link('EDM:ERR:0005')['title']
+    expect(title).to start_with('EDM:ERR:0005').and include('4.5.3').and end_with(' - nouvelle fenêtre')
+  end
+
   # The eight are a closed list, and a correspondent is free not to honour it.
   # Pointing that link at a code the chapter does not carry would claim it says
   # something it does not.

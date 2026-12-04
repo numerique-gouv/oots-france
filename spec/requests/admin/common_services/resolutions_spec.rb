@@ -20,6 +20,21 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
       .with(query: hash_including({}))).not_to have_been_made
   end
 
+  %i[procedure_code country_code].each do |criterion|
+    it "writes under its field that the criterion #{criterion} could not be read" do
+      get admin_common_services_resolution_path(criterion => %w[a b])
+
+      expect_field_in_error(response.parsed_body, criterion.to_s)
+    end
+  end
+
+  it 'writes the refusal of the country under its field, the alert above the form' do
+    get admin_common_services_resolution_path(procedure_code: '00', country_code: 'F1')
+
+    expect_field_in_error(response.parsed_body, 'country_code')
+    expect_alert_above_form(response.parsed_body, admin_common_services_resolution_path)
+  end
+
   it 'walks the three steps a request would walk' do
     get admin_common_services_resolution_path(procedure_code: '00', country_code: 'FI')
 

@@ -25,13 +25,13 @@ Fonctionnalité: Consulter les pages des annuaires centraux dans un navigateur
     Quand le contenu est servi
     Alors la page affiche la liste des exigences, son décompte et son champ de recherche
     Et le décompte dit "53 résultats"
-    Et la zone d'attente a disparu
+    Et la zone d'attente ne s'affiche plus, et annonce "Contenu chargé."
 
-  Scénario: un annuaire injoignable prend la place de la zone d'attente
+  Scénario: un annuaire injoignable s'affiche à la place de la liste
     Étant donné un Evidence Broker qui ne répond pas
     Quand l'agent ouvre la page des exigences
     Alors la page affiche l'alerte "Annuaire injoignable"
-    Et la zone d'attente a disparu
+    Et la zone d'attente ne s'affiche plus, et annonce "Contenu chargé."
     Et la page n'affiche pas "Le contenu de cette page n'a pas pu être chargé."
 
   Scénario: une réponse que l'application n'a pas écrite n'est pas injectée

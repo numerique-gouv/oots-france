@@ -13,6 +13,12 @@ RSpec.describe 'Admin::Journal::Events' do
         .to eq(I18n.t('admin.journal.events.index.title'))
     end
 
+    it 'announces that the article of its lede opens in a new window' do
+      get admin_journal_root_path
+
+      expect(response.parsed_body.at_css('a[href*="eur-lex"]')['title']).to eq("l'article 17 - nouvelle fenêtre")
+    end
+
     it 'leads to the search by person' do
       get admin_journal_root_path
 
@@ -143,6 +149,30 @@ RSpec.describe 'Admin::Journal::Events' do
     expect(response.body).to include(CGI.escapeHTML(
       I18n.t('activemodel.attributes.audit_event_filter.procedure_code'),
     ))
+  end
+
+  it 'writes the error of a field under it, and sums it up above the form' do
+    get admin_journal_root_path(country_code: 'F1')
+
+    body = response.parsed_body
+    messages = expect_field_in_error(body, 'country_code')
+    alert = body.at_css('.fr-alert--error')
+    expect(alert.text).to include(messages.at_css('.fr-message--error').text.strip)
+    expect_alert_above_form(response.parsed_body, admin_journal_root_path)
+  end
+
+  (AuditEventFilter.permitted - [:page]).each do |criterion|
+    it "writes under its field that the criterion #{criterion} could not be read" do
+      get admin_journal_root_path(criterion => %w[a b])
+
+      expect_field_in_error(response.parsed_body, criterion.to_s)
+    end
+  end
+
+  it 'writes under the end of a period read the wrong way round that it is so' do
+    get admin_journal_root_path(depuis: '2026-08-10', jusqu_a: '2026-08-01')
+
+    expect_field_in_error(response.parsed_body, 'jusqu_a')
   end
 
   it 'names on screen a period read the wrong way round' do

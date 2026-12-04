@@ -134,8 +134,10 @@ Alors('la page affiche la liste des exigences, son décompte et son champ de rec
   expect(page).to have_field(I18n.t('admin.common_services.requirements.index.search'))
 end
 
-Alors("la zone d'attente a disparu") do
-  expect(page).to have_no_css('.deferred-content')
+# Out of sight and still read out: `fr-sr-only` is how the DSFR says so.
+Alors("la zone d'attente ne s'affiche plus, et annonce {string}") do |sentence|
+  expect(page).to have_css('.deferred-content.fr-sr-only [role="status"]', text: sentence, visible: :all)
+  expect(page).to have_no_css('.deferred-content__spinner')
 end
 
 Alors('la page affiche {string}') do |sentence|

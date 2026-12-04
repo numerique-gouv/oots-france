@@ -6,33 +6,41 @@
 
 <p class="fr-text--lead fr-col-12 fr-col-md-8"><%= t('admin.common_services.resolutions.show.lead') %></p>
 
+<%= render 'admin/erreurs', errors: @question.errors %>
+
 <%# `dsfr-view-components` ships no form component. %>
 <%= form_with url: admin_common_services_resolution_path, method: :get, class: 'fr-mb-4w' do |form| %>
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend"><%= t('admin.common_services.resolutions.show.legend') %></legend>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <div class="fr-input-group">
-        <%= form.label :procedure_code, t('admin.common_services.resolutions.show.procedure'), class: 'fr-label' %>
-        <%= form.text_field :procedure_code, value: @question.procedure_code, class: 'fr-input', placeholder: '00' %>
-      </div>
-    </div>
+    <div class="fr-fieldset__element">
+      <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--top">
+        <div class="fr-col-12 fr-col-md-3">
+          <div class="<%= field_group_class('fr-input-group', @question.errors, :procedure_code) %>">
+            <%= form.label :procedure_code, t('admin.common_services.resolutions.show.procedure'), class: 'fr-label' %>
+            <%= form.text_field :procedure_code, value: @question.procedure_code, class: 'fr-input', placeholder: '00',
+                  **field_error_attributes(@question.errors, :procedure_code) %>
+            <%= field_error_messages(@question.errors, :procedure_code) %>
+          </div>
+        </div>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <div class="fr-input-group">
-        <%= form.label :country_code, t('admin.common_services.resolutions.show.country'), class: 'fr-label' %>
-        <%= form.text_field :country_code, value: @question.country,
-              class: 'fr-input', maxlength: 2, placeholder: 'FI' %>
-      </div>
-    </div>
+        <div class="fr-col-12 fr-col-md-3">
+          <div class="<%= field_group_class('fr-input-group', @question.errors, :country_code) %>">
+            <%= form.label :country_code, t('admin.common_services.resolutions.show.country'), class: 'fr-label' %>
+            <%= form.text_field :country_code, value: @question.country,
+                  class: 'fr-input', maxlength: 2, placeholder: 'FI',
+                  **field_error_attributes(@question.errors, :country_code) %>
+            <%= field_error_messages(@question.errors, :country_code) %>
+          </div>
+        </div>
 
-    <div class="fr-fieldset__element fr-fieldset__element--inline">
-      <button type="submit" class="fr-btn"><%= t('admin.common_services.resolutions.show.submit') %></button>
+        <div class="fr-col-12 fr-col-md fr-mt-md-4w">
+          <button type="submit" class="fr-btn"><%= t('admin.common_services.resolutions.show.submit') %></button>
+        </div>
+      </div>
     </div>
   </fieldset>
 <% end %>
-
-<%= render 'admin/erreurs', errors: @question.errors %>
 
 <% if @lookup %>
   <%# A step that returned nothing is where the chain stopped: its alert is
