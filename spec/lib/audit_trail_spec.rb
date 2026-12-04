@@ -387,6 +387,41 @@ RSpec.describe AuditTrail do
     end
   end
 
+  # `R-EDM-RESP-S004` and `R-EDM-ERR-S004` want a UUID, but the journal records
+  # what arrived without validating it, and chapter 4.8 asks for the
+  # `requestId` of an answer: the line must be written, the identifier whole.
+  describe 'an answer naming a requestId too long to index' do
+    let(:request_id) { unindexable_name }
+
+    def answering_at_length(fixture)
+      envelope_with_body(fixture) { |body| body.sub(/requestId="[^"]*"/, %(requestId="#{request_id}")) }
+    end
+
+    it 'records the response received, with its whole requestId' do
+      audit_trail.message_received(message: answering_at_length('reponseAvecPieceJointe'), message_id: 'la-reponse')
+
+      expect(journalled).to have_attributes(event_type: 'response_received', request_id:)
+    end
+
+    it 'records the error response received, with its whole requestId' do
+      audit_trail.message_received(message: answering_at_length('erreurObjetIntrouvable'), message_id: 'l-erreur')
+
+      expect(journalled).to have_attributes(event_type: 'error_received', request_id:)
+    end
+
+    # The index keeps the lines of received requests, and `R-EDM-REQ-S004`
+    # makes the parser refuse any identifier but a UUID: no correspondent can
+    # put an unindexable value in the column through a request.
+    it 'records a request under an identifier of that length with no request_id' do
+      long = envelope_with_body('requete') { |body| body.sub(/id="urn:uuid:[^"]*"/, %(id="#{request_id}")) }
+
+      audit_trail.message_received(message: long, message_id: 'la-requete')
+
+      expect(journalled).to have_attributes(event_type: 'request_received', request_id: nil)
+      expect(journalled.regrep_body).to include(request_id)
+    end
+  end
+
   # `R-EDM-RESP-S062` requires the element of whoever writes a response, and
   # nothing refuses one that omits it: no error path runs from a portal back to
   # a provider, so the absence is recorded and the exchange goes on.

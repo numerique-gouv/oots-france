@@ -353,5 +353,13 @@ RSpec.describe AuditEvent do
 
       expect(described_class.request_already_received?(nil)).to be(false)
     end
+
+    # The `requestId` of a received answer has no bound a btree entry could
+    # hold, and this search reads the lines of received requests alone.
+    it 'is served by an index that covers received requests alone' do
+      index = described_class.connection.indexes(:audit_events).find { |each| each.columns == ['request_id'] }
+
+      expect(index.where).to include("= 'request_received'")
+    end
   end
 end
