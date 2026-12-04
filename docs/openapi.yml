@@ -367,6 +367,8 @@ webhooks:
         Le corps est le justificatif dans le format que l'échange a demandé — celui que `format` a nommé, ou celui retenu par défaut, et que l'état de l'échange rend dans son champ `format` : les octets tels qu'ils sont arrivés, sous ce type en `Content-Type`. La transformation de format revient au portail ([chapitre 1 §4.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933)). Une réponse qui ne porte pas de justificatif de ce format n'est pas remise, et l'échange se règle en échec.
 
         Le fournisseur de service vérifie l'en-tête `Oots-Signature` contre la clé `use: sig` de `GET /auth/cles_publiques`, l'`empreinte` signée contre le corps reçu, et l'`echange` et la `conversation` signés contre ceux de l'adresse — faute de quoi une remise signée pour un échange se rejouerait sous un autre. Le [chapitre 1 §7.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) exige l'authenticité du maillon national et en laisse la forme à l'État membre.
+
+        **Une même remise peut arriver plus d'une fois pour un échange**, sous la même signature, et le fournisseur de service doit l'accepter chaque fois. Une tentative restée sans réponse — connexion refusée ou coupée, dix secondes passées sans que la connexion s'établisse ou que rien de la réponse n'arrive — ou répondue `502`, `503` ou `504` est retentée deux fois, après 0,5 s puis 1 s, quoi que demande `Retry-After` ; celle dont la réponse s'est perdue a pu aboutir.
       parameters:
         - name: echange
           in: query
@@ -404,7 +406,7 @@ webhooks:
           description: La remise est acceptée, et l'échange est `delivered`.
         default:
           description: >-
-            Une réponse `4XX` ou `5XX`, ou une adresse injoignable, vaut refus, et l'échange se règle en `failed`. Un fournisseur de service qui ne reconnaît pas l'échange refuse la remise. Une redirection n'est pas suivie.
+            Une réponse `4XX` ou `5XX` autre que `502`, `503` et `504` vaut refus, et l'échange se règle en `failed` ; une adresse injoignable ou l'un de ces trois statuts aussi, à la troisième tentative. Un fournisseur de service qui ne reconnaît pas l'échange refuse la remise. Une redirection n'est pas suivie.
 components:
   securitySchemes:
     jetonBeneficiaire:

@@ -433,9 +433,10 @@ class Exchange < ApplicationRecord
   # mid-handover writes nothing back and a reservation nobody can release would
   # hold a row no answer could ever reach again. That setting is where the two
   # ways of being wrong are weighed: set too short it takes back a handover
-  # still running — `EvidenceForwarder` sets no deadline of its own and retries
-  # twice — and the same evidence goes over twice; set too long it makes a late
-  # answer wait behind a reservation nothing is holding.
+  # still running — `EvidenceForwarder` makes up to three attempts, each given
+  # `TIMEOUT` seconds of silence to connect, to send and to be answered — and
+  # the same evidence goes over twice; set too long it makes a late answer wait
+  # behind a reservation nothing is holding.
   #
   # Its own duration, and not the interval `expired` applies: that one is the
   # timeout of chapter 4.4.3, which a deployment may provide or not, where this

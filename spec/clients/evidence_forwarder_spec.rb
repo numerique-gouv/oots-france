@@ -53,6 +53,88 @@ RSpec.describe EvidenceForwarder do
       .with { |request| request.body == evidence.content }).to have_been_made
   end
 
+  # OOTS-370: the gateway erased the message as it handed it over, so a
+  # delivery lost to a passing failure would be evidence lost.
+  describe 'a delivery a passing failure interrupts' do
+    let(:address) { %r{https://fournisseur\.example/oots/document} }
+
+    # CA3, RG2.
+    [502, 503, 504].each do |status|
+      it "tries again a service provider answering #{status}" do
+        stub_request(:post, address).to_return({ status: }, { status: 201 })
+
+        expect(forwarder.deliver(evidence, requester, exchange).status).to eq(201)
+        expect(a_request(:post, address)).to have_been_made.twice
+      end
+    end
+
+    it 'does not try again a service provider answering 500, which may have kept the evidence' do
+      stub_request(:post, address).to_return(status: 500)
+
+      expect { forwarder.deliver(evidence, requester, exchange) }.to raise_error(Faraday::ServerError)
+      expect(a_request(:post, address)).to have_been_made.once
+    end
+
+    it 'gives up after two more attempts, with the last answer' do
+      stub_request(:post, address).to_return(status: 502)
+
+      expect { forwarder.deliver(evidence, requester, exchange) }.to raise_error(Faraday::ServerError)
+      expect(a_request(:post, address)).to have_been_made.times(3)
+    end
+
+    # CA4: any other refusal is the service provider's answer, not a failure.
+    it 'does not try again a service provider answering 404' do
+      stub_request(:post, address).to_return(status: 404)
+
+      expect { forwarder.deliver(evidence, requester, exchange) }.to raise_error(Faraday::ResourceNotFound)
+      expect(a_request(:post, address)).to have_been_made.once
+    end
+
+    # RG1: a connection cut on the way got no answer either.
+    it 'tries again a connection reset on the way' do
+      stub_request(:post, address).to_raise(Errno::ECONNRESET).then.to_return(status: 201)
+
+      forwarder.deliver(evidence, requester, exchange)
+
+      expect(a_request(:post, address)).to have_been_made.twice
+    end
+
+    # CA5, RG3: followed, `Retry-After` would hold the worker past the
+    # delivery reservation.
+    it 'waits half a second, whatever Retry-After asks' do
+      attempts = []
+      stub_request(:post, address).to_return do
+        attempts << Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        attempts.one? ? { status: 503, headers: { 'Retry-After' => '600' } } : { status: 201 }
+      end
+
+      forwarder.deliver(evidence, requester, exchange)
+
+      expect(attempts.last - attempts.first).to be_between(0.5, 2)
+    end
+
+    # CA10, RG7.
+    it 'gives each attempt ten seconds to connect and ten to be answered' do
+      expect(described_class.connection.options.to_h).to include(open_timeout: 10, timeout: 10)
+    end
+
+    # CA12, RG9: every attempt gone to the end of its connection, writing and
+    # reading delays, and the waits between them, stay within the reservation
+    # that keeps a second worker off the same delivery.
+    it 'ends within the delivery reservation the template sets' do
+      template = Rails.root.join('.env.oots.template').read
+      reservation = Integer(template[/^DELAI_RESERVATION_REMISE_MINUTES=(\d+)/, 1]).minutes
+      policy = described_class::RETRY
+
+      delays_per_attempt = 3 # connecting, writing, reading
+      attempts = (policy[:max] + 1) * delays_per_attempt * described_class::TIMEOUT
+      waits = (0...policy[:max]).sum { |retry_index| policy[:interval] * (policy[:backoff_factor]**retry_index) }
+      longest = attempts + waits
+
+      expect(longest.seconds).to be < reservation
+    end
+  end
+
   describe 'the signature of the delivery' do
     subject(:forwarder) { described_class.new(signature: DeliverySignature.new(clock:)) }
 

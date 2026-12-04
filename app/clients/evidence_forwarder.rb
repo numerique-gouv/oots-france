@@ -24,6 +24,30 @@
 # writes: the same two identifiers, the digest of the body and the service
 # provider's own reference, signed with a key this deployment publishes.
 class EvidenceForwarder
+  TIMEOUT = 10
+
+  # The gateway erased the message as it handed it over, so a delivery lost to
+  # a passing failure is evidence lost: what got no HTTP answer, and a gateway
+  # in front of the service provider that could not reach it, are tried again.
+  # A delivery whose answer was lost may thus arrive twice, under the same
+  # signature, and the contract asks the receiver to accept each one.
+  RETRY = {
+    max: 2, interval: 0.5, backoff_factor: 2, methods: %i[post], retry_statuses: [502, 503, 504],
+    exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed],
+    # Followed, `Retry-After` would hold the worker past the delivery
+    # reservation; capped by `max_interval`, it would stop the retry instead.
+    header_parser_block: ->(_value) {},
+  }.freeze
+
+  def self.connection
+    Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
+      # Outside the retry, so that the retry sees the status itself.
+      builder.response :raise_error
+      builder.request :retry, RETRY
+      builder.adapter :net_http
+    end
+  end
+
   def initialize(connection: nil, signature: DeliverySignature.new)
     @connection = connection
     @signature = signature
@@ -42,11 +66,5 @@ class EvidenceForwarder
 
   attr_reader :signature
 
-  def connection
-    @connection ||= Faraday.new do |builder|
-      builder.request :retry, max: 2, interval: 0.5, backoff_factor: 2
-      builder.response :raise_error
-      builder.adapter :net_http
-    end
-  end
+  def connection = @connection ||= self.class.connection
 end
