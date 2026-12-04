@@ -1,22 +1,34 @@
 require 'rails_helper'
 
 RSpec.describe 'The loader of the request card' do
-  # Pinned: a portal writes this digest in `integrity`, and a loader that
+  # Pinned: a portal writes these digests in `integrity`, and a file that
   # changed under the same address would be refused by every browser (RG3).
-  # A change to the file is a new version, with a digest of its own.
-  let(:digest) { 'sha384-qe+Q6RY60m4MqBuvV4iVEFzT6v4GqvqVCriIMoDDj5s/l0THW5X8n4MNSF21LXrC' }
+  # A change to either file is a new version, with digests of its own.
+  let(:digests) do
+    { 'js' => 'sha384-nscEf+wJDHKczlhykWUdKAhyk5At1e/ZDmdsMAI4Qv5iKZzCOoVPIZW6qlMpE3Ng',
+      'css' => 'sha384-gryv7yuvOtSN851AoR8nrkRj5y/V3hMCRPZ7oAjmeB20v2wH1eEFtjjqCOs9b2Hx' }
+  end
 
-  it 'keeps the digest portals pin it by (RG3)' do
-    get card_loader_path(version: 'v1.0.0')
+  it 'keeps the digests portals pin the script and its stylesheet by (RG3)' do
+    digests.each do |extension, digest|
+      get card_loader_path(version: 'v1.0.0', extension:)
 
-    expect("sha384-#{Digest::SHA384.base64digest(response.body)}").to eq(digest)
+      expect("sha384-#{Digest::SHA384.base64digest(response.body)}").to eq(digest)
+    end
   end
 
   it 'is readable from any origin, and kept for ever' do
-    get card_loader_path(version: 'v1.0.0')
+    get card_loader_path(version: 'v1.0.0', extension: 'js')
 
     expect(response.headers).to include('Access-Control-Allow-Origin' => '*', 'Content-Type' => start_with('text/javascript'))
     expect(response.headers['Cache-Control']).to include('immutable')
+  end
+
+  it 'serves its stylesheet as one' do
+    get card_loader_path(version: 'v1.0.0', extension: 'css')
+
+    expect(response.headers['Content-Type']).to start_with('text/css')
+    expect(response.body).to include('oots-justificatif:not(:defined)')
   end
 
   it 'serves no version it does not know' do

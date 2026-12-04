@@ -10,6 +10,11 @@
 // `echange` — one exchange identifier, or several separated by a space —,
 // optional.
 //
+// The portal's own content — its file field — is hidden from the first paint,
+// by `chargeur.css` until this script defines the element, then by the element
+// itself, and shown only at an ending without a document: what `oots:sans-
+// document` reports, and a card that never says it is ready.
+//
 // This file never changes: a portal pins it by its digest. A change is a new
 // version, served at its own address.
 (function () {
@@ -20,6 +25,10 @@
   var OOTS = new URL(document.currentScript.src).origin
   var CARD = OOTS + '/carte/v1/'
   var RETURN_PARAMETERS = ['oots_echange', 'echange', 'conversation']
+  // How long the card may take to say it is ready before the frame is held
+  // refused — a page of an origin the registration does not declare, a
+  // deployment out of reach — and the portal's field shown.
+  var READY_DEADLINE = 10000
   var TITLES = { fr: 'Demander le document à une administration européenne', en: 'Request the document from a European administration' }
 
   function language(element) {
@@ -46,9 +55,9 @@
       this.known = {}
       this.issue = null
 
-      // The portal's own content — its file field — stays as it is until the
-      // card says it is ready: a frame the browser refuses never says so.
+      // The portal's own content, hidden until an ending without a document.
       this.content = document.createElement('div')
+      this.content.hidden = true
       while (this.firstChild) this.content.appendChild(this.firstChild)
 
       var lang = language(this)
@@ -71,6 +80,7 @@
 
       this.listener = this.receive.bind(this)
       window.addEventListener('message', this.listener)
+      this.unready = setTimeout(this.withoutDocument.bind(this, 'indisponible'), READY_DEADLINE)
     }
 
     disconnectedCallback() {
@@ -81,7 +91,7 @@
       if (event.source !== this.frame.contentWindow || event.origin !== OOTS) return
 
       var message = event.data || {}
-      if (message.type === 'oots:pret') this.content.hidden = true
+      if (message.type === 'oots:pret') clearTimeout(this.unready)
       if (message.type === 'oots:hauteur') this.frame.style.height = Math.max(0, Number(message.hauteur) || 0) + 'px'
       if (message.type === 'oots:jeton') this.token(message.id, message.echange)
       if (message.type === 'oots:etat') this.follow(message)
@@ -129,11 +139,15 @@
         }
       })
 
-      if (message.issue && message.issue !== this.issue) {
-        this.content.hidden = false
-        this.emit('oots:sans-document', { statut: message.issue })
-      }
+      if (message.issue && message.issue !== this.issue) this.withoutDocument(message.issue)
       this.issue = message.issue || null
+    }
+
+    // An ending without a document: the portal's field comes back, under the
+    // card.
+    withoutDocument(status) {
+      this.content.hidden = false
+      this.emit('oots:sans-document', { statut: status })
     }
 
     // `oots_echange` in the form around the element, once a request is made.

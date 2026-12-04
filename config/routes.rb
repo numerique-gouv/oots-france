@@ -76,10 +76,11 @@ Rails.application.routes.draw do
     post 'previsualisation', to: 'preview_confirmations#create', as: :card_preview_confirmation
   end
 
-  # The loader that frames the card, one address per version, each never
-  # changing (RG3).
-  get 'carte/:version/chargeur.js', to: Card::LoaderEndpoint, as: :card_loader, format: false,
-    constraints: { version: Regexp.union(Card::LoaderEndpoint::VERSIONS.keys) }
+  # The loader that frames the card and its stylesheet, one address per
+  # version, each never changing (RG3).
+  get 'carte/:version/chargeur.:extension', to: Card::LoaderEndpoint, as: :card_loader, format: false,
+    constraints: { version: Regexp.union(Card::LoaderEndpoint::VERSIONS),
+                   extension: Regexp.union(Card::LoaderEndpoint::TYPES.keys) }
 
   # A fake procedure portal placing the card from another origin, where the
   # card is looked at: on a development machine and in the suites, and

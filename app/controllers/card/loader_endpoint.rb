@@ -1,5 +1,6 @@
 module Card
-  # The loader a portal places in its page: a script at an address whose
+  # The loader a portal places in its page: a script, and the stylesheet that
+  # hides the portal's field until the script decides, each at an address whose
   # content never changes, so that the portal pins it by its digest (RG3,
   # Subresource Integrity). A new loader is a new version, served beside the
   # old ones.
@@ -9,19 +10,24 @@ module Card
   # and the digest is checked only on a response the page may read —, and
   # nothing of a controller's request handling has anything to do with it.
   class LoaderEndpoint
-    VERSIONS = { 'v1.0.0' => Rails.root.join('app/javascript/card_loader/v1.0.0.js') }.freeze
+    VERSIONS = %w[v1.0.0].freeze
 
-    HEADERS = {
-      'content-type' => 'text/javascript; charset=utf-8',
-      'access-control-allow-origin' => '*',
-      'cache-control' => 'public, max-age=31536000, immutable',
-    }.freeze
+    TYPES = { 'js' => 'text/javascript; charset=utf-8', 'css' => 'text/css; charset=utf-8' }.freeze
+
+    HEADERS = { 'access-control-allow-origin' => '*', 'cache-control' => 'public, max-age=31536000, immutable' }.freeze
+
+    def self.file(version, extension) = Rails.root.join("app/javascript/card_loader/#{version}.#{extension}")
 
     # What a portal writes in `integrity`.
-    def self.integrity(version) = "sha384-#{Digest::SHA384.base64digest(VERSIONS.fetch(version).read)}"
+    def self.integrity(version, extension = 'js')
+      "sha384-#{Digest::SHA384.base64digest(file(version, extension).read)}"
+    end
 
     def self.call(env)
-      [200, HEADERS.dup, [VERSIONS.fetch(env['action_dispatch.request.path_parameters'][:version]).read]]
+      asked = env['action_dispatch.request.path_parameters']
+      extension = asked[:extension]
+
+      [200, HEADERS.merge('content-type' => TYPES.fetch(extension)), [file(asked[:version], extension).read]]
     end
   end
 end

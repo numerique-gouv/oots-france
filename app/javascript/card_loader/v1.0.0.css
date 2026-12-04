@@ -1,0 +1,11 @@
+/* OOTS-France — the stylesheet of the loader of the request card, version 1.0.0.
+   Linked in the page's head, where it applies before the first paint: the
+   portal's own field, placed in <oots-justificatif>, stays hidden until the
+   loader defines the element, which then keeps it hidden until an ending
+   without a document. Without JavaScript the element is never defined: the
+   field a portal puts in a <noscript> beside it is the one shown.
+
+   This file never changes: a portal pins it by its digest. */
+oots-justificatif:not(:defined) {
+  display: none;
+}
