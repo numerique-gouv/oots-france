@@ -28,8 +28,11 @@ export default class extends Controller {
     this.receive = this.receive.bind(this)
     window.addEventListener('message', this.receive)
 
-    this.resizing = new ResizeObserver(() => this.post({ type: 'oots:hauteur', hauteur: Math.ceil(this.element.getBoundingClientRect().height) }))
-    this.resizing.observe(this.element)
+    // The content and not the body: the DSFR stretches the body over the
+    // frame, whose height is what is being set.
+    const content = this.element.querySelector('main')
+    this.resizing = new ResizeObserver(() => this.post({ type: 'oots:hauteur', hauteur: this.height(content) }))
+    this.resizing.observe(content)
     this.watching = new MutationObserver(() => this.report())
     this.watching.observe(this.element, { subtree: true, childList: true, attributes: true,
       attributeFilter: ['data-state', 'data-status', 'data-issue', 'data-exchange', 'data-card-issue'] })
@@ -43,6 +46,10 @@ export default class extends Controller {
     window.removeEventListener('message', this.receive)
     this.resizing.disconnect()
     this.watching.disconnect()
+  }
+
+  height(content) {
+    return Math.ceil(content.getBoundingClientRect().bottom + parseFloat(getComputedStyle(this.element).paddingBottom))
   }
 
   // A beneficiary token without an exchange, a call token with one.
