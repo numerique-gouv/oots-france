@@ -384,15 +384,19 @@ RSpec.describe IncomingMessage::Process do
     # exchange it concerned. Nor is staying quiet: France answering another
     # member state opens no exchange of its own, so on that path a job
     # recorded as failed is the only signal there is.
-    describe 'a network failure after the message was retrieved' do
+    # RG11 of OOTS-357: a delivery the requester's address refuses is not a
+    # failure of the exchange — the evidence is held for the requester to
+    # withdraw, and nothing surfaces.
+    describe 'a delivery the requester\'s address refuses' do
       before do
         allow(collaborators[:evidence_forwarder]).to receive(:deliver)
           .and_raise(Faraday::ConnectionFailed, 'connexion refusée')
       end
 
-      it 'settles the exchange, and still lets the failure surface' do
-        expect { process }.to raise_error(Faraday::ConnectionFailed)
-        expect(exchange.reload).to have_attributes(status: 'failed')
+      it 'holds the evidence and settles the exchange delivered' do
+        expect { process }.not_to raise_error
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
+        expect(HeldEvidence.where(exchange:)).to exist
       end
     end
 
@@ -411,12 +415,14 @@ RSpec.describe IncomingMessage::Process do
         expect(exchange.reload).to have_attributes(status: 'delivered')
       end
 
-      it 'gives up after three refused connections, settles the exchange, and lets the failure surface' do
+      # OOTS-357, RG11: the attempts made, the evidence is held for the
+      # requester to withdraw.
+      it 'gives up after three refused connections, and holds the evidence' do
         stub_request(:post, address).to_raise(Errno::ECONNREFUSED)
 
-        expect { process }.to raise_error(Faraday::ConnectionFailed)
+        expect { process }.not_to raise_error
         expect(a_request(:post, address)).to have_been_made.times(3)
-        expect(exchange.reload).to have_attributes(status: 'failed')
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
       end
     end
 

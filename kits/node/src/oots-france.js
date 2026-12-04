@@ -21,20 +21,36 @@ export function ootsFrance({ adresse, siret, cleSignature }) {
   const cleImportee = () => (cle ??= importerCleSignature(jwk))
   const jeu = jeuDeClesOots(base)
 
-  async function etat(echange) {
+  // Under a call token narrowed to no exchange, which never leaves the server.
+  async function lire(chemin) {
     const jeton = await jetonDAppel({ cle: await cleImportee(), siret, adresse: base })
-    const reponse = await fetch(`${base}/api/v1/demandes/${encodeURIComponent(echange)}`, {
+    const reponse = await fetch(`${base}${chemin}`, {
       headers: { Authorization: `Bearer ${jeton}` },
       signal: AbortSignal.timeout(DELAI_DE_REPONSE),
     })
-    const corps = await reponse.json().catch(() => null)
     if (reponse.status !== 200) {
+      const corps = await reponse.json().catch(() => null)
       const refus = estObjetJson(corps) ? corps : {}
       throw new ErreurOots(reponse.status, chaine(refus.code), chaine(refus.erreur))
     }
+    return reponse
+  }
+
+  async function etat(echange) {
+    const reponse = await lire(`/api/v1/demandes/${encodeURIComponent(echange)}`)
+    const corps = await reponse.json().catch(() => null)
     if (!estObjetJson(corps)) throw new ErreurOots(reponse.status, 'reponse_illisible', "OOTS-France a rendu un état qui n'est pas un objet JSON")
 
     return corps
+  }
+
+  // The evidence OOTS-France holds for a provider without a delivery address,
+  // or whose address refused the delivery: handed over once, then erased. The
+  // state says it waits by `documentARetirerAvant`.
+  async function retirer(echange) {
+    const reponse = await lire(`/api/v1/demandes/${encodeURIComponent(echange)}/document`)
+
+    return { format: reponse.headers.get('content-type'), contenu: Buffer.from(await reponse.arrayBuffer()) }
   }
 
   // Chapter 4.9 §5 has the portal confirm that whoever comes back is the user
@@ -137,6 +153,7 @@ export function ootsFrance({ adresse, siret, cleSignature }) {
     },
 
     etat,
+    retirer,
   }
 }
 

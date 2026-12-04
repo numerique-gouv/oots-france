@@ -17,11 +17,11 @@ describe('le paquet', () => {
     assert.equal(typeof ootsFrance, 'function')
   })
 
-  it("rend une instance qui porte clesPubliques, jeton, reception et etat", async () => {
+  it("rend une instance qui porte clesPubliques, jeton, reception, etat et retirer", async () => {
     const { jwk } = await cleDeTest()
     const oots = ootsFrance({ adresse: 'https://oots.example', siret: SIRET, cleSignature: JSON.stringify(jwk) })
 
-    for (const methode of ['clesPubliques', 'jeton', 'reception', 'etat']) assert.equal(typeof oots[methode], 'function')
+    for (const methode of ['clesPubliques', 'jeton', 'reception', 'etat', 'retirer']) assert.equal(typeof oots[methode], 'function')
   })
 
   it("refuse dès sa construction une clé qui n'est pas une clé P-256 privée", async () => {
@@ -333,6 +333,34 @@ describe('le kit, contre OOTS-France', () => {
     it('lève une ErreurOots qui porte le statut et le code du refus', async () => {
       await assert.rejects(oots.etat('inconnu'), (erreur) => erreur instanceof ErreurOots &&
         erreur.statut === 404 && erreur.code === 'demande_inconnue')
+    })
+  })
+
+  describe('retirer', () => {
+    it("rend le format et le contenu du justificatif gardé, sous un jeton d'appel sans claim echange", async () => {
+      faux.gardes.set('ech-7', { format: 'application/pdf', contenu: Buffer.from('%PDF-1.7 gardé') })
+      faux.jetonsDAppel.length = 0
+
+      const { format, contenu } = await oots.retirer('ech-7')
+
+      assert.equal(format, 'application/pdf')
+      assert.deepEqual(contenu, Buffer.from('%PDF-1.7 gardé'))
+      assert.equal('echange' in faux.jetonsDAppel[0], false)
+    })
+
+    it('lève une ErreurOots document_efface au second retrait', async () => {
+      faux.gardes.set('ech-8', { format: 'application/pdf', contenu: Buffer.from('%PDF') })
+      await oots.retirer('ech-8')
+
+      await assert.rejects(oots.retirer('ech-8'), (erreur) => erreur instanceof ErreurOots &&
+        erreur.statut === 410 && erreur.code === 'document_efface')
+    })
+
+    it("lève une ErreurOots document_non_garde pour un échange qui n'en garde pas", async () => {
+      faux.etats.set('ech-9', { echange: 'ech-9', statut: 'delivered' })
+
+      await assert.rejects(oots.retirer('ech-9'), (erreur) => erreur instanceof ErreurOots &&
+        erreur.statut === 404 && erreur.code === 'document_non_garde')
     })
   })
 

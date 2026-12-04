@@ -32,6 +32,16 @@ RSpec.describe RequesterRegistration do
       end
     end
 
+    # CA1 of OOTS-357: without a delivery address, the provider withdraws.
+    [nil, '', '  '].each do |absent|
+      it "registers without a delivery address given as #{absent.inspect}" do
+        registered = described_class.register!(**registration, delivery_url: absent)
+
+        expect(registered.reload.delivery_url).to be_nil
+        expect(registered.to_evidence_requester.delivery_url).to be_nil
+      end
+    end
+
     it 'refuses a SIRET already registered' do
       described_class.register!(**registration)
 

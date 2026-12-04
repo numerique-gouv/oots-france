@@ -12,12 +12,21 @@ KIT_NODE_SERVERS = {
 KIT_NODE_IDENTITY = { 'family_name' => 'Dupont', 'given_name' => 'Sophie', 'birthdate' => '1965-11-25',
                       'gender' => 'female', 'birthplace' => 'Nantes' }.freeze
 
-Étantdonné(/^un portail de démarche français bâti (avec le kit|sans le kit), inscrit comme fournisseur de service$/) do |server|
+KIT_NODE_DELIVERIES = {
+  '' => :pushed,
+  ' sans adresse de réception' => :withdrawn,
+  ' avec une adresse de réception qui refuse le justificatif' => :refused,
+}.freeze
+
+Étantdonné(
+  /^un portail de démarche français bâti (avec le kit|sans le kit), inscrit comme fournisseur de service(| sans adresse de réception| avec une adresse de réception qui refuse le justificatif)$/,
+) do |server, delivery|
   @kit_server = KIT_NODE_SERVERS.fetch(server)
   patiente_jusqu_a("le serveur #{server} réponde") { kit_server_answers? }
 
   ServerRequesterRegistration.register(siret: @kit_server[:siret], url: @kit_server[:url],
-    procedures: [ProcedureCode::SYSTEM_CHECK, ProcedureCode::BIRTH_REGISTRATION].index_with { FAKE_REQUESTER_EXEMPTION })
+    procedures: [ProcedureCode::SYSTEM_CHECK, ProcedureCode::BIRTH_REGISTRATION].index_with { FAKE_REQUESTER_EXEMPTION },
+    delivery: KIT_NODE_DELIVERIES.fetch(delivery))
 end
 
 Étantdonné(
@@ -80,6 +89,40 @@ Alors('le portail lit l\'état de l\'échange, qui contient la référence {stri
 
   expect(answer.status).to eq(200)
   expect(JSON.parse(answer.body)).to include('echange' => @exchange_id, 'reference' => reference)
+end
+
+Alors('l\'état de l\'échange, lu par le portail, contient l\'instant avant lequel retirer le justificatif') do
+  patiente_jusqu_a('la France garde le justificatif') do
+    JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)['documentARetirerAvant'].present?
+  end
+end
+
+Quand('l\'usager envoie son dossier au portail') do
+  @submission = Faraday.post("#{@kit_server[:url]}/dossier", { oots_echange: [@exchange_id] }.to_json,
+    'Content-Type' => 'application/json', 'Cookie' => @kit_session)
+end
+
+Alors('le portail a retiré le justificatif pour le dossier de l\'usager') do
+  expect(@submission.status).to eq(200)
+  expect(JSON.parse(@submission.body)).to include(include('echange' => @exchange_id, 'format' => 'application/pdf'))
+end
+
+Alors('l\'état de l\'échange, lu par le portail, ne contient plus d\'instant avant lequel retirer le justificatif') do
+  state = JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)
+
+  expect(state).to include('statut' => 'delivered')
+  expect(state).not_to have_key('documentARetirerAvant')
+end
+
+# The token a card presents in the user's browser names its exchange, and
+# withdraws nothing.
+Alors('la France refuse de rendre le justificatif sous le jeton que le portail scelle pour cet échange, de code {string}') do |code|
+  narrowed = kit_seal({ echange: @exchange_id }, @kit_session)
+  answer = Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}/document", nil,
+    'Authorization' => "Bearer #{narrowed}")
+
+  expect(answer.status).to eq(404)
+  expect(JSON.parse(answer.body)['code']).to eq(code)
 end
 
 Alors('ce jeton contient l\'échange, et la France répond l\'état de cet échange à qui le présente') do

@@ -104,6 +104,20 @@ async function etat(echange) {
   return { statut: reponse.status, corps: await reponse.json().catch(() => null) }
 }
 
+// Le justificatif qu'OOTS-France garde, rendu une fois puis effacé : sous un
+// jeton d'appel sans `echange`, jamais sous celui du navigateur.
+async function retirer(echange) {
+  const reponse = await fetch(`${OOTS}/api/v1/demandes/${encodeURIComponent(echange)}/document`, {
+    headers: { Authorization: `Bearer ${await jetonDAppel()}` },
+    signal: AbortSignal.timeout(DELAI),
+  })
+  if (reponse.status !== 200) {
+    const corps = await reponse.json().catch(() => null)
+    throw new Error(`retrait refusé : ${reponse.status} ${corps?.code ?? ''}`)
+  }
+  return { format: reponse.headers.get('content-type'), contenu: Buffer.from(await reponse.arrayBuffer()) }
+}
+
 // Seule `demande_inconnue` dit l'échange étranger ; tout autre refus, ou un état
 // illisible, est une panne à journaliser.
 async function echangeDuDossier(echange, reference) {
@@ -125,6 +139,8 @@ async function echangeDuDossier(echange, reference) {
 
 const sessions = new Map()
 const dossiers = new Map()
+
+const joindre = (reference, piece) => dossiers.set(reference, [...(dossiers.get(reference) ?? []), piece])
 
 const session = (req) => sessions.get(req.headers.cookie?.match(/(?:^|;\s*)session=([^;]+)/)?.[1])
 
@@ -210,9 +226,32 @@ app.post('/oots/document', limiteDeRemises, verifierSignature, express.raw({ typ
     return res.sendStatus(401)
   }
 
-  const recu = { echange: charge.echange, conversation: charge.conversation, format: req.get('Content-Type'), empreinte }
-  dossiers.set(charge.reference, [...(dossiers.get(charge.reference) ?? []), recu])
+  joindre(charge.reference, { echange: charge.echange, conversation: charge.conversation, format: req.get('Content-Type'), empreinte })
   res.sendStatus(204)
+})
+
+// La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
+// justificatif demandé : pour chacun, l'état relu et la référence comparée, puis
+// le retrait du justificatif quand l'état porte `documentARetirerAvant`.
+app.post('/dossier', express.json(), async (req, res) => {
+  const courante = session(req)
+  if (!courante) return res.sendStatus(401)
+
+  for (const echange of [req.body?.oots_echange].flat().filter(texte)) {
+    const { refus, etat: lu } = await echangeDuDossier(echange, courante.reference)
+    if (refus) return res.sendStatus(refus)
+    if (!lu.documentARetirerAvant) continue
+
+    try {
+      const { format, contenu } = await retirer(echange)
+      const empreinte = createHash('sha256').update(contenu).digest('hex')
+      joindre(courante.reference, { echange, conversation: lu.conversation, format, empreinte })
+    } catch (erreur) {
+      console.error('retrait du justificatif impossible :', erreur)
+      return res.sendStatus(502)
+    }
+  }
+  res.json(dossiers.get(courante.reference) ?? [])
 })
 
 app.get('/echanges/:echange', async (req, res) => {

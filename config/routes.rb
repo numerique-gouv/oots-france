@@ -52,6 +52,10 @@ Rails.application.routes.draw do
 
     # Chapter 4.9: the procedure confirms the preview a correspondent asked for,
     # and France emits the second request.
+    # The evidence France holds for a procedure that declared no delivery
+    # address, withdrawn once.
+    get 'demandes/:exchange_id/document', to: 'held_evidences#show', as: :held_evidence, format: false
+
     post 'demandes/:exchange_id/previsualisation', to: 'preview_confirmations#create', as: :preview_confirmation
 
     # What the directories publish for a procedure in a country, read before

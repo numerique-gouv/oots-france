@@ -10,14 +10,14 @@ info:
 
     1. **Avant toute demande**, le portail lit ce que les annuaires de la Commission publient pour sa démarche dans un pays : `GET /api/v1/resolution`. Il y apprend les exigences de la démarche, les types de justificatif qui les prouvent, leur fournisseur, leurs formats, et les questions que l'annuaire pose avant de pouvoir désigner un fournisseur. Rien n'est ouvert, rien n'est inscrit au journal des échanges.
     2. **L'usager demande explicitement** le justificatif, et le portail appelle `POST /api/v1/demandes` sous le **jeton du bénéficiaire**. La requête part vers l'État membre qui détient le justificatif, et la réponse `202` rend aussitôt l'identifiant de l'échange (`echange`) et celui de la conversation (`conversation`).
-    3. **La réponse ne revient pas sur cette connexion** : elle arrive plus tard, de l'autre État membre. Quand elle porte le justificatif, OOTS-France le **remet** au fournisseur de service à l'adresse de réception que son inscription déclare (voir `webhooks`, `remise`). L'état de l'échange se relit entre-temps à `GET /api/v1/demandes/{echange}`, sous un **jeton d'appel**.
+    3. **La réponse ne revient pas sur cette connexion** : elle arrive plus tard, de l'autre État membre. Quand elle porte le justificatif, OOTS-France le **remet** au fournisseur de service à l'adresse de réception que son inscription déclare (voir `webhooks`, `remise`). Sans adresse déclarée, ou quand la remise échoue, OOTS-France le **garde**, chiffré, vingt-quatre heures au plus, et le fournisseur de service le **retire** à `GET /api/v1/demandes/{echange}/document`. L'état de l'échange se relit entre-temps à `GET /api/v1/demandes/{echange}`, sous un **jeton d'appel** ; il porte `documentARetirerAvant` tant qu'un justificatif attend d'être retiré.
     4. **Quand l'État membre demande que l'usager voie d'abord le justificatif**, l'état passe à `preview_required` et porte l'adresse de son espace de prévisualisation. Le portail confirme par `POST /api/v1/demandes/{echange}/previsualisation`, et reçoit le lien à présenter à l'usager ; l'échange se règle ensuite comme le premier.
 
     ## Les refus
 
     Chaque refus est un JSON `{ "code": …, "erreur": … }` : `code`, un nom stable en minuscules et tirets bas contre lequel l'intégration se programme, et `erreur`, une phrase en français qu'une personne lit. Un motif, un code, le même sur toutes les routes. Sous chaque route, chaque statut nomme les codes qu'il peut porter.
 
-    L'interrupteur `AVEC_REQUETE_PIECE_JUSTIFICATIVE` coupé, les quatre routes de `/api/v1` répondent `501 service_ferme` — sauf `GET /api/v1/resolution` au-delà de son seuil, qui répond d'abord `429 trop_de_requetes` : c'est le cas partout où le requêtage n'est pas ouvert, et l'essai de cette page y reçoit cette réponse.
+    L'interrupteur `AVEC_REQUETE_PIECE_JUSTIFICATIVE` coupé, les cinq routes de `/api/v1` répondent `501 service_ferme` — sauf `GET /api/v1/resolution` au-delà de son seuil, qui répond d'abord `429 trop_de_requetes` : c'est le cas partout où le requêtage n'est pas ouvert, et l'essai de cette page y reçoit cette réponse.
 
     ## Les clés
 
@@ -31,7 +31,7 @@ tags:
   - name: Résolution
     description: Ce que les annuaires publient, avant toute demande.
   - name: Demandes
-    description: L'échange d'un justificatif, de la demande à sa confirmation de prévisualisation.
+    description: L'échange d'un justificatif, de la demande à sa confirmation de prévisualisation et au retrait du justificatif gardé.
   - name: Clés
     description: Les clés publiques d'OOTS-France.
 paths:
@@ -270,6 +270,84 @@ paths:
           $ref: '#/components/responses/ServiceFerme'
         '502':
           $ref: '#/components/responses/ClesRequeteurInjoignables'
+  /api/v1/demandes/{echange}/document:
+    get:
+      tags: [Demandes]
+      operationId: retirerJustificatif
+      summary: Retirer le justificatif qu'OOTS-France garde
+      description: |
+        Quand l'inscription du fournisseur de service ne déclare pas d'adresse de réception, ou quand la remise à cette adresse a échoué, OOTS-France **garde le justificatif**, chiffré, vingt-quatre heures au plus depuis son arrivée, et l'échange est `delivered`. Le fournisseur de service l'apprend en relisant l'état, qui porte alors `documentARetirerAvant`, et le retire ici.
+
+        Le justificatif n'est rendu **qu'une fois** : il est effacé au premier retrait réussi, et un second retrait reçoit `410 document_efface`, comme un retrait passé `documentARetirerAvant`. Il n'est rendu que sous un jeton d'appel **sans claim `echange`**, celui que le serveur du fournisseur de service garde pour ses propres lectures : un jeton qui en porte un, celui qu'une carte présente dans le navigateur de l'usager, reçoit `404 demande_inconnue`, même pour son échange.
+
+        Le retrait réussi s'inscrit au journal des échanges comme une remise ; ses refus n'y vont pas, comme ceux de la lecture de l'état. Le corps n'est pas signé : le fournisseur de service le tire de l'adresse d'OOTS-France, sous TLS et sous son propre jeton.
+      security:
+        - jetonAppel: []
+      parameters:
+        - $ref: '#/components/parameters/echange'
+      responses:
+        '200':
+          description: Le justificatif, dans le format que l'échange a demandé — celui que l'état rend dans son champ `format` —, les octets tels qu'ils sont arrivés, sous ce type en `Content-Type`. Il est effacé d'OOTS-France.
+          headers:
+            Cache-Control:
+              description: '`no-store` : la réponse porte des données personnelles, qu''aucun cache ne garde.'
+              schema:
+                type: string
+          content:
+            application/pdf: {}
+            application/json: {}
+            application/xml: {}
+            image/jpeg: {}
+            image/png: {}
+            image/svg+xml: {}
+        '400':
+          description: '`corps_illisible` — la requête porte un caractère nul ou des octets qui ne sont pas de l''UTF-8.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefusCorpsIllisible'
+        '401':
+          description: '`jeton_invalide` — le jeton d''appel est absent, illisible, mal signé, mal adressé, expiré, trop long, ou est un jeton du bénéficiaire.'
+          headers:
+            WWW-Authenticate:
+              $ref: '#/components/headers/WWW-Authenticate'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Refus'
+                  - properties:
+                      code:
+                        const: jeton_invalide
+        '403':
+          $ref: '#/components/responses/RequeteurInconnu'
+        '404':
+          description: |
+            - `demande_inconnue` — l'identifiant n'est celui d'aucun échange que ce fournisseur de service a ouvert, ou le jeton porte le claim `echange` ;
+            - `document_pas_arrive` — la réponse de l'État membre n'est pas encore arrivée : l'échange est `pending`, `sent`, `preview_required` ou `deferred` ;
+            - `document_non_garde` — l'échange n'a jamais gardé de justificatif : il a été remis à l'adresse de réception, ou l'échange s'est réglé sans justificatif.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Refus'
+                  - properties:
+                      code:
+                        enum: [demande_inconnue, document_pas_arrive, document_non_garde]
+        '410':
+          description: '`document_efface` — le justificatif a déjà été retiré, ou vingt-quatre heures ont passé depuis son arrivée : il est effacé, et ne se retire plus.'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Refus'
+                  - properties:
+                      code:
+                        const: document_efface
+        '501':
+          $ref: '#/components/responses/ServiceFerme'
+        '502':
+          $ref: '#/components/responses/ClesRequeteurInjoignables'
   /api/v1/demandes/{echange}/previsualisation:
     post:
       tags: [Demandes]
@@ -421,7 +499,7 @@ webhooks:
           description: La remise est acceptée, et l'échange est `delivered`.
         default:
           description: >-
-            Une réponse `4XX` ou `5XX` autre que `502`, `503` et `504` vaut refus, et l'échange se règle en `failed` ; une adresse injoignable ou l'un de ces trois statuts aussi, à la troisième tentative. Un fournisseur de service qui ne reconnaît pas l'échange refuse la remise. Une redirection n'est pas suivie.
+            Une réponse `4XX` ou `5XX` autre que `502`, `503` et `504` vaut refus ; une adresse injoignable ou l'un de ces trois statuts aussi, à la troisième tentative. Un refus n'est pas repris plus tard : OOTS-France garde le justificatif, l'échange est `delivered`, et le fournisseur de service le retire à `GET /api/v1/demandes/{echange}/document` dans les vingt-quatre heures. Un fournisseur de service qui ne reconnaît pas l'échange refuse la remise. Une redirection n'est pas suivie.
 components:
   securitySchemes:
     jetonBeneficiaire:
@@ -629,7 +707,7 @@ components:
             - `sent` — la requête est partie, la réponse est attendue ;
             - `preview_required` — l'État membre demande que l'usager voie d'abord le justificatif : à confirmer par `POST /api/v1/demandes/{echange}/previsualisation` ;
             - `deferred` — le justificatif est annoncé pour plus tard, à `dateDisponibilite` ([chapitre 4.5.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932951)) ;
-            - `delivered` — le justificatif est remis ;
+            - `delivered` — le justificatif est remis, ou gardé pour être retiré tant que `documentARetirerAvant` est présent ;
             - `declined` — la seconde réponse, après la prévisualisation, ne porte aucun justificatif ;
             - `unmatched` — la première réponse ne porte aucun justificatif, aucun ne correspondant à l'usager ;
             - `failed` — l'échange a échoué, `codeErreur` dit pourquoi quand l'État membre l'a dit.
@@ -666,6 +744,10 @@ components:
           type: string
           format: date-time
           description: En `deferred`, la date à laquelle l'État membre annonce le justificatif disponible — de quoi inviter l'usager à revenir plus tard.
+        documentARetirerAvant:
+          type: string
+          format: date-time
+          description: En `delivered`, tant qu'OOTS-France garde le justificatif, l'instant avant lequel le retirer à `GET /api/v1/demandes/{echange}/document` — vingt-quatre heures après son arrivée. Absent une fois le justificatif retiré ou effacé.
     Resolution:
       type: object
       required: [codeDemarche, codePays, exigences]
@@ -863,7 +945,7 @@ components:
         echange:
           type: string
           minLength: 1
-          description: Restreint le jeton à cet échange ; sans lui, il lit tous les échanges du fournisseur de service.
+          description: Restreint le jeton à cet échange ; sans lui, il lit tous les échanges du fournisseur de service. Un jeton qui le porte ne retire pas de justificatif.
     ChargeOotsSignature:
       type: object
       description: La charge du JWS de l'en-tête `Oots-Signature` d'une remise.
