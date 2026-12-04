@@ -47,7 +47,7 @@ services:
       - postgres
 
   certbot:
-    image: certbot/certbot
+    image: certbot/certbot:v5.10.0
     container_name: certbot
     volumes:
       - ./nginx/certbot/conf:/etc/letsencrypt
@@ -57,7 +57,7 @@ services:
     entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
 
   nginx:
-    image: nginx:mainline-alpine
+    image: nginx:1.31.10-alpine
     restart: unless-stopped
     ports:
       - "80:80"

@@ -47,3 +47,18 @@ updates:
       day: monday
       time: "09:00"
       timezone: Europe/Paris
+
+  # The images `docker-compose.yml` names, Domibus's included: its registry,
+  # `code.europa.eu:4567`, is public, and "Dependabot supports both public and
+  # private Docker registries"
+  # (https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Paris
+    ignore:
+      # Built here from the repository's Dockerfiles, published nowhere.
+      - dependency-name: "oots-france-*"
