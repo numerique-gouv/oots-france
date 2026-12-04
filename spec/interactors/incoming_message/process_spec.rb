@@ -415,12 +415,14 @@ RSpec.describe IncomingMessage::Process do
         expect(exchange.reload).to have_attributes(status: 'delivered')
       end
 
-      it 'gives up after three refused connections, settles the exchange, and lets the failure surface' do
+      # OOTS-357, RG11: the attempts made, the evidence is held for the
+      # requester to withdraw.
+      it 'gives up after three refused connections, and holds the evidence' do
         stub_request(:post, address).to_raise(Errno::ECONNREFUSED)
 
-        expect { process }.to raise_error(Faraday::ConnectionFailed)
+        expect { process }.not_to raise_error
         expect(a_request(:post, address)).to have_been_made.times(3)
-        expect(exchange.reload).to have_attributes(status: 'failed')
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
       end
     end
 
