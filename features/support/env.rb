@@ -33,6 +33,7 @@ Before('not @bout_en_bout') do
   # certificates an answer is verified against depend on the environment.
   ENV['ENVIRONNEMENT_SERVICES_COMMUNS'] = ENV['ENVIRONNEMENT_SERVICES_COMMUNS'].presence || 'acc'
   ENV['DELAI_MAX_SERVICES_COMMUNS'] ||= '10000'
+  ENV['DELAI_MAX_ATTENTE_DOMIBUS'] ||= '30000'
   ENV['DUREE_CACHE_SERVICES_COMMUNS'] ||= '3600'
 end
 

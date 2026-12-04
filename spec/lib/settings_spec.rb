@@ -19,7 +19,7 @@ RSpec.describe Settings do
     # Checked at startup like presence: read at the point of use instead, a
     # delay of « bientôt » would only fail on the first request. Both are named
     # here rather than derived from NUMERIC, so dropping one from it shows.
-    %w[DELAI_MAX_SERVICES_COMMUNS DUREE_CACHE_SERVICES_COMMUNS].each do |name|
+    %w[DELAI_MAX_SERVICES_COMMUNS DUREE_CACHE_SERVICES_COMMUNS DELAI_MAX_ATTENTE_DOMIBUS].each do |name|
       it "refuses #{name} when it is not a whole number" do
         with_environment(filled.merge(name => 'bientôt')) do
           expect { described_class.verify! }

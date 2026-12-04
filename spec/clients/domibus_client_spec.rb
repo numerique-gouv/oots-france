@@ -179,6 +179,86 @@ RSpec.describe DomibusClient do
     end
   end
 
+  # OOTS-370.
+  describe 'a call a passing failure interrupts' do
+    def operation(name) = "#{base_url}/services/wsplugin/#{name}"
+
+    # CA7, RG5: nothing had left, so sending it again cannot send it twice.
+    it 'tries again a submission whose connection was refused' do
+      stub_request(:post, operation('submitMessage'))
+        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('soumissionMessage'))
+
+      expect(client.submit('<soap:Envelope/>').message_id).to be_present
+      expect(a_request(:post, operation('submitMessage'))).to have_been_made.twice
+    end
+
+    it 'tries again a retrieval whose connection could not be opened in time' do
+      stub_request(:post, operation('retrieveMessage'))
+        .to_raise(Net::OpenTimeout).then.to_return(body: real_envelope('requete'))
+
+      client.retrieve('un-message')
+
+      expect(a_request(:post, operation('retrieveMessage'))).to have_been_made.twice
+    end
+
+    it 'tries again a submission whose host name did not resolve' do
+      stub_request(:post, operation('submitMessage'))
+        .to_raise(SocketError).then.to_return(body: real_envelope('soumissionMessage'))
+
+      client.submit('<soap:Envelope/>')
+
+      expect(a_request(:post, operation('submitMessage'))).to have_been_made.twice
+    end
+
+    it 'tries again a REST reading whose connection was refused' do
+      stub_request(:get, "#{base_url}/ext/party").to_raise(Errno::ECONNREFUSED).then.to_return(body: '[]')
+
+      described_class.connection.get('ext/party')
+
+      expect(a_request(:get, "#{base_url}/ext/party")).to have_been_made.twice
+    end
+
+    it 'tries again a listing whose connection was refused' do
+      stub_request(:post, operation('listPendingMessages'))
+        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+
+      client.pending_messages
+
+      expect(a_request(:post, operation('listPendingMessages'))).to have_been_made.twice
+    end
+
+    # CA8 and CA9, RG6: a submission the gateway may have taken would go out
+    # twice, and a retrieval it answered has erased its message.
+    {
+      'a submission answered too late' => [:submit, 'submitMessage', Net::ReadTimeout, Faraday::TimeoutError],
+      'a submission whose connection was cut' => [:submit, 'submitMessage', Errno::ECONNRESET, Faraday::ConnectionFailed],
+      'a retrieval answered too late' => [:retrieve, 'retrieveMessage', Net::ReadTimeout, Faraday::TimeoutError],
+      'a submission whose host became unreachable' =>
+        [:submit, 'submitMessage', Errno::EHOSTUNREACH, Faraday::ConnectionFailed],
+    }.each do |label, (method, name, cause, raised)|
+      it "never sends again #{label}" do
+        stub_request(:post, operation(name)).to_raise(cause)
+
+        expect { client.public_send(method, '<soap:Envelope/>') }.to raise_error(raised)
+        expect(a_request(:post, operation(name))).to have_been_made.once
+      end
+    end
+
+    it 'never sends again a submission the gateway answered 503' do
+      stub_request(:post, operation('submitMessage')).to_return(status: 503)
+
+      expect { client.submit('<soap:Envelope/>') }.to raise_error(Faraday::ServerError)
+      expect(a_request(:post, operation('submitMessage'))).to have_been_made.once
+    end
+
+    # CA11, RG8: one connection, so the REST readings share its bounds.
+    it 'bounds the connection and the answer by the delay the deployment sets' do
+      with_environment('DELAI_MAX_ATTENTE_DOMIBUS' => '2000') do
+        expect(described_class.connection.options.to_h).to include(open_timeout: 2.0, timeout: 2.0)
+      end
+    end
+  end
+
   it 'reads the gateway URL at each call, never memoising it at load time' do
     allow(Settings).to receive(:domibus_base_url).and_return('http://ailleurs:8080/domibus')
     stub = stub_request(:post, 'http://ailleurs:8080/domibus/services/wsplugin/submitMessage')

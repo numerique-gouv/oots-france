@@ -32,6 +32,7 @@ module Settings
     DUREE_CACHE_SERVICES_COMMUNS
     DELAI_MAX_SERVICES_COMMUNS
     CERTIFICATS_SERVICES_COMMUNS
+    DELAI_MAX_ATTENTE_DOMIBUS
     CLE_CHIFFREMENT_JOURNAL
     CLE_CHIFFREMENT_DETERMINISTE_JOURNAL
     SEL_DERIVATION_CLES_JOURNAL
@@ -54,7 +55,7 @@ module Settings
     DUREE_CACHE_SERVICES_COMMUNS DELAI_MAX_SERVICES_COMMUNS DUREE_RETENTION_JOURNAL_MOIS
     DELAI_RESERVATION_REMISE_MINUTES DELAI_REDIRECTION_FOURNISSEUR_MINUTES
     DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES DELAI_REDIRECTION_REQUETEUR_MINUTES
-    DELAI_PREVISUALISATION_REQUETEUR_MINUTES
+    DELAI_PREVISUALISATION_REQUETEUR_MINUTES DELAI_MAX_ATTENTE_DOMIBUS
   ].freeze
 
   # The two columns of the timeout table of chapter 4.4.3, asked of a deployment
@@ -352,6 +353,10 @@ module Settings
     end
 
     def domibus_base_url = required('URL_BASE_DOMIBUS')
+
+    # Bounds both the opening of the connection and the wait for the answer,
+    # on every call to the gateway, WS plugin and REST alike.
+    def domibus_timeout = whole('DELAI_MAX_ATTENTE_DOMIBUS').to_f / 1000
 
     def domibus_credentials
       { login: required('LOGIN_API_REST'), password: required('MOT_DE_PASSE_API_REST') }

@@ -6,6 +6,22 @@
 class DomibusClient
   WS_PLUGIN_PATH = 'services/wsplugin'.freeze
 
+  # What a request fails on before a byte of it has left — never an error an
+  # established socket can also raise, such as `EHOSTUNREACH` after the request
+  # was written. Only these let a `POST` be sent again: a `submitMessage` the
+  # gateway took and answered too late would go out twice, and a
+  # `retrieveMessage` it answered has erased its message —
+  # `CollectPendingMessagesJob` asks again for whatever is left.
+  NOT_SENT = [
+    Errno::ECONNREFUSED, Errno::EADDRNOTAVAIL, Net::OpenTimeout, SocketError
+  ].freeze
+
+  RETRY = {
+    max: 2, interval: 0.5, backoff_factor: 2,
+    exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed],
+    retry_if: ->(_env, error) { NOT_SENT.any? { error.try(:wrapped_exception).is_a?(it) } },
+  }.freeze
+
   def initialize(connection: nil)
     @connection = connection
   end
@@ -55,10 +71,12 @@ class DomibusClient
   # The plugin's credentials and policy, shared with `DomibusPartiesClient`,
   # which reads the same gateway through its REST interface.
   def self.connection
-    Faraday.new(url: Settings.domibus_base_url) do |builder|
+    timeout = Settings.domibus_timeout
+
+    Faraday.new(url: Settings.domibus_base_url, request: { open_timeout: timeout, timeout: }) do |builder|
       credentials = Settings.domibus_credentials
       builder.request :authorization, :basic, credentials[:login], credentials[:password]
-      builder.request :retry, max: 2, interval: 0.5, backoff_factor: 2
+      builder.request :retry, RETRY
       builder.response :raise_error
       builder.adapter :net_http
     end
