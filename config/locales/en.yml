@@ -977,6 +977,7 @@ en:
       service_closed: Requesting is not open on this deployment.
       unreadable_body: The body of the request is no readable JSON.
       unreadable_text: A text of the request carries a null character, or bytes that are not UTF-8.
+      unreadable_parameters: The parameters of the request cannot be read.
       token_missing: "The token must be carried in the Authorization: Bearer header."
     resolutions:
       provider_classification_invalid: Each classificationFournisseur must be named by the identifier of an evidence type, then by the UUID of its classification, and carry a value
