@@ -4,7 +4,7 @@ COMPOSE = docker compose
 IN_WEB = $(COMPOSE) exec -T web bundle exec
 
 .DEFAULT_GOAL = help
-.PHONY: help setup update backup restore update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n security e2e schematron discovery assets console shell logs logs-domibus
+.PHONY: help setup update rollback backup restore update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n security e2e schematron discovery assets console shell logs logs-domibus
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | expand -t 16
@@ -14,8 +14,11 @@ setup: ## Install from a fresh clone: env files, databases, configured gateway
 
 # For a server: pull, checks, image, schema, assets, restart. `make setup` is
 # the first install, this the next ones.
-update: ## Update a running server: pull, checks, image, migrations, assets, restart
+update: ## Update a running server: pull, checks, image, migrations — service stopped and backed up first when there are any —, assets, restart
 	scripts/update_server.sh
+
+rollback: ## Bring the server back to the version before the last `make update`, database untouched
+	scripts/rollback_server.sh
 
 backup: ## Back up both databases, ./domibus, ./nginx and the override into sauvegardes/<date>, never a .env*
 	scripts/backup_server.sh

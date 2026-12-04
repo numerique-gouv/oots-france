@@ -2,6 +2,13 @@
 # Brings a running server up to date: tree pulled, environment checked, image
 # rebuilt, schema migrated, assets compiled, application restarted.
 #
+# It keeps what it replaces — the commit it started from, in
+# sauvegardes/.mise-a-jour, and the application's image, under the tag
+# `precedente` — for scripts/rollback_server.sh. When migrations are pending it
+# stops `web`, `worker` and `fake-france-connect`, and takes a backup before the
+# first: the repository allows a schema change with no compatibility window, so
+# the old code may not read what a migration lays down.
+#
 # What a pull changes in the gateway's configuration is not its business:
 # scripts/configure_domibus.sh is — the notification it writes, alone with
 # `notification`; the PMode and the certificates, only when FICHIER_PMODE and
@@ -25,27 +32,52 @@ cd "$(dirname "$0")/.."
 # stopping on.
 if [ -z "${MISE_A_JOUR_TIREE:-}" ]; then
   echo "→ Dépôt"
+  MISE_A_JOUR_DEPART=$(git rev-parse HEAD)
   git pull --ff-only
-  MISE_A_JOUR_TIREE=1 exec scripts/update_server.sh "$@"
+  MISE_A_JOUR_TIREE=1 MISE_A_JOUR_DEPART="$MISE_A_JOUR_DEPART" exec scripts/update_server.sh "$@"
 fi
-
-# The values of a .env* cannot be sourced with `.`: they carry JSON braces and
-# `&`. The ones the rest needs are taken out of it.
-lisVariable() {
-  valeur=$(sed -n "s/^$1=//p" "$2" | head -n 1)
-  valeur="${valeur%% #*}"
-  if [ -z "$valeur" ]; then
-    echo "❌ $1 est absente de $2 : compléter ce fichier." >&2
-    exit 1
-  fi
-  echo "$valeur"
-}
 
 # Whether a service has a container, running or not: what the operator started
 # is what this script restarts, and what they never started stays down.
 existe() {
   [ -n "$(docker compose ps --all --quiet "$1" 2>/dev/null)" ]
 }
+
+ETAT_MISE_A_JOUR=sauvegardes/.mise-a-jour
+
+etatMiseAJour() {
+  [ ! -f "$ETAT_MISE_A_JOUR" ] || sed -n "s/^$1=//p" "$ETAT_MISE_A_JOUR" | head -n 1
+}
+
+# ARRIVEE is the version the last update or rollback left running, the one
+# whose image `web` still carries until the next build.
+ecritEtat() {
+  mkdir -p sauvegardes
+  printf 'ETAT=%s\nCOMMIT=%s\nSAUVEGARDE=%s\nARRIVEE=%s\n' "$1" "$2" "$3" "${4:-}" > "$ETAT_MISE_A_JOUR.tmp"
+  mv "$ETAT_MISE_A_JOUR.tmp" "$ETAT_MISE_A_JOUR"
+}
+
+IMAGE=$(docker compose config --images | grep '^oots-france-app-' | head -n 1)
+
+# What the rollback leads to, recorded before anything else can stop the run.
+# An update that stopped half-way and is replayed records nothing: the rollback
+# must lead to the last version that succeeded, not to the one that failed. A
+# pull that brought nothing records nothing either, or the rollback would lead
+# to the version it leaves. The departure is the version the last update or
+# rollback left running — a tree pulled by hand since then does not hide it —;
+# without one recorded, the commit the copy that pulled started from, or failing
+# that ORIG_HEAD, which a fast-forward sets.
+DEPART=$(etatMiseAJour ARRIVEE)
+[ -n "$DEPART" ] || DEPART="${MISE_A_JOUR_DEPART:-$(git rev-parse -q --verify ORIG_HEAD || true)}"
+if [ "$(etatMiseAJour ETAT)" != en_cours ] && [ -n "$DEPART" ] && [ "$DEPART" != "$(git rev-parse HEAD)" ]; then
+  echo "→ Version gardée pour le retour : $(git rev-parse --short "$DEPART")"
+  ecritEtat en_cours "$DEPART" ""
+  if docker image inspect "$IMAGE" > /dev/null 2>&1; then
+    docker tag "$IMAGE" "$IMAGE:precedente"
+  else
+    echo "⚠️  Aucune image $IMAGE à garder : make rollback la réclamera." >&2
+  fi
+fi
 
 # Before anything is built: a variable a template gained since the last update
 # would otherwise be found by `web` refusing to boot, with the old container
@@ -54,19 +86,98 @@ echo "→ Fichiers d'environnement"
 scripts/check_environment.sh
 scripts/check_secrets.sh
 
-PORT_OOTS_FRANCE=$(lisVariable PORT_OOTS_FRANCE .env)
-
 echo "→ Image de l'application"
 docker compose build web
 
-# On the new image, while the old containers still serve: a migration that
-# fails leaves the previous version running, untouched. The restricted role and
-# its privileges are replayed after `db:prepare` for the reason
-# lib/database_privileges.rb gives.
-echo "→ Schéma et rôle applicatif"
 docker compose up --detach postgres
 scripts/ci/wait_for_postgres.sh
-docker compose run --rm --no-deps web bundle exec rails db:prepare
+
+# On the new image. Read apart from the filter: in a pipeline, a status that cannot be read would
+# pass for a schema with nothing pending.
+migrationsEnAttente() {
+  statut=$(docker compose run --rm --no-deps -T web bundle exec rails db:migrate:status) || return 1
+  echo "$statut" | awk '$1 == "down" { print $2 }'
+}
+
+echo "→ Migrations en attente"
+if ! EN_ATTENTE=$(migrationsEnAttente); then
+  echo "❌ L'état des migrations est illisible : rien n'a été arrêté ni migré." >&2
+  exit 1
+fi
+
+if [ -z "$EN_ATTENTE" ]; then
+  echo "  Aucune : l'ancienne version sert jusqu'au redémarrage."
+  docker compose run --rm --no-deps web bundle exec rails db:prepare
+else
+  echo "  $(echo "$EN_ATTENTE" | wc -l | tr -d ' ') : $(echo $EN_ATTENTE)"
+
+  # Not restarted on failure: the checkout is mounted in `web`, which would
+  # load the pulled code on the old image.
+  echo "→ Arrêt de web et worker"
+  docker compose stop web worker fake-france-connect
+  trap '[ $? -eq 0 ] || echo "   web, worker et fake-france-connect restent arrêtés." >&2' EXIT
+
+  # Without a departure recorded by this update — the tree unchanged since the
+  # version running — there is no version before to go back to: the
+  # restoration alone is offered.
+  RETOUR=""
+  [ "$(etatMiseAJour ETAT)" != en_cours ] || [ -z "$(etatMiseAJour COMMIT)" ] || RETOUR=1
+  retour() {
+    if [ -n "$RETOUR" ]; then
+      echo "     make rollback" >&2
+    else
+      echo "   Aucune version d'avant n'est consignée : make rollback n'a rien à ramener." >&2
+    fi
+  }
+
+  SAUVEGARDE=$(date -u +%Y-%m-%dT%H%M%S)
+  echo "→ Sauvegarde avant migration : $SAUVEGARDE"
+  if ! scripts/backup_server.sh "$SAUVEGARDE"; then
+    echo >&2
+    echo "❌ La sauvegarde a échoué : aucune migration n'a été jouée. Lever la cause et rejouer make update, ou revenir :" >&2
+    retour
+    exit 1
+  fi
+
+  # A replay after a failed migration takes a new backup and keeps the one it
+  # recorded: the backup the rollback needs is the one from before the first
+  # migration of this update. A rollback ends the update, so what follows it
+  # records afresh.
+  A_RESTAURER="$SAUVEGARDE"
+  if [ -n "$RETOUR" ]; then
+    GARDEE=$(etatMiseAJour SAUVEGARDE)
+    if [ -n "$GARDEE" ] && [ -d "sauvegardes/$GARDEE" ]; then
+      A_RESTAURER="$GARDEE"
+    else
+      ecritEtat en_cours "$(etatMiseAJour COMMIT)" "$SAUVEGARDE"
+    fi
+  fi
+
+  echo "→ Migrations"
+  if ! docker compose run --rm --no-deps web bundle exec rails db:prepare; then
+    echo >&2
+    echo "❌ Une migration a échoué ; l'application reste arrêtée." >&2
+    if RESTANTES=$(migrationsEnAttente); then
+      for version in $EN_ATTENTE; do
+        if echo "$RESTANTES" | grep -qx "$version"; then
+          echo "   Échouée : $version" >&2
+          break
+        fi
+        echo "   Passée : $version" >&2
+      done
+    else
+      echo "   L'état des migrations est illisible : lesquelles ont passé n'est pas connu." >&2
+    fi
+    echo >&2
+    echo "   Pour revenir à la version précédente, dans cet ordre :" >&2
+    echo "     make restore SAUVEGARDE=$A_RESTAURER SEULEMENT=application ECRASER=application" >&2
+    retour
+    exit 1
+  fi
+fi
+
+# Replayed after every `db:prepare`, for the reason lib/database_privileges.rb
+# gives.
 docker compose run --rm --no-deps web bundle exec rails db:privileges
 
 # Propshaft serves nothing in production, and the files land in the repository,
@@ -86,26 +197,14 @@ SERVICES="web worker"
 # procedure of its own, with a backup first: docs/deploiement.md says it.
 echo "→ Redémarrage : $SERVICES"
 docker compose up --detach --no-deps $SERVICES
+trap - EXIT
 
-# `assume_ssl` is what lets a plain HTTP probe through `force_ssl` here: Rails
-# takes the request for an HTTPS one and answers 200 instead of redirecting.
-echo "→ Vérification : l'application répond sur le port $PORT_OOTS_FRANCE"
-DEBUT=$(date +%s)
-while true; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT_OOTS_FRANCE/up" || true)
-  if [ "$code" = 200 ]; then
-    echo "  Réponse après $(($(date +%s) - DEBUT)) s."
-    break
-  fi
-
-  if [ $(($(date +%s) - DEBUT)) -gt 120 ]; then
-    echo "❌ L'application ne répond pas après 120 s (dernier code : $code). État des services :" >&2
-    docker compose ps web worker >&2
-    docker compose logs --tail 50 web >&2
-    exit 1
-  fi
-
-  sleep 2
+echo "→ Vérification"
+scripts/ci/wait_for_web.sh
+# `/up` answers for `web` alone: a worker that dies at boot would go unseen.
+EN_ROUTE=$(docker compose ps --status running --services)
+for service in $SERVICES; do
+  echo "$EN_ROUTE" | grep -qx "$service" || { echo "❌ $service ne tourne pas après le redémarrage." >&2; docker compose ps $SERVICES >&2; exit 1; }
 done
 
 # The image the gateway runs, against the one the pulled composition names.
@@ -122,9 +221,15 @@ for service in domibus mysql; do
   fi
 done
 
-cat <<'FIN'
+ecritEtat terminee "$(etatMiseAJour COMMIT)" "$(etatMiseAJour SAUVEGARDE)" "$(git rev-parse HEAD)"
 
-✅ Mise à jour terminée.
+echo
+if [ -n "$(etatMiseAJour COMMIT)" ]; then
+  echo "✅ Mise à jour terminée. make rollback ramène $(git rev-parse --short "$(etatMiseAJour COMMIT)")."
+else
+  echo "✅ Mise à jour terminée."
+fi
+cat <<'FIN'
 
    Si elle touchait la notification de la passerelle, rejouer
    scripts/configure_domibus.sh notification puis redémarrer la passerelle ;

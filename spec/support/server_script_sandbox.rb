@@ -91,7 +91,7 @@ module ServerScriptSandbox
 
   def install_scripts
     FileUtils.mkdir_p(path('scripts', 'ci'))
-    %w[backup_server.sh restore_server.sh].each do |script|
+    %w[backup_server.sh restore_server.sh rollback_server.sh update_server.sh].each do |script|
       FileUtils.cp(File.join(REPOSITORY, 'scripts', script), path('scripts'))
     end
     FileUtils.cp(Dir[File.join(REPOSITORY, 'scripts', 'ci', 'wait_for_*.sh')], path('scripts', 'ci'))
