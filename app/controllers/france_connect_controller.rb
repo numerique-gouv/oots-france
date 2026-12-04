@@ -56,6 +56,7 @@ class FranceConnectController < ApplicationController
     home = session.delete(:france_connect_logout_home)
 
     @acknowledged = expected.present? && params[:state] == expected
+    @back = back_from_sign_out
     return unless @acknowledged && home
 
     redirect_to home, notice: :'controllers.france_connect.signed_out'
@@ -90,6 +91,14 @@ class FranceConnectController < ApplicationController
     else
       Demo::Entrance::CONSOLE
     end
+  end
+
+  # A visitor arriving here may have no session of the console to reach: the
+  # public entrance where it is open, the front page where it is not.
+  def back_from_sign_out
+    return admin_demo_root_path if administrator_signed_in?
+
+    Demo::Entrance::PUBLIC.open? ? demonstration_root_path : root_path
   end
 
   def open_journey(identity, specification, procedure_code, entrance)
