@@ -8,6 +8,7 @@ module EvidenceProvision
       session = PreviewSession.find_by(id: context.preview_session_id)
       return unrecalled if session&.second_request.nil?
 
+      context.preview_session = session
       recall(RetrievedMessageParser.new(session.second_request), session.second_message_id)
     end
 

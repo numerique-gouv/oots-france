@@ -8,32 +8,16 @@ module EvidenceProvision
   # the job records it. The session no longer holds the row out of the T1
   # sweep, and what it kept of the user goes.
   class AnswerAfterPreview < ApplicationOrganizer
-    organize RecallSecondRequest, Answer
+    include AbandonsExchange
 
-    # What each failure is called, as `IncomingMessage::Process` calls it.
-    REASONS = {
-      Faraday::Error => :exchange_failed,
-      EbmsError => :exchange_impossible,
-      UnreadableMessageError => :unreadable,
-      ConfigurationError => :invalid_configuration,
-    }.freeze
+    organize RecallSecondRequest, Answer
 
     def call
       super
-    rescue *REASONS.keys => e
-      abandon(e, REASONS.find { |family, _| e.is_a?(family) }.last)
-      raise
-    end
-
-    private
-
-    def abandon(error, reason)
+    rescue *FAMILIES => e
       context.preview_session&.conclude!
-      exchange = context.exchange
-      return if exchange.nil? || !exchange.incoming? || exchange.settled?
-
-      exchange.failed!(code: nil, description: I18n.t('interactors.incoming_message.process.abandoned',
-        reason: I18n.t("interactors.incoming_message.process.#{reason}"), error: error.message))
+      abandon_exchange(context.exchange, e) if context.exchange&.incoming?
+      raise
     end
   end
 end

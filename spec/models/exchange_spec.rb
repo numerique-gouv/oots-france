@@ -710,6 +710,39 @@ RSpec.describe Exchange do
         expect(described_class.find(overdue.id).delivered!.status).to eq('delivered')
       end
     end
+
+    # RG1 of OOTS-369. The sweep reads its batch without a lock: what reached
+    # the row since is read again under the lock, against the same scope.
+    describe '#expire_if_due!' do
+      let(:overdue) { create(:exchange, :preview_required, settled_at: Settings.requester_redirection_timeout.ago - 1.minute) }
+
+      it 'presumes the timeout of an exchange still overdue' do
+        overdue.expire_if_due!
+
+        expect(overdue.reload).to have_attributes(status: 'failed', edm_error_code: 'EDM:ERR:0005',
+          error_description: I18n.t('models.exchange.expired.unconfirmed'))
+        expect(overdue).to be_presumed
+      end
+
+      it 'leaves an exchange the portal confirmed since it was read' do
+        read_by_the_sweep = described_class.find(overdue.id)
+        confirm(overdue)
+
+        read_by_the_sweep.expire_if_due!
+
+        expect(overdue.reload).to have_attributes(status: 'pending', edm_error_code: nil, presumed_at: nil)
+      end
+
+      it 'leaves an exchange an answer settled since it was read' do
+        stale = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 1.minute)
+        read_by_the_sweep = described_class.find(stale.id)
+        stale.delivered!
+
+        read_by_the_sweep.expire_if_due!
+
+        expect(stale.reload).to have_attributes(status: 'delivered', edm_error_code: nil)
+      end
+    end
   end
 
   # The fallback sweep can pick up a message the push notification also

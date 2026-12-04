@@ -12,41 +12,27 @@ module IncomingMessage
       EbmsAction::EXCEPTION_RESPONSE => SettleExchange,
     }.freeze
 
+    include AbandonsExchange
+
     def call
       handle
     rescue UnreadableMessageError => e
       give_up(e)
     # Settled first so no user is left waiting, re-raised so the failure stays
-    # visible in what GoodJob records. Never retried — `retrieveMessage` has
-    # erased the message already.
-    rescue Faraday::Error => e
-      abandon_exchange(e, :exchange_failed)
-      raise
-    # `EbmsError` drives a 422 back to the caller at fault, and no caller is on
-    # this path to receive it. One subclass does reach here all the same:
-    # `SettleExchange` asks the directory where to hand the evidence over,
-    # and `EvidenceRequesterNotFound` is raised there whenever the directory no
-    # longer holds the requester of the exchange. What is too wide is the family
-    # caught for that one subclass. Stub, tracked as OOTS-110.
-    rescue EbmsError => e
-      abandon_exchange(e, :exchange_impossible)
-      raise
-    # The worker refuses to start on a configuration it cannot satisfy, so this
-    # is what is left: a variable that fails only when the path that reads it is
-    # taken. Rescued on `call` rather than on one method, as
+    # visible in what GoodJob records.
+    #
+    # A `ConfigurationError` is rescued on `call` rather than on one method, as
     # `EvidenceRequest::SendToGateway` does, because there is no one method to
     # rescue — any of the handlers can read the environment, and the message is
-    # consumed before the first of them runs.
-    #
-    # What makes that width safe is the startup check itself, not
-    # `abandon_exchange`: `JournalAnswer` records before it settles, so an
-    # answer already submitted sits on an exchange still `pending` while
-    # `EvidenceProvider.french` reads its own identity. Every variable read
-    # past a real submission belongs to `REQUIRED`, which the worker now
-    # refuses to start without — one read from outside it would settle in
-    # failure an exchange the correspondent has been answered on.
-    rescue ConfigurationError => e
-      abandon_exchange(e, :invalid_configuration)
+    # consumed before the first of them runs. What makes that width safe is the
+    # startup check itself, not `abandon_exchange`: `JournalAnswer` records
+    # before it settles, so an answer already submitted sits on an exchange
+    # still `pending` while `EvidenceProvider.french` reads its own identity.
+    # Every variable read past a real submission belongs to `REQUIRED`, which
+    # the worker refuses to start without — one read from outside it would
+    # settle in failure an exchange the correspondent has been answered on.
+    rescue *FAMILIES => e
+      abandon_exchange(context.exchange, e)
       raise
     end
 
@@ -59,7 +45,7 @@ module IncomingMessage
     # to: a line is never rewritten, and on the 1.2 line the identifier France
     # mints for a request exists only once that exchange is open.
     #
-    # Apart from `call`, which is nothing but the five failures below: what each
+    # Apart from `call`, which is nothing but the failures it rescues: what each
     # of them settles is what this method got as far as. A response of the
     # Lifecycle Management interface leaves before any of it.
     def handle
@@ -147,30 +133,15 @@ module IncomingMessage
       end
     end
 
+    # Reachable only once the message has been correlated. A retrieval that
+    # fails outright leaves nothing to go on — the identifier the gateway gave
+    # us is its own — which is why the periodic sweep exists.
     def give_up(error)
       Rails.logger.error(
         LogLine.t('interactors.incoming_message.process.unreadable_logged', id: context.message_id, error: error.message),
       )
 
-      abandon_exchange(error, :unreadable)
-    end
-
-    # Reachable only once the message has been correlated. A retrieval that
-    # fails outright leaves nothing to go on — the identifier the gateway gave
-    # us is its own — which is why the periodic sweep exists.
-    #
-    # The reason travels as a symbol, `interactors.incoming_message.process`
-    # holding what each one reads as.
-    def abandon_exchange(error, reason)
-      exchange = context.exchange
-      return if exchange.nil? || exchange.settled?
-
-      exchange.failed!(code: nil, description: said(error, reason))
-    end
-
-    def said(error, reason)
-      I18n.t('interactors.incoming_message.process.abandoned',
-        reason: I18n.t("interactors.incoming_message.process.#{reason}"), error: error.message)
+      abandon_exchange(context.exchange, error)
     end
   end
 end

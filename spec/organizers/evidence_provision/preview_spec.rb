@@ -240,6 +240,34 @@ RSpec.describe 'The preview France offers as a provider' do
       expect(PreviewSession.sole).to have_attributes(document: nil, second_request: nil)
     end
 
+    # CA5 of OOTS-369: the same sentence as on arrival, `AbandonsExchange`
+    # holding it for both paths, and the session concluded.
+    it 'abandons the exchange in the words of an arrival when the gateway refuses the late answer' do
+      deliver(following, 'm002')
+      allow(gateway).to receive(:submit).and_raise(Faraday::ConnectionFailed, 'refusé')
+      PreviewSession.sole.decide!(accepted: true)
+
+      expect { AnswerPreviewedRequestJob.perform_now(PreviewSession.sole.id) }.to raise_error(Faraday::ConnectionFailed)
+      expect(Exchange.sole).to have_attributes(status: 'failed', edm_error_code: nil,
+        error_description: start_with("L'échange a échoué"))
+      expect(PreviewSession.sole.status).to eq('answered')
+    end
+
+    # The second request is read again from what the session kept, whose body
+    # is rewritten here into one that no longer parses.
+    it 'abandons the exchange when the held request can no longer be read' do
+      deliver(following, 'm002')
+      PreviewSession.sole.decide!(accepted: true)
+      held = Nokogiri::XML(PreviewSession.sole.second_request)
+      held.at_xpath('//payload/value').content = Base64.strict_encode64('<illisible')
+      PreviewSession.sole.update_column(:second_request, held.to_xml)
+
+      expect { AnswerPreviewedRequestJob.perform_now(PreviewSession.sole.id) }.to raise_error(UnreadableMessageError)
+      expect(Exchange.sole).to have_attributes(status: 'failed',
+        error_description: start_with(I18n.t('interactors.abandons_exchange.unreadable')))
+      expect(PreviewSession.sole.status).to eq('answered')
+    end
+
     it 'settles the exchange on the cause the gateway gives a refused late answer' do
       deliver(following, 'm002')
       # The real client that refuses, built past the double this file hands out.
