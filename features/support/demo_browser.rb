@@ -230,10 +230,14 @@ class DemoBrowser
     response
   end
 
+  # The user these scenarios play reads French, and says so as a browser does:
+  # the preview space speaks the language the browser asks for, English by
+  # default.
   def headers(url)
-    return {} unless ours?(url) && @cookies.any?
+    return {} unless ours?(url)
 
-    { 'Cookie' => @cookies.map { |name, value| "#{name}=#{value}" }.join('; ') }
+    cookies = @cookies.map { |name, value| "#{name}=#{value}" }.join('; ')
+    { 'Accept-Language' => 'fr-FR,fr;q=0.9', 'Cookie' => cookies.presence }.compact
   end
 
   # Several cookies, one per name, and a deleted one forgotten — the identity

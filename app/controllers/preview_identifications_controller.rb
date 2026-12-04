@@ -5,7 +5,7 @@
 # page carrying one invites replaying it. Only a return no departure explains
 # and an unreachable FranceConnect+ answer in place.
 class PreviewIdentificationsController < ApplicationController
-  include ChosenLanguage
+  include PreviewSpaceLanguage
   include RecognisesPreviewIdentity
 
   def retour_connexion
