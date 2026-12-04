@@ -16,4 +16,8 @@ RSpec.describe 'config/schedule.yml' do
   it 'sweeps the connectivity tests' do
     expect(schedule.values.pluck(:class)).to include('ReadConnectivityVerdictsJob')
   end
+
+  it 'purges the traces of reading beside the journal' do
+    expect(schedule.values.pluck(:class)).to include('PurgeAuditEventsJob', 'PurgeJournalReadingsJob')
+  end
 end

@@ -5,9 +5,11 @@
 # unwatched is a message never delivered. It is idempotent by construction: the
 # gateway erases a message once it has been retrieved.
 #
-# The purge carries out the second half of article 17: keep for twelve months,
-# and do not keep beyond. Once a day is enough, the term being counted in
-# months.
+# The purge is this deployment's choice: article 17(4) keeps the log for twelve
+# months « without prejudice to longer retention periods required under national
+# law », and nowhere requires erasing at the term. The traces of reading follow
+# the same term, by a purge of their own. Once a day is enough, the term being
+# counted in months.
 #
 # The expiry runs to the minute, chapter 4.4 expressing its intervals in
 # minutes: a coarser sweep would make the delay observed differ from the one
@@ -25,6 +27,10 @@ default: &commun
     cron: '17 3 * * *'
     class: PurgeAuditEventsJob
     description: Efface du journal les échanges dont la durée de conservation est écoulée
+  purge_traces_lecture:
+    cron: '23 3 * * *'
+    class: PurgeJournalReadingsJob
+    description: Efface les traces de lecture du journal dont la durée de conservation est écoulée
   expiration_exchanges:
     cron: '* * * * *'
     class: ExpireExchangesJob

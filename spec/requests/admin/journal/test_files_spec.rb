@@ -31,6 +31,19 @@ RSpec.describe 'Admin::Journal::TestFiles' do
       expect(entry_names(response.body)).to eq(%w[FRBE-TC06-01_HReq1.xml FRBE-TC06-01_EvReq1.xml])
     end
 
+    it 'records who downloaded the files of which conversation' do
+      get admin_journal_conversation_test_files_path(conversation_id, test_case: 'TC06', run: '01')
+
+      expect(JournalReading.sole).to have_attributes(kind: 'test_files', conversation_id:,
+        administrator_email: ProConnectStubs::AGENT_EMAIL, audit_event_id: nil)
+    end
+
+    it 'records nothing of a refused download' do
+      get admin_journal_conversation_test_files_path(conversation_id, test_case: 'TC 06', run: '01')
+
+      expect(JournalReading.count).to eq(0)
+    end
+
     ['TC 06', '../TC06'].each do |test_case|
       it "serves no archive for the test case #{test_case.inspect}, and says why under the field" do
         get admin_journal_conversation_test_files_path(conversation_id, test_case:, run: '01')
@@ -60,6 +73,18 @@ RSpec.describe 'Admin::Journal::TestFiles' do
       get admin_journal_conversation_test_files_path(empty.conversation_id)
 
       expect(response).to have_http_status(:not_found)
+      expect(JournalReading.count).to eq(0)
+    end
+
+    # The trace is written before the archive leaves: a trace that cannot be
+    # written serves nothing.
+    it 'serves no archive when its reading cannot be traced' do
+      allow(JournalReading).to receive(:create!).and_raise(ActiveRecord::RecordInvalid)
+
+      get admin_journal_conversation_test_files_path(conversation_id, test_case: 'TC06', run: '01')
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response.media_type).not_to eq('application/zip')
     end
   end
 
@@ -70,5 +95,6 @@ RSpec.describe 'Admin::Journal::TestFiles' do
 
     expect(response).to redirect_to(admin_restricted_access_path)
     expect(response.media_type).not_to eq('application/zip')
+    expect(JournalReading.count).to eq(0)
   end
 end

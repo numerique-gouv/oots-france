@@ -50,9 +50,7 @@ end
 RESERVED_PAGES = {
   'le journal des événements' => -> { admin_journal_root_path },
   "la fiche de l'échange allemand" => -> { admin_journal_exchange_path(exchange_named('allemand').exchange_id) },
-  'la recherche par personne' => lambda {
-    admin_journal_subjects_path(family_name: 'Dupont', given_name: 'Sophie', date_of_birth: '1965-11-25')
-  },
+  'la recherche par personne' => -> { admin_journal_subjects_path },
   'le tableau de bord des jobs' => -> { admin_jobs_path },
   "la page des points d'accès" => -> { admin_common_services_access_points_path },
 }.freeze
@@ -298,7 +296,15 @@ Quand(/^(?:un visiteur|l'administrateur|l'agent|il) ouvre le journal des événe
 end
 
 Quand('l\'administrateur recherche la personne {string} {string} née le {string}') do |family_name, given_name, date_of_birth|
-  visit admin_journal_subjects_path(family_name:, given_name:, date_of_birth:)
+  visit admin_journal_subjects_path
+  fill_in I18n.t('admin.journal.subjects.attributes.family_name'), with: family_name
+  fill_in I18n.t('admin.journal.subjects.attributes.given_name'), with: given_name
+  fill_in I18n.t('admin.journal.subjects.attributes.date_of_birth'), with: date_of_birth
+  click_button I18n.t('admin.journal.subjects.show.person_submit')
+end
+
+Alors("l'adresse de la page ne nomme pas la personne") do
+  expect(page).to have_current_path(admin_journal_subjects_path, ignore_query: false)
 end
 
 # Whole in the title, abbreviated in the text — and not always a link: an event

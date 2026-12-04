@@ -55,7 +55,7 @@ Ce que le relancer ne fait **pas**, c'est compléter un `.env*` déjà là : ces
 
 Les identifiants de la base vivent dans `.env.postgres` (lu par l'image) et dans `.env.oots` (lu par l'application, sous les noms `*_BASE_DE_DONNEES`) : les deux doivent rester en phase, comme `.env.domibus` l'impose déjà entre `MYSQL_USER` et `DB_USER`.
 
-Deux rôles PostgreSQL cohabitent. Le **propriétaire** des tables est celui que l'image crée : il fait le DDL, et les tâches `db:*` comme la console Rails s'en servent. Le **rôle applicatif** (`*_APPLICATIF_BASE_DE_DONNEES`) est celui avec lequel `web` et `worker` se connectent, et `rails db:privileges` lui refuse l'`UPDATE` sur le [journal des échanges](docs/journal_des_echanges.md), que rien ne doit pouvoir réécrire. Les deux variables laissées vides, tout tourne en propriétaire.
+Deux rôles PostgreSQL cohabitent. Le **propriétaire** des tables est celui que l'image crée : il fait le DDL, et les tâches `db:*` comme la console Rails s'en servent. Le **rôle applicatif** (`*_APPLICATIF_BASE_DE_DONNEES`) est celui avec lequel `web` et `worker` se connectent, et `rails db:privileges` lui refuse l'`UPDATE` sur le [journal des échanges](docs/journal_des_echanges.md) et sur ses [traces de lecture](docs/journal_des_echanges.md#le-relire), que rien ne doit pouvoir réécrire. Les deux variables laissées vides, tout tourne en propriétaire.
 
 ### Les identifiants ProConnect du poste
 

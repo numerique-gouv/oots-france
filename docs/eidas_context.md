@@ -89,8 +89,10 @@ Les chemins sont `authorize`, `token`, `userinfo`, `session/end` et `jwks` sous 
 | `given_name` | oui | prénoms d'usage, texte libre | `given_name` |
 | `family_name` | oui | nom d'usage, texte libre, qui peut différer du nom de naissance | `family_name` |
 | `birthdate` | oui | `AAAA-MM-JJ` ; les présumés nés ne sont pas gérés | `date_of_birth` |
-| `birthplace` | non | format libre, ce n'est pas un code INSEE | — |
-| `gender` | non | `male`, `female` ou `unspecified` | — |
+| `birthplace` | non | format libre, ce n'est pas un code INSEE | `place_of_birth` |
+| `gender` | non | `male`, `female` ou `unspecified` | `gender` |
+
+**`gender` et `birthplace` sont demandés bien que facultatifs**, et c'est un choix : le [chapitre 2.1 §2.4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932924) dit que les attributs facultatifs « *may be requested … to increase the success rate of identity and record matching* », et que, reçus, ils peuvent être portés dans la requête « *in accordance with the national privacy policy* ». Ils servent au fournisseur de justificatifs étranger à rapprocher l'usager de ses enregistrements, et voyagent quand FranceConnect+ les rend — `NaturalPerson` les garde, et la requête les écrit en `sdg:Gender` et `sdg:PlaceOfBirth`.
 
 > [!WARNING]
 > **FranceConnect+ ne documente aucun claim portant l'identifiant unique eIDAS** de l'usager — le `PersonIdentifier` de la forme `DK/FR/…` que le chapitre 2.1 fait voyager dans la requête, hors [pays à identifiant supprimé](glossaire.md#lusager-et-son-identité). Le `sub` n'en tient pas lieu : c'est un pseudonyme de FranceConnect, stable par fournisseur de service, sans rapport avec l'identifiant notifié. Ni le pays d'origine ni la nationalité ne figurent parmi les claims. Ce que la France peut mettre dans `eidas_identifier` pour un usager venu par la passerelle est **à établir avec l'équipe FranceConnect**, pas à déduire de cette page.

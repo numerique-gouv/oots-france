@@ -85,6 +85,10 @@ RSpec.describe DatabasePrivileges do
     expect(described_class::APPEND_ONLY_TABLES).to include(AuditEvent.table_name)
   end
 
+  it 'couvre la table des traces de lecture' do
+    expect(described_class::APPEND_ONLY_TABLES).to include(JournalReading.table_name)
+  end
+
   describe 'les rôles qu\'elle refuse de poser' do
     # Chacun laisserait un rôle que la garantie n'atteint pas — deux qu'aucune
     # révocation ne contraint, un troisième avec lequel rien ne peut se connecter.

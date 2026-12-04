@@ -19,6 +19,7 @@ module Admin
         if @test_run.invalid?
           render 'admin/journal/conversations/show', status: :unprocessable_content
         else
+          record_reading(:test_files, conversation_id: @conversation_id)
           send_data TestFilesArchiveBuilder.new(@test_files).build,
             type: 'application/zip', disposition: :attachment, filename: @test_files.archive_name
         end
