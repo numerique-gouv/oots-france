@@ -775,6 +775,7 @@ en:
     application:
       name: OOTS-France
       skiplink: Quick access
+      page_title_html: "%{page} - %{site}"
       skiplink_content: Content
       demonstration_notice: Demonstration — fictitious data
     logo_html: République<br>Française
@@ -1872,7 +1873,6 @@ en:
         title: Your document before it is sent
         lead_html: "%{requester} is requesting this document from the French administration that holds it: %{evidence}."
         return_warning: Your procedure did not provide a safe address to return to. You can view the document and make your choice, but you may have to return to your procedure by your own means.
-        optional: You can view it before choosing, but you are not required to.
         consult: "View the document (PDF – %{size})"
         consult_title: "View the document (PDF – %{size}) - new window"
         legend: Do you want to use this document in your procedure?
@@ -1880,8 +1880,17 @@ en:
         refused: Do not use it
         choice_missing: Choose whether or not to use this document.
         submit: Confirm my choice
+        sending: Sending your choice…
+        time_left:
+          one: You have about %{count} minute to choose, from the moment this page was displayed.
+          other: You have about %{count} minutes to choose, from the moment this page was displayed.
+        time_almost_up: You have less than a minute to choose.
+        error_title: "Error: %{title}"
+        return_warning_title: Warning
       recorded:
         title: Back to your procedure
+        accepted: You chose to use this document in your procedure.
+        refused: You chose not to use this document.
       unmatched:
         title: No document matches you
         lead_html: "%{requester} asked the French administration for this document: %{evidence}. It holds none that matches you."

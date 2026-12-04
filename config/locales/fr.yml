@@ -870,6 +870,9 @@ fr:
       # et la page d'accueil disent tous les trois.
       name: OOTS-France
       skiplink: Accès rapide
+      # Le titre de l'onglet : celui de la page, puis le nom du service (gabarit
+      # de page du DSFR). La page d'accueil, qui n'en pose pas, dit le nom seul.
+      page_title_html: "%{page} - %{site}"
       skiplink_content: Contenu
       # Le bandeau que chaque écran de la démonstration publique porte sous
       # l'entête, quel que soit le FranceConnect+ choisi : le justificatif que
@@ -2570,7 +2573,6 @@ fr:
         title: Votre document avant son envoi
         lead_html: "%{requester} demande à l'administration française qui le détient ce document : %{evidence}."
         return_warning: Votre démarche n'a pas indiqué d'adresse sûre pour y revenir. Vous pouvez consulter le document et choisir, mais il faudra peut-être revenir à votre démarche par vos propres moyens.
-        optional: Vous pouvez le consulter avant de choisir, sans y être obligé.
         consult: "Consulter le document (PDF – %{size})"
         consult_title: "Consulter le document (PDF – %{size}) - nouvelle fenêtre"
         legend: Voulez-vous utiliser ce document dans votre démarche ?
@@ -2578,11 +2580,29 @@ fr:
         refused: Ne pas l'utiliser
         choice_missing: Choisissez d'utiliser ce document ou non.
         submit: Valider mon choix
+        # Ce que dit le bouton une fois le formulaire parti, le temps que la
+        # démarche réponde.
+        sending: Envoi de votre choix…
+        # Le temps qui reste pour choisir, compté au rendu de la page : T2 depuis
+        # l'émission de l'adresse tant que la seconde requête n'est pas là, T3
+        # depuis son horodatage ensuite.
+        time_left:
+          one: Vous avez environ %{count} minute pour choisir, à compter de l'affichage de cette page.
+          other: Vous avez environ %{count} minutes pour choisir, à compter de l'affichage de cette page.
+        time_almost_up: Vous avez moins d'une minute pour choisir.
+        # Le titre de l'onglet après un choix manquant, qu'un lecteur d'écran lit
+        # au chargement (RGAA 8.6).
+        error_title: "Erreur : %{title}"
+        return_warning_title: Attention
       # Ce que l'usager voit après son choix quand l'espace ne peut pas le
       # renvoyer tout de suite à sa démarche : la seconde requête n'est pas
       # encore là, ou le retour se fait par un formulaire.
       recorded:
         title: Retour à votre démarche
+        # Le rappel du choix, tant que la session le garde : il part avec la
+        # réponse.
+        accepted: Vous avez choisi d'utiliser ce document dans votre démarche.
+        refused: Vous avez choisi de ne pas utiliser ce document.
       # Aucun document ne correspond à l'usager (chapitre 4.9 §1) : le message
       # automatique du chapitre 2.1 §3.3, sans rien à choisir. Le requêteur et
       # le type sont nommés tant que la requête est gardée ; une fois la

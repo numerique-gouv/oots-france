@@ -2,7 +2,9 @@
 <html lang="<%= I18n.locale %>" data-fr-scheme="system">
   <head>
     <meta charset="utf-8">
-    <title><%= content_for(:title).presence || t('layouts.application.name') %></title>
+    <%# A `_html` key: `content_for` holds the title escaped already. %>
+    <% site = t('layouts.application.name') %>
+    <title><%= content_for?(:title) ? t('layouts.application.page_title_html', page: content_for(:title), site:) : site %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>

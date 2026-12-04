@@ -84,4 +84,66 @@ RSpec.describe PreviewSessionPresenter do
         leaves_by_redirection?: false)
     end
   end
+
+  # OOTS-377 RG1 and RG2: whole minutes, rounded down, at the instant of
+  # rendering.
+  describe 'the time left to choose' do
+    let(:now) { Time.zone.parse('2026-12-04 10:00:00') }
+    let(:clock) { instance_double(Clock, now:) }
+
+    def minutes_left(session) = described_class.new(session, clock:).minutes_left
+
+    # CA1
+    it 'counts T2 from the issue while the second request is missing' do
+      expect(minutes_left(build(:preview_session, :visited, issued_at: now - 6.minutes))).to eq(10)
+    end
+
+    # CA2
+    it 'counts T3 from the stamp of the second request once it has come' do
+      session = build(:preview_session, :visited, issued_at: now - 10.minutes, second_request_sent_at: now - 2.minutes)
+
+      expect(minutes_left(session)).to eq(38)
+    end
+
+    it 'says no minute is left under one' do
+      session = build(:preview_session, :visited, issued_at: now - 10.minutes,
+        second_request_sent_at: now - 40.minutes + 30.seconds)
+
+      expect(minutes_left(session)).to eq(0)
+    end
+  end
+
+  # OOTS-377 RG10 and RG11, CA9 and CA10.
+  describe 'the title of the evidence' do
+    def presenter(titles)
+      first_request = Struct.new(:evidence_type).new(EvidenceType.new(id: 'type', descriptions: titles))
+      described_class.new(build(:preview_session), first_request:)
+    end
+
+    it 'names the evidence in the language of the page, which needs no language of its own' do
+      both = presenter('FR' => 'Justificatif de test', 'EN' => 'Test evidence')
+
+      expect(both).to have_attributes(evidence_title: 'Justificatif de test', evidence_title_language: nil)
+      I18n.with_locale(:en) do
+        expect(both).to have_attributes(evidence_title: 'Test evidence', evidence_title_language: nil)
+      end
+    end
+
+    it 'declares the language of a title in another one' do
+      expect(presenter('DE' => 'Testnachweis')).to have_attributes(evidence_title: 'Testnachweis',
+        evidence_title_language: 'de')
+      expect(presenter('EN' => 'Test evidence')).to have_attributes(evidence_title_language: 'en')
+      expect(presenter('' => 'Nachweis')).to have_attributes(evidence_title_language: nil)
+    end
+  end
+
+  # OOTS-377 RG3: the choice is said while the session holds it.
+  it 'recalls the choice recorded until the answer has gone' do
+    session = create(:preview_session, :visited)
+    session.decide!(accepted: false)
+
+    expect(described_class.new(session).recorded_decision).to eq('refused')
+    session.conclude!
+    expect(described_class.new(session.reload).recorded_decision).to be_nil
+  end
 end

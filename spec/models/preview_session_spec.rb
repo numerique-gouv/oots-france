@@ -155,6 +155,29 @@ RSpec.describe PreviewSession do
     expect(session.reload.decision).to be_nil
   end
 
+  # OOTS-377 RG2: the deadline the page says is the one `expired?` applies.
+  describe 'the deadline to decide' do
+    it 'falls T2 after the issue while the second request is missing' do
+      expect(session.decision_deadline).to eq(session.issued_at + 16.minutes)
+      travel(16.minutes + 1.second) { expect(session.reload).to be_expired }
+    end
+
+    it 'falls T3 after the stamp of the second request once it has come' do
+      session.update!(first_visited_at: Time.current, second_request: '<second/>', second_message_id: 'second',
+        second_request_sent_at: 2.minutes.ago)
+
+      expect(session.decision_deadline).to eq(session.second_request_sent_at + 40.minutes)
+      travel(38.minutes - 1.second) { expect(session.reload).not_to be_expired }
+      travel(38.minutes + 1.second) { expect(session.reload).to be_expired }
+    end
+
+    it 'keeps T2 while the address the second request names was never visited' do
+      session.update!(second_request: '<second/>', second_message_id: 'second', second_request_sent_at: Time.current)
+
+      expect(session.decision_deadline).to eq(session.issued_at + 16.minutes)
+    end
+  end
+
   describe 'expiry' do
     it 'expires at T2 without a second request' do
       travel(17.minutes) { expect(session).to be_expired }

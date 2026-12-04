@@ -46,11 +46,68 @@ RSpec.describe 'The preview space' do
       expect(page.css('input:not([type=radio]):not([type=hidden]):not([type=submit]), textarea, select')).to be_empty
     end
 
+    # OOTS-377 CA1 and CA4: the time left, and a button that is never disabled.
+    it 'says the time left to choose, and leaves the button active' do
+      travel_to(session.issued_at + 6.minutes) { visit_space }
+
+      expect(page.at_css('p.fr-text--sm').text.squish)
+        .to eq("Vous avez environ 10 minutes pour choisir, à compter de l'affichage de cette page.")
+      expect(page.at_css('input[type=submit]')['disabled']).to be_nil
+    end
+
+    # OOTS-377: the use of the document is chosen unless the user says
+    # otherwise, and nothing takes the focus on a first display.
+    it 'offers the use of the document checked' do
+      expect(page.css('input[type=radio][checked]').pluck('value')).to eq([PreviewSession::ACCEPTED])
+      expect(page.css('[autofocus]')).to be_empty
+    end
+
+    # OOTS-377 CA2: T3 from the stamp of the second request, and under a
+    # minute, no count.
+    it 'counts T3 once the second request has come, and says when under a minute is left' do
+      session.hold!(raw: '<second/>', sent_at: Time.current, message_id: 'second', answering: nil, return_location: nil)
+      time_left = -> { response.parsed_body.at_css('p.fr-text--sm').text.squish }
+
+      travel(2.minutes) { visit_space }
+      expect(time_left.call).to eq("Vous avez environ 38 minutes pour choisir, à compter de l'affichage de cette page.")
+      travel(40.minutes - 90.seconds) { visit_space }
+      expect(time_left.call).to eq("Vous avez environ 1 minute pour choisir, à compter de l'affichage de cette page.")
+      travel(40.minutes - 30.seconds) { visit_space }
+      expect(time_left.call).to eq("Vous avez moins d'une minute pour choisir.")
+    end
+
+    # OOTS-377 CA12
+    it 'titles the tab after the page, then the site' do
+      expect(page.at_css('title').text).to eq('Votre document avant son envoi - OOTS-France')
+    end
+
     # CA26: chapter 4.8 §3.2, the URL visited — the visit before the
     # identification as much as the one after.
     it 'journals the visit with the address visited' do
       expect(AuditEvent.where(event_type: 'preview_visited').pluck(:exchange_id, :preview_location))
         .to eq([[session.exchange_id, "http://www.example.com#{space_path}"]] * 2)
+    end
+  end
+
+  # OOTS-377 CA10: a title in another language than the page's says which.
+  describe 'a type titled in German alone' do
+    let!(:session) { create(:preview_session, first_request: titled_in_german) }
+
+    def titled_in_german
+      document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/reel/requete.xml').read)
+      rewrite_body(document) do |body|
+        body.sub(%r{<sdg:Title lang="EN">[^<]*</sdg:Title>}, '')
+          .sub(%r{<sdg:Title lang="FR">[^<]*</sdg:Title>}, '<sdg:Title lang="DE">Testnachweis</sdg:Title>')
+      end
+      document.to_xml
+    end
+
+    it 'declares the language of the title' do
+      identify
+      visit_space
+
+      title = page.css('.fr-text--lead strong').last
+      expect([title.text, title['lang']]).to eq(%w[Testnachweis de])
     end
   end
 
@@ -127,6 +184,20 @@ RSpec.describe 'The preview space' do
       expect(response.parsed_body.css('input[type=radio]')).to be_empty
     end
 
+    # OOTS-377: a second sending of the form — a double click, a reload —
+    # records nothing more and answers nothing more.
+    it 'records the first choice alone' do
+      session.hold!(raw: '<second/>', sent_at: Time.current,
+        message_id: 'second', answering: nil, return_location: nil)
+
+      expect {
+        choose('accepted')
+        choose('refused')
+      }.to have_enqueued_job(AnswerPreviewedRequestJob).exactly(:once)
+      expect(session.reload.decision).to eq('accepted')
+      expect(AuditEvent.where(event_type: 'preview_decided').count).to eq(1)
+    end
+
     it 'records nothing once the link has run out' do
       travel(17.minutes) { choose('accepted') }
 
@@ -134,12 +205,38 @@ RSpec.describe 'The preview space' do
       expect(AuditEvent.where(event_type: 'preview_decided')).to be_empty
     end
 
-    # Without JavaScript the button is active: the server says what is missing.
+    # OOTS-377 CA5 to CA7: the error is in the tab's title, the focus in the
+    # group whose name carries it, and nothing announces what loaded with the
+    # page.
     it 'refuses an empty choice, and says so' do
       choose('')
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(page.css('.fr-message--error')).to be_present
+      expect(page.at_css('.fr-message--error').text).to eq("Choisissez d'utiliser ce document ou non.")
+      expect(page.at_css('title').text).to eq('Erreur : Votre document avant son envoi - OOTS-France')
+      fieldset = page.at_css('fieldset#choix')
+      expect(fieldset.to_h).to include('role' => 'group', 'aria-labelledby' => 'choix-legende choix-erreur')
+      expect(fieldset.css('[autofocus]').pluck('id')).to eq(['choix-accepted'])
+      expect(fieldset.css('[checked]')).to be_empty
+      expect(page.css('[aria-live]')).to be_empty
+    end
+
+    # OOTS-377 CA3: the choice recalled while the session holds it.
+    it 'recalls the choice made, until the answer has gone' do
+      choose('accepted')
+      follow_redirect!
+      expect(response.parsed_body.text).to include("Vous avez choisi d'utiliser ce document dans votre démarche.")
+
+      session.reload.conclude!
+      visit_space
+      expect(page.text).not_to include('Vous avez choisi')
+    end
+
+    it 'recalls a refusal' do
+      choose('refused')
+      follow_redirect!
+
+      expect(response.parsed_body.text).to include('Vous avez choisi de ne pas utiliser ce document.')
     end
 
     # CA16: the second request waiting, the answer goes by job.
@@ -310,7 +407,7 @@ RSpec.describe 'The preview space' do
       allow(Settings).to receive(:oots_france_url).and_return('https://oots.example')
       visit_space(params: { returnurl: 'http://portail.example/retour' })
 
-      expect(page.css('.fr-alert--warning')).to be_present
+      expect(page.at_css('.fr-alert--warning .fr-alert__title').text).to eq('Attention')
       expect(page.css('input[type=radio]').size).to eq(2)
     end
   end

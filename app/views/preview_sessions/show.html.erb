@@ -1,6 +1,7 @@
 <% state = @preview.state %>
 <% title = t("preview_sessions.show.#{state}.title") %>
-<% content_for :title, title %>
+<% content_for :title, @choice_missing ? t('preview_sessions.show.open.error_title', title:) : title %>
+<% evidence = @preview.names_request? ? tag.strong(@preview.evidence_title, lang: @preview.evidence_title_language) : nil %>
 
 <div class="fr-grid-row">
   <div class="fr-col-12 fr-col-md-8">
@@ -9,12 +10,19 @@
     <% case state %>
     <% when :open %>
       <p class="fr-text--lead">
-        <%= t('preview_sessions.show.open.lead_html', requester: tag.strong(@preview.requester_name),
-              evidence: tag.strong(@preview.evidence_title)) %>
+        <%= t('preview_sessions.show.open.lead_html', requester: tag.strong(@preview.requester_name), evidence:) %>
+      </p>
+      <p class="fr-text--sm">
+        <% if @preview.minutes_left.zero? %>
+          <%= t('preview_sessions.show.open.time_almost_up') %>
+        <% else %>
+          <%= t('preview_sessions.show.open.time_left', count: @preview.minutes_left) %>
+        <% end %>
       </p>
 
       <% if @preview.return_warning? %>
         <div class="fr-alert fr-alert--warning fr-mb-4w">
+          <h2 class="fr-alert__title"><%= t('preview_sessions.show.open.return_warning_title') %></h2>
           <p><%= t('preview_sessions.show.open.return_warning') %></p>
         </div>
       <% end %>
@@ -23,7 +31,6 @@
         <%= render StudentStatusComponent.new(student_status: @preview.student_status) %>
       <% end %>
       <% if @preview.offers_document? %>
-        <p><%= t('preview_sessions.show.open.optional') %></p>
         <p>
           <%# Opened in a new tab rather than downloaded, and the new window said in
               the `title`, as the DSFR writes it. %>
@@ -34,34 +41,39 @@
       <% end %>
 
       <%= form_with url: preview_session_choice_path(token: @preview.token), method: :post, class: 'fr-mt-4w',
-            data: { controller: 'preview-choice' } do %>
-        <fieldset class="fr-fieldset<%= ' fr-fieldset--error' if @choice_missing %>" id="choix"
+            data: { controller: 'preview-choice', action: 'submit->preview-choice#sending pageshow@window->preview-choice#restore',
+                    preview_choice_sending_value: t('preview_sessions.show.open.sending') } do %>
+        <fieldset class="fr-fieldset<%= ' fr-fieldset--error' if @choice_missing %>" id="choix" role="group"
           aria-labelledby="choix-legende<%= ' choix-erreur' if @choice_missing %>">
           <legend class="fr-fieldset__legend" id="choix-legende"><%= t('preview_sessions.show.open.legend') %></legend>
-          <% PreviewSession::DECISIONS.each do |decision| %>
+          <% PreviewSession::DECISIONS.each_with_index do |decision, index| %>
             <div class="fr-fieldset__element">
               <div class="fr-radio-group">
-                <%= radio_button_tag :choice, decision, false, id: "choix-#{decision}",
-                      data: { action: 'preview-choice#enable' } %>
+                <%= radio_button_tag :choice, decision, !@choice_missing && decision == PreviewSession::ACCEPTED,
+                      id: "choix-#{decision}",
+                      autofocus: @choice_missing && index.zero? %>
                 <label class="fr-label" for="choix-<%= decision %>"><%= t("preview_sessions.show.open.#{decision}") %></label>
               </div>
             </div>
           <% end %>
           <% if @choice_missing %>
-            <div class="fr-messages-group" id="choix-erreur" aria-live="assertive">
+            <div class="fr-messages-group" id="choix-erreur">
               <p class="fr-message fr-message--error"><%= t('preview_sessions.show.open.choice_missing') %></p>
             </div>
           <% end %>
         </fieldset>
         <%= submit_tag t('preview_sessions.show.open.submit'), class: 'fr-btn', name: nil,
               data: { preview_choice_target: 'submit' } %>
+        <p class="fr-sr-only" role="status" data-preview-choice-target="status"></p>
       <% end %>
     <% when :recorded, :unmatched %>
+      <% if @preview.recorded_decision %>
+        <p class="fr-text--lead"><%= t("preview_sessions.show.recorded.#{@preview.recorded_decision}") %></p>
+      <% end %>
       <% if state == :unmatched %>
         <p class="fr-text--lead">
           <% if @preview.names_request? %>
-            <%= t('preview_sessions.show.unmatched.lead_html', requester: tag.strong(@preview.requester_name),
-                  evidence: tag.strong(@preview.evidence_title)) %>
+            <%= t('preview_sessions.show.unmatched.lead_html', requester: tag.strong(@preview.requester_name), evidence:) %>
           <% else %>
             <%= t('preview_sessions.show.unmatched.concluded') %>
           <% end %>
