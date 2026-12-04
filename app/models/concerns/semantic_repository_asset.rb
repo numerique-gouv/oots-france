@@ -13,6 +13,13 @@ module SemanticRepositoryAsset
   # parameter check before asking any directory about it.
   UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
+  # The Semantic Repository of one environment of the Common Services, `acc` or
+  # `prod`: the midfix `R-EB-SUB-C001` admits names the environment, and
+  # production has none.
+  def self.base_url(environment)
+    environment == CommonServicesInstance::PRODUCTION ? 'https://sr.oots.tech.ec.europa.eu' : "https://sr.#{environment}.oots.tech.ec.europa.eu"
+  end
+
   def uuid = id&.split('/')&.last
 
   # What a page calls it. Every entry of the catalogue carries an English name,
