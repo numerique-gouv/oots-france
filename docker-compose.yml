@@ -180,7 +180,7 @@ services:
       - postgres
 
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     env_file:
       - ./.env.postgres
     # Published so the suite can run outside the container, with
