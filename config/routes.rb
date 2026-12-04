@@ -196,7 +196,13 @@ Rails.application.routes.draw do
     # never from the tables of the declaration.
     namespace :declaration do
       root to: 'home#show'
-      resources :requirements, only: :index, path: 'exigences'
+      resources :requirements, only: :index, path: 'exigences' do
+        # A French evidence type added to a requirement or changed, addressed by
+        # the last segment of each identifier, as everywhere in the console.
+        resources :evidence_types, only: %i[new create edit update], path: 'justificatifs'
+      end
+      # Where the administrator waits for the answer to what was submitted.
+      resources :submissions, only: :show, path: 'soumissions'
     end
 
     # The log is walked through its events, and only through them: the listing

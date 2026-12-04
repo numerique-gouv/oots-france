@@ -10,6 +10,16 @@ RSpec.describe 'db/seeds.rb' do
     expect { replay }.not_to raise_error
   end
 
+  # RG22 of OOTS-356: a publication left unanswered, once, rendered as the channel renders one.
+  it 'sows one publication to the directories left unanswered past its deadline' do
+    2.times { replay }
+
+    submission = LcmSubmission.sole
+    expect(submission).to have_attributes(state: 'pending', responses: [])
+    expect(submission.unanswered?(timeout: 60.minutes, now: Time.current)).to be(true)
+    expect(Nokogiri::XML(submission.message).root.name).to eq('SubmitObjectsRequest')
+  end
+
   # RG10 of OOTS-252: one connectivity test per settled outcome, once each.
   it 'sows one connectivity test per settled outcome, once' do
     2.times { replay }

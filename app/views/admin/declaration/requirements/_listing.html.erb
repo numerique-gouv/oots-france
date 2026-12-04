@@ -17,10 +17,19 @@
   <% @declared.each do |requirement, lists| %>
     <div data-filter-keys="<%= lists.any?(&:published?) ? 'declared' : 'undeclared' %>">
       <%= render CardComponent.new(title: requirement.display_name, heading_level: 2, dense: true) do |carte| %>
+        <%# Beside what France publishes, never beside its `NoMatch`. %>
+        <% if editable? && lists.none?(&:no_match?) %>
+          <% carte.with_action do %>
+            <%= link_to t('admin.declaration.requirements.listing.add'),
+                  new_admin_declaration_requirement_evidence_type_path(requirement.uuid),
+                  class: 'fr-btn fr-btn--secondary fr-btn--sm fr-btn--icon-left fr-icon-add-line' %>
+          <% end %>
+        <% end %>
         <% carte.with_list do %>
           <% if lists.any? %>
             <%= render 'admin/common_services/evidence_type_lists', lists:, requirement:, providers: false,
-                  formats: @formats %>
+                  formats: @formats,
+                  edit: ->(type) { editable_type?(type) && edit_admin_declaration_requirement_evidence_type_path(requirement.uuid, type.uuid) } %>
           <% else %>
             <p class="fr-mb-0"><%= t('admin.declaration.requirements.listing.none_declared') %></p>
           <% end %>

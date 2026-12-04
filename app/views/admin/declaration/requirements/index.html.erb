@@ -4,7 +4,14 @@
 
 <h1 class="fr-h3"><%= t('admin.declaration.requirements.index.title') %></h1>
 
+<%# The submission the waiting page sent the reader here from, whatever its
+    outcome; otherwise the last one, until it succeeds. %>
+<% status = arrived_status || (submission_status unless submission_status&.succeeded?) %>
+<% if status %>
+  <%= render 'admin/declaration/submission_status', status: %>
+<% end %>
+
 <%= render DeferredContentComponent.new(
-      url: admin_declaration_requirements_path(listing: 1),
+      url: admin_declaration_requirements_path(listing: 1, relue: params[:relue].presence),
       message: t('admin.declaration.requirements.index.loading'),
     ) %>

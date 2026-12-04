@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%= yield :head %>
 
     <%# The State's brand, as the DSFR ships it and `data_pass` serves it. The
         manifest the DSFR attaches is not reused: its icons are named there by a

@@ -28,6 +28,53 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         .with(query: hash_including('requirement-id'))).not_to have_been_made
     end
 
+    it 'keeps reading past the cache into the listing when the end of a submission asks it' do
+      get admin_declaration_requirements_path(relue: 1)
+
+      expect(response.parsed_body.css('[data-controller="deferred"]').attr('data-deferred-url-value').value)
+        .to eq(admin_declaration_requirements_path(listing: 1, relue: 1))
+    end
+
+    context 'with a last submission' do
+      let(:submission) { create(:lcm_submission, sent_at: 1.minute.ago) }
+
+      before { allow(Settings).to receive(:lcm_response_timeout).and_return(60.minutes) }
+
+      def status = response.parsed_body.at_css('#etat-soumission')
+
+      it 'says to any agent that it waits for its answer' do
+        submission
+        get admin_declaration_requirements_path
+
+        expect(status['class']).to include('fr-alert--info')
+      end
+
+      it 'warns once its deadline is past' do
+        submission.update!(sent_at: 61.minutes.ago)
+        get admin_declaration_requirements_path
+
+        expect(status['class']).to include('fr-alert--warning')
+        expect(status.text).to include('ni confirmée ni refusée')
+      end
+
+      it 'describes the failure that came since' do
+        LcmResponse.create!(submission:, received_at: Time.current, status: LcmResponseParser::FAILURE,
+          exceptions: [{ 'code' => 'LCM:ERR:0003', 'message' => 'Soumission refusée', 'detail' => 'R-LCM-SUB-S073' }])
+        submission.settle!(LcmSubmission::FAILED)
+        get admin_declaration_requirements_path
+
+        expect(status['class']).to include('fr-alert--error')
+        expect(status.text).to include('LCM:ERR:0003 : Soumission refusée', 'R-LCM-SUB-S073')
+      end
+
+      it 'says nothing of a success' do
+        submission.settle!(LcmSubmission::SUCCEEDED)
+        get admin_declaration_requirements_path
+
+        expect(status).to be_nil
+      end
+    end
+
     it 'hangs from the declaration' do
       get admin_declaration_requirements_path
 
@@ -177,6 +224,14 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         expect(card('(TEST) Test Requirement').ancestors('div').first['data-filter-keys']).to eq('undeclared')
       end
 
+      it 'offers an administrator no addition there' do
+        reset!
+        sign_in_as_administrator
+        get admin_declaration_requirements_path(listing: 1)
+
+        expect(card('(TEST) Test Requirement').text).not_to include('Ajouter un justificatif français')
+      end
+
       it 'says it as the page of a requirement does, rather than that nothing is declared' do
         get admin_declaration_requirements_path(listing: 1)
 
@@ -223,6 +278,65 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         expect(response).to have_http_status(:bad_gateway)
         expect(response.headers['Deferred-Fragment']).to eq('1')
         expect(response.body).to include('Annuaire injoignable')
+      end
+    end
+
+    it 'offers an agent nobody named administrator no action' do
+      get admin_declaration_requirements_path(listing: 1)
+
+      expect(response.body).not_to include('Ajouter un justificatif français', '/justificatifs/')
+    end
+
+    context 'with an administrator' do
+      before do
+        reset!
+        sign_in_as_administrator
+      end
+
+      it 'offers to change a type published under one data service' do
+        get admin_declaration_requirements_path(listing: 1)
+
+        expect(card('(TEST) Test Requirement').css('a').map { |link| link.text.strip }).to include('Modifier')
+      end
+
+      it 'offers to add a French evidence type to the right of the title, beside what France publishes too' do
+        get admin_declaration_requirements_path(listing: 1)
+
+        heading = card('Proof of birth').at_css('.fr-grid-row')
+        expect(heading.css('> div').pluck('class')).to eq(%w[fr-col fr-col-auto])
+        expect(heading.at_css('.fr-col .fr-card__title').text).to include('Proof of birth')
+        expect(heading.at_css('.fr-col-auto').text).to include('Ajouter un justificatif français')
+        expect(card('(TEST) Test Requirement').text).to include('Ajouter un justificatif français')
+      end
+
+      it 'does not offer to change a type published under two data services' do
+        stub_directory_signature
+        body = common_services_answer('dsd_data_services_fr_1e4a95b7').first
+        object = body[%r{<rim:RegistryObject .*</rim:RegistryObject>}m]
+        stub_directory_body('dsd', 'dataservices-by-evidencetype', body.sub(object, object + object.sub(/id="[^"]+"/, 'id="urn:uuid:00000000-0000-4000-8000-000000000099"')),
+          evidence_type: tested_type)
+
+        get admin_declaration_requirements_path(listing: 1)
+
+        expect(card('(TEST) Test Requirement').text).not_to include('Modifier')
+      end
+
+      it 'offers nothing where the deployment queries another country by default' do
+        allow(Settings).to receive(:common_services_country_code).and_return('DE')
+        stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', country: 'DE')
+
+        get admin_declaration_requirements_path(listing: 1)
+
+        expect(response.body).not_to include('Ajouter un justificatif français', '/justificatifs/')
+      end
+
+      it 'reads the directories past the cache when asked' do
+        allow(CommonServicesQuery).to receive(:new).and_call_original
+
+        get admin_declaration_requirements_path(listing: 1, relue: 1)
+
+        expect(CommonServicesQuery).to have_received(:new).with(CommonServicesInstance::EVIDENCE_BROKER, fresh: true)
+        expect(CommonServicesQuery).to have_received(:new).with(CommonServicesInstance::DATA_SERVICE_DIRECTORY, fresh: true)
       end
     end
 

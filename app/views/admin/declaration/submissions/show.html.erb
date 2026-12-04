@@ -1,0 +1,14 @@
+<% content_for :title, t('admin.declaration.submissions.show.title') %>
+<% content_for :head do %>
+  <meta http-equiv="refresh" content="<%= Admin::Declaration::SubmissionsController::REFRESH %>">
+<% end %>
+
+<%# Nothing to press: the outcome alone sends the administrator on. %>
+<h1 class="fr-h3"><%= t('admin.declaration.submissions.show.title') %></h1>
+
+<div class="deferred-content">
+  <p class="deferred-content__message fr-mb-0" role="status">
+    <span class="deferred-content__spinner" aria-hidden="true"></span>
+    <span><%= t('admin.declaration.submissions.show.waiting') %></span>
+  </p>
+</div>
