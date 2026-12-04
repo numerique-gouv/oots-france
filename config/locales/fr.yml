@@ -672,11 +672,87 @@ fr:
           L'équipe OOTS-France, à la DINUM, vous aide à vérifier votre périmètre et à préparer votre
           raccordement.
         write: Écrire à l'équipe OOTS-France
+  # L'espace du fournisseur de service, `/espace-fournisseur` : un agent que
+  # l'équipe a nommé sur une inscription y modifie ce qu'elle déclare, et rien
+  # d'autre — ni le SIRET, ni le nom, ni les démarches, ni les agents.
+  provider_space:
+    connections:
+      write: Écrire à l'équipe
+      sign_in:
+        title: Espace du fournisseur de service
+        lead: >-
+          Connectez-vous avec le compte ProConnect que l'équipe d'OOTS-France a nommé à
+          l'inscription de votre fournisseur de service.
+        undeclared: "Aucun ProConnect n'est déclaré : l'espace ne peut pas s'ouvrir."
+        # Rendu en développement et en test seulement, la route n'existant
+        # nulle part ailleurs.
+        development:
+          lead: "En développement : entrer sans ProConnect, comme %{email}, sous le SIRET %{siret}."
+          button: Se connecter sans ProConnect (Dev)
+      unregistered:
+        title: Votre SIRET n'est pas inscrit
+        body: >-
+          ProConnect vous rattache au SIRET %{siret}, qu'aucun fournisseur de service inscrit ne
+          porte. C'est l'équipe d'OOTS-France qui inscrit les fournisseurs de service : écrivez-lui à
+          %{address}.
+        onboarding: Ce qu'il faut pour se raccorder
+      unnamed:
+        title: Vous n'êtes pas nommé pour ce fournisseur de service
+        body: >-
+          Votre SIRET est celui du fournisseur de service « %{name} », mais seuls les agents que
+          l'équipe d'OOTS-France a nommés à son inscription modifient son raccordement. Pour être
+          nommé, écrivez-lui à %{address}.
+      # L'adresse de réception reste obligatoire tant que l'inscription
+      # l'exige : ni « (facultatif) », ni phrase sur le retrait (OOTS-357).
+      # L'aide des origines ne dit rien de la carte tant qu'elle ne les lit pas
+      # (OOTS-351).
+      show:
+        siret: SIRET
+        portal: Votre portail
+        server: Votre serveur
+        procedures: Vos démarches
+        procedures_hint: >-
+          L'équipe inscrit vos démarches ; écrivez-lui pour en ajouter ou en retirer une. La
+          prévisualisation est offerte à l'usager, sauf si le droit français en dispense la démarche
+          (article 14(5) du règlement (UE) 2018/1724).
+        submit: Enregistrer
+        refused:
+          one: "Rien n'a été enregistré : un champ est à corriger."
+          other: "Rien n'a été enregistré : %{count} champs sont à corriger."
+        fields:
+          origins:
+            label: Origines de votre portail
+            hint: "Une par ligne : un schéma, un hôte et au plus un port, sans chemin."
+          jwks_url:
+            label: Adresse de vos clés publiques
+            hint: >-
+              Le JWKS où OOTS-France lit les clés qui signent vos jetons : le jeton du bénéficiaire et
+              le jeton d'appel.
+          delivery_url:
+            label: Adresse de réception
+            hint: OOTS-France y remet chaque justificatif, signé.
+        exemption:
+          label: Dispenser cette démarche de prévisualisation
+          basis: Base légale de la dispense
+          basis_hint: Le texte de droit français qui la prévoit.
+        # Écrits pour l'agent ; l'exploitant lit en console ceux de
+        # `activerecord.errors.models.requester_registration`.
+        refusals:
+          origins:
+            not_bare: "Les origines doivent nommer un schéma, un hôte et au plus un port, sans chemin : %{origins}"
+          jwks_url:
+            not_admitted: L'adresse de vos clés publiques doit être une adresse absolue en https://.
+          delivery_url:
+            not_admitted: L'adresse de réception doit être une adresse absolue en https://.
+          preview_exemption_basis:
+            blank: Une dispense de prévisualisation ne s'enregistre qu'avec sa base légale.
+      update:
+        saved: Raccordement enregistré. Il vaut dès votre prochaine demande.
   # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
   # Elle ne présente comme disponible que ce qui l'est. Y sont dits en
-  # préparation : la carte (OOTS-351), le kit Node (OOTS-352), l'espace du
-  # fournisseur de service (OOTS-348), le retrait sans adresse de réception
-  # (OOTS-357), et le guide d'intégration avec son démarrage rapide (OOTS-353).
+  # préparation : la carte (OOTS-351), le kit Node (OOTS-352), le retrait sans
+  # adresse de réception (OOTS-357), et le guide d'intégration avec son
+  # démarrage rapide (OOTS-353).
   onboarding:
     show:
       title: Raccorder une démarche
@@ -780,11 +856,11 @@ fr:
               faisons pour vous.
           access:
             title: Demander l'accès à l'acceptation
-            body: >-
+            body_html: >-
               Écrivez à l'équipe, qui inscrit votre démarche et vous répond avec l'adresse de
               l'acceptation. Le justificatif est déposé sur l'adresse de réception qu'elle inscrit.
-              Votre espace de fournisseur de service, en préparation, vous servira ensuite à
-              modifier votre raccordement.
+              Vous modifiez ensuite votre raccordement dans votre %{space}.
+            space: espace de fournisseur de service
           integrate:
             title: Intégrer et recevoir votre premier justificatif de test
             body: >-
@@ -895,6 +971,8 @@ fr:
         # La démarche de démonstration publique, sous /demonstration, là où le
         # déploiement déclare un FranceConnect+.
         demo: Démo
+      # L'espace du fournisseur de service, entre le contact et la console.
+      provider_space: Espace fournisseur
       admin_space: Administration
       demo: Démo
       directories: Annuaires

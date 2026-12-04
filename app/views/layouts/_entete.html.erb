@@ -17,10 +17,25 @@
     <% if Demo::Entrance::PUBLIC.open? %>
       <% header.with_direct_link_simple(title: t('layouts.entete.navigation.demo'), path: demonstration_root_path) %>
     <% end %>
+  <% end %>
+  <%# The tools of the public site, and of the service provider's space until
+      its agent signs in: the space sits between the contact and the console. %>
+  <% if presentation_page? || (provider_space_page? && provider_agent.nil?) %>
     <% header.with_tool_link(title: t('layouts.entete.contact'), path: team_mail_address,
          html_attributes: { class: 'fr-icon-mail-line' }) %>
+    <% header.with_tool_link(title: t('layouts.entete.provider_space'), path: provider_space_root_path,
+         html_attributes: { class: 'fr-icon-building-line', 'aria-current': ('page' if provider_space_page?) }.compact) %>
     <% header.with_tool_link(title: t('layouts.entete.admin_space'), path: admin_root_path,
          html_attributes: { class: 'fr-btn--account' }) %>
+  <% end %>
+  <% if provider_space_page? && provider_agent %>
+    <% header.with_custom_tool_link do %>
+      <%= tag.p provider_agent.email, class: 'fr-btn fr-icon-account-circle-line',
+            title: t('layouts.entete.signed_in_as', email: provider_agent.email) %>
+    <% end %>
+    <% header.with_custom_tool_link do %>
+      <%= button_to t('layouts.entete.sign_out'), provider_space_session_path, method: :delete, class: 'fr-btn' %>
+    <% end %>
   <% end %>
   <% if admin_section? %>
     <% header.with_direct_link_simple(title: t('layouts.entete.directories'), path: admin_common_services_root_path) %>

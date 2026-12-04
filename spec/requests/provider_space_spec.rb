@@ -1,0 +1,338 @@
+require 'rails_helper'
+
+RSpec.describe 'ProviderSpace' do
+  let(:agent_email) { 'c.durand@bourses-exemple.gouv.fr' }
+  let(:siret) { '00000000000017' }
+  let(:address) { 'https://api.bourses-exemple.gouv.fr' }
+  let!(:registration) do
+    RequesterRegistration.register!(
+      siret:, name: "Service des bourses de l'enseignement supérieur", agent_emails: [agent_email],
+      jwks_url: "#{address}/auth/cles_publiques", delivery_url: "#{address}/oots/justificatifs",
+      origins: ['https://www.bourses-exemple.gouv.fr', 'https://recette.bourses-exemple.gouv.fr'],
+      procedures: { 'T1' => nil, 'T2' => 'Décret n° 2026-000 du 5 janvier 2026, article 4', '00' => nil }
+    )
+  end
+
+  let(:page) { response.parsed_body }
+  let(:t2_label) { 'Déposer une demande initiale d’admission dans un établissement public d’enseignement supérieur' }
+  let(:t2_name) { 'Submitting an initial application for admission to public tertiary education institution' }
+
+  def text = page.at_css('main').text.squish
+
+  def header_text = page.at_css('header').text.squish
+
+  def sign_in(email: agent_email, siret: self.siret)
+    return_from_pro_connect_to_provider_space(email:, siret:)
+    expect(response).to redirect_to(provider_space_root_path)
+    get provider_space_root_path
+  end
+
+  def form_values(**changes)
+    { origins: registration.origins.join("\n"), jwks_url: registration.jwks_url,
+      delivery_url: registration.delivery_url,
+      exemptions: { 'T2' => { exempted: '1', basis: 'Décret n° 2026-000 du 5 janvier 2026, article 4' } } }
+      .merge(changes)
+  end
+
+  before do
+    allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
+    stub_code_list(procedures: { 'T1' => CodeListStubs::STUDY_FINANCING_LABEL, 'T2' => t2_label },
+      procedure_names: { 'T1' => CodeListStubs::STUDY_FINANCING_NAME, 'T2' => t2_name })
+  end
+
+  describe 'GET /espace-fournisseur' do
+    # CA1
+    it 'offers ProConnect to a browser without a session, under the header of the site without its menu' do
+      stub_pro_connect
+
+      get provider_space_root_path
+
+      expect(response).to have_http_status(:ok)
+      expect(page.at_css('h1').text).to eq('Espace du fournisseur de service')
+      expect(page.css("form[action='/espace-fournisseur/session'] .fr-connect")).to be_present
+      expect(page.css('.fr-header__menu-links a')).to be_empty
+      expect(page.css('.fr-header__tools-links .fr-btns-group a').map { it.text.squish })
+        .to eq(['Contact', 'Espace fournisseur', 'Administration'])
+      expect(page.at_css('.fr-header__tools-links a[aria-current=page]').text.squish).to eq('Espace fournisseur')
+    end
+
+    it 'says the space cannot open where no ProConnect is declared' do
+      undeclare_pro_connect
+
+      get provider_space_root_path
+
+      expect(text).to include("Aucun ProConnect n'est déclaré")
+    end
+
+    # CA1, CA11
+    context 'when the agent is named on the registration of their SIRET' do
+      before { sign_in }
+
+      it "shows their address and the sign-out among the header's tools" do
+        expect(page.at_css('.fr-header__tools-links p').text.squish).to eq(agent_email)
+        expect(page.css("form[action='/espace-fournisseur/session'] button").text.squish).to eq('Se déconnecter')
+        expect(header_text).not_to include('Administration')
+      end
+
+      it 'shows what the registration declares' do
+        expect(page.at_css('h1').text).to eq("Service des bourses de l'enseignement supérieur")
+        expect(text).to include('SIRET 000 000 000 00017')
+        expect(page.at_css('textarea[name=origins]').text.strip)
+          .to eq("https://www.bourses-exemple.gouv.fr\nhttps://recette.bourses-exemple.gouv.fr")
+        expect(page.at_css('input[name=jwks_url]')['value']).to eq("#{address}/auth/cles_publiques")
+        expect(page.at_css('input[name=delivery_url]')['value']).to eq("#{address}/oots/justificatifs")
+      end
+
+      it 'titles each procedure by its code and its name, 00 by its code alone, with its exemption' do
+        titles = page.css('.fr-card__title').map { it.text.squish }
+
+        expect(titles).to eq(['00', "T1 #{CodeListStubs::STUDY_FINANCING_LABEL}", "T2 #{t2_label}"])
+        expect(page.at_css('input[name="exemptions[T2][exempted]"]')['checked']).to be_present
+        expect(page.at_css('input[name="exemptions[T1][exempted]"]')['checked']).to be_nil
+        expect(page.at_css('input[name="exemptions[T2][basis]"]')['value'])
+          .to eq('Décret n° 2026-000 du 5 janvier 2026, article 4')
+      end
+
+      # CA12, CA13 while OOTS-351 and OOTS-357 are not delivered.
+      it 'offers no field for the SIRET, the name, the procedures nor the agents, and no word of the card' do
+        expect(page.css('form input, form textarea').pluck('name').compact.uniq).to contain_exactly(
+          '_method', 'origins', 'jwks_url', 'delivery_url',
+          *%w[00 T1 T2].flat_map { ["exemptions[#{it}][exempted]", "exemptions[#{it}][basis]"] }
+        )
+        expect(text).not_to include('carte', 'facultatif', '24 heures')
+      end
+    end
+
+    # CA6
+    it 'tells an agent whose SIRET nobody registered to write to the team, and creates nothing' do
+      expect { sign_in(siret: '00000000000042') }.not_to change(RequesterRegistration, :count)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(page.at_css('h1').text).to eq("Votre SIRET n'est pas inscrit")
+      expect(text).to include('000 000 000 00042', 'oots@numerique.gouv.fr')
+      expect(page.css('main a').pluck('href')).to contain_exactly(ApplicationHelper::TEAM_MAIL_ADDRESS, '/raccorder')
+    end
+
+    # CA3, CA7
+    context 'when the agent is of the SIRET but not named' do
+      before { sign_in(email: 'j.petit@bourses-exemple.gouv.fr') }
+
+      it 'names the service provider and nothing else of the registration' do
+        expect(response).to have_http_status(:forbidden)
+        expect(page.at_css('h1').text).to eq("Vous n'êtes pas nommé pour ce fournisseur de service")
+        expect(text).to include("Service des bourses de l'enseignement supérieur", 'oots@numerique.gouv.fr')
+        expect(page.css('main a').pluck('href')).to eq([ApplicationHelper::TEAM_MAIL_ADDRESS])
+        expect(response.body).not_to include('bourses-exemple.gouv.fr/auth', 'recette.bourses-exemple')
+      end
+
+      it 'saves nothing it is sent' do
+        patch provider_space_path, params: form_values(jwks_url: 'https://ailleurs.example/cles')
+
+        expect(response).to have_http_status(:forbidden)
+        expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+      end
+    end
+
+    it 'opens to nobody a registration that names no agent' do
+      registration.update!(agent_emails: [])
+
+      sign_in
+
+      expect(page.at_css('h1').text).to eq("Vous n'êtes pas nommé pour ce fournisseur de service")
+    end
+
+    # CA4
+    it 'does not open under the same address and another SIRET' do
+      RequesterRegistration.register!(siret: '00000000000025', name: 'Autre fournisseur',
+        jwks_url: 'https://autre.example/cles', delivery_url: 'https://autre.example/reception')
+
+      sign_in(siret: '00000000000025')
+
+      expect(response).to have_http_status(:forbidden)
+      expect(text).not_to include('bourses')
+    end
+
+    # CA5
+    it 'closes at the next request once the team withdraws the agent, or the registration' do
+      sign_in
+      registration.update!(agent_emails: [])
+
+      get provider_space_root_path
+      expect(response).to have_http_status(:forbidden)
+
+      RequesterRegistration.withdraw(siret)
+      get provider_space_root_path
+      expect(page.at_css('h1').text).to eq("Votre SIRET n'est pas inscrit")
+    end
+
+    # CA17
+    it 'reads in English, procedure names included, once the reader chose it' do
+      cookies[ChosenLanguage::COOKIE] = 'en'
+      sign_in
+
+      expect(text).to include('Your portal', 'Origins of your portal', 'Exempt this procedure from the preview')
+      expect(page.css('.fr-card__title').map { it.text.squish }).to include("T1 #{CodeListStubs::STUDY_FINANCING_NAME}")
+      expect(text).not_to include('Votre', 'démarche')
+    end
+  end
+
+  describe 'GET /espace-fournisseur/proconnect/retour_connexion' do
+    # CA8
+    it 'opens nothing on a return without a SIRET, and says so on the sign-in page' do
+      return_from_pro_connect_to_provider_space(email: agent_email, siret: nil)
+
+      expect(response).to redirect_to(provider_space_root_path)
+      expect(session[:provider_agent]).to be_nil
+      follow_redirect!
+      expect(text).to include("La connexion par ProConnect n'a pas abouti. Réessayez.")
+      expect(page.css('.fr-connect')).to be_present
+    end
+
+    it 'keeps the ID Token for the sign-out, apart from the console' do
+      sign_in
+
+      expect(cookies[:provider_space_pro_connect_id_token]).to be_present
+      expect(cookies[:pro_connect_id_token]).to be_blank
+    end
+  end
+
+  # CA9
+  describe 'the two sessions' do
+    it 'opens nothing under /admin, even to an address of an admitted domain' do
+      registration.update!(agent_emails: [ProConnectStubs::AGENT_EMAIL])
+
+      sign_in(email: ProConnectStubs::AGENT_EMAIL)
+      expect(page.at_css('h1').text).to eq("Service des bourses de l'enseignement supérieur")
+
+      get admin_root_path
+      expect(response).to redirect_to(new_admin_session_path)
+      expect(session[:agent_email]).to be_nil
+    end
+
+    it 'does not open the space to an agent signed into the console' do
+      registration.update!(agent_emails: [ProConnectStubs::AGENT_EMAIL])
+      sign_in_console
+
+      get provider_space_root_path
+
+      expect(page.at_css('h1').text).to eq('Espace du fournisseur de service')
+      expect(page.css('.fr-connect')).to be_present
+    end
+
+    def sign_in_console
+      return_from_pro_connect
+      expect(response).to redirect_to(admin_root_path)
+    end
+  end
+
+  describe 'PATCH /espace-fournisseur' do
+    before { sign_in }
+
+    # CA12, CA16
+    it 'saves an origin added on a line and an exemption with its basis, valid from the next request' do
+      patch provider_space_path, params: form_values(
+        origins: "https://www.bourses-exemple.gouv.fr\r\nhttps://recette.bourses-exemple.gouv.fr\r\nhttps://demo.bourses-exemple.gouv.fr\r\n",
+        exemptions: { 'T1' => { exempted: '1', basis: 'Arrêté de test' },
+                      'T2' => { exempted: '1', basis: 'Décret n° 2026-000 du 5 janvier 2026, article 4' } },
+      )
+
+      expect(response).to redirect_to(provider_space_root_path)
+      follow_redirect!
+      expect(text).to include('Raccordement enregistré. Il vaut dès votre prochaine demande.')
+      expect(registration.reload.origins.last).to eq('https://demo.bourses-exemple.gouv.fr')
+      expect(registration.to_evidence_requester.preview_exemptions).to contain_exactly('T1', 'T2')
+    end
+
+    it 'lifts an exemption whose box is unticked' do
+      patch provider_space_path, params: form_values(exemptions: {})
+
+      expect(registration.reload.to_evidence_requester.preview_exemptions).to be_empty
+    end
+
+    it 'takes malformed exemptions for none, rather than failing' do
+      patch provider_space_path, params: form_values(exemptions: { 'T2' => 'oui' })
+
+      expect(response).to redirect_to(provider_space_root_path)
+      expect(registration.reload.to_evidence_requester.preview_exemptions).to be_empty
+    end
+
+    # CA10
+    it 'changes the registration of its SIRET alone, whatever the form adds' do
+      other = RequesterRegistration.register!(siret: '00000000000025', name: 'Autre fournisseur',
+        jwks_url: 'https://autre.example/cles', delivery_url: 'https://autre.example/reception',
+        procedures: { 'R1' => nil })
+
+      patch provider_space_path, params: form_values(siret: other.siret, name: 'Renommé',
+        jwks_url: 'https://www.bourses-exemple.gouv.fr/cles', exemptions: { 'R1' => { exempted: '1', basis: 'X' } })
+
+      expect(registration.reload).to have_attributes(name: "Service des bourses de l'enseignement supérieur",
+        jwks_url: 'https://www.bourses-exemple.gouv.fr/cles')
+      expect(other.reload).to have_attributes(name: 'Autre fournisseur', jwks_url: 'https://autre.example/cles')
+      expect(other.to_evidence_requester.preview_exemptions).to be_empty
+    end
+
+    # CA13, while OOTS-357 is not delivered.
+    it 'refuses an emptied delivery address, under the field' do
+      patch provider_space_path, params: form_values(delivery_url: '')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.at_css('#provider-space-delivery-url-refusal').text)
+        .to eq("L'adresse de réception doit être une adresse absolue en https://.")
+      expect(registration.reload.delivery_url).to eq("#{address}/oots/justificatifs")
+    end
+
+    # CA14, CA15
+    context 'when an origin carries a path and an exemption has no basis' do
+      let(:refused) do
+        form_values(origins: "https://www.bourses-exemple.gouv.fr\nhttps://www.bourses-exemple.gouv.fr/demande",
+          exemptions: { 'T1' => { exempted: '1', basis: '' } })
+      end
+
+      it 'saves nothing, counts the two fields, says each refusal and keeps the input' do
+        patch provider_space_path, params: refused
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(page.at_css('.fr-alert--error').text.squish).to eq("Rien n'a été enregistré : 2 champs sont à corriger.")
+        expect(page.at_css('#provider-space-origins-refusal').text).to eq(
+          'Les origines doivent nommer un schéma, un hôte et au plus un port, sans chemin : ' \
+          'https://www.bourses-exemple.gouv.fr/demande',
+        )
+        expect(page.at_css('#provider-space-exemption-t1-basis-refusal').text)
+          .to eq("Une dispense de prévisualisation ne s'enregistre qu'avec sa base légale.")
+        expect(page.at_css('textarea[name=origins]').text).to include('https://www.bourses-exemple.gouv.fr/demande')
+        expect(page.at_css('input[name="exemptions[T1][exempted]"]')['checked']).to be_present
+        expect(registration.reload.origins).not_to include('https://www.bourses-exemple.gouv.fr/demande')
+        expect(registration.to_evidence_requester.preview_exemptions).to eq(['T2'])
+      end
+
+      it 'says them in English once the reader chose it' do
+        cookies[ChosenLanguage::COOKIE] = 'en'
+
+        patch provider_space_path, params: refused
+
+        expect(page.css('.fr-error-text').map(&:text)).to contain_exactly(
+          'Origins must name a scheme, a host and at most a port, without a path: ' \
+          'https://www.bourses-exemple.gouv.fr/demande',
+          'An exemption from the preview is saved only with its legal basis.',
+        )
+        expect(page.at_css('.fr-alert--error').text.squish).to eq('Nothing was saved: 2 fields need correcting.')
+      end
+    end
+  end
+
+  describe 'DELETE /espace-fournisseur/session' do
+    it 'closes the space, and ends the ProConnect session' do
+      sign_in
+
+      delete provider_space_session_path
+
+      expect(response.headers['Location']).to start_with(ProConnectStubs::END_SESSION_ENDPOINT)
+      expect(session[:provider_agent]).to be_nil
+      state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
+      get provider_space_pro_connect_retour_deconnexion_path, params: { state: }
+      expect(response).to redirect_to(provider_space_root_path)
+      follow_redirect!
+      expect(text).to include('Vous êtes déconnecté.')
+    end
+  end
+end

@@ -607,6 +607,70 @@ en:
         body: >-
           The OOTS-France team, at DINUM, helps you check your scope and prepare your connection.
         write: Write to the OOTS-France team
+  provider_space:
+    connections:
+      write: Write to the team
+      sign_in:
+        title: Service provider space
+        lead: >-
+          Sign in with the ProConnect account the OOTS-France team named on your service
+          provider's registration.
+        undeclared: "No ProConnect is declared: the space cannot open."
+        development:
+          lead: "In development: enter without ProConnect, as %{email}, under the SIRET %{siret}."
+          button: Sign in without ProConnect (Dev)
+      unregistered:
+        title: Your SIRET is not registered
+        body: >-
+          ProConnect ties you to the SIRET %{siret}, which no registered service provider carries.
+          The OOTS-France team registers service providers: write to it at %{address}.
+        onboarding: What it takes to connect
+      unnamed:
+        title: You are not named for this service provider
+        body: >-
+          Your SIRET is that of the service provider “%{name}”, but only the agents the OOTS-France
+          team named on its registration amend its connection. To be named, write to it at
+          %{address}.
+      show:
+        siret: SIRET
+        portal: Your portal
+        server: Your server
+        procedures: Your procedures
+        procedures_hint: >-
+          The team registers your procedures; write to it to add or remove one. The preview is
+          offered to the user, unless French law exempts the procedure from it (Article 14(5) of
+          Regulation (EU) 2018/1724).
+        submit: Save
+        refused:
+          one: "Nothing was saved: one field needs correcting."
+          other: "Nothing was saved: %{count} fields need correcting."
+        fields:
+          origins:
+            label: Origins of your portal
+            hint: "One per line: a scheme, a host and at most a port, without a path."
+          jwks_url:
+            label: Address of your public keys
+            hint: >-
+              The JWKS where OOTS-France reads the keys that sign your tokens: the beneficiary
+              token and the call token.
+          delivery_url:
+            label: Delivery address
+            hint: OOTS-France delivers each piece of evidence there, signed.
+        exemption:
+          label: Exempt this procedure from the preview
+          basis: Legal basis of the exemption
+          basis_hint: The French legal text that provides for it.
+        refusals:
+          origins:
+            not_bare: "Origins must name a scheme, a host and at most a port, without a path: %{origins}"
+          jwks_url:
+            not_admitted: The address of your public keys must be an absolute https:// address.
+          delivery_url:
+            not_admitted: The delivery address must be an absolute https:// address.
+          preview_exemption_basis:
+            blank: An exemption from the preview is saved only with its legal basis.
+      update:
+        saved: Connection saved. It applies from your next request.
   onboarding:
     show:
       title: Connect a procedure
@@ -698,10 +762,11 @@ en:
               the declaration of your procedure to the European directories, which we make for you.
           access:
             title: Request access to acceptance
-            body: >-
+            body_html: >-
               Write to the team, which registers your procedure and replies with the address of
-              acceptance. The evidence is delivered to the reception address it registers. Your
-              service provider space, in preparation, will then let you change your connection.
+              acceptance. The evidence is delivered to the reception address it registers. You
+              then change your connection in your %{space}.
+            space: service provider space
           integrate:
             title: Integrate and receive your first test evidence
             body: >-
@@ -790,6 +855,7 @@ en:
         connecting: Connecting
         faq: FAQ
         demo: Demo
+      provider_space: Provider space
       admin_space: Administration
       demo: Demo
       directories: Common Services
