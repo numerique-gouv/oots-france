@@ -73,4 +73,28 @@ RSpec.describe ExpireExchangesJob do
 
     expect(next_in_line.reload.status).to eq('failed')
   end
+
+  # CA1 of OOTS-369. The batch is read before any row is locked, so the portal
+  # can confirm a preview between the read and the row's turn: the exchange is
+  # back to `pending`, which `presume_timeout` would still take, and its second
+  # request is on its way.
+  it 'leaves an exchange the portal confirmed after the batch was read' do
+    unconfirmed = create(:exchange, :preview_required,
+      settled_at: Settings.requester_redirection_timeout.ago - 1.minute)
+    allow(Exchange).to receive(:expired).and_wrap_original do |original|
+      sweep = original.call
+      allow(sweep).to receive(:find_each) do |&walk|
+        loaded = sweep.to_a
+        Exchange.find(unconfirmed.id).confirm_preview!(return_token: '3f2c1a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b',
+          resume_location: 'https://demarche.example.fr/reprise')
+        loaded.each(&walk)
+      end
+      sweep
+    end
+
+    described_class.perform_now
+
+    expect(unconfirmed.reload).to have_attributes(status: 'pending', edm_error_code: nil, presumed_at: nil)
+    expect(unconfirmed.sent!('seconde-requete').status).to eq('sent')
+  end
 end

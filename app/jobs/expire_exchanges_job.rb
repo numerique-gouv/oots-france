@@ -5,9 +5,9 @@
 # trigger it — that is what a response which never comes means — hence the
 # sweep.
 #
-# `expire!` row by row and not `update_all`: each transition takes the lock that
-# keeps a response arriving at the same instant from being overwritten, and
-# `update_all` would take none, nor run the validations.
+# `expire_if_due!` row by row and not `update_all`: each transition takes the
+# lock that keeps a response arriving at the same instant from being
+# overwritten, and `update_all` would take none, nor run the validations.
 class ExpireExchangesJob < ApplicationJob
   queue_as :default
 
@@ -26,7 +26,7 @@ class ExpireExchangesJob < ApplicationJob
   # query itself raises is another matter, and stays out: it strands nothing
   # beyond the current minute.
   def expire(exchange)
-    exchange.expire!
+    exchange.expire_if_due!
   # `StandardError` and not the Active Record family alone: the promise above
   # holds whatever the cause, and `expire!` runs validations and callbacks —
   # `NormalisesCountryCode` upcasing a string whose encoding has been corrupted

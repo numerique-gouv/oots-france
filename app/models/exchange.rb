@@ -362,6 +362,15 @@ class Exchange < ApplicationRecord
       presumed_at: Time.current)
   end
 
+  # What the sweep calls on an exchange it read in a batch. The batch was read
+  # without a lock, and a confirmation or an answer may have reached the row
+  # since: a preview confirmed after the read puts it back to `pending`, which
+  # `presume_timeout` would still take. So the deadline is read again, under
+  # the lock, through the scope that defines it.
+  def expire_if_due!
+    with_lock { expire! if self.class.expired.exists?(id) }
+  end
+
   # The correspondent's access point refused the request for its configuration
   # — `DeliveryError#configuration_refusal?` — and France closes the exchange
   # without waiting for its gateway to stop retrying. No EDM code: the eight of
