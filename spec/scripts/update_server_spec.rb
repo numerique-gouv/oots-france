@@ -52,6 +52,25 @@ RSpec.describe 'scripts/update_server.sh' do
     expect(docker_calls).to include('tag oots-france-app-spec oots-france-app-spec:precedente')
   end
 
+  it 'construit pour un serveur l’image sans navigateur ni compilateur' do
+    write('.env.oots', "NOM_BASE_DE_DONNEES=oots_france\nRAILS_ENV=production\n")
+    commit('A')
+
+    output, status = update
+
+    expect(status).to be_success, output
+    expect(docker_calls.each_cons(2)).to include(['compose build web', 'CIBLE_IMAGE=production'])
+  end
+
+  it 'construit ailleurs l’image d’un poste' do
+    commit('A')
+
+    output, status = update
+
+    expect(status).to be_success, output
+    expect(docker_calls.each_cons(2)).to include(['compose build web', 'CIBLE_IMAGE='])
+  end
+
   it 'ne se dit pas terminée quand worker ne tourne pas après le redémarrage' do
     a = commit('A')
     commit('B')

@@ -1038,6 +1038,34 @@ RSpec.describe Settings do
     end
   end
 
+  describe '.permitted_host?' do
+    let(:requesters) { { '00000000000003' => { 'nom' => 'Démarche', 'url' => 'http://demarche.example/demo' } } }
+
+    around do |example|
+      with_environment('URL_OOTS_FRANCE' => 'https://oots.example',
+        'DONNEES_REQUETEURS' => requesters.to_json) { example.run }
+    end
+
+    it 'admits the host of URL_OOTS_FRANCE, with or without a port, whatever its case' do
+      expect(described_class.permitted_host?('oots.example')).to be(true)
+      expect(described_class.permitted_host?('oots.example:443')).to be(true)
+      expect(described_class.permitted_host?('OOTS.example')).to be(true)
+    end
+
+    it "admits the host of a requester's url" do
+      expect(described_class.permitted_host?('demarche.example:3000')).to be(true)
+    end
+
+    it 'admits the docker service name the gateway notifies under' do
+      expect(described_class.permitted_host?('web:3000')).to be(true)
+    end
+
+    it 'refuses any other host' do
+      expect(described_class.permitted_host?('autre.example')).to be(false)
+      expect(described_class.permitted_host?('oots.example.autre.example')).to be(false)
+    end
+  end
+
   describe '.common_services_base_url' do
     it 'reads the variable belonging to the service asked for' do
       with_environment('URL_BASE_EVIDENCE_BROKER' => 'http://web:4001/eb',

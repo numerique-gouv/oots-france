@@ -5,9 +5,10 @@ require 'tmpdir'
 # A throwaway server checkout for the scripts that drive the stack: the scripts
 # copied under scripts/, the .env* they read, and a fake `docker` first on the
 # PATH, beside a `curl` the application always answers 200 to. The fake records
-# every call, one per line, answers the questions the scripts ask of the
-# databases from FAUX_* variables, and runs locally what a script hands to
-# `docker compose run … web`, the checkout being mounted there.
+# every call, one per line, and after a build the image target it was asked
+# for; it answers the questions the scripts ask of the databases from FAUX_*
+# variables, and runs locally what a script hands to `docker compose run …
+# web`, the checkout being mounted there.
 module ServerScriptSandbox
   REPOSITORY = File.expand_path('../..', __dir__)
 
@@ -16,6 +17,7 @@ module ServerScriptSandbox
     printf '%s\n' "$*" >> "$FAUX_JOURNAL"
     case "$*" in
       *'config --images'*) echo oots-france-app-spec; echo postgres:18-alpine ;;
+      *'compose build'*) echo "CIBLE_IMAGE=${CIBLE_IMAGE:-}" >> "$FAUX_JOURNAL" ;;
       *'image inspect'*) [ -z "$FAUX_SANS_IMAGE" ] || exit 1 ;;
       *'compose ps --all --quiet '*)
         eval "service=\${$#}"
@@ -35,7 +37,7 @@ module ServerScriptSandbox
       *db:migrate:status*)
         [ -z "$FAUX_EN_ATTENTE" ] || echo "   down    $FAUX_EN_ATTENTE  Essai"
         [ -z "$FAUX_SANS_FICHIER" ] || echo "   up     $FAUX_SANS_FICHIER  ********** NO FILE **********" ;;
-      *'run --rm --no-deps -T web '*)
+      *'run --rm --no-deps -T '*'web '*)
         shift; while [ "$1" != web ]; do shift; done; shift
         exec "$@" ;;
     esac
@@ -91,7 +93,7 @@ module ServerScriptSandbox
 
   def install_scripts
     FileUtils.mkdir_p(path('scripts', 'ci'))
-    %w[backup_server.sh restore_server.sh rollback_server.sh update_server.sh].each do |script|
+    %w[backup_server.sh restore_server.sh rollback_server.sh update_server.sh image_target.sh].each do |script|
       FileUtils.cp(File.join(REPOSITORY, 'scripts', script), path('scripts'))
     end
     FileUtils.cp(Dir[File.join(REPOSITORY, 'scripts', 'ci', 'wait_for_*.sh')], path('scripts', 'ci'))

@@ -131,13 +131,13 @@ if [ -n "$ENTIERE" ]; then
   # back as the archive holds them.
   echo "→ ./domibus"
   mkdir -p domibus
-  docker compose run --rm --no-deps -T web sh -c 'find domibus -mindepth 1 -delete && tar xzpf - -C domibus' < "$REPERTOIRE/domibus.tgz"
+  docker compose run --rm --no-deps -T --user root web sh -c 'find domibus -mindepth 1 -delete && tar xzpf - -C domibus' < "$REPERTOIRE/domibus.tgz"
 
   # Unpacked aside, then moved: a failure halfway would leave a ./nginx that the
   # next run takes for a live one.
   if [ -f "$REPERTOIRE/nginx.tgz" ] && [ ! -e nginx ]; then
     echo "→ ./nginx"
-    docker compose run --rm --no-deps -T web sh -c 'rm -rf nginx.en-cours && mkdir nginx.en-cours && tar xzpf - -C nginx.en-cours && mv nginx.en-cours nginx' < "$REPERTOIRE/nginx.tgz"
+    docker compose run --rm --no-deps -T --user root web sh -c 'rm -rf nginx.en-cours && mkdir nginx.en-cours && tar xzpf - -C nginx.en-cours && mv nginx.en-cours nginx' < "$REPERTOIRE/nginx.tgz"
   fi
   if [ -f "$REPERTOIRE/docker-compose.override.yml" ] && [ ! -e docker-compose.override.yml ]; then
     cp -p "$REPERTOIRE/docker-compose.override.yml" .

@@ -119,7 +119,12 @@ if ! printenv DONNEES_REQUETEURS >/dev/null 2>&1; then
   DONNEES_REQUETEURS="{\"00000000000003\":{\"nom\":\"Université de démonstration\",\"url\":\"$URL_DEMARCHE\"},\"00000000000004\":{\"nom\":\"Démonstration publique d'OOTS-France\",\"url\":\"$URL_DEMARCHE\"}}"
 fi
 
-export PORT_OOTS_FRANCE PORT_FAUX_FRANCE_CONNECT
+# The account the application's containers run under: whoever prepares the
+# environment, so that what the stack writes into the mounted repository is
+# theirs — the runner of `e2e.yml` is not uid 1000, a server's account rarely is.
+UTILISATEUR_CONTENEURS="${UTILISATEUR_CONTENEURS-$(id -u):$(id -g)}"
+
+export PORT_OOTS_FRANCE PORT_FAUX_FRANCE_CONNECT UTILISATEUR_CONTENEURS
 export URL_OOTS_FRANCE URL_FAUX_FRANCE_CONNECT DONNEES_REQUETEURS
 
 # The credentials of the two databases live in two files each, under the names

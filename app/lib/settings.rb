@@ -156,6 +156,10 @@ module Settings
   # refuses at startup when it would fail a request instead.
   EVIDENCE_REQUESTERS = 'DONNEES_REQUETEURS'.freeze
 
+  # The docker service name the gateway notifies under, a host and not a
+  # variable: scripts/configure_domibus.sh composes its `URL_NOTIFICATION` so.
+  GATEWAY_NOTIFICATION_HOST = 'web'.freeze
+
   # Optional, one per Common Service, keyed by the name `CommonServicesInstance` uses.
   COMMON_SERVICES_BASE_URLS = {
     'eb' => 'URL_BASE_EVIDENCE_BROKER',
@@ -281,6 +285,15 @@ module Settings
     def public_demo_requester_id = required('IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE')
 
     def evidence_requesters_data = JSON.parse(required(EVIDENCE_REQUESTERS))
+
+    # Whether a production request may name this `Host`: the host of
+    # URL_OOTS_FRANCE, that of a requester's `url` — the demonstration procedure
+    # is served under it —, or the docker service name the gateway notifies
+    # under (`URL_NOTIFICATION` of scripts/configure_domibus.sh). Any other is
+    # refused by `ActionDispatch::HostAuthorization`.
+    def permitted_host?(host)
+      permitted_hosts.include?(host.to_s.sub(/:\d+\z/, '').downcase)
+    end
 
     # `acc` or `prod`, and the country whose NAPTR record names the instance to
     # query: chapter 3.4 lets a member state run its own.
@@ -414,6 +427,11 @@ module Settings
     private
 
     def decode_jwk(name) = JSON.parse(Base64.decode64(required(name)))
+
+    def permitted_hosts
+      configured = [oots_france_url, *evidence_requesters_data.values.filter_map { it['url'] }]
+      [*configured.filter_map { URI(it).host&.downcase }, GATEWAY_NOTIFICATION_HOST]
+    end
 
     def whole?(value) = Integer(value, exception: false)&.positive? || false
 
