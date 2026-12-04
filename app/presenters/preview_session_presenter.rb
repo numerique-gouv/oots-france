@@ -5,11 +5,12 @@ class PreviewSessionPresenter
   # page says of who asks and for what. `verdict`: what the identity check
   # said of this browser (`RecognisesPreviewIdentity::VERDICTS`), or nil
   # before it. `unavailable`: FranceConnect+ could not be reached.
-  def initialize(session, first_request: nil, verdict: nil, unavailable: false)
+  def initialize(session, first_request: nil, verdict: nil, unavailable: false, clock: Clock.new)
     @session = session
     @first_request = first_request
     @verdict = verdict
     @unavailable = unavailable
+    @clock = clock
   end
 
   # The state the page renders, one per outcome the user can meet.
@@ -42,10 +43,21 @@ class PreviewSessionPresenter
   # Chapter 4.9 §2, step 8: who asks, and for what, as the request said it.
   def requester_name = first_request.requester.name
 
-  def evidence_title
-    titles = first_request.evidence_type.descriptions
-    titles['FR'] || titles['EN'] || titles.values.first
+  def evidence_title = first_request.evidence_type.label
+
+  # Nil where the title is in the page's language, or in none the request
+  # names (RGAA 8.7 and 8.8).
+  def evidence_title_language
+    language = first_request.evidence_type.label_language&.downcase.presence
+    language unless language.nil? || language == I18n.locale.to_s
   end
+
+  # Whole minutes left to choose, counted down at the instant of rendering.
+  def minutes_left = [((session.decision_deadline - clock.now) / 60).floor, 0].max
+
+  # The choice the session still holds: it goes with the subject once the
+  # answer has left.
+  def recorded_decision = (session.decision if state == :recorded)
 
   # A structured evidence, which the page shows rather than offers: chapter
   # 4.10 §5.1, step 20, « The evidence may need to be transformed to allow the
@@ -108,5 +120,5 @@ class PreviewSessionPresenter
   # someone's failure concluded the address.
   def refused? = verdict.in?(%i[refused rejected]) || session.identification_failed?
 
-  attr_reader :session, :first_request, :verdict, :unavailable
+  attr_reader :session, :first_request, :verdict, :unavailable, :clock
 end

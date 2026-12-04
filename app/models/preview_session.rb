@@ -153,6 +153,15 @@ class PreviewSession < ApplicationRecord
     (past_redirection? && redirection_missing?) || past_decision?
   end
 
+  # The instant `expired?` lets an open address lapse at: T2 from the issue
+  # until the second request comes to a visited address, T3 from its stamp
+  # after.
+  def decision_deadline
+    return second_request_sent_at + Settings.preview_decision_timeout if second_request_sent_at && first_visited_at
+
+    issued_at + Settings.preview_redirection_timeout
+  end
+
   # Chapter 4.9 §4: a first visit within T2, a revisit until expiry, and no
   # interaction once the choice has been made.
   def openable?
