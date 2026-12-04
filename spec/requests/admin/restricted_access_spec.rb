@@ -32,6 +32,20 @@ RSpec.describe 'Admin::RestrictedAccess' do
       end
     end
 
+    it 'records no reading of the event it refused' do
+      get admin_journal_event_path(create(:audit_event))
+
+      expect_refusal
+      expect(JournalReading.count).to eq(0)
+    end
+
+    it 'refuses the search by subject, and records no reading of it' do
+      post admin_journal_subjects_path, params: { family_name: 'Dupont', given_name: 'Ada', date_of_birth: '1990-01-01' }
+
+      expect_refusal
+      expect(JournalReading.count).to eq(0)
+    end
+
     it 'refuses a retry from the jobs dashboard with a 303, which its Turbo follows' do
       put "#{admin_jobs_path}/jobs/#{SecureRandom.uuid}/retry"
 

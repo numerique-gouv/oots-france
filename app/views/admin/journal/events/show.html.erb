@@ -77,9 +77,10 @@
 </div>
 
 <% if (criteria = @presenter.same_subject_criteria) %>
-  <p class="fr-mt-2w">
-    <%= link_to t('admin.journal.events.show.same_subject'),
-          admin_journal_subjects_path(criteria),
+  <%# A form and not a link: the criteria would otherwise sit in the address. %>
+  <div class="fr-mt-2w">
+    <%= button_to t('admin.journal.events.show.same_subject'),
+          admin_journal_subjects_path, params: criteria,
           class: 'fr-btn fr-btn--secondary' %>
-  </p>
+  </div>
 <% end %>

@@ -60,3 +60,4 @@ Fonctionnalité: Suivre les échanges depuis l'espace d'administration
     Étant donné un échange concernant Sophie Dupont
     Quand l'administrateur recherche la personne "Dupont" "Sophie" née le "1965-11-25"
     Alors le journal affiche cet échange
+    Et l'adresse de la page ne nomme pas la personne

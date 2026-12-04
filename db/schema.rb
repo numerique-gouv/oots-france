@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -284,6 +284,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.string "email", null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_guests_on_email", unique: true
+  end
+
+  create_table "journal_readings", force: :cascade do |t|
+    t.string "administrator_email", null: false
+    t.string "kind", null: false
+    t.bigint "audit_event_id"
+    t.string "conversation_id"
+    t.string "subject_kind"
+    t.integer "results_count"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_journal_readings_on_created_at"
   end
 
   create_table "lcm_responses", force: :cascade do |t|

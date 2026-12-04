@@ -17,8 +17,9 @@
 class DatabasePrivileges
   # The tables the role may add to and read, never rewrite. Article 28(6) of the
   # implementing regulation asks for the integrity of the OOTS logs; chapter 4.8
-  # §5 carries the requirement without prescribing any measure for it.
-  APPEND_ONLY_TABLES = %w[audit_events].freeze
+  # §5 carries the requirement without prescribing any measure for it. The
+  # traces of reading follow: a trace rewritten would name the wrong reader.
+  APPEND_ONLY_TABLES = %w[audit_events journal_readings].freeze
 
   def initialize(connection, username:, password:)
     @connection = connection

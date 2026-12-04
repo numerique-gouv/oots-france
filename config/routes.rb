@@ -211,7 +211,7 @@ Rails.application.routes.draw do
     # they group these events, and neither is a listing one starts from.
     namespace :journal do
       root to: 'events#index'
-      resource :subjects, only: :show
+      resource :subjects, only: %i[show create]
       resources :events, only: :show
       resources :exchanges, only: :show
       resources :conversations, only: :show do

@@ -16,6 +16,7 @@ module Admin
 
       def show
         @event = AuditEvent.find(params.expect(:id))
+        record_reading(:event, audit_event_id: @event.id)
         @presenter = AuditEventPresenter.new(@event)
       end
     end

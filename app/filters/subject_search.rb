@@ -68,8 +68,8 @@ class SubjectSearch
   # Here and not on the record, because these are the parameters of this very
   # form: the organisation is named by the criterion submitted and not by the
   # field the subject is held under — `legal_person_identifier`, chapter
-  # 4.5.1's own name for it — so that the two forms of the page cannot be
-  # filled from one address.
+  # 4.5.1's own name for it — so that one submission cannot fill both forms of
+  # the page.
   def self.criteria_for(described)
     fields = described.symbolize_keys
     return fields.slice(*AuditEvent::SUBJECT_FIELDS) if AuditEvent.carries?(fields, AuditEvent::SUBJECT_FIELDS)
@@ -95,7 +95,7 @@ class SubjectSearch
     year.present? && Date.valid_date?(year.to_i, month.to_i, day.to_i)
   end
 
-  # Two forms on one page are one query string, so a forged address can carry
+  # Two forms on one page post to one action, so a forged request can carry
   # both identities. Refused rather than arbitrated, in the spirit of
   # `SubmittedCriteria`: honouring one and dropping the other would answer a
   # question nobody asked, under a heading claiming the opposite.

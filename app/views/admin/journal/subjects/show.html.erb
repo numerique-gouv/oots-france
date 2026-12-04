@@ -17,7 +17,7 @@
     sums up the errors. %>
 <%= render 'admin/erreurs', errors: @search.errors, title: t('admin.journal.subjects.show.refused') %>
 
-<%= form_with url: admin_journal_subjects_path, method: :get, class: 'fr-mb-4w fr-mt-4w' do |form| %>
+<%= form_with url: admin_journal_subjects_path, method: :post, class: 'fr-mb-4w fr-mt-4w' do |form| %>
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend"><%= t('admin.journal.subjects.show.person_legend') %></legend>
 
@@ -63,7 +63,7 @@
 <%# A form of its own rather than a type selector: the two identities are two
     questions, and each submits only its own criteria — so answering one cannot
     carry the other along. %>
-<%= form_with url: admin_journal_subjects_path, method: :get, class: 'fr-mb-4w' do |form| %>
+<%= form_with url: admin_journal_subjects_path, method: :post, class: 'fr-mb-4w' do |form| %>
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend"><%= t('admin.journal.subjects.show.organisation_legend') %></legend>
 

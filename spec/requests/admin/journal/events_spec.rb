@@ -472,28 +472,63 @@ RSpec.describe 'Admin::Journal::Events' do
         .to have_attributes(text: 'S1')
     end
 
-    # The link that prefills the search: `SubjectSearch.criteria_for` composes it,
-    # from the subject and not from the key, whose case is lost.
-    it 'links to what else concerns the same person, with the case unspoilt' do
+    def same_subject_form(response)
+      response.parsed_body.css("form[action='#{admin_journal_subjects_path}']").sole
+    end
+
+    def hidden_criteria(form)
+      form.css('input[type=hidden]').to_h { |input| [input['name'], input['value']] }.except('authenticity_token')
+    end
+
+    # The button that runs the search: `SubjectSearch.criteria_for` composes its
+    # criteria, from the subject and not from the key, whose case is lost. A
+    # form posting them, never a link, which would write them in the address.
+    it 'leads to what else concerns the same person, with the case unspoilt' do
       event = create(:audit_event, :about_a_person)
 
       get admin_journal_event_path(event)
 
-      expect(response.body).to include(CGI.escapeHTML(
-        admin_journal_subjects_path(family_name: 'Königreich', given_name: 'Ada', date_of_birth: '1990-01-01'),
-      ))
+      form = same_subject_form(response)
+      expect(form['method']).to eq('post')
+      expect(hidden_criteria(form))
+        .to eq('family_name' => 'Königreich', 'given_name' => 'Ada', 'date_of_birth' => '1990-01-01')
+      expect(response.parsed_body.css('a[href*="journal/subjects?"]')).to be_empty
     end
 
-    # The organisation's own form of the search, prefilled with the identifier
-    # alone — the triplet is a birth it has none of.
-    it 'links to what else concerns the same organisation' do
+    # The organisation's own form of the search, with the identifier alone —
+    # the triplet is a birth it has none of.
+    it 'leads to what else concerns the same organisation' do
       event = create(:audit_event, :about_an_organisation)
 
       get admin_journal_event_path(event)
 
-      expect(response.body).to include(CGI.escapeHTML(
-        admin_journal_subjects_path(legal_person_identifier: 'FR/DE/A2635542Y'),
-      ))
+      expect(hidden_criteria(same_subject_form(response))).to eq('legal_person_identifier' => 'FR/DE/A2635542Y')
+    end
+
+    it 'records who read the event' do
+      event = create(:audit_event)
+
+      expect { get admin_journal_event_path(event) }.not_to change(AuditEvent, :count)
+
+      expect(JournalReading.sole).to have_attributes(kind: 'event', audit_event_id: event.id,
+        administrator_email: ProConnectStubs::AGENT_EMAIL, conversation_id: nil, subject_kind: nil)
+    end
+
+    it 'shows nothing of the event when its reading cannot be traced' do
+      event = create(:audit_event, :about_a_person)
+      allow(JournalReading).to receive(:create!).and_raise(ActiveRecord::RecordInvalid)
+
+      get admin_journal_event_path(event)
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response.parsed_body.css('.decrypted-value')).to be_empty
+    end
+
+    it 'records nothing of an event that does not exist' do
+      get admin_journal_event_path(0)
+
+      expect(response).to have_http_status(:not_found)
+      expect(JournalReading.count).to eq(0)
     end
 
     # A subject a correspondent answered short of a field composes neither form
@@ -504,8 +539,7 @@ RSpec.describe 'Admin::Journal::Events' do
 
       get admin_journal_event_path(event)
 
-      expect(response.parsed_body.css('a').map(&:text))
-        .not_to include(I18n.t('admin.journal.events.show.same_subject'))
+      expect(response.parsed_body.css("form[action='#{admin_journal_subjects_path}']")).to be_empty
     end
 
     # It carries the only written reason for the refusal, and its exchange does

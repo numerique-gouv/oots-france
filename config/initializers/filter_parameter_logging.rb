@@ -8,6 +8,8 @@ Rails.application.config.filter_parameters += [
   # The user's answers to the questions of the Data Service Directory, which may
   # describe the subject as the token does.
   :classificationFournisseur,
+  # The criteria of the search by subject, which the journal keeps only encrypted.
+  :family_name, :given_name, :date_of_birth, :legal_person_identifier,
   # The authorization code FranceConnect+ returns the user with, which the
   # request log would otherwise write in clear on the return address. Anchored,
   # where every entry above matches a substring: a bare `:code` would take
