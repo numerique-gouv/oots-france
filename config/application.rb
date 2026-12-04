@@ -66,6 +66,9 @@ module OotsFrance
     # autoloader may serve a constant.
     config.autoload_once_paths << Rails.root.join('app/middleware').to_s
 
+    # A lambda, for the constant is not loaded yet at this point of the boot.
+    config.exceptions_app = ->(env) { ErrorPages.call(env) }
+
     # Don't generate system test files.
     config.generators.system_tests = nil
   end
