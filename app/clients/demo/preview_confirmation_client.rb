@@ -2,7 +2,7 @@ module Demo
   # The demonstration procedure confirming the preview a correspondent asked for,
   # over HTTP and through the published contract —
   # `POST /api/v1/demandes/:exchange_id/previsualisation`, the second call
-  # `docs/oots_context.md` gives a French service provider.
+  # `docs/openapi.yml` describes for a French service provider.
   #
   # A fresh beneficiary token goes, the exchange never having kept the subject
   # and a token serving once, and the address the user is to be brought back

@@ -526,7 +526,7 @@ fr:
         intro: >-
           Vous ne vous raccordez qu'à OOTS-France, qui se charge des échanges avec les autres États
           membres. Les grandes étapes, selon votre rôle :
-        # L'étape 4 décrit le contrat tel que `docs/oots_context.md` le donne :
+        # L'étape 4 décrit le contrat tel que `docs/openapi.yml` le décrit :
         # l'identité signée avec les clés de la démarche et chiffrée pour celle
         # d'OOTS-France, le justificatif remis à l'adresse que la démarche a
         # déclarée — qui n'est pas son adresse de retour.

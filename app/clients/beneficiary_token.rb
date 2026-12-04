@@ -6,7 +6,7 @@
 # as OOTS-58.
 #
 # The claims that make it usable once are those of the contract
-# `docs/oots_context.md` fixes, no TDD chapter governing them: `aud` names this
+# `docs/openapi.yml` describes, no TDD chapter governing them: `aud` names this
 # deployment, `exp` ends it within five minutes, and `jti` names it, so that
 # `PresentedToken` refuses it a second time. Chapter 1 §7.9 asks the national
 # link for a protection « equivalent to or better than that provided by

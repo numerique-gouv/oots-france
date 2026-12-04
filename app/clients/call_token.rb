@@ -4,7 +4,7 @@
 # declares authenticate it, and the optional `echange` narrows it to one
 # exchange.
 #
-# The claims are those of the contract `docs/oots_context.md` fixes, no TDD
+# The claims are those of the contract `docs/openapi.yml` describes, no TDD
 # chapter governing them; chapter 1 §7.9 asks the national link for a
 # protection « equivalent to or better than that provided by eDelivery Message
 # Exchange ». No `jti`: a reading changes nothing, so the token may serve again

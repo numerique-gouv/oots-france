@@ -90,6 +90,9 @@ group :test do
   gem 'cucumber-rails', require: false
   gem 'cuprite'
   gem 'database_cleaner-active_record'
+  # Valide `docs/openapi.yml` contre le méta-schéma d'OpenAPI 3.1, et chaque
+  # réponse des routes décrites contre son schéma.
+  gem 'json_schemer'
   # Relit le texte des PDF qu'engendre `EvidenceDocumentBuilder` : les critères
   # d'acceptance du document se lisent sur ce texte.
   gem 'pdf-reader'

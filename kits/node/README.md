@@ -1,6 +1,6 @@
 # `@oots-france/serveur` — le kit serveur Node
 
-Le [kit serveur Node](../../docs/glossaire.md) fait, sur le serveur Node d'un fournisseur de service français, les gestes du contrat requêteur d'OOTS-France : publier la clé du fournisseur, sceller le jeton du bénéficiaire et le jeton d'appel, vérifier la remise signée du justificatif, lire l'état d'un échange. Le contrat lui-même — claims, statuts, refus — se lit dans [`docs/oots_context.md`](../../docs/oots_context.md), § Côté Evidence Requester ; le kit n'en est qu'un client, et l'exemple [`exemples/sans-le-kit`](exemples/sans-le-kit/serveur.js) fait chacun de ces gestes avec la seule bibliothèque [`jose`](https://github.com/panva/jose).
+Le [kit serveur Node](../../docs/glossaire.md) fait, sur le serveur Node d'un fournisseur de service français, les gestes du contrat requêteur d'OOTS-France : publier la clé du fournisseur, sceller le jeton du bénéficiaire et le jeton d'appel, vérifier la remise signée du justificatif, lire l'état d'un échange. Le contrat lui-même — claims, statuts, refus — se lit dans sa description, [`docs/openapi.yml`](../../docs/openapi.yml), que le déploiement rend aussi à `/api/docs` ; le kit n'en est qu'un client, et l'exemple [`exemples/sans-le-kit`](exemples/sans-le-kit/serveur.js) fait chacun de ces gestes avec la seule bibliothèque [`jose`](https://github.com/panva/jose).
 
 > [!IMPORTANT]
 > Le paquet n'est pas encore publié sur npm, et son nom reste provisoire jusqu'à ce qu'il le soit. En attendant, il s'installe depuis ce répertoire.

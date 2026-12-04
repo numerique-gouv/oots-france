@@ -37,8 +37,9 @@ module RendersContractRefusals
     evidence_type_unchosen: Refusal.new('justificatif_non_choisi', :unprocessable_content),
     format_not_published: Refusal.new('format_non_publie', :unprocessable_content),
     no_provider: Refusal.new('fournisseur_introuvable', :unprocessable_content),
-    # The directory waits on the user's answer to a question this contract does
-    # not hand the caller, so nothing in the request is the caller's to correct.
+    # The directory waits on the user's answer to a question, which the caller
+    # reads on the resolution: the state is upstream of the request, not a fault
+    # in it.
     provider_classification_required: Refusal.new('classification_requise', :bad_gateway),
     invalid_directory_entry: Refusal.new('annuaire_incoherent', :bad_gateway),
     unsupported_specification: Refusal.new('specification_non_parlee', :bad_gateway),
