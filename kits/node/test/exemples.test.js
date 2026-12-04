@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { after, before, describe, it } from 'node:test'
+import * as jose from 'jose'
+import { engendrerCleSignature } from '../src/cle.js'
+import { fauxOots, IDENTITE, poster, SIRET } from './aide.js'
+
+// The two example servers, each started as a provider would start it, against
+// the fake OOTS-France. The end-to-end scenarios play them against the real
+// stack; this proves on a bare runner that they make every gesture the same way.
+for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
+  describe(`l'exemple ${exemple}`, () => {
+    let faux, processus, adresse
+
+    before(async () => {
+      faux = await fauxOots({
+        clePubliqueDuFournisseur: async () => {
+          const { keys } = await (await fetch(`${adresse}/auth/cles_publiques`)).json()
+          return jose.importJWK(keys[0], 'ES256')
+        },
+      })
+      // On a port the system hands out, which the example announces.
+      processus = spawn(process.execPath, [new URL(`../exemples/${exemple}/serveur.js`, import.meta.url).pathname], {
+        env: { PATH: process.env.PATH, PORT: '0', OOTS_FRANCE_URL: faux.adresse, OOTS_SIRET: SIRET,
+               OOTS_CLE_SIGNATURE: JSON.stringify(await engendrerCleSignature()) },
+        stdio: ['ignore', 'pipe', 'inherit'],
+      })
+      const [ligne] = await once(processus.stdout, 'data')
+      adresse = `http://127.0.0.1:${String(ligne).match(/port (\d+)/)[1]}`
+    })
+
+    after(async () => {
+      processus.kill()
+      await faux.fermer()
+    })
+
+    async function connecter(reference, identite = IDENTITE) {
+      const reponse = await fetch(`${adresse}/connexion`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identite, reference }),
+      })
+      return { Cookie: reponse.headers.get('set-cookie').split(';')[0] }
+    }
+
+    it('scelle pour la session un jeton du bénéficiaire que OOTS-France ouvre', async () => {
+      const { statut, corps } = await poster(`${adresse}/oots/jeton`, {}, await connecter('DOSSIER-1'))
+
+      assert.equal(statut, 200)
+      const { payload } = await faux.ouvrir(corps.jeton)
+      assert.equal(payload.nomUsage, 'Dupont')
+      assert.equal(payload.niveauGarantie, 'Substantial')
+      assert.equal(payload.reference, 'DOSSIER-1')
+    })
+
+    it("scelle un jeton d'appel pour l'échange du dossier de la session, et refuse celui d'un autre", async () => {
+      faux.etats.set('ech-1', { echange: 'ech-1', statut: 'sent', reference: 'DOSSIER-1' })
+
+      const { statut, corps } = await poster(`${adresse}/oots/jeton`, { echange: 'ech-1' }, await connecter('DOSSIER-1'))
+      assert.equal(statut, 200)
+      assert.equal(jose.decodeJwt(corps.jeton).echange, 'ech-1')
+
+      assert.equal((await poster(`${adresse}/oots/jeton`, { echange: 'ech-1' }, await connecter('DOSSIER-2'))).statut, 403)
+      assert.equal((await poster(`${adresse}/oots/jeton`, {})).statut, 401)
+    })
+
+    it("lit l'état de l'échange sous un jeton d'appel sans échange", async () => {
+      faux.etats.set('ech-2', { echange: 'ech-2', statut: 'delivered', reference: 'DOSSIER-3' })
+      faux.jetonsDAppel.length = 0
+
+      const reponse = await fetch(`${adresse}/echanges/ech-2`, { headers: await connecter('DOSSIER-3') })
+
+      assert.equal(reponse.status, 200)
+      assert.equal((await reponse.json()).reference, 'DOSSIER-3')
+      assert.equal('echange' in faux.jetonsDAppel[0], false)
+    })
+
+    it("refuse de sceller sous un acr hors table, sans référence, et pour un échange vide", async () => {
+      for (const acr of ['eidas1', 'constructor']) {
+        const { statut } = await poster(`${adresse}/oots/jeton`, {}, await connecter('DOSSIER-5', { ...IDENTITE, acr }))
+        assert.equal(statut, 403, acr)
+      }
+      assert.equal((await poster(`${adresse}/oots/jeton`, {}, await connecter(undefined))).corps.code, 'reference_manquante')
+      assert.equal((await poster(`${adresse}/oots/jeton`, {}, await connecter('dossier-é'))).corps.code, 'reference_invalide')
+      assert.equal((await poster(`${adresse}/oots/jeton`, { echange: '' }, await connecter('DOSSIER-5'))).statut, 400)
+    })
+
+    it("refuse la remise d'un autre échange, d'une autre conversation, d'une autre clé, ou sans signature", async () => {
+      const contenu = Buffer.from('%PDF-1.7 un justificatif')
+      const autre = await jose.generateKeyPair('ES256')
+      const remettre = (signature, requete = 'echange=ech-4&conversation=conv-4') => fetch(`${adresse}/oots/document?${requete}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/pdf', ...(signature && { 'Oots-Signature': signature }) }, body: contenu,
+      })
+      const signee = await faux.remise({ contenu, echange: 'ech-4', conversation: 'conv-4', reference: 'DOSSIER-6' })
+
+      assert.equal((await remettre(signee, 'echange=ech-5&conversation=conv-4')).status, 401)
+      assert.equal((await remettre(signee, 'echange=ech-4&conversation=conv-5')).status, 401)
+      assert.equal((await remettre(await faux.remise({ contenu, echange: 'ech-4', conversation: 'conv-4', cle: autre.privateKey }))).status, 401)
+      assert.equal((await remettre(undefined)).status, 401)
+      assert.equal((await remettre(signee, 'echange=ech-4')).status, 401)
+    })
+
+    it('reçoit la remise signée, et refuse celle dont le corps a changé', async () => {
+      const contenu = Buffer.from('%PDF-1.7 un justificatif')
+      const signature = await faux.remise({ contenu, echange: 'ech-3', conversation: 'conv-3', reference: 'DOSSIER-4' })
+      const remettre = (corps) => fetch(`${adresse}/oots/document?echange=ech-3&conversation=conv-3`, {
+        method: 'POST', headers: { 'Content-Type': 'application/pdf', 'Oots-Signature': signature }, body: corps,
+      })
+
+      assert.equal((await remettre(Buffer.from('%PDF-1.7 un autre'))).status, 401)
+      assert.equal((await remettre(contenu)).status, 204)
+
+      const dossier = await (await fetch(`${adresse}/dossier`, { headers: await connecter('DOSSIER-4') })).json()
+      assert.deepEqual(dossier.map(({ echange, format }) => ({ echange, format })), [{ echange: 'ech-3', format: 'application/pdf' }])
+    })
+  })
+}
