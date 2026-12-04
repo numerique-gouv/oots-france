@@ -4,7 +4,7 @@ COMPOSE = docker compose
 IN_WEB = $(COMPOSE) exec -T web bundle exec
 
 .DEFAULT_GOAL = help
-.PHONY: help setup update update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n e2e schematron discovery assets console shell logs logs-domibus
+.PHONY: help setup update update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n security e2e schematron discovery assets console shell logs logs-domibus
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | expand -t 16
@@ -88,6 +88,13 @@ lint-fix: ## RuboCop, autocorrecting what is safe to autocorrect
 i18n: ## Le fr.yml et le en.yml, contre ce que le code réclame (ni `normalize` ni `health` : voir config/i18n-tasks.yml)
 	$(IN_WEB) i18n-tasks missing
 	$(IN_WEB) i18n-tasks unused
+
+# The commands `security.yml` runs. `run` and not `exec`: they read the tree
+# and the lockfile, and need neither the stack nor a database.
+security: ## The three commands of security.yml, in Docker, in turn
+	$(COMPOSE) run --rm --no-deps web bin/brakeman --no-pager
+	$(COMPOSE) run --rm --no-deps web bin/bundler-audit check --update
+	$(COMPOSE) run --rm --no-deps web bin/importmap audit
 
 e2e: ## Cucumber through a real Domibus — needs the stack up, see docs/test_e2e.md
 	$(IN_WEB) cucumber --profile bout_en_bout
