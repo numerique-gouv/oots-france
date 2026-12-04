@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,7 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.index ["evidence_subject_key"], name: "index_audit_events_on_evidence_subject_key"
     t.index ["exchange_id"], name: "index_audit_events_on_exchange_id"
     t.index ["occurred_at"], name: "index_audit_events_on_occurred_at"
-    t.index ["request_id"], name: "index_audit_events_on_request_id"
+    t.index ["request_id"], name: "index_audit_events_on_request_id", where: "((event_type)::text = 'request_received'::text)"
   end
 
   create_table "connectivity_tests", force: :cascade do |t|
