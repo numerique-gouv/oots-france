@@ -1639,6 +1639,10 @@ fr:
       # d'après est l'aller-retour que ce contrôle existe pour épargner.
       france_connect_incomplete: "Déclaration de FranceConnect+ à trous : il manque %{names}. Un FranceConnect+ se déclare par son issuer et ses deux identifiants, ou pas du tout."
       france_connect_absent: "Aucun FranceConnect+ déclaré : la démarche de démonstration n'aurait aucune manière de s'identifier. Renseigner les trois variables de l'un au moins parmi %{names}."
+      # Le faux laisse saisir à la main n'importe quelle identité : sans
+      # conséquence là où tout répond en test, pas là où les annuaires et API
+      # Particulier répondent sur des personnes réelles.
+      fake_france_connect_in_production: "Le faux FranceConnect+ est déclaré (%{fake}) sur un déploiement de production (%{production}) : il laisserait un visiteur saisir à la main l'identité d'une personne réelle. Vider ces trois variables et déclarer le vrai FranceConnect+."
       proconnect_incomplete: "Déclaration de ProConnect à trous : il manque %{names}. ProConnect se déclare par son issuer et ses deux identifiants, ou pas du tout."
       agent_domains_absent: "%{name} est vide : l'espace d'administration n'admettrait aucun agent. Y lister, séparés par des virgules, les domaines d'adresse admis, ex. numerique.gouv.fr."
       signing_key_unreadable: "%{name} ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."

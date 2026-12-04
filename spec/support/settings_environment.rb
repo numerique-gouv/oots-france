@@ -11,11 +11,12 @@ module SettingsEnvironment
     Settings::REQUIRED
       .index_with { |name| name.in?(Settings::NUMERIC) ? '1000' : 'valeur' }
       .merge(france_connect_environment)
-      .merge(Settings::AGENT_DOMAINS => 'numerique.gouv.fr')
-      .merge('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'urn:cef.eu:names:identifier:EAS:0009')
-      .merge('DELAI_EXPIRATION_REQUETEUR_MINUTES' => '6', 'DELAI_EXPIRATION_FOURNISSEUR_MINUTES' => '5')
-      .merge('DELAI_REDIRECTION_REQUETEUR_MINUTES' => '15', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '16')
-      .merge('DELAI_PREVISUALISATION_REQUETEUR_MINUTES' => '41', 'DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES' => '40')
+      .merge(outside_production)
+      .merge(Settings::AGENT_DOMAINS => 'numerique.gouv.fr',
+        'TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'urn:cef.eu:names:identifier:EAS:0009')
+      .merge('DELAI_EXPIRATION_REQUETEUR_MINUTES' => '6', 'DELAI_EXPIRATION_FOURNISSEUR_MINUTES' => '5',
+        'DELAI_REDIRECTION_REQUETEUR_MINUTES' => '15', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '16',
+        'DELAI_PREVISUALISATION_REQUETEUR_MINUTES' => '41', 'DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES' => '40')
       .merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key)
       .merge(Settings::SIGNING_KEYS.index_with { demo_signing_key })
       .merge(Settings::EVIDENCE_REQUESTERS => evidence_requesters)
@@ -35,10 +36,26 @@ module SettingsEnvironment
     Settings::FRANCE_CONNECT.fetch('fake').each_value.index_with { 'valeur' }
   end
 
+  # The directories of acceptance and the staging of API Particulier: what a
+  # development machine, a runner and the acceptance server join, where the
+  # contract lets the fake be declared.
+  def outside_production
+    { 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'acc', 'URL_API_PARTICULIER' => Settings::API_PARTICULIER_STAGING }
+  end
+
   # Every FranceConnect+ variable emptied, for the examples about a deployment
   # that declares none or half of one.
   def no_france_connect
     Settings::FRANCE_CONNECT.each_value.flat_map(&:values).index_with { '' }
+  end
+
+  # The fake emptied and the real one filled: what a deployment of production
+  # declares, for the two scripts that judge one.
+  def only_the_real_france_connect
+    Settings::FRANCE_CONNECT.fetch('fake').each_value.index_with { '' }
+      .merge('URL_VRAI_FRANCE_CONNECT' => 'https://auth.franceconnect.gouv.fr/api/v2',
+        'IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT' => 'identifiant-reel',
+        'SECRET_CLIENT_VRAI_FRANCE_CONNECT' => 'secret-reel')
   end
 
   # Every ProConnect variable emptied: a deployment that declares none.

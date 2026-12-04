@@ -1245,6 +1245,7 @@ en:
       france_connect_key_unreadable: "CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64 does not decode to a JWK key: the expected value is a JSON object encoded in base64."
       france_connect_incomplete: "FranceConnect+ declaration with gaps: %{names} missing. A FranceConnect+ is declared by its issuer and its two identifiers, or not at all."
       france_connect_absent: "No FranceConnect+ declared: the demonstration procedure would have no way to identify. Fill in the three variables of at least one among %{names}."
+      fake_france_connect_in_production: "The fake FranceConnect+ is declared (%{fake}) on a production deployment (%{production}): it would let a visitor type in the identity of a real person by hand. Empty these three variables and declare the real FranceConnect+."
       proconnect_incomplete: "ProConnect declaration with gaps: %{names} missing. ProConnect is declared by its issuer and its two identifiers, or not at all."
       agent_domains_absent: "%{name} is empty: Administration would admit no agent. List the admitted address domains in it, separated by commas, e.g. numerique.gouv.fr."
       signing_key_unreadable: "%{name} does not decode to a JWK key: the expected value is a JSON object encoded in base64."

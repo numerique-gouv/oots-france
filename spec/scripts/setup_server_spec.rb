@@ -36,10 +36,67 @@ RSpec.describe 'scripts/setup_server.sh' do
     end
   end
 
-  it 'takes the token passed beside another address' do
-    run_with('URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr', 'JETON_API_PARTICULIER' => 'jeton-datapass') do |output, status, directory|
+  # CA9: the staging written with a final slash is still the staging.
+  it 'keeps the public token and the fake beside the staging written with a final slash' do
+    staging = root.join('.env.oots.template').read[/^URL_API_PARTICULIER=(\S+)/, 1]
+
+    run_with('URL_API_PARTICULIER' => "#{staging}/") do |output, status, directory|
       expect(status).to be_success, output
-      expect(directory.join('.env.oots').read).to include('JETON_API_PARTICULIER=jeton-datapass')
+      expect(directory.join('.env.oots').read).to include("JETON_API_PARTICULIER=#{template_token}")
+    end
+  end
+
+  describe 'a deployment of production' do
+    let(:fake) { Settings::FRANCE_CONNECT.fetch('fake').values }
+    let(:real_api) { { 'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr', 'JETON_API_PARTICULIER' => 'jeton-datapass' } }
+
+    def written(directory) = directory.glob('.env*').reject { |file| file.extname == '.template' }
+
+    # CA8.
+    it 'refuses the fake beside another API Particulier, writing nothing' do
+      run_with(real_api) do |output, status, directory|
+        expect(status).not_to be_success
+        expect(output).to include('Déploiement de production', *fake)
+        expect(written(directory)).to be_empty
+      end
+    end
+
+    it 'refuses the fake on the directories of production' do
+      run_with('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod') do |output, status, directory|
+        expect(status).not_to be_success
+        expect(output).to include('Déploiement de production', *fake)
+        expect(written(directory)).to be_empty
+      end
+    end
+
+    it 'reads the directories of production whatever their case' do
+      run_with('ENVIRONNEMENT_SERVICES_COMMUNS' => 'PROD') do |output, status|
+        expect(status).not_to be_success
+        expect(output).to include('Déploiement de production')
+      end
+    end
+
+    it 'refuses a variable of the fake passed with a value' do
+      run_with(real_api.merge(only_the_real_france_connect, 'URL_FAUX_FRANCE_CONNECT' => 'http://x.example')) do |output, status, directory|
+        expect(status).not_to be_success
+        expect(output).to include(' URL_FAUX_FRANCE_CONNECT')
+        expect(written(directory)).to be_empty
+      end
+    end
+
+    it 'names the variables of the fake still to pass empty' do
+      run_with(real_api.merge('URL_FAUX_FRANCE_CONNECT' => '')) do |output, status|
+        expect(status).not_to be_success
+        expect(output).to include('IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT', 'SECRET_CLIENT_FAUX_FRANCE_CONNECT')
+        expect(output).not_to include(' URL_FAUX_FRANCE_CONNECT')
+      end
+    end
+
+    it 'installs it with the fake passed empty, and the token passed' do
+      run_with(real_api.merge(only_the_real_france_connect)) do |output, status, directory|
+        expect(status).to be_success, output
+        expect(directory.join('.env.oots').read).to include('JETON_API_PARTICULIER=jeton-datapass', "URL_FAUX_FRANCE_CONNECT=\n")
+      end
     end
   end
 end

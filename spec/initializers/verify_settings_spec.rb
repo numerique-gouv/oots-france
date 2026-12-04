@@ -26,6 +26,12 @@ RSpec.describe 'config/initializers/verify_settings.rb' do
       .to raise_error(ConfigurationError, /URL_BASE_DOMIBUS/)
   end
 
+  # CA4: the worker reaches real people's data as surely as the web process.
+  it 'refuses to start the worker on the fake FranceConnect+ of a production deployment' do
+    expect { boot(true, complete_environment.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod')) }
+      .to raise_error(ConfigurationError, /Le faux FranceConnect\+ est déclaré/)
+  end
+
   # The switch decides which set is mandatory, so reading it is how the contract
   # composes one — and an unreadable switch stops the worker here rather than at
   # the first sweep of the exchanges that have expired.

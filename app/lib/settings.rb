@@ -127,6 +127,13 @@ module Settings
                 client_secret: 'SECRET_CLIENT_FAUX_FRANCE_CONNECT' },
   }.freeze
 
+  # The staging of API Particulier, the address `.env.oots.template` gives
+  # `URL_API_PARTICULIER`: a deployment joining any other reads real people's
+  # data, which is what `Settings::Contract` calls production. The two scripts
+  # judging the same, `scripts/check_secrets.sh` and `scripts/setup_server.sh`,
+  # read it in the template instead.
+  API_PARTICULIER_STAGING = 'https://staging.particulier.api.gouv.fr'.freeze
+
   # The ProConnect the administration space opens through: an issuer and the
   # two credentials it knows this console by. Outside REQUIRED, because a
   # deployment that declares none still answers the exchanges it exists for —

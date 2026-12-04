@@ -138,8 +138,27 @@ gabaritDe() {
 # template carries, read there rather than copied here, so that the exception
 # follows the template; next to any other address, the token is refused.
 jetonPublicDuStaging() {
-  [ "$1" = JETON_API_PARTICULIER ] &&
-    [ "$(valeur URL_API_PARTICULIER "$2")" = "$(valeur URL_API_PARTICULIER "$3")" ]
+  [ "$1" = JETON_API_PARTICULIER ] && ! apiParticulierReelle "$2" "$3"
+}
+
+# An address read as `Settings.api_particulier_url` reads it: a final slash
+# names the same API.
+apiParticulierReelle() {
+  installee=$(valeur URL_API_PARTICULIER "$1")
+  staging=$(valeur URL_API_PARTICULIER "$2")
+  [ "${installee%/}" != "${staging%/}" ]
+}
+
+fauxFranceConnectDeclare() {
+  for variable in URL_FAUX_FRANCE_CONNECT IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT SECRET_CLIENT_FAUX_FRANCE_CONNECT; do
+    [ -n "$(valeur "$variable" "$1")" ] || return 1
+  done
+}
+
+# Case ignored, as `Settings::Contract` ignores it: a DNS name does, so `PROD`
+# resolves the directories of production as surely as `prod`.
+annuairesDeProduction() {
+  [ "$(valeur ENVIRONNEMENT_SERVICES_COMMUNS "$1" | tr '[:upper:]' '[:lower:]')" = prod ]
 }
 
 for nom in $NOMS $RECOPIES; do
@@ -205,6 +224,24 @@ if contient .env.oots "$INSTALLES"; then
   if [ -n "$(valeur URL_VRAI_FRANCE_CONNECT .env.oots)" ] &&
      [ "$(valeur SECRET_CLIENT_VRAI_FRANCE_CONNECT .env.oots)" = "$(valeur SECRET_CLIENT_FAUX_FRANCE_CONNECT .env.oots.template)" ]; then
     signale "❌ .env.oots : SECRET_CLIENT_VRAI_FRANCE_CONNECT porte le secret que .env.oots.template publie pour le faux FranceConnect+."
+  fi
+
+  # The fake FranceConnect+ on a deployment of production, which
+  # `Settings::Contract` refuses at boot for the same reason: it lets a visitor
+  # type a real person's identity by hand, where the directories and API
+  # Particulier answer about real people. Production is the directories of
+  # `prod`, or an API Particulier other than the staging the template carries.
+  if fauxFranceConnectDeclare .env.oots; then
+    PRODUCTION=""
+    if annuairesDeProduction .env.oots; then
+      PRODUCTION="ENVIRONNEMENT_SERVICES_COMMUNS=prod"
+    fi
+    if apiParticulierReelle .env.oots .env.oots.template; then
+      PRODUCTION="${PRODUCTION:+$PRODUCTION, }URL_API_PARTICULIER hors du staging"
+    fi
+    if [ -n "$PRODUCTION" ]; then
+      signale "❌ .env.oots : le faux FranceConnect+ est déclaré sur un déploiement de production ($PRODUCTION) : vider URL_FAUX_FRANCE_CONNECT, IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT et SECRET_CLIENT_FAUX_FRANCE_CONNECT."
+    fi
   fi
 
   # No template declares either, for the reason SANS_GABARIT gives. So this is
