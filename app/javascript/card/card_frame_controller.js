@@ -64,10 +64,10 @@ export default class extends Controller {
     })
   }
 
-  // `[exchange, token]` for each exchange a call token was given for.
+  // `[exchange, token]` for each exchange, the token empty where the portal
+  // gave none: the card then says it could not read that exchange.
   callTokens(exchanges) {
-    return Promise.all(exchanges.map((exchange) => this.token(exchange).then((token) => [exchange, token])))
-      .then((pairs) => pairs.filter(([, token]) => token))
+    return Promise.all(exchanges.map((exchange) => this.token(exchange).then((token) => [exchange, token || ''])))
   }
 
   // What every request of the card carries.

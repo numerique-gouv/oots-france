@@ -10,5 +10,16 @@
   max-width: none;
   flex: none;
   width: 100%;
-  margin-bottom: 0;
+  margin-bottom: 0 !important;
+}
+
+/* Nothing stretches over the frame: its height is the content's, which the
+   frame reports to the portal, and a stretched card would grow the frame at
+   each report. */
+html:has(.request-card-frame),
+.request-card-frame,
+.request-card-frame main,
+.request-card-frame .fr-card {
+  height: auto;
+  min-height: 0;
 }

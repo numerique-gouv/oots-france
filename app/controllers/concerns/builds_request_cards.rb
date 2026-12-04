@@ -161,7 +161,7 @@ module BuildsRequestCards
     tokens = params[:jetons]
     return {} unless tokens.respond_to?(:to_unsafe_h)
 
-    tokens.to_unsafe_h.select { |exchange_id, token| exchange_id.present? && token.is_a?(String) && token.present? }
+    tokens.to_unsafe_h.select { |exchange_id, token| exchange_id.present? && token.is_a?(String) }
   end
 
   # Read under the token the portal sealed for this exchange, and under none

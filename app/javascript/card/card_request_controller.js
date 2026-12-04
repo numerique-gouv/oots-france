@@ -34,8 +34,13 @@ export default class extends DemoRequestController {
     })
   }
 
+  // A zone naming other exchanges than the one on screen is news even when it
+  // says the same states: the waiting a click put on screen names none, and
+  // the frame asks the call tokens of the exchanges the zone names.
   splice(html) {
     const arriving = new DOMParser().parseFromString(html, 'text/html').body
+    if (this.body && exchangesOf(arriving).join(' ') !== this.exchanges().join(' ')) delete this.body.dataset.outcome
+
     super.splice(html)
     this.confirmAwaited(arriving)
   }
@@ -60,6 +65,10 @@ export default class extends DemoRequestController {
 
   // The exchanges the zone follows, in its order.
   exchanges() {
-    return [...this.element.querySelectorAll('[data-demo-request-block][data-exchange]')].map((block) => block.dataset.exchange)
+    return exchangesOf(this.element)
   }
+}
+
+function exchangesOf(root) {
+  return [...root.querySelectorAll('[data-demo-request-block][data-exchange]')].map((block) => block.dataset.exchange)
 }
