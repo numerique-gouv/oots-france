@@ -32,6 +32,11 @@ RSpec.describe 'Accueil' do
       expect(page.at_css('main#contenu')).to be_present
     end
 
+    # OOTS-377 CA12: the front page, titled after the site, says its name alone.
+    it 'titles the tab with the name of the site alone' do
+      expect(page.at_css('title').text).to eq('OOTS-France')
+    end
+
     # CA1
     it 'lays out the sections of the mock-up in its order, under their anchors and titles' do
       sections = page.css('main section[id]').map { [it['id'], it.at_css('h2, h3').text.squish] }

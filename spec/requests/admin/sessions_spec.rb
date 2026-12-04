@@ -17,6 +17,7 @@ RSpec.describe 'Admin::Sessions' do
       expect(page.css('button.fr-connect--pro').text).to include('ProConnect')
       expect(page.css('a[href="https://www.proconnect.gouv.fr/"]').text).to eq('Qu’est-ce que ProConnect ?')
       expect(page.css('input[type="password"], input[type="email"]')).to be_empty
+      expect(page.at_css('title').text).to end_with(' - OOTS-France')
     end
 
     # CA12: no ProConnect declared, no button — and a sentence saying why.

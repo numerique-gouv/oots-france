@@ -624,6 +624,7 @@ en:
     application:
       name: OOTS-France
       skiplink: Quick access
+      page_title_html: "%{page} - %{site}"
       skiplink_content: Content
       demonstration_notice: Demonstration — fictitious data
     logo_html: République<br>Française

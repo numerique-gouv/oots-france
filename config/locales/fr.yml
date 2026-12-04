@@ -697,6 +697,9 @@ fr:
       # et la page d'accueil disent tous les trois.
       name: OOTS-France
       skiplink: Accès rapide
+      # Le titre de l'onglet : celui de la page, puis le nom du service (gabarit
+      # de page du DSFR). La page d'accueil, qui n'en pose pas, dit le nom seul.
+      page_title_html: "%{page} - %{site}"
       skiplink_content: Contenu
       # Le bandeau que chaque écran de la démonstration publique porte sous
       # l'entête, quel que soit le FranceConnect+ choisi : le justificatif que
