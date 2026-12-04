@@ -151,6 +151,9 @@ spec/                RSpec, miroir de app/, avec fabriques FactoryBot et les
                      messages de référence figés dans spec/fixtures/
 features/            Scénarios Cucumber de bout en bout, en Gherkin français,
                      joués contre un vrai Domibus (voir test_e2e.md)
+kits/node/           Le kit serveur Node d'un fournisseur de service, client du
+                     contrat requêteur, et ses deux serveurs d'exemple ; hors de
+                     l'application et de son image
 ```
 
 ## Ce que ne fait pas encore ce dépôt
