@@ -106,6 +106,7 @@ ignore_unused:
   - controllers.admin.demo.identifications.not_closed
   - controllers.france_connect.signed_out
   - available_evidence.refreshes.create.{launched,already_running}
+  - provider_space.connections.update.saved
   - components.directory_query.identifiers.*
   # Looked up by a key composed of the field name read off the subject, falling
   # back on that name when no wording translates it.
