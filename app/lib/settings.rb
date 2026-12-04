@@ -31,6 +31,7 @@ module Settings
     PAYS_SERVICES_COMMUNS
     DUREE_CACHE_SERVICES_COMMUNS
     DELAI_MAX_SERVICES_COMMUNS
+    DEBIT_MAX_RESOLUTION_PAR_MINUTE
     CERTIFICATS_SERVICES_COMMUNS
     DELAI_MAX_ATTENTE_DOMIBUS
     CLE_CHIFFREMENT_JOURNAL
@@ -56,6 +57,7 @@ module Settings
     DELAI_RESERVATION_REMISE_MINUTES DELAI_REDIRECTION_FOURNISSEUR_MINUTES
     DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES DELAI_REDIRECTION_REQUETEUR_MINUTES
     DELAI_PREVISUALISATION_REQUETEUR_MINUTES DELAI_MAX_ATTENTE_DOMIBUS
+    DEBIT_MAX_RESOLUTION_PAR_MINUTE
   ].freeze
 
   # The two columns of the timeout table of chapter 4.4.3, asked of a deployment
@@ -284,6 +286,8 @@ module Settings
     def common_services_timeout = whole('DELAI_MAX_SERVICES_COMMUNS').to_f / 1000
 
     def common_services_certificates = required('CERTIFICATS_SERVICES_COMMUNS')
+
+    def resolution_rate_limit = whole('DEBIT_MAX_RESOLUTION_PAR_MINUTE')
 
     # Chapter 3.4 publishes the address of an instance as a NAPTR record, which
     # a deployment answering elsewhere — a caching proxy — has no way of being

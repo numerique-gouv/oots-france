@@ -50,6 +50,7 @@ module RendersContractRefusals
     preview_not_awaited: Refusal.new('previsualisation_non_attendue', :conflict),
     resume_location_invalid: Refusal.new('adresse_retour_invalide', :unprocessable_content),
     provider_classifications_incomplete: Refusal.new('classification_incomplete', :unprocessable_content),
+    too_many_requests: Refusal.new('trop_de_requetes', :too_many_requests),
   }.freeze
 
   included do

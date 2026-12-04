@@ -1482,6 +1482,7 @@ fr:
     # La lecture des annuaires avant toute demande, `GET /api/v1/resolution`,
     # où les réponses sont nommées par type de justificatif puis par question.
     resolutions:
+      too_many_requests: Trop d'appels à la résolution depuis cette adresse dans la minute ; réessayer après le délai que dit l'en-tête Retry-After
       provider_classification_invalid: Chaque classificationFournisseur doit être nommée par l'identifiant d'un type de justificatif, puis par l'UUID de sa classification, et porter une valeur
     admin:
       demo:

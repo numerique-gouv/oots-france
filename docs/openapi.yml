@@ -17,7 +17,7 @@ info:
 
     Chaque refus est un JSON `{ "code": …, "erreur": … }` : `code`, un nom stable en minuscules et tirets bas contre lequel l'intégration se programme, et `erreur`, une phrase en français qu'une personne lit. Un motif, un code, le même sur toutes les routes. Sous chaque route, chaque statut nomme les codes qu'il peut porter.
 
-    L'interrupteur `AVEC_REQUETE_PIECE_JUSTIFICATIVE` coupé, les quatre routes de `/api/v1` répondent `501 service_ferme` : c'est le cas partout où le requêtage n'est pas ouvert, et l'essai de cette page y reçoit cette réponse.
+    L'interrupteur `AVEC_REQUETE_PIECE_JUSTIFICATIVE` coupé, les quatre routes de `/api/v1` répondent `501 service_ferme` — sauf `GET /api/v1/resolution` au-delà de son seuil, qui répond d'abord `429 trop_de_requetes` : c'est le cas partout où le requêtage n'est pas ouvert, et l'essai de cette page y reçoit cette réponse.
 
     ## Les clés
 
@@ -45,7 +45,7 @@ paths:
 
         De quoi tenir les exigences 24, 26 et 27 du [chapitre 1 §2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) : faire choisir à l'usager le type de justificatif, et lui nommer le fournisseur « *before any request is made* ».
 
-        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges.
+        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges. Faute de jeton, ses appels sont bornés par adresse cliente : au-delà du seuil que le déploiement fixe dans la minute, la route répond `429 trop_de_requetes` avant tout autre refus, sans lire ses paramètres ni interroger aucun annuaire.
       security: []
       parameters:
         - $ref: '#/components/parameters/codeDemarcheRequete'
@@ -98,6 +98,21 @@ paths:
                   - properties:
                       code:
                         enum: [parametre_manquant, parametre_invalide, pays_inconnu, classification_invalide, demarche_inconnue, exigence_inconnue]
+        '429':
+          description: '`trop_de_requetes` — cette adresse a passé le nombre d''appels admis dans la minute ([RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585#section-4)).'
+          headers:
+            Retry-After:
+              description: Les secondes à attendre avant de rappeler — la fenêtre entière.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Refus'
+                  - properties:
+                      code:
+                        const: trop_de_requetes
         '501':
           $ref: '#/components/responses/ServiceFerme'
         '502':
