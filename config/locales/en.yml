@@ -1133,6 +1133,7 @@ en:
       unreadable_parameters: The parameters of the request cannot be read.
       token_missing: "The token must be carried in the Authorization: Bearer header."
     resolutions:
+      too_many_requests: Too many calls to the resolution from this address within the minute; try again after the delay the Retry-After header gives
       provider_classification_invalid: Each classificationFournisseur must be named by the identifier of an evidence type, then by the UUID of its classification, and carry a value
     admin:
       demo:

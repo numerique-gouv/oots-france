@@ -11,6 +11,7 @@ class ResolutionsController < ActionController::API
   include RendersContractRefusals
 
   TEXTS = %w[codeDemarche codePays idExigence].freeze
+  RATE_WINDOW = 1.minute
 
   before_action :check_open
   before_action :check_types
@@ -27,6 +28,28 @@ class ResolutionsController < ActionController::API
   end
 
   private
+
+  # Before `super` rather than through Rails' `rate_limit`, a `before_action`:
+  # `ActionController::Instrumentation` reads the parameters before any
+  # callback, and an unreadable query string would be refused as such instead
+  # of counted.
+  def process_action(...)
+    return refuse_rate if rate_exceeded?
+
+    super
+  end
+
+  def rate_exceeded?
+    count = Rails.cache.increment("rate-limit:#{controller_path}:#{request.remote_ip}", 1, expires_in: RATE_WINDOW)
+    count.to_i > Settings.resolution_rate_limit
+  end
+
+  # RFC 6585 §4. `Retry-After` is the whole window: the store does not report
+  # how long the key has left.
+  def refuse_rate
+    response.set_header('Retry-After', RATE_WINDOW.to_i.to_s)
+    render_refusal(:too_many_requests, I18n.t('controllers.resolutions.too_many_requests'))
+  end
 
   def procedure_code = params.expect(:codeDemarche)
 

@@ -19,7 +19,8 @@ RSpec.describe Settings do
     # Checked at startup like presence: read at the point of use instead, a
     # delay of « bientôt » would only fail on the first request. Both are named
     # here rather than derived from NUMERIC, so dropping one from it shows.
-    %w[DELAI_MAX_SERVICES_COMMUNS DUREE_CACHE_SERVICES_COMMUNS DELAI_MAX_ATTENTE_DOMIBUS].each do |name|
+    %w[DELAI_MAX_SERVICES_COMMUNS DUREE_CACHE_SERVICES_COMMUNS DELAI_MAX_ATTENTE_DOMIBUS
+       DEBIT_MAX_RESOLUTION_PAR_MINUTE].each do |name|
       it "refuses #{name} when it is not a whole number" do
         with_environment(filled.merge(name => 'bientôt')) do
           expect { described_class.verify! }
@@ -947,6 +948,14 @@ RSpec.describe Settings do
         with_environment(unset.merge(alone => 'seule')) do
           expect { described_class.application_database_role }.to raise_error(ConfigurationError, /BASE_DE_DONNEES/)
         end
+      end
+    end
+  end
+
+  describe '.resolution_rate_limit' do
+    it 'reads the calls a client address may make in a minute' do
+      with_environment(filled.merge('DEBIT_MAX_RESOLUTION_PAR_MINUTE' => '60')) do
+        expect(described_class.resolution_rate_limit).to eq(60)
       end
     end
   end

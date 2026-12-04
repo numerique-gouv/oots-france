@@ -273,6 +273,67 @@ RSpec.describe 'GET /api/v1/resolution' do
     end
   end
 
+  # The route asks for no token: past the limit, a client address is refused
+  # before anything is read, the parameters included.
+  describe 'its rate' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    before do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      allow(Settings).to receive(:resolution_rate_limit).and_return(2)
+      2.times do
+        resolve
+        admitted << response.status
+      end
+    end
+
+    let(:admitted) { [] }
+
+    it 'answers the calls up to the limit' do
+      expect(admitted).to eq([200, 200])
+    end
+
+    it 'answers 429 past the limit, with the delay to wait' do
+      resolve
+
+      expect_refusal(:too_many_requests, 'trop_de_requetes', /Retry-After/)
+      expect(response.headers['Retry-After']).to eq('60')
+    end
+
+    it 'counts each client address on its own' do
+      get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE' }, headers: { 'X-Forwarded-For' => '203.0.113.7' }
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'asks no directory once the limit is passed' do
+      resolve
+
+      expect(response).to have_http_status(:too_many_requests)
+      expect(broker).to have_received(:requirements).twice
+    end
+
+    it 'refuses past the limit whatever the query string carries' do
+      get '/api/v1/resolution?x=%FF'
+
+      expect_refusal(:too_many_requests, 'trop_de_requetes')
+    end
+
+    it 'leaves the token-bearing routes alone' do
+      resolve
+      post '/api/v1/demandes'
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'counts again once the window has passed, however often it was called meanwhile' do
+      travel(40.seconds) { resolve }
+      travel(ResolutionsController::RATE_WINDOW + 1.second) { resolve }
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   # The provider named here is the one a request with the same parameters
   # addresses, in a format it accepts: both go through the same façade method.
   describe 'against the request' do
