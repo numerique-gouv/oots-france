@@ -687,7 +687,8 @@ fr:
         arrivée-ci ne correspond à aucune déconnexion demandée depuis ce navigateur : elle
         n'atteste donc rien.
       back: Revenir à la démarche de démonstration
-  # Le titre d'un lien qui ouvre une nouvelle fenêtre, qui l'annonce (RGAA 13.2).
+  # Le titre d'un lien qui ouvre une nouvelle fenêtre, qui l'annonce comme le
+  # composant Lien du DSFR le demande.
   helpers:
     application_helper:
       new_window: "%{link} - nouvelle fenêtre"
@@ -1030,7 +1031,7 @@ fr:
         requirement: Exigence
         evidence_type: Type de justificatif
     edm_error_code:
-      chapter: Chapitre 4.5.3 des TDD, qui définit les huit codes (nouvelle fenêtre)
+      chapter: "%{code} (chapitre 4.5.3 des TDD, qui définit les huit codes)"
       # Les huit codes de la liste publiée avec les TDD, glosés pour un
       # exploitant. Le libellé que porte le message, lui, reste dans
       # `EdmException#message` : c'est celui qui part sur le fil, mot pour mot.
@@ -1047,7 +1048,7 @@ fr:
     # premier est épinglé sur une étiquette de version, le second est une page
     # vivante.
     tdd_rule:
-      schematron: Cette règle des TDD, telle que le Schematron l'écrit (nouvelle fenêtre)
+      schematron: "%{rule} (cette règle des TDD, telle que le Schematron l'écrit)"
     pagination:
       previous: Page précédente
       next: Page suivante

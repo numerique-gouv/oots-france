@@ -1,6 +1,6 @@
 <% if wording %>
-  <%= link_to code, EdmErrorCodeComponent::CHAPTER_URL, class: 'fr-link fr-link--sm',
-        target: '_blank', rel: 'noopener', title: t('components.edm_error_code.chapter') %>
+  <%= helpers.new_window_link code, EdmErrorCodeComponent::CHAPTER_URL, class: 'fr-link fr-link--sm',
+        announced: t('components.edm_error_code.chapter', code:) %>
   <span class="fr-hint-text"><%= wording %></span>
 <% else %>
   <%= code %>

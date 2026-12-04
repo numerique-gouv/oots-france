@@ -1,2 +1,2 @@
-<%= link_to rule, url, class: 'fr-link fr-link--sm', target: '_blank', rel: 'noopener',
-      title: t('components.tdd_rule.schematron') %>
+<%= helpers.new_window_link rule, url, class: 'fr-link fr-link--sm',
+      announced: t('components.tdd_rule.schematron', rule:) %>

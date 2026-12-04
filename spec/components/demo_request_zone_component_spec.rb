@@ -534,6 +534,7 @@ RSpec.describe DemoRequestZoneComponent, type: :component do
       render_inline(described_class.new(requirement_uuid:, blocks: blocks([delivered, delivered], queued: [false, false])))
 
       expect(page.find('.demo-request__body > *:first-child')).to have_text('Les documents demandés ont tous été récupérés')
+      expect(page.all(:link, 'Ouvrir le document').pluck(:title)).to all(eq('Ouvrir le document - nouvelle fenêtre'))
       expect(page.all(:link, 'Ouvrir le document').size).to eq(2)
       expect(page).to have_no_css('form', visible: :all)
     end

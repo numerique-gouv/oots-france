@@ -16,4 +16,34 @@ RSpec.describe ApplicationHelper do
       expect(helper.abbreviated_identifier('ab')).to eq('…ab')
     end
   end
+
+  describe '#new_window_link' do
+    def link(html) = Nokogiri::HTML.fragment(html).at('a')
+
+    it 'announces the new window after the visible text, which the title starts with' do
+      anchor = link(helper.new_window_link('Code source', 'https://example.org'))
+
+      expect(anchor.to_h).to include('target' => '_blank', 'rel' => 'noopener', 'title' => 'Code source - nouvelle fenêtre')
+    end
+
+    it 'says more of the destination when asked, still before the announcement' do
+      anchor = link(helper.new_window_link('R-1', 'https://example.org', announced: 'R-1 (une règle)'))
+
+      expect(anchor['title']).to eq('R-1 (une règle) - nouvelle fenêtre')
+    end
+
+    it 'announces it in English on a page read in English' do
+      anchor = link(I18n.with_locale(:en) { helper.new_window_link('Source code', 'https://example.org') })
+
+      expect(anchor['title']).to eq('Source code - new window')
+    end
+  end
+
+  describe '#external_link' do
+    it 'announces the new window after the address it shows' do
+      anchor = Nokogiri::HTML.fragment(helper.external_link('https://ap.example/preview')).at('a')
+
+      expect(anchor['title']).to eq('https://ap.example/preview - nouvelle fenêtre')
+    end
+  end
 end

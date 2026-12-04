@@ -13,6 +13,12 @@ RSpec.describe 'Admin::Journal::Events' do
         .to eq(I18n.t('admin.journal.events.index.title'))
     end
 
+    it 'announces that the article of its lede opens in a new window' do
+      get admin_journal_root_path
+
+      expect(response.parsed_body.at_css('a[href*="eur-lex"]')['title']).to eq("l'article 17 - nouvelle fenêtre")
+    end
+
     it 'leads to the search by person' do
       get admin_journal_root_path
 

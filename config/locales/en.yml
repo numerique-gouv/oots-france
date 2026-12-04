@@ -793,7 +793,7 @@ en:
         requirement: Requirement
         evidence_type: Evidence type
     edm_error_code:
-      chapter: TDD chapter 4.5.3, which defines the eight codes (new window)
+      chapter: "%{code} (TDD chapter 4.5.3, which defines the eight codes)"
       codes:
         "EDM:ERR:0001": Authentication failed
         "EDM:ERR:0002": Missing authorization
@@ -804,7 +804,7 @@ en:
         "EDM:ERR:0007": Optional function or capability not supported
         "EDM:ERR:0008": Request whose syntax or semantics must be corrected
     tdd_rule:
-      schematron: This TDD rule, as the Schematron writes it (new window)
+      schematron: "%{rule} (this TDD rule, as the Schematron writes it)"
     pagination:
       previous: Previous page
       next: Next page

@@ -15,10 +15,13 @@ module ApplicationHelper
 
   def team_mail_address = TEAM_MAIL_ADDRESS
 
-  # An external link opened in a new window, announced in its title (RGAA 13.2).
-  def new_window_link(text, address, **)
+  # A link opened in a new window, announced in its title the way the DSFR's
+  # link component asks: the visible text first, which RGAA test 6.1.5 wants
+  # the accessible name to contain. `announced` replaces that text when the
+  # title says more of the destination, and starts with it.
+  def new_window_link(text, address, announced: text, **)
     link_to text, address, target: '_blank', rel: 'noopener',
-      title: t('helpers.application_helper.new_window', link: text), **
+      title: t('helpers.application_helper.new_window', link: announced), **
   end
 
   # An address the console holds and an operator will want to open — the
@@ -34,7 +37,7 @@ module ApplicationHelper
   def external_link(address)
     return address unless opens_in_a_browser?(address)
 
-    link_to address, address, class: 'fr-link fr-link--sm', target: '_blank', rel: 'noopener'
+    new_window_link address, address, class: 'fr-link fr-link--sm'
   end
 
   private
