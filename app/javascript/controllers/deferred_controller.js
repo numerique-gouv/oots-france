@@ -8,7 +8,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["spinner", "message"]
-  static values = { url: String, failed: String }
+  static values = { url: String, loaded: String, failed: String }
 
   connect() {
     // Server-side the spinner would spin for ever beside the `<noscript>`
@@ -36,7 +36,18 @@ export default class extends Controller {
     // stylesheet would apply to everything around it.
     if (response.headers.get('Deferred-Fragment') !== '1') return this.fail()
 
-    return response.text().then((html) => { this.element.outerHTML = html })
+    return response.text().then((html) => this.show(html))
+  }
+
+  // Spliced in after the element rather than over it: the `role="status"` that
+  // was in the page before the content is the one a screen reader listens to
+  // (RGAA test 7.5.1), so it stays, leaves the screen and says the content is
+  // there — before it, in reading order.
+  show(html) {
+    this.element.insertAdjacentHTML('afterend', html)
+    this.spinnerTarget.hidden = true
+    this.messageTarget.textContent = this.loadedValue
+    this.element.classList.add('fr-sr-only')
   }
 
   // Written into the announced paragraph rather than over it: replacing the

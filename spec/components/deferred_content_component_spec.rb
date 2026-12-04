@@ -53,6 +53,13 @@ RSpec.describe DeferredContentComponent, type: :component do
       .to eq(I18n.t('components.deferred_content.failed'))
   end
 
+  it 'carries the wording that announces the content has arrived' do
+    render_inline(place)
+
+    expect(page.find('[data-controller="deferred"]', visible: :all)['data-deferred-loaded-value'])
+      .to eq('Contenu chargé.')
+  end
+
   it 'says in the page itself that its content needs JavaScript' do
     render_inline(place)
 

@@ -2,8 +2,8 @@
 #
 # Three pages of the console sweep the Evidence Broker's catalogue — one query per
 # requirement — and would otherwise leave the reader in front of the page they
-# came from. They render this instead, and `deferred_controller.js` replaces it
-# with what `url` answers.
+# came from. They render this instead, and `deferred_controller.js` puts what
+# `url` answers after it.
 class DeferredContentComponent < ViewComponent::Base
   def initialize(url:, message:)
     @url = url

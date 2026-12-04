@@ -780,6 +780,7 @@ en:
       meaning: "Assigned by France for an exchange in 1.2: it appears in no message."
     deferred_content:
       no_script: This page loads its content with JavaScript, and JavaScript is disabled.
+      loaded: Content loaded.
       failed: The content of this page could not be loaded. Reload the page to try again.
     declaration_breadcrumbs:
       declaration: French declaration
