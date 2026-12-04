@@ -149,6 +149,10 @@ RSpec.describe FranceConnectClient do
     end
   end
 
+  it 'gives up on the provider after ten seconds, opening as answering' do
+    expect(client.send(:connection).options.to_h).to include(open_timeout: 10, timeout: 10)
+  end
+
   describe '#authorization_url' do
     subject(:parameters) do
       URI.decode_www_form(URI.parse(client.authorization_url(state: 's' * 32, nonce: 'n' * 32)).query).to_h

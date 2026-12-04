@@ -20,6 +20,7 @@
 class JwksFetcher
   CACHE_DURATION = 5.minutes
   FORCED_REFRESH_INTERVAL = 1.minute
+  TIMEOUT = 10
 
   def call(url, force: false)
     JWT::JWK::Set.new(JSON.parse(fetch(url, force:)))
@@ -30,8 +31,12 @@ class JwksFetcher
   def fetch(url, force:)
     force &&= claim_forced_refresh(url)
     Rails.cache.fetch("jwks/#{url}", expires_in: CACHE_DURATION, force:) do
-      Faraday.new { |builder| builder.response :raise_error }.get(url).body
+      connection.get(url).body
     end
+  end
+
+  def connection
+    Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) { |builder| builder.response :raise_error }
   end
 
   # Read before written, rather than `unless_exist`: the production FileStore
