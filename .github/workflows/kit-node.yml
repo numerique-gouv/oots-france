@@ -11,6 +11,9 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 concurrency:
   group: kit-node-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
@@ -26,12 +29,12 @@ jobs:
         working-directory: kits/node
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The Node of `kits/node/Dockerfile`, which runs the examples end to end.
       # The package declares a lower floor, 20.19, from which a CommonJS server
       # can `require` the ESM-only kit and `jose`.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
