@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<query:QueryResponse xmlns:lcm="urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0" xmlns:sdg="http://data.europa.eu/p4s" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:rs="urn:oasis:names:tc:ebxml-regrep:xsd:rs:4.0" xmlns:query="urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0" xmlns:spi="urn:oasis:names:tc:ebxml-regrep:xsd:spi:4.0" xmlns:ns7="http://www.w3.org/1999/xhtml" xmlns:rim="urn:oasis:names:tc:ebxml-regrep:xsd:rim:4.0" xmlns:ws-addr="http://www.w3.org/2005/08/addressing" status="urn:oasis:names:tc:ebxml-regrep:ResponseStatusType:Success">
+    <rim:Slot name="SpecificationIdentifier">
+        <rim:SlotValue xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="rim:StringValueType">
+            <rim:Value>oots-cs:v2.0</rim:Value>
+        </rim:SlotValue>
+    </rim:Slot>
+    <rim:RegistryObjectList>
+        <rim:RegistryObject id="urn:uuid:8f45787f-cb78-49c1-ada7-70449dcea5ef">
+            <rim:Slot name="Requirement">
+                <rim:SlotValue xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="rim:AnyValueType">
+                    <sdg:Requirement>
+                        <sdg:Identifier>https://sr.oots.tech.ec.europa.eu/requirements/5247bb6b-6bec-43fd-9b2e-f99be2dbae39</sdg:Identifier>
+                        <sdg:Name lang="EN">Proof of tertiary education qualification</sdg:Name>
+                        <sdg:Description lang="EN">Request for evidence proving that the person (proof subject) has been awarded a tertiary education qualification belonging to levels 6-8 of ISCED (levels 6-8 of EQF), namely Bachelor's or equivalent, Master's or equivalent, and doctoral or equivalent, respectively.</sdg:Description>
+                        <sdg:ReferenceFramework>
+                            <sdg:Identifier>adc3d765-39e5-4fed-8c71-27c1deb80cf1</sdg:Identifier>
+                            <sdg:Title lang="EN">Recognition of studies for EU Member States, EEA and Swiss Confederation citizens and their family members, holders of long-term/permanent residency permit in one of the aforementioned states, for admission to post secondary school or undergraduate</sdg:Title>
+                            <sdg:Title lang="RO">Recunoașterea studiilor cetățenilor din state membre UE, SEE și Confederația Elvețiană și pentru membrii de familie ai acestora, pentru înscrierea la studii postliceale sau superioare (licență)</sdg:Title>
+                            <sdg:Description lang="EN">Recognition of studies for EU Member States, EEA and Swiss Confederation citizens and their family members, holders of long-term/permanent residency permit in one of the aforementioned states, for admission to post secondary school or undergraduate.</sdg:Description>
+                            <sdg:Description lang="RO">Recunoașterea studiilor cetățenilor din state membre UE, SEE și Confederația Elvețiană și pentru membrii de familie ai acestora, pentru înscrierea la studii postliceale sau superioare (licență).</sdg:Description>
+                            <sdg:RelatedTo>
+                                <sdg:Identifier>T3</sdg:Identifier>
+                            </sdg:RelatedTo>
+                            <sdg:Jurisdiction>
+                                <sdg:AdminUnitLevel1>RO</sdg:AdminUnitLevel1>
+                            </sdg:Jurisdiction>
+                        </sdg:ReferenceFramework>
+                    </sdg:Requirement>
+                </rim:SlotValue>
+            </rim:Slot>
+        </rim:RegistryObject>
+    </rim:RegistryObjectList>
+</query:QueryResponse>
