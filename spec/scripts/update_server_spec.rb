@@ -1,0 +1,161 @@
+require 'rails_helper'
+
+# The copy that pulled is played directly — MISE_A_JOUR_TIREE set —, from a
+# throwaway repository whose commits stand for the versions deployed. The
+# environment checks and `make` are stubbed; what is under test is the version
+# the update records for the rollback.
+RSpec.describe 'scripts/update_server.sh' do
+  include ServerScriptSandbox
+
+  def git(*)
+    output, status = Open3.capture2e('git', '-c', 'user.name=spec', '-c', 'user.email=spec@example.org', *, chdir: checkout)
+    raise output unless status.success?
+
+    output.strip
+  end
+
+  def commit(message)
+    write("versions/#{message}", message)
+    git('add', '.')
+    git('commit', '-q', '-m', message)
+    git('rev-parse', 'HEAD')
+  end
+
+  def update(departure: nil, **fakes)
+    variables = { MISE_A_JOUR_TIREE: '1', MISE_A_JOUR_DEPART: departure, FAUX_EN_ROUTE: 'web worker' }.compact
+    run_script('update_server.sh', **variables, **fakes)
+  end
+
+  def state
+    File.read(path('sauvegardes/.mise-a-jour')).lines(chomp: true).to_h { |line| line.split('=', 2) }
+  end
+
+  before do
+    %w[check_environment.sh check_secrets.sh].each do |check|
+      write("scripts/#{check}", "#!/bin/sh\n")
+      FileUtils.chmod(0o755, path('scripts', check))
+    end
+    write('bin/make', "#!/bin/sh\n")
+    FileUtils.chmod(0o755, path('bin', 'make'))
+    write('.gitignore', "sauvegardes/\nbin/\ndocker.log\n.env*\ndomibus/\n")
+    git('init', '-q', '-b', 'main')
+  end
+
+  it 'consigne la version d’où le tirage part, et garde son image' do
+    a = commit('A')
+    b = commit('B')
+
+    output, status = update(departure: a)
+
+    expect(status).to be_success, output
+    expect(state).to include('ETAT' => 'terminee', 'COMMIT' => a, 'ARRIVEE' => b)
+    expect(docker_calls).to include('tag oots-france-app-spec oots-france-app-spec:precedente')
+  end
+
+  it 'ne se dit pas terminée quand worker ne tourne pas après le redémarrage' do
+    a = commit('A')
+    commit('B')
+
+    output, status = update(departure: a, FAUX_EN_ROUTE: 'web')
+
+    expect(status).not_to be_success
+    expect(output).to include('worker ne tourne pas')
+    expect(state).not_to include('ETAT' => 'terminee')
+  end
+
+  it 'ne consigne rien quand rien n’a changé depuis la dernière mise à jour' do
+    a = commit('A')
+    b = commit('B')
+    write('sauvegardes/.mise-a-jour', "ETAT=terminee\nCOMMIT=#{a}\nSAUVEGARDE=\nARRIVEE=#{b}\n")
+
+    update(departure: b)
+
+    expect(state).to include('COMMIT' => a, 'ARRIVEE' => b)
+    expect(docker_calls.grep(/^tag /)).to be_empty
+  end
+
+  it 'consigne la version que la dernière mise à jour a laissée, quand l’arbre a été tiré à la main depuis' do
+    a = commit('A')
+    b = commit('B')
+    c = commit('C')
+    write('sauvegardes/.mise-a-jour', "ETAT=terminee\nCOMMIT=#{a}\nSAUVEGARDE=\nARRIVEE=#{b}\n")
+
+    update(departure: c)
+
+    expect(state).to include('COMMIT' => b, 'ARRIVEE' => c)
+  end
+
+  context 'with a pending migration' do
+    let!(:departure) { commit('A') }
+
+    before { commit('B') }
+
+    def migrate(**)
+      update(departure:, FAUX_EN_ATTENTE: '20261204000000', **)
+    end
+
+    def index_of(pattern)
+      docker_calls.index { |call| call.match?(pattern) }
+    end
+
+    it 'arrête l’application et sauvegarde avant de migrer, puis consigne la sauvegarde' do
+      output, status = migrate
+
+      expect(status).to be_success, output
+      expect(index_of(/compose stop web worker/)).to be < index_of(/pg_dump/)
+      expect(index_of(/pg_dump/)).to be < index_of(/db:prepare/)
+      expect(state).to include('ETAT' => 'terminee', 'COMMIT' => departure, 'SAUVEGARDE' => Dir.children(path('sauvegardes')).grep(/\A\d/).first)
+    end
+
+    it 'ne migre rien quand la sauvegarde échoue' do
+      output, status = migrate(FAUX_DUMP_TRONQUE: '1')
+
+      expect(status).not_to be_success
+      expect(output).to include('La sauvegarde a échoué', 'make rollback')
+      expect(index_of(/db:prepare/)).to be_nil
+    end
+
+    it 'ne touche à rien quand l’état des migrations est illisible' do
+      write('bin/docker', "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAUX_JOURNAL\"\ncase \"$*\" in *db:migrate:status*) exit 1 ;; esac\n")
+
+      output, status = migrate
+
+      expect(status).not_to be_success
+      expect(output).to include('illisible')
+      expect(docker_calls.grep(/stop|db:prepare/)).to be_empty
+    end
+
+    it 'laisse l’application arrêtée quand une migration échoue, et nomme la sauvegarde d’avant la première' do
+      write('sauvegardes/2026-12-01T000000/application.sql', '')
+      write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
+
+      output, status = migrate(FAUX_PREPARE_ECHOUE: '1')
+
+      expect(status).not_to be_success
+      expect(output).to include('Échouée : 20261204000000', 'make restore SAUVEGARDE=2026-12-01T000000', 'make rollback')
+      expect(state).to include('SAUVEGARDE' => '2026-12-01T000000')
+      expect(docker_calls.grep(/compose up .*web/)).to be_empty
+    end
+
+    it 'nomme la nouvelle sauvegarde quand celle d’avant la première migration n’existe plus' do
+      write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
+
+      output, = migrate(FAUX_PREPARE_ECHOUE: '1')
+
+      taken = Dir.children(path('sauvegardes')).grep(/\A\d/).first
+      expect(state).to include('SAUVEGARDE' => taken)
+      expect(output).to include("make restore SAUVEGARDE=#{taken}")
+    end
+  end
+
+  it 'ne réécrit pas la version consignée quand une mise à jour arrêtée en chemin est rejouée' do
+    a = commit('A')
+    b = commit('B')
+    write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{a}\nSAUVEGARDE=\nARRIVEE=\n")
+
+    update(departure: b)
+
+    expect(state).to include('COMMIT' => a, 'ARRIVEE' => b)
+    expect(docker_calls.grep(/^tag /)).to be_empty
+  end
+end
