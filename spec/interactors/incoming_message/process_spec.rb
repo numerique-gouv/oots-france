@@ -396,6 +396,30 @@ RSpec.describe IncomingMessage::Process do
       end
     end
 
+    # OOTS-370, CA1 and CA2: the real forwarder, so that what is counted is
+    # what its connection does.
+    describe 'a delivery a passing failure interrupts' do
+      let(:collaborators) { super().merge(evidence_forwarder: EvidenceForwarder.new) }
+      let(:address) { %r{\Ahttp://localhost:4000} }
+
+      it 'tries again a delivery that timed out, and settles the exchange delivered' do
+        stub_request(:post, address).to_raise(Net::ReadTimeout).then.to_return(status: 201)
+
+        process
+
+        expect(a_request(:post, address)).to have_been_made.twice
+        expect(exchange.reload).to have_attributes(status: 'delivered')
+      end
+
+      it 'gives up after three refused connections, settles the exchange, and lets the failure surface' do
+        stub_request(:post, address).to_raise(Errno::ECONNREFUSED)
+
+        expect { process }.to raise_error(Faraday::ConnectionFailed)
+        expect(a_request(:post, address)).to have_been_made.times(3)
+        expect(exchange.reload).to have_attributes(status: 'failed')
+      end
+    end
+
     # `EbmsError` serves the synchronous path, where the controller turns it
     # into a 422 for the caller at fault. Nothing catches it in a job, so
     # unless this path settles the exchange itself it stays in `sent` for

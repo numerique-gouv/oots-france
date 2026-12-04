@@ -61,7 +61,7 @@ Tout passe par `DomibusClient` — la liste des parties du PMode par `DomibusPar
 > Deux comportements à connaître avant de déboguer :
 >
 > - **`retrieveMessage` consomme le message** : une fois récupéré, il n'est plus « pending » et disparaît de la file. Un message ne peut donc être lu qu'une seule fois, et un second appel ne le retrouvera pas.
-> - **Le lien est asynchrone et sans persistance** : l'appli soumet une requête puis attend la réponse corrélée par `conversationId` via des événements internes, avec un garde-fou temporel (`DELAI_MAX_ATTENTE_DOMIBUS`). Un redémarrage de l'appli perd les conversations en cours.
+> - **Un appel à la passerelle n'est rejoué que s'il n'est jamais parti** : chaque appel, plugin WS comme lectures REST, renonce à établir la connexion ou à attendre la réponse après `DELAI_MAX_ATTENTE_DOMIBUS` sans que rien ne vienne (30 s dans le modèle), et `DomibusClient` retente deux fois, après 0,5 s puis 1 s, une connexion refusée ou qui ne s'établit pas. Un `POST` parti n'est jamais rejoué, que la réponse tarde ou que la connexion se coupe : un `submitMessage` accepté produit un message ebMS, qu'un second envoi doublerait, et un `retrieveMessage` répondu a effacé son message — le ramassage périodique redemande ce que la passerelle garde encore. Les lectures REST (`GET`) sont rejouées sur toute coupure.
 
 C'est le [*Push to Backend*](https://docs.edelivery.tech.ec.europa.eu/domibus/5.2/#_push_to_backend) du plugin WS, et non un crochet REST : la passerelle appelle `receiveSuccess` ou `messageStatusChange` sur une URL de l'application, en SOAP.
 
