@@ -158,6 +158,84 @@ RSpec.describe Settings do
       end
     end
 
+    describe 'the fake on a deployment of production' do
+      let(:fake) { Settings::FRANCE_CONNECT.fetch('fake').values }
+
+      def refusal_in(environment)
+        message = nil
+        with_environment(environment) do
+          expect { described_class.verify! }.to raise_error(ConfigurationError) { |refus| message = refus.message }
+        end
+        message
+      end
+
+      # CA1
+      it 'refuses it where the deployment joins the directories of production' do
+        message = refusal_in(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod'))
+
+        expect(message).to include('Le faux FranceConnect+ est déclaré', *fake, 'ENVIRONNEMENT_SERVICES_COMMUNS')
+        expect(message).not_to include('URL_API_PARTICULIER')
+      end
+
+      it 'reads the directories of production whatever their case, as a DNS name is read' do
+        expect(refusal_in(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => ' PROD '))).to include('ENVIRONNEMENT_SERVICES_COMMUNS')
+      end
+
+      it 'refuses it beside the real one as well' do
+        message = refusal_in(only_the_real.merge(fake.index_with { 'valeur' }, 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod'))
+
+        expect(message).to include('Le faux FranceConnect+ est déclaré')
+      end
+
+      # CA2
+      it 'refuses it where the deployment joins an API Particulier other than its staging' do
+        message = refusal_in(filled.merge('URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr'))
+
+        expect(message).to include(*fake, 'URL_API_PARTICULIER')
+        expect(message).not_to include('ENVIRONNEMENT_SERVICES_COMMUNS')
+      end
+
+      # CA3: both markers in the one refusal.
+      it 'names every marker of production at once' do
+        message = refusal_in(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
+          'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr'))
+
+        expect(message).to include(*fake, 'ENVIRONNEMENT_SERVICES_COMMUNS', 'URL_API_PARTICULIER')
+      end
+
+      it 'takes for production an address that only begins like the staging' do
+        message = refusal_in(filled.merge('URL_API_PARTICULIER' => "#{Settings::API_PARTICULIER_STAGING}.example.org"))
+
+        expect(message).to include('URL_API_PARTICULIER')
+      end
+
+      # CA6 and CA9: acceptance, a development machine and a runner.
+      ['', '/'].each do |suffix|
+        it "lets the fake be declared on the directories of acceptance and the staging written #{suffix.empty? ? 'bare' : 'with a final slash'}" do
+          with_environment(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'acc',
+            'URL_API_PARTICULIER' => "#{Settings::API_PARTICULIER_STAGING}#{suffix}")) do
+            expect { described_class.verify! }.not_to raise_error
+          end
+        end
+      end
+
+      # CA7
+      it 'starts a deployment of production that declares the real one alone' do
+        with_environment(only_the_real.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
+          'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr')) do
+          expect { described_class.verify! }.not_to raise_error
+        end
+      end
+
+      # The scripts read the staging in the template, the contract in the
+      # constant: the two must name the same address.
+      it 'holds the staging the template gives URL_API_PARTICULIER' do
+        line = Rails.root.join('.env.oots.template').readlines.find { |l| l.start_with?('URL_API_PARTICULIER=') }
+
+        expect(line.split('=', 2).last.split.first).to eq(Settings::API_PARTICULIER_STAGING)
+      end
+    end
+
     it 'is content with one of the two declared in full' do
       with_environment(only_the_real) do
         expect { described_class.verify! }.not_to raise_error

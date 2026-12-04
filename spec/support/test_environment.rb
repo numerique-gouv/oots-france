@@ -18,8 +18,9 @@ ENV['IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE'] ||= '00000000000004'
 ENV['NOM_FOURNISSEUR_FRANCAIS'] ||= 'Direction interministérielle du numérique'
 ENV['URL_OOTS_FRANCE'] ||= 'http://localhost:3000'
 # API Particulier, which no example reaches: `ApiParticulierStubs` answers
-# for it.
-ENV['URL_API_PARTICULIER'] ||= 'https://particulier.test'
+# for it. Its staging, which keeps the suite outside production for
+# `Settings::Contract`, the fake FranceConnect+ being declared below.
+ENV['URL_API_PARTICULIER'] ||= 'https://staging.particulier.api.gouv.fr'
 ENV['JETON_API_PARTICULIER'] ||= 'jeton-api-particulier'
 ENV['SIRET_DESTINATAIRE_API_PARTICULIER'] ||= '13002526500013'
 # The fake FranceConnect+, as a development machine declares it. Only

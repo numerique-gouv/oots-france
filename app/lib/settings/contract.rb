@@ -17,6 +17,7 @@ module Settings
       reject_unless_timeouts_ordered
       reject_unless_france_connect_whole
       reject_unless_a_france_connect_declared
+      reject_fake_france_connect_in_production
       reject_unless_france_connect_algorithm
       reject_unless_signing_curves
       reject_unless_proconnect_whole
@@ -144,6 +145,34 @@ module Settings
       refuse(I18n.t('lib.settings.france_connect_absent',
         names: FRANCE_CONNECT.each_value.flat_map(&:values).join(', ')))
     end
+
+    # The fake lets whoever reaches the demonstration type an identity by hand,
+    # anyone's: harmless where every directory and API answers in test, not
+    # where they answer about real people. A deployment of production is
+    # recognised by the directories it joins, or by an API Particulier other
+    # than its staging.
+    #
+    # After the two rules above: a fake with holes has already been refused, so
+    # a filled variable of it means the whole of it.
+    def reject_fake_france_connect_in_production
+      fake = FRANCE_CONNECT.fetch('fake')
+      markers = production_markers
+      return if markers.empty? || !complete?(fake)
+
+      refuse(I18n.t('lib.settings.fake_france_connect_in_production',
+        fake: fake.values.join(', '), production: markers.join(', ')))
+    end
+
+    def production_markers
+      { 'ENVIRONNEMENT_SERVICES_COMMUNS' => production_directories?,
+        'URL_API_PARTICULIER' => real_api_particulier? }.select { |_name, production| production }.keys
+    end
+
+    # Case ignored: a DNS name is, so `PROD` resolves the directories of
+    # production as surely as `prod`.
+    def production_directories? = ENV.fetch('ENVIRONNEMENT_SERVICES_COMMUNS', '').strip.casecmp?('prod')
+
+    def real_api_particulier? = ENV.fetch('URL_API_PARTICULIER', '').strip.delete_suffix('/') != API_PARTICULIER_STAGING
 
     # The ProConnect of the console, all three or none — counting what the
     # development credentials fill in, as `Settings.proconnect_value` reads it:
