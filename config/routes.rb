@@ -14,6 +14,9 @@ Rails.application.routes.draw do
   get 'justificatifs_disponibles', to: 'available_evidence#index', as: :available_evidence_index
   get 'justificatifs_disponibles/:requirement_id', to: 'available_evidence#show', as: :available_evidence
 
+  # The public page a French service provider reads before connecting a procedure.
+  get 'raccorder', to: 'onboarding#show', as: :onboarding
+
   # The addresses of the demonstration procedure, outside `/admin` and so
   # outside what `AdminAuthentication` closes. `docs/eidas_context.md` says why
   # the three FranceConnect+ ones answer publicly.
