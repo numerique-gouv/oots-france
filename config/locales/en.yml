@@ -1925,6 +1925,12 @@ en:
         unreadable: "Delivery errors of message %{id} unreadable at the gateway: %{error}"
       send_to_gateway:
         invalid_configuration: "The configuration of this installation does not allow building the request: %{error}"
+    abandons_exchange:
+      exchange_failed: The exchange failed
+      exchange_impossible: Exchange impossible to carry through
+      invalid_configuration: The configuration of this installation does not allow processing this message
+      unreadable: Unreadable message
+      abandoned: "%{reason}: %{error}"
     incoming_message:
       settle_exchange:
         unknown: "Unknown exchange: %{id}"
@@ -1932,13 +1938,8 @@ en:
         already_delivering: "Response ignored, another process is already handing over the evidence of exchange %{id}"
         foreign_request: "Response ignored, it does not carry the request identifier of exchange %{id}"
       process:
-        exchange_failed: The exchange failed
-        exchange_impossible: Exchange impossible to carry through
-        invalid_configuration: The configuration of this installation does not allow processing this message
-        unreadable: Unreadable message
         unreadable_logged: "Unreadable message (%{id}): %{error}"
         unknown_action: "Unknown ebMS action: \"%{action}\"."
-        abandoned: "%{reason}: %{error}"
   available_evidence:
     title: Evidence available through OOTS
     lead: >-

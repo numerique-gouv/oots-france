@@ -95,8 +95,8 @@ if Rails.env.development?
     I18n.t("interactors.evidence_provision.reject_unaddressable_request.#{problem}", property:)
   end
   unaddressable = lambda do |problem, property|
-    I18n.t('interactors.incoming_message.process.abandoned',
-      reason: I18n.t('interactors.incoming_message.process.unreadable'),
+    I18n.t('interactors.abandons_exchange.abandoned',
+      reason: I18n.t('interactors.abandons_exchange.unreadable'),
       error: unaddressable_reason.call(problem, property))
   end
 

@@ -68,9 +68,10 @@ class ApplicationInteractor
   # submission never left. The description is then the only thing that says to
   # whom the failure belongs.
   #
-  # Named neither `abandon` nor `abandon_exchange`: `IncomingMessage::Process`
+  # Named neither `abandon` nor `abandon_exchange`: `AbandonsExchange`
   # already carries the second, and means something else by it — it settles an
-  # exchange it has to find, and lets the interactor succeed.
+  # exchange no caller is waiting on, and leaves it to whoever rescued the
+  # failure whether the interactor fails too.
   def fail_exchange(exchange, key, description)
     exchange.failed!(code: nil, description:)
     fail_with_error(key, errors: [description])

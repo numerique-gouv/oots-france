@@ -434,7 +434,7 @@ RSpec.describe IncomingMessage::Process do
         status: 'failed',
         edm_error_code: nil,
         error_description: a_string_including(
-          I18n.t('interactors.incoming_message.process.invalid_configuration'),
+          I18n.t('interactors.abandons_exchange.invalid_configuration'),
         ),
       )
     end
@@ -444,10 +444,7 @@ RSpec.describe IncomingMessage::Process do
   # above, but never for the wording their reason resolves to: nothing else
   # would notice a missing one.
   it 'says every reason it abandons an exchange for' do
-    given_up = File.read('app/interactors/incoming_message/process.rb')
-      .scan(/abandon_exchange\(\w+, :(\w+)\)/).flatten.uniq
-
-    expect_said(given_up.map { |reason| "interactors.incoming_message.process.#{reason}" })
+    expect_said(AbandonsExchange::REASONS.values.map { |reason| "interactors.abandons_exchange.#{reason}" })
   end
 
   # RG15 of OOTS-200. A 1.2 header carries no `ExchangeId` — `R-EDM-ebMS-037` is
