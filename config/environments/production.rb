@@ -82,12 +82,12 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Enable DNS rebinding protection and other `Host` header attacks. A lambda,
+  # so that `Settings`, autoloaded, is read per request and not while the
+  # environment loads.
+  config.hosts << ->(host) { Settings.permitted_host?(host) }
+
+  # The probes of `make update` and `make rollback` ask the health check under
+  # `localhost`.
+  config.host_authorization = { exclude: ->(request) { request.path == '/up' } }
 end

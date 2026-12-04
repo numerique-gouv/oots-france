@@ -90,7 +90,9 @@ exige() {
 # the service name. The port is the one `web` listens on, and not a fixed 3000:
 # a gateway configured on 3000 in a worktree would push the correspondent's
 # answers at a port nothing listens on — silently, the page that follows the
-# exchange staying on « en cours » for ever.
+# exchange staying on « en cours » for ever. An overriding address must name a
+# host production admits (`Settings.permitted_host?`), or every notification is
+# refused in 403.
 if [ -z "${URL_NOTIFICATION:-}" ]; then
   exige PORT_OOTS_FRANCE .env
   URL_NOTIFICATION="http://web:$PORT_OOTS_FRANCE/domibus/notifications"
