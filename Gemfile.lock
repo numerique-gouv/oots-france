@@ -586,7 +586,6 @@ DEPENDENCIES
   i18n-tasks
   importmap-rails
   interactor
-  json (< 4)
   json_schemer
   jwe
   jwt

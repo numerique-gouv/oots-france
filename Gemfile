@@ -6,11 +6,6 @@ gem 'rails', '8.1.4.1'
 
 gem 'bootsnap', require: false
 
-# json 3.0 dropped the positional options hash from `JSON.parse`, which
-# `ActiveSupport::JSON.decode` still passes in 8.1.3.1 — every encrypted cookie,
-# and so every session, raises `ArgumentError` on being read. Rails calls it
-# with keywords on `8-1-stable`; lift the pin when that ships.
-gem 'json', '< 4'
 gem 'pg', '~> 1.7'
 gem 'propshaft'
 gem 'puma', '>= 5.0'
