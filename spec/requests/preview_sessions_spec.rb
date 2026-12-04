@@ -4,6 +4,16 @@ RSpec.describe 'The preview space' do
   include ActiveSupport::Testing::TimeHelpers
   include ActiveJob::TestHelper
 
+  # Read in French, as chosen at the selector: without a choice, the space
+  # speaks the language of the browser, English by default.
+  before { cookies[:locale] = 'fr' }
+
+  # Another browser, whose user reads French too.
+  def open_another_browser
+    reset!
+    cookies[:locale] = 'fr'
+  end
+
   let!(:session) { create(:preview_session) }
   let(:page) { response.parsed_body }
 
@@ -510,7 +520,7 @@ RSpec.describe 'The preview space' do
     # CA6: a revisit, from any browser, says so and sends nobody to identify.
     it 'says the evidence cannot be provided at a revisit, without a second identification' do
       identify(userinfo: FranceConnectStubs::REQUESTED_USERINFO.merge('birthdate' => '1965-11-26'))
-      reset!
+      open_another_browser
       visit_space
 
       expect(response).to have_http_status(:ok)
@@ -547,7 +557,7 @@ RSpec.describe 'The preview space' do
       identify
       post preview_session_choice_path(segment, session.token), params: { choice: 'accepted' }
       session.update!(return_location: 'https://portail.example/retour')
-      reset!
+      open_another_browser
       identify(userinfo: FranceConnectStubs::REQUESTED_USERINFO.merge('birthdate' => '1965-11-26'))
       visit_space
 
@@ -747,7 +757,7 @@ RSpec.describe 'The preview space' do
     # OOTS-301 CA5: the recognition stays that of the browser which identified.
     it 'sends another browser to identify on an address still open, and serves it nothing' do
       identify
-      reset!
+      open_another_browser
       visit_space
 
       expect(response.headers['Location']).to start_with(FranceConnectStubs::AUTHORIZATION_ENDPOINT)
@@ -849,7 +859,7 @@ RSpec.describe 'The preview space' do
 
       it 'lets no unidentified browser replace it' do
         identify({ returnurl: 'https://portail.example/retour' })
-        reset!
+        open_another_browser
         visit_space(params: { returnurl: 'https://ailleurs.example/' })
 
         expect(session.reload.return_location).to eq('https://portail.example/retour')
@@ -859,7 +869,7 @@ RSpec.describe 'The preview space' do
       # and that way back is shown to neither that visitor nor any other.
       it 'lets no failing visitor replace or read the way back' do
         identify({ returnurl: 'https://portail.example/retour' })
-        reset!
+        open_another_browser
         identify({ returnurl: 'https://ailleurs.example/' },
           userinfo: FranceConnectStubs::REQUESTED_USERINFO.merge('birthdate' => '1965-11-26'))
 
@@ -869,7 +879,7 @@ RSpec.describe 'The preview space' do
         expect(response.body).not_to include('portail.example')
         get preview_session_return_path(segment, session.token)
         expect(response).to have_http_status(:not_found)
-        reset!
+        open_another_browser
         visit_space
         expect(page_title).to eq(I18n.t('preview_sessions.show.refused.title'))
         expect(response.body).not_to include('portail.example')

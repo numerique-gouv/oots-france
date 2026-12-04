@@ -6,6 +6,10 @@ require 'rails_helper'
 RSpec.describe 'The preview space for the student status' do
   include ActiveJob::TestHelper
 
+  # Read in French, as chosen at the selector: without a choice, the space
+  # speaks the language of the browser, English by default.
+  before { cookies[:locale] = 'fr' }
+
   let(:page) { response.parsed_body }
   let(:martin_jacques) do
     FranceConnectStubs::REQUESTED_USERINFO.merge('given_name' => 'Jacques', 'family_name' => 'Martin',
