@@ -4,7 +4,7 @@ COMPOSE = docker compose
 IN_WEB = $(COMPOSE) exec -T web bundle exec
 
 .DEFAULT_GOAL = help
-.PHONY: help setup update update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n security e2e schematron discovery assets console shell logs logs-domibus
+.PHONY: help setup update backup restore update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n security e2e schematron discovery assets console shell logs logs-domibus
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | expand -t 16
@@ -16,6 +16,12 @@ setup: ## Install from a fresh clone: env files, databases, configured gateway
 # the first install, this the next ones.
 update: ## Update a running server: pull, checks, image, migrations, assets, restart
 	scripts/update_server.sh
+
+backup: ## Back up both databases, ./domibus, ./nginx and the override into sauvegardes/<date>, never a .env*
+	scripts/backup_server.sh
+
+restore: ## Restore SAUVEGARDE=<name>, whole or SEULEMENT=application, overwriting what ECRASER="application passerelle" names
+	@SEULEMENT="$(SEULEMENT)" ECRASER="$(ECRASER)" scripts/restore_server.sh "$(SAUVEGARDE)"
 
 # The files the Technical Support Dashboard published stay wherever the
 # operator downloaded them: the script copies them under domibus/, which

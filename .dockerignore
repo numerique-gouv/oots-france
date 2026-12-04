@@ -2,6 +2,7 @@
 .worktrees
 domibus
 nginx
+sauvegardes
 docs/prompts
 .schematron
 log

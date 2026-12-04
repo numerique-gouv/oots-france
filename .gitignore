@@ -4,6 +4,7 @@
 /nginx/
 docs/prompts/
 docker-compose.override.yml
+/sauvegardes/
 # Le travail d'atelier reste local (plans, audits, revues, reprises) ; les
 # skills et les agents, eux, sont versionnés : ils décrivent comment on
 # travaille sur ce dépôt.

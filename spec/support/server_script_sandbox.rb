@@ -1,0 +1,99 @@
+require 'fileutils'
+require 'open3'
+require 'tmpdir'
+
+# A throwaway server checkout for the scripts that drive the stack: the scripts
+# copied under scripts/, the .env* they read, and a fake `docker` first on the
+# PATH, beside a `curl` the application always answers 200 to. The fake records
+# every call, one per line, answers the questions the scripts ask of the
+# databases from FAUX_* variables, and runs locally what a script hands to
+# `docker compose run … web`, the checkout being mounted there.
+module ServerScriptSandbox
+  REPOSITORY = File.expand_path('../..', __dir__)
+
+  FAKE_DOCKER = <<~'SH'.freeze
+    #!/bin/sh
+    printf '%s\n' "$*" >> "$FAUX_JOURNAL"
+    case "$*" in
+      *'config --images'*) echo oots-france-app-spec; echo postgres:18-alpine ;;
+      *'image inspect'*) [ -z "$FAUX_SANS_IMAGE" ] || exit 1 ;;
+      *'compose ps --all --quiet '*)
+        eval "service=\${$#}"
+        case " $FAUX_EN_ROUTE " in *" $service "*) echo conteneur ;; esac ;;
+      *'compose ps '*) [ -z "$FAUX_EN_ROUTE" ] || printf '%s\n' $FAUX_EN_ROUTE ;;
+      *pg_isready* | *'mysqladmin ping'*) exit 0 ;;
+      *pg_dump*)
+        echo 'CREATE TABLE audit_events ();'
+        [ -n "$FAUX_DUMP_TRONQUE" ] || printf '%s\n' '-- PostgreSQL database dump complete' '--' '' '\unrestrict cle' '' ;;
+      *mysqldump*)
+        echo 'CREATE DATABASE domibus;'
+        [ -n "$FAUX_DUMP_PASSERELLE_TRONQUE" ] || echo '-- Dump completed on 2026-12-04' ;;
+      *pg_database*) [ -z "$FAUX_BASE_EXISTE" ] || echo 1 ;;
+      *pg_tables*) echo "${FAUX_TABLES:-0}" ;;
+      *schema_migrations*) printf '%s\n' $FAUX_MIGRATIONS ;;
+      *db:prepare*) [ -z "$FAUX_PREPARE_ECHOUE" ] || exit 1 ;;
+      *db:migrate:status*)
+        [ -z "$FAUX_EN_ATTENTE" ] || echo "   down    $FAUX_EN_ATTENTE  Essai"
+        [ -z "$FAUX_SANS_FICHIER" ] || echo "   up     $FAUX_SANS_FICHIER  ********** NO FILE **********" ;;
+      *'run --rm --no-deps -T web '*)
+        shift; while [ "$1" != web ]; do shift; done; shift
+        exec "$@" ;;
+    esac
+    exit 0
+  SH
+
+  attr_reader :checkout
+
+  def self.included(group)
+    group.around do |example|
+      Dir.mktmpdir('server-script-spec') do |directory|
+        @checkout = directory
+        install_checkout
+        example.run
+      end
+    end
+  end
+
+  def run_script(script, *, **variables)
+    environment = variables.transform_keys(&:to_s).merge(
+      'PATH' => "#{path('bin')}:#{ENV.fetch('PATH')}",
+      'FAUX_JOURNAL' => path('docker.log')
+    )
+    Open3.capture2e(environment, 'sh', path('scripts', script), *, chdir: checkout)
+  end
+
+  def docker_calls
+    File.exist?(path('docker.log')) ? File.readlines(path('docker.log'), chomp: true) : []
+  end
+
+  def path(*parts)
+    File.join(checkout, *parts)
+  end
+
+  def write(relative, content)
+    FileUtils.mkdir_p(File.dirname(path(relative)))
+    File.write(path(relative), content)
+  end
+
+  private
+
+  def install_checkout
+    install_scripts
+    write('bin/docker', FAKE_DOCKER)
+    write('bin/curl', "#!/bin/sh\necho 200\n")
+    FileUtils.chmod(0o755, [path('bin', 'docker'), path('bin', 'curl')])
+    write('.env', "PORT_OOTS_FRANCE=3000 # port\nMYSQL_ROOT_PASSWORD=root_ci\nSAUVEGARDES_GARDEES=7 # nombre\n")
+    write('.env.oots', "NOM_BASE_DE_DONNEES=oots_france\n")
+    write('.env.postgres', "POSTGRES_USER=oots_france\n")
+    write('domibus/.configured', '')
+    write('domibus/keystores/gateway_keystore.p12', 'clé')
+  end
+
+  def install_scripts
+    FileUtils.mkdir_p(path('scripts', 'ci'))
+    %w[backup_server.sh restore_server.sh].each do |script|
+      FileUtils.cp(File.join(REPOSITORY, 'scripts', script), path('scripts'))
+    end
+    FileUtils.cp(Dir[File.join(REPOSITORY, 'scripts', 'ci', 'wait_for_*.sh')], path('scripts', 'ci'))
+  end
+end
