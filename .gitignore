@@ -43,3 +43,6 @@ CLAUDE.local.md
 
 # SimpleCov coverage report
 /coverage
+
+# The Node kit's dependencies, installed by `npm ci`
+node_modules/

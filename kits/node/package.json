@@ -1,0 +1,31 @@
+{
+  "name": "@oots-france/serveur",
+  "version": "0.1.0",
+  "description": "Le kit serveur Node d'OOTS-France : publie la clé du fournisseur de service, scelle ses jetons, reçoit la remise signée du justificatif.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "oots-france": "./bin/oots-france.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "jose": "^6.2.0"
+  },
+  "devDependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5"
+  }
+}
