@@ -133,6 +133,7 @@ make lint-fix      # style — use this one while writing, never `make lint`
 make test          # rubocop + rspec in Docker
 make e2e           # Cucumber against a real Domibus (needs the stack up)
 make schematron    # messages against the TDD rules
+make security      # Brakeman, bundler-audit and the importmap audit
 make setup         # install from a fresh clone: env files, databases, gateway
 make check-env     # what the .env* templates declare, against what the .env* carry
 make check-secrets # a deployment's secrets, against the development values the templates carry
@@ -145,10 +146,10 @@ bundle exec rspec spec/builders/evidence_request_builder_spec.rb   # a single fi
 
 Running the suite outside Docker needs a reachable database. `docker compose up -d postgres` publishes one on `PORT_POSTGRES`, which `.env.template` sets to 5433, and `HOTE_BASE_DE_DONNEES=localhost PORT_BASE_DE_DONNEES=5433` points the suite at it.
 
-CI (GitHub Actions) runs three jobs side by side in `tests.yml` — every migration replayed on an empty database with RuboCop and `i18n-tasks`, RSpec, Cucumber —, plus CodeQL, the end-to-end suite (`e2e.yml`), the Schematron validation (`schematron.yml`) and the unit tests of the Node kit, `kits/node/` (`kit-node.yml`), on Node alone — its two example servers are played against the stack by `e2e.yml`. The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception — Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
+CI (GitHub Actions) runs three jobs side by side in `tests.yml` — every migration replayed on an empty database with RuboCop and `i18n-tasks`, RSpec, Cucumber —, plus CodeQL, the end-to-end suite (`e2e.yml`), the Schematron validation (`schematron.yml`), the unit tests of the Node kit, `kits/node/` (`kit-node.yml`), on Node alone — its two example servers are played against the stack by `e2e.yml` —, and the security checks (`security.yml`) — Brakeman, bundler-audit and the importmap audit, each under its own check; `make security` runs the same three commands in turn. The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception — Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
 
 > [!IMPORTANT]
-> **Ruby 4.0.10 is required**, and pinned in eight places that must stay in step: `.ruby-version`, `ruby '4.0.10'` in the `Gemfile`, `FROM ruby:4.0.10-slim` in the `Dockerfile`, and the `ruby-version` of every job that runs Ruby — the three of `tests.yml`, then `e2e.yml` and `schematron.yml`. `grep -rn '4\.0\.10' --exclude-dir=vendor --exclude-dir=.worktrees` finds the lot, along with what follows them: `Gemfile.lock` and the mentions of the image in `docs/securite_transport.md` and `config/initializers/tls_profile.rb`.
+> **Ruby 4.0.10 is required**, and pinned in nine places that must stay in step: `.ruby-version`, `ruby '4.0.10'` in the `Gemfile`, `FROM ruby:4.0.10-slim` in the `Dockerfile`, and the `ruby-version` of every job that runs Ruby — the three of `tests.yml`, then `e2e.yml`, `schematron.yml` and `security.yml`. `grep -rn '4\.0\.10' --exclude-dir=vendor --exclude-dir=.worktrees` finds the lot, along with what follows them: `Gemfile.lock` and the mentions of the image in `docs/securite_transport.md` and `config/initializers/tls_profile.rb`.
 
 > [!WARNING]
 > The `Dockerfile` pins an exact patch on purpose. A floating `FROM ruby:4.0` lets a stale cached image drift far behind CI — the failure mode is a local `make e2e` dying on a Ruby the workflow never exercises. After any bump here, run `docker compose build --pull web`.

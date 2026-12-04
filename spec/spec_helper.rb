@@ -53,6 +53,15 @@ RSpec.configure do |config|
   # triggering implicit auto-inclusion in groups with matching metadata.
   config.shared_context_metadata_behavior = :apply_to_host_groups
 
+  # The floor binds a run of every example only: one file, a tag or `-e` covers
+  # a fraction of the code and would always fall below it.
+  config.before(:suite) do
+    every_file = Dir[File.expand_path('**/*_spec.rb', __dir__)]
+    every_file_loaded = (every_file - config.files_to_run.map { File.expand_path(it) }).empty?
+    unfiltered = config.inclusion_filter.empty? && config.exclusion_filter.empty?
+    SimpleCov.minimum_coverage(98) if every_file_loaded && unfiltered
+  end
+
 # The settings below are suggested to provide a good initial experience
 # with RSpec, but feel free to customize to your heart's content.
 =begin

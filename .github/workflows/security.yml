@@ -1,0 +1,44 @@
+name: Sécurité
+
+# Brakeman, bundler-audit and the importmap audit, one matrix entry each so
+# that a red check names the tool.
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The version of `Gemfile.lock`, without `--ensure-latest`: a newer
+          # Brakeman is a Dependabot pull request, not a reason to turn this one red.
+          - name: Brakeman
+            command: bin/brakeman --no-pager
+          # The advisory database is fetched on every run: an advisory published
+          # after the PR was opened turns its next run red.
+          - name: bundler-audit
+            command: bin/bundler-audit check --update
+          - name: Audit d'importmap
+            command: bin/importmap audit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1.347.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - run: ${{ matrix.command }}

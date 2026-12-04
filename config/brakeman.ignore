@@ -1,0 +1,53 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Format Validation",
+      "fingerprint": "0c150e8a302a3dfdc4428b7c4f3594c9fc4314cb3d2b67761f4e208ade5d4324",
+      "file": "app/models/evidence_provider_classification.rb",
+      "note": "A prefix check, on purpose: only the scheme is vetted and the rest of the address is free, so anchoring the end would change the rule rather than tighten it."
+    },
+    {
+      "warning_type": "Format Validation",
+      "fingerprint": "02c241ee1b5ba9f182bf85c5fb056b5d819103b678759053126a1878fbbcc924",
+      "file": "app/models/exchange.rb",
+      "note": "A prefix check, on purpose: only the scheme is vetted and the rest of the address is free, so anchoring the end would change the rule rather than tighten it."
+    },
+    {
+      "warning_type": "Format Validation",
+      "fingerprint": "a86c4dc43ac5c0d5334bc322be4082181587dbd98abb54370ce9f9cf20ed8788",
+      "file": "app/models/natural_person.rb",
+      "note": "Asks for two non-blank characters anywhere in the value, the measure of normalize-space(.) the model's comment explains; anchoring it would refuse values the rule accepts."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "fingerprint": "e4f63d66e85f79bd0aaabd9ab3e26e1b3a4d98d8f3fe24365cb2c96f078e46fb",
+      "file": "lib/database_privileges.rb",
+      "note": "The role name goes through literal, which quotes it with connection.quote; it comes from the task's environment, never from a request."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "fingerprint": "86fe4b808f24b70e5f992dc96d758ac4f9273a9df74efa8dab92864e643f4e55",
+      "file": "lib/database_privileges.rb",
+      "note": "The role name goes through literal, which quotes it with connection.quote; it comes from the task's environment, never from a request."
+    },
+    {
+      "warning_type": "HTTP Verb Confusion",
+      "fingerprint": "1015a80333d430dcdedba606414924fbd1aa690a3ce99bcb401f9dc939504aa4",
+      "file": "app/controllers/concerns/admin_authentication.rb",
+      "note": "A HEAD that does not remember the requested address only loses the return after login; it renders no body and opens nothing."
+    },
+    {
+      "warning_type": "HTTP Verb Confusion",
+      "fingerprint": "f8b5c7008ba81f7097b9b629061d45dd8893262bcadff199d406ffc02bb8c209",
+      "file": "app/controllers/concerns/chosen_language.rb",
+      "note": "A HEAD that takes the language link from the Referer of this host renders no body, and the link keeps only a path, so it never leaves the host."
+    },
+    {
+      "warning_type": "Redirect",
+      "fingerprint": "65abc17a6ad4ccaac7ffc18d2c354ae4b010e0614f5ac12e566d55d60d8ae7fa",
+      "file": "app/controllers/preview_sessions_controller.rb",
+      "note": "The return address was vetted when the preview session was opened: WebAddress on the 1.2 line, R-EDM-REQ-C120 on the 2.0 one, as the method's comment says."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}
