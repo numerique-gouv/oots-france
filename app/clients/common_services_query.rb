@@ -145,11 +145,12 @@ class CommonServicesQuery
     signature_for(instance).verify!(body:, digest: headers['digest'], signature: headers['oots-response-sig'])
   end
 
-  # One per trust store, so that this object reads each once and not at every query.
+  # One per trust store and unit, so that this object reads each store once and not at every query.
   def signature_for(instance)
     return @signature if @signature
 
-    @signatures[instance.certificates] ||= CommonServicesSignature.new(trust_store_path: instance.certificates)
+    @signatures[[instance.certificates, instance.signer_unit]] ||=
+      CommonServicesSignature.new(trust_store_path: instance.certificates, signer_unit: instance.signer_unit)
   end
 
   def unreachable(url, error)

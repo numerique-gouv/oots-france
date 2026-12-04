@@ -108,8 +108,9 @@ module DirectorySnapshots
   end
 
   def trust_every_production_answer
-    [CommonServicesInstance::COMMISSION_PRODUCTION_CERTIFICATES, ITALIAN_CERTIFICATES].each do |store|
-      allow(CommonServicesSignature).to receive(:new).with(trust_store_path: Rails.root.join(store).to_s)
+    { CommonServicesInstance::COMMISSION_PRODUCTION_CERTIFICATES => CommonServicesInstance::COMMISSION_SIGNER_UNIT,
+      ITALIAN_CERTIFICATES => nil }.each do |store, signer_unit|
+      allow(CommonServicesSignature).to receive(:new).with(trust_store_path: Rails.root.join(store).to_s, signer_unit:)
         .and_return(instance_double(CommonServicesSignature, verify!: true))
     end
   end

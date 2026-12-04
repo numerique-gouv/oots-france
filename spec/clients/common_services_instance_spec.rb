@@ -210,6 +210,32 @@ RSpec.describe CommonServicesInstance do
     end
   end
 
+  # OOTS-376: a Commission store accepts any of its certificates, so the unit
+  # tells the OOTS one apart; a pinned certificate needs none.
+  describe '#signer_unit' do
+    def signer_unit(country, **)
+      described_class.new(described_class::EVIDENCE_BROKER, country:, **).signer_unit
+    end
+
+    it "is OOTS for an instance verified against the Commission's store" do
+      expect(signer_unit('FR')).to eq('OOTS')
+    end
+
+    it 'is none for Italy, its certificates being pinned, in acceptance and in production' do
+      expect([signer_unit('IT'), signer_unit('IT', environment: described_class::PRODUCTION)]).to eq([nil, nil])
+    end
+
+    it 'is OOTS for Italy when a proxy URL stands for the Commission' do
+      allow(Settings).to receive(:common_services_base_url).and_return('http://web:4001/eb')
+
+      expect(signer_unit('IT')).to eq('OOTS')
+    end
+
+    it 'is OOTS on the production instance of a country that declares no certificates' do
+      expect(described_class.production(described_class::EVIDENCE_BROKER).signer_unit).to eq('OOTS')
+    end
+  end
+
   # The public page of available evidence reads production whatever the
   # deployment exchanges in, and the proxy URLs stand in for the latter alone.
   describe '.production' do

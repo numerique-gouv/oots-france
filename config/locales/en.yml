@@ -1054,6 +1054,7 @@ en:
       not_http_headers: Directory signature does not conform to the HttpHeaders mechanism.
       no_certificate: The directory response carries no certificate.
       certificate_rejected: "Directory certificate rejected by the truststore: %{error}."
+      certificate_outside_unit: 'Directory certificate refused: its subject "%{subject}" carries no unit "%{unit}".'
       header_unreadable: Unreadable signature header on the directory response.
       header_unreadable_detail: "Unreadable signature header on the directory response: %{error}."
       certificate_unreadable: "Unreadable certificate in the directory response: %{error}."

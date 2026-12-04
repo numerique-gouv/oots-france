@@ -265,7 +265,7 @@ RSpec.describe 'Admin::CommonServices::Providers' do
       expect(response.parsed_body.at_css('main').text).to include("Agenzia per L'Italia Digitale", 'apsdgit', 'oots-edm:v1.2')
       expect(a_request(:get, italian_search).with(query: hash_including('country-code' => 'IT'),
         headers: { 'Accept-Version' => 'oots-cs:v1.2' })).to have_been_made.once
-      expect(CommonServicesSignature).to have_received(:new).with(trust_store_path: italian_store)
+      expect(CommonServicesSignature).to have_received(:new).with(trust_store_path: italian_store, signer_unit: nil)
     end
 
     it 'badges the answer with its interface between the lead and the first card, with no sentence' do

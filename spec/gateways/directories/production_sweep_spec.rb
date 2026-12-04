@@ -42,9 +42,9 @@ RSpec.describe Directories::ProductionSweep do
     sweep.call
 
     expect(CommonServicesSignature).to have_received(:new)
-      .with(trust_store_path: Rails.root.join('config/certificats/services_communs_prod.pem').to_s).at_least(:once)
+      .with(trust_store_path: Rails.root.join('config/certificats/services_communs_prod.pem').to_s, signer_unit: 'OOTS').at_least(:once)
     expect(CommonServicesSignature).not_to have_received(:new)
-      .with(trust_store_path: Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s)
+      .with(trust_store_path: Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s, signer_unit: nil)
   end
 
   it 'asks the Data Service Directory once for each evidence type, in the country publishing it' do
@@ -114,7 +114,7 @@ RSpec.describe Directories::ProductionSweep do
       sweep.call
 
       expect(CommonServicesSignature).to have_received(:new)
-        .with(trust_store_path: Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s).at_least(:once)
+        .with(trust_store_path: Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s, signer_unit: nil).at_least(:once)
     end
 
     # CA2, RG2: what the deployment's instance holds on it is never asked.

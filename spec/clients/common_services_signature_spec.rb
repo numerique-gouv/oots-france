@@ -167,7 +167,7 @@ RSpec.describe CommonServicesSignature do
   # and a self-signed certificate its acceptance instance declares. The capture
   # is its refusal of the interface version this client asks for.
   describe 'an answer of the Italian acceptance instance' do
-    subject(:signature) { described_class.new(trust_store_path: italian) }
+    subject(:signature) { described_class.new(trust_store_path: italian, signer_unit: nil) }
 
     let(:italian) { Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s }
     let(:body_and_headers) { common_services_answer('eb_refus_version_it') }
@@ -233,7 +233,7 @@ RSpec.describe CommonServicesSignature do
 
     # CA7
     it 'accepts it against the certificate declared for Italy in production' do
-      expect { described_class.new(trust_store_path: italian).verify!(body:, **signed_headers) }.not_to raise_error
+      expect { described_class.new(trust_store_path: italian, signer_unit: nil).verify!(body:, **signed_headers) }.not_to raise_error
     end
 
     it 'refuses it against the certificate of the Italian acceptance instance' do
@@ -261,7 +261,7 @@ RSpec.describe CommonServicesSignature do
       encoded = Base64.urlsafe_encode64(header.to_json, padding: false)
       signed = Base64.urlsafe_encode64(key.sign(nil, "#{encoded}.digest: #{digest}"), padding: false)
 
-      expect { described_class.new(trust_store_path: italian).verify!(body:, digest:, signature: "#{encoded}..#{signed}") }
+      expect { described_class.new(trust_store_path: italian, signer_unit: nil).verify!(body:, digest:, signature: "#{encoded}..#{signed}") }
         .to raise_error(CommonServicesError, /truststore/)
     end
 
@@ -282,12 +282,104 @@ RSpec.describe CommonServicesSignature do
     store.flush
 
     expect {
-      described_class.new(trust_store_path: store.path)
+      described_class.new(trust_store_path: store.path, signer_unit: nil)
         .verify!(body:, digest: headers['digest'],
           signature: detached_with(alg: 'EdDSA', x5c: [Base64.strict_encode64(certificate.to_der)]))
     }.to raise_error(CommonServicesError, /pas une clé EdDSA/)
   ensure
     store&.close!
+  end
+
+  # OOTS-376: the Commission's trust stores are roots, under which any of its
+  # certificates verifies; only the unit tells the sealing one of OOTS apart.
+  describe 'the unit of the certificate that signed' do
+    let(:root_key) { OpenSSL::PKey::EC.generate('prime256v1') }
+    let(:root) { authority(root_key, OpenSSL::X509::Name.parse('/CN=Racine de fortune')) }
+    let(:trust_store) do
+      Tempfile.new(['racine', '.pem']).tap do |file|
+        file.write(root.to_pem)
+        file.flush
+      end
+    end
+
+    after { trust_store.close! }
+
+    def signed_under_root(subject, signer_unit: CommonServicesInstance::COMMISSION_SIGNER_UNIT)
+      key = OpenSSL::PKey::EC.generate('prime256v1')
+
+      described_class.new(trust_store_path: trust_store.path, signer_unit:)
+        .verify!(body:, digest: headers['digest'], signature: es256_detached(key, issued_under_root(key, subject)))
+    end
+
+    def issued_under_root(key, subject)
+      self_signed(key, OpenSSL::X509::Name.parse(subject)).tap do |leaf|
+        leaf.issuer = root.subject
+        leaf.sign(root_key, OpenSSL::Digest.new('SHA256'))
+      end
+    end
+
+    # CA2
+    it 'refuses a leaf the same root issued for another use' do
+      expect { signed_under_root('/C=BE/O=European Commission/CN=Autre usage') }
+        .to raise_error(CommonServicesError,
+          /sujet « C=BE, O=European Commission, CN=Autre usage » ne porte pas l'unité « OOTS »/)
+    end
+
+    it 'accepts a leaf of the same root carrying the unit OOTS' do
+      expect { signed_under_root('/C=BE/OU=OOTS/O=European Commission/CN=EC-OOTS-CS') }.not_to raise_error
+    end
+
+    it 'accepts one unit among several' do
+      expect { signed_under_root('/C=BE/OU=Autre/OU=OOTS/O=European Commission/CN=EC-OOTS-CS') }.not_to raise_error
+    end
+
+    it 'refuses a unit that only contains OOTS' do
+      expect { signed_under_root('/C=BE/OU=OOTS-TEST/O=European Commission/CN=EC-OOTS-CS') }
+        .to raise_error(CommonServicesError, /ne porte pas l'unité « OOTS »/)
+    end
+
+    context 'when the root itself carries the unit OOTS' do
+      let(:root) { authority(root_key, OpenSSL::X509::Name.parse('/OU=OOTS/CN=Racine de fortune')) }
+
+      it 'still refuses a leaf without it' do
+        expect { signed_under_root('/C=BE/O=European Commission/CN=Autre usage') }
+          .to raise_error(CommonServicesError, /ne porte pas l'unité « OOTS »/)
+      end
+    end
+
+    it 'checks no unit for an instance whose certificates are pinned' do
+      expect { signed_under_root('/C=BE/O=European Commission/CN=Autre usage', signer_unit: nil) }.not_to raise_error
+    end
+  end
+
+  # OOTS-376, CA5: the Commission's production instance, which signs under ES256.
+  describe 'an answer of the Commission production instance' do
+    let(:production) { Rails.root.join('config/certificats/services_communs_prod.pem').to_s }
+    let(:body_and_headers) { common_services_answer('eb_requirements_t3_ro_prod') }
+
+    it 'accepts it against the production trust store, its leaf carrying the unit OOTS' do
+      expect { described_class.new(trust_store_path: production).verify!(body:, **signed_headers) }.not_to raise_error
+    end
+
+    it 'refuses it against the acceptance trust store' do
+      acceptance = Rails.root.join('config/certificats/services_communs_acc.pem').to_s
+
+      expect { described_class.new(trust_store_path: acceptance).verify!(body:, **signed_headers) }
+        .to raise_error(CommonServicesError, /truststore/)
+    end
+  end
+
+  # CA4: what the instance declares for Italy lets its own certificate, which
+  # carries no unit OOTS, sign.
+  it 'accepts the Italian production answer with the unit its instance declares' do
+    italian = Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s
+    body, headers = common_services_answer('eb_requirements_it_prod_v12')
+    signer_unit = CommonServicesInstance.new(CommonServicesInstance::EVIDENCE_BROKER, environment: 'prod', country: 'IT').signer_unit
+
+    expect {
+      described_class.new(trust_store_path: italian, signer_unit:)
+        .verify!(body:, digest: headers['digest'], signature: headers['oots-response-sig'])
+    }.not_to raise_error
   end
 
   it 'carries the Italian acceptance certificate whose thumbprint was read' do
@@ -319,6 +411,30 @@ RSpec.describe CommonServicesSignature do
     self_signed(key, OpenSSL::X509::Name.parse('/CN=Autorité sans rapport')).sign(key, OpenSSL::Digest.new('SHA256'))
       .to_pem
   end
+
+  def authority(key, name)
+    self_signed(key, name).tap do |certificate|
+      extensions = OpenSSL::X509::ExtensionFactory.new(certificate, certificate)
+      certificate.add_extension(extensions.create_extension('basicConstraints', 'CA:TRUE', true))
+      certificate.sign(key, OpenSSL::Digest.new('SHA256'))
+    end
+  end
+
+  # The real protected header, its chain replaced by `leaf` and signed again
+  # under ES256 by `key`: JWS carries the two coordinates raw where OpenSSL
+  # writes them as DER.
+  def es256_detached(key, leaf)
+    header = decoded_protected_header.merge('alg' => 'ES256', 'x5c' => [Base64.strict_encode64(leaf.to_der)])
+    encoded = Base64.urlsafe_encode64(header.to_json, padding: false)
+
+    "#{encoded}..#{Base64.urlsafe_encode64(raw_es256(key, "#{encoded}.digest: #{headers['digest']}"), padding: false)}"
+  end
+
+  def raw_es256(key, signed)
+    OpenSSL::ASN1.decode(key.sign('SHA256', signed)).value.map { it.value.to_s(2).rjust(32, "\0") }.join
+  end
+
+  def decoded_protected_header = JSON.parse(Base64.urlsafe_decode64(protected_header + ('=' * (-protected_header.length % 4))))
 
   def self_signed(key, name)
     OpenSSL::X509::Certificate.new.tap do |certificate|
