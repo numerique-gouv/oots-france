@@ -1,0 +1,41 @@
+# language: fr
+@bout_en_bout
+Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
+
+  Le kit serveur Node publie la clé d'un portail de démarche français, scelle
+  ses jetons et reçoit le justificatif ; l'exemple « sans le kit » fait la même
+  chose avec la seule bibliothèque jose. Ces scénarios jouent les deux serveurs
+  d'exemple, chacun inscrit comme fournisseur de service, à travers une vraie
+  passerelle Domibus, et tiennent la place du navigateur de l'usager, qui
+  demande le jeton au portail puis le présente à la France. docs/test_e2e.md
+  dit comment démarrer les deux serveurs.
+
+  Plan du scénario: le portail bâti <serveur> reçoit le justificatif du dossier de l'usager
+    Étant donné un portail de démarche français bâti <serveur>, inscrit comme fournisseur de service
+    Et un usager connecté sur ce portail sous une identité FranceConnect+ de niveau "eidas2", pour le dossier "DOSSIER-A"
+    Quand le portail scelle le jeton de l'usager
+    Et ce jeton est présenté à la France pour la démarche "00"
+    Alors la France accepte la demande
+    Et la France refuse le même jeton présenté une seconde fois, de code "jeton_invalide"
+    Et le journal des échanges contient l'usager tel que FranceConnect+ l'a nommé
+    Et le portail reçoit le justificatif pour le dossier de l'usager
+    Et le portail lit l'état de l'échange, qui contient la référence "DOSSIER-A"
+
+    Exemples:
+      | serveur     |
+      | avec le kit |
+      | sans le kit |
+
+  Plan du scénario: le portail bâti <serveur> ne scelle un jeton d'appel que pour un échange du dossier de la session
+    Étant donné un portail de démarche français bâti <serveur>, inscrit comme fournisseur de service
+    Et un usager connecté sur ce portail sous une identité FranceConnect+ de niveau "eidas2", pour le dossier "DOSSIER-B"
+    Et un jeton de l'usager présenté à la France pour la démarche "R1"
+    Quand le portail scelle un jeton pour l'échange que la France a ouvert
+    Alors ce jeton contient l'échange, et la France répond l'état de cet échange à qui le présente
+    Et le portail refuse de sceller un jeton pour cet échange à la session d'un autre dossier, de statut "403"
+    Et le portail refuse de sceller un jeton pour cet échange sans session, de statut "401"
+
+    Exemples:
+      | serveur     |
+      | avec le kit |
+      | sans le kit |

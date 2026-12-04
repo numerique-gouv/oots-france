@@ -1,0 +1,139 @@
+# The two example servers of the Node kit, started by `docker-compose.yml`
+# under the `kit-node` profile in `web`'s network namespace: a name of the
+# docker network, the evidence being delivered by the worker, which runs in
+# another container.
+KIT_NODE_SERVERS = {
+  'avec le kit' => { url: 'http://web:4100', siret: '00000000000005' },
+  'sans le kit' => { url: 'http://web:4200', siret: '00000000000006' },
+}.freeze
+
+# What FranceConnect+ returns in its ID Token and UserInfo, which the portal
+# hands the kit as it received it.
+KIT_NODE_IDENTITY = { 'family_name' => 'Dupont', 'given_name' => 'Sophie', 'birthdate' => '1965-11-25',
+                      'gender' => 'female', 'birthplace' => 'Nantes' }.freeze
+
+Étantdonné(/^un portail de démarche français bâti (avec le kit|sans le kit), inscrit comme fournisseur de service$/) do |server|
+  @kit_server = KIT_NODE_SERVERS.fetch(server)
+  patiente_jusqu_a("le serveur #{server} réponde") { kit_server_answers? }
+
+  ServerRequesterRegistration.register(siret: @kit_server[:siret], url: @kit_server[:url],
+    procedures: [ProcedureCode::SYSTEM_CHECK, ProcedureCode::BIRTH_REGISTRATION].index_with { FAKE_REQUESTER_EXEMPTION })
+end
+
+Étantdonné(
+  'un usager connecté sur ce portail sous une identité FranceConnect+ de niveau {string}, pour le dossier {string}',
+) do |acr, reference|
+  @kit_session = kit_sign_in(acr, reference)
+end
+
+Quand('le portail scelle le jeton de l\'usager') do
+  @beneficiary_token = kit_seal({}, @kit_session)
+end
+
+Quand('ce jeton est présenté à la France pour la démarche {string}') do |procedure|
+  @response = kit_present(@beneficiary_token, procedure)
+  @exchange_id = JSON.parse(@response.body)['echange']
+end
+
+Étantdonné('un jeton de l\'usager présenté à la France pour la démarche {string}') do |procedure|
+  @response = kit_present(kit_seal({}, @kit_session), procedure)
+  expect(@response.status).to eq(202)
+  @exchange_id = JSON.parse(@response.body)['echange']
+end
+
+Quand('le portail scelle un jeton pour l\'échange que la France a ouvert') do
+  @call_token = kit_seal({ echange: @exchange_id }, @kit_session)
+end
+
+Alors('la France accepte la demande') do
+  expect(@response.status).to eq(202)
+  expect(@exchange_id).to be_present
+end
+
+Alors('la France refuse le même jeton présenté une seconde fois, de code {string}') do |code|
+  replay = kit_present(@beneficiary_token, ProcedureCode::SYSTEM_CHECK)
+
+  expect(replay.status).to eq(401)
+  expect(JSON.parse(replay.body)['code']).to eq(code)
+end
+
+Alors('le journal des échanges contient l\'usager tel que FranceConnect+ l\'a nommé') do
+  patiente_jusqu_a('le journal porte la requête') { journal.exists?(event_type: 'request_sent') }
+
+  expect(journal.find_by!(event_type: 'request_sent').evidence_subject_key).to eq('dupont|sophie|1965-11-25')
+end
+
+# Read from the server, as the portal filed it on the reference the
+# `Oots-Signature` header names — not from a fake that would only prove a POST
+# was made.
+Alors('le portail reçoit le justificatif pour le dossier de l\'usager') do
+  conversation = JSON.parse(@response.body)['conversation']
+
+  patiente_jusqu_a('le justificatif soit remis au portail') do
+    JSON.parse(kit_get('/dossier', @kit_session).body)
+      .any? { |received| received['echange'] == @exchange_id && received['conversation'] == conversation }
+  end
+end
+
+Alors('le portail lit l\'état de l\'échange, qui contient la référence {string}') do |reference|
+  answer = kit_get("/echanges/#{@exchange_id}", @kit_session)
+
+  expect(answer.status).to eq(200)
+  expect(JSON.parse(answer.body)).to include('echange' => @exchange_id, 'reference' => reference)
+end
+
+Alors('ce jeton contient l\'échange, et la France répond l\'état de cet échange à qui le présente') do
+  expect(JWT.decode(@call_token, nil, false).first['echange']).to eq(@exchange_id)
+
+  answer = Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}", nil, 'Authorization' => "Bearer #{@call_token}")
+  expect(answer.status).to eq(200)
+  expect(JSON.parse(answer.body)['echange']).to eq(@exchange_id)
+end
+
+Alors(
+  'le portail refuse de sceller un jeton pour cet échange à la session d\'un autre dossier, de statut {string}',
+) do |status|
+  other = kit_sign_in('eidas2', 'DOSSIER-AUTRE')
+
+  expect(kit_token_request({ echange: @exchange_id }, other).status).to eq(Integer(status))
+end
+
+Alors('le portail refuse de sceller un jeton pour cet échange sans session, de statut {string}') do |status|
+  expect(kit_token_request({ echange: @exchange_id }, nil).status).to eq(Integer(status))
+end
+
+def kit_server_answers?
+  Faraday.get("#{@kit_server[:url]}/auth/cles_publiques").status == 200
+rescue Faraday::ConnectionFailed
+  false
+end
+
+# Stands for the return from FranceConnect+, which stays the portal's own.
+def kit_sign_in(acr, reference)
+  answer = Faraday.post("#{@kit_server[:url]}/connexion",
+    { identite: KIT_NODE_IDENTITY.merge('acr' => acr), reference: }.to_json, 'Content-Type' => 'application/json')
+  expect(answer.status).to eq(204)
+
+  answer.headers['set-cookie'].split(';').first
+end
+
+def kit_token_request(body, cookie)
+  Faraday.post("#{@kit_server[:url]}/oots/jeton", body.to_json,
+    { 'Content-Type' => 'application/json', 'Cookie' => cookie }.compact)
+end
+
+def kit_seal(body, cookie)
+  answer = kit_token_request(body, cookie)
+  expect(answer.status).to eq(200)
+
+  JSON.parse(answer.body).fetch('jeton')
+end
+
+def kit_get(path, cookie) = Faraday.get("#{@kit_server[:url]}#{path}", nil, 'Cookie' => cookie)
+
+def kit_present(token, procedure)
+  Faraday.post("#{oots_france_url}/api/v1/demandes", {
+    codeDemarche: procedure, codePays: 'FR', previsualisation: false,
+    idExigence: (REQUESTED_REQUIREMENT if procedure == ProcedureCode::SYSTEM_CHECK),
+  }.compact.to_json, 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{token}")
+end
