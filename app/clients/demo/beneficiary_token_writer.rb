@@ -3,7 +3,7 @@ module Demo
   # `BeneficiaryToken` opens at the other end: a JWT **signed by the procedure**,
   # wrapped in a JWE **encrypted for OOTS-France**.
   #
-  # The claim names are those of the contract `docs/oots_context.md` fixes
+  # The claim names are those of the contract `docs/openapi.yml` describes
   # between a French procedure and this component, and no TDD chapter governs
   # them. What travels is what the authentication attested and nothing else: the
   # four mandatory claims, then the three FranceConnect+ returns only sometimes.

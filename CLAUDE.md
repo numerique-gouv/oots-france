@@ -30,6 +30,7 @@ Each piece of information has a single owning document; everything else links to
 | Topic | Owner |
 | --- | --- |
 | OOTS ecosystem, specs (TDD), four-corner model, code map | `docs/oots_context.md` |
+| The requester contract a French service provider programs against: routes, parameters, answers, refusals, the two tokens and the delivery — an OpenAPI 3.1 description in French, served at `/api/v1/openapi.json` and rendered at `/api/docs`. `docs/oots_context.md` keeps how the requests are processed, and the chapters behind it | `docs/openapi.yml` |
 | Vocabulary: what an acronym or a domain term means, and the class that carries it | `docs/glossaire.md` |
 | Macro state of TDD conformance: the chapter-by-chapter inventory, and the Linear project carrying each gap. Tasks, their order and their dependencies live in Linear, not here | `docs/reste_à_faire.md` |
 | TDD versioning, version negotiation, v1.x → v2.0 migration, which version to target | `docs/versions_tdd.md` |
@@ -98,7 +99,7 @@ Three rules carry the cases that bite:
 - **A translated fragment is never concatenated.** The glue — a space, a comma, an agreement — belongs inside the key, or the sentence cannot be read anywhere.
 - **Where an object cannot know what it is called, the caller passes a symbol and the callee translates it**: `validate!(:requester)`, `require_content(value, 'parsers.…')`, `abandon_exchange(error, :unreadable)`, and the flash, which carries a key so that the login page translates it — GoodJob's dashboard renders under `:en` whatever language the reader chose.
 
-What legitimately stays in the code: the values the TDD fixes word for word (`EdmException#message`, the `EDM:ERR:*` codes, the query IDs, the directory parameter names), the fields of the JSON answer French procedures parse, and the French grammar `CountryWording` applies to what the code lists publish — a preposition table is not a sentence.
+What legitimately stays in the code: the values the TDD fixes word for word (`EdmException#message`, the `EDM:ERR:*` codes, the query IDs, the directory parameter names), the fields of the JSON answer French procedures parse, the description of that contract in `docs/openapi.yml`, written in French and rendered as it is whatever language the reader chose, and the French grammar `CountryWording` applies to what the code lists publish — a preposition table is not a sentence.
 
 `make i18n` answers the questions that matter: no key the code asks for is missing, no key `fr.yml` carries is missing from `en.yml`, and no key the files carry is unused. CI runs them.
 

@@ -1,7 +1,7 @@
 module Demo
   # The demonstration procedure reading back the state of the exchange it opened,
   # over HTTP and through the published contract — `GET /api/v1/demandes/:exchange_id`,
-  # the address `docs/oots_context.md` gives a French service provider.
+  # the address `docs/openapi.yml` describes for a French service provider.
   #
   # Over HTTP for the reason `EvidenceRequestClient` is: the procedure holds no
   # privilege over the deployment it calls, and reading the `exchanges` table it

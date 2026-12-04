@@ -130,8 +130,7 @@ class EvidenceRequestsController < ActionController::API
   end
 
   # The user's answers to the questions a `DSD:ERR:0005` asks, by the UUID of
-  # each, which only the screens of the demonstration set — chapter 3.1.4
-  # §4.4.3.3.
+  # each — chapter 3.1.4 §4.4.3.3.
   def provider_classification_answers = body[:classificationFournisseur].to_h
 
   # Absent, the preview is offered: chapter 4.5.1 §2.6 makes
