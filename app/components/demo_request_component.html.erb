@@ -4,7 +4,7 @@
     way to learn what became of a click it does not hold. `refused-click` marks
     a refusal of the contract, which only the answer to the click carries: the
     controller keeps it on screen while the zone's other blocks are polled. %>
-<%= tag.div class: 'demo-request__block', data: { demo_request_block: evidence_type.uuid, state:, refused_click: refused_click? } do %>
+<%= tag.div class: 'demo-request__block', data: { demo_request_block: evidence_type.uuid, state:, refused_click: refused_click?, **block_data } do %>
   <% if headed? %>
     <%# The type this block asks for, its rank among the others of its
         combination first, and its name in the language the directory published
@@ -27,8 +27,10 @@
     <%# Chapter 1 §4.2: the evidence is « made available to the specific
         procedure end-user that issued the query », and the user « cannot modify
         its content in any way » — so it is offered exactly as it arrived. %>
-    <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
-          class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line' %>
+    <% if evidence_path %>
+      <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
+            class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line' %>
+    <% end %>
 
     <p class="fr-mb-0 demo-request__state">
       <span class="fr-icon-check-line demo-request__check" aria-hidden="true"></span>
@@ -43,8 +45,9 @@
         preview the selected evidence »: a sentence of the procedure's own says
         so where the correspondent wrote nothing.
 
-        The link opens in this window: the user leaves the procedure, and comes
-        back to it by the return address (chapter 4.9 §2 step 29). %>
+        The link opens in this window, and in the whole of it where the page is
+        framed: the user leaves the procedure, and comes back to it by the
+        return address (chapter 4.9 §2 step 29). %>
     <div class="fr-callout fr-mb-0 demo-request__preview">
       <p class="fr-callout__title"><%= t('components.demo_request_zone.preview_title') %></p>
       <% if preview_description.present? %>
@@ -59,7 +62,7 @@
           authenticity token, which would be this application's and nothing the
           correspondent knows of. %>
       <% if preview_form? %>
-        <%= tag.form action: preview_address, method: 'post', class: 'demo-request__departure' do %>
+        <%= tag.form action: preview_address, method: 'post', target: '_top', class: 'demo-request__departure' do %>
           <% preview_fields.each do |name, value| %>
             <%= hidden_field_tag name, value, id: nil %>
           <% end %>
@@ -67,7 +70,7 @@
                 class: 'fr-btn fr-btn--icon-right fr-icon-arrow-right-line' %>
         <% end %>
       <% else %>
-        <%= link_to t('components.demo_request_zone.preview_link'), preview_address,
+        <%= link_to t('components.demo_request_zone.preview_link'), preview_address, target: '_top',
               class: 'fr-btn fr-btn--icon-right fr-icon-arrow-right-line' %>
       <% end %>
     </div>
@@ -81,7 +84,7 @@
         that left it out would have none to show. Nothing in the browser brings
         it back — giving up offers a way back to the page instead, clicking
         again being a second exchange (chapter 4.4 §4.1). %>
-    <%= button_to submit_label, button_path,
+    <%= button_to submit_label, button_path, params: carried_params,
           class: 'fr-btn fr-btn--icon-left fr-icon-arrow-down-circle-line',
           form: { class: 'demo-request__button', hidden: pending?,
                   data: { demo_request_target: 'button' } } %>
@@ -107,7 +110,7 @@
           hidden: true, data: { demo_request_target: 'disconnected' } do %>
       <span class="fr-icon-error-warning-line demo-request__failed" aria-hidden="true"></span>
       <%= t('components.demo_request_zone.disconnected_html',
-            reload: link_to(t('components.demo_request_zone.reload'), helpers.demo_path(:documents))) %>
+            reload: link_to(t('components.demo_request_zone.reload'), reload_path)) %>
     <% end %>
   <% end %>
 

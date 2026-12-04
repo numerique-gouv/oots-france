@@ -323,8 +323,8 @@ make console
 
 L'inscription porte le SIRET, le nom que la requête émise donnera au correspondant, l'adresse où le fournisseur publie les clés qui signent ses jetons, l'adresse où il reçoit le justificatif, les origines de son portail, et les démarches sous lesquelles il demande, par leur code : `procedures` associe chacune à la base légale de sa dispense de prévisualisation, ou à `nil` quand elle n'en déclare pas. Elle est refusée si le SIRET n'a pas quatorze chiffres ou est déjà inscrit, si l'une des deux adresses n'est pas une adresse absolue en `https://` — `http://` n'est admis que là où le déploiement tourne lui-même en `http`, en local et en CI —, si une origine porte un chemin, si un code n'est ni de la liste `Procedures` ni `00` ([`R-EDM-REQ-C003`](https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/sch/EDM-REQ-C.sch)), ou si une dispense est déclarée vide. La base légale est un texte libre, que l'équipe lit à l'inscription. L'inscription se relit **à chaque demande** : inscrire, modifier ou retirer vaut dès la suivante, sans redémarrage.
 
-> [!NOTE]
-> Les origines sont enregistrées et ne sont encore lues par rien : elles serviront à la carte de demande qu'un portail pose chez lui ([OOTS-351](https://linear.app/pole-api/issue/OOTS-351)).
+> [!IMPORTANT]
+> Les origines gouvernent la [carte de demande](glossaire.md) : seules les pages de ces origines peuvent l'encadrer (`frame-ancestors`), et seules elles reçoivent l'usager au retour de la prévisualisation. Une origine oubliée, et la carte ne s'affiche pas dans le portail, qui garde son champ de fichier.
 
 Les deux entrées de la démarche de démonstration n'y sont pas : elles restent déclarées dans `DONNEES_REQUETEURS`, la seule chose que cette variable déclare encore ([oots_context.md](oots_context.md#côté-evidence-requester-la-france-demande-un-justificatif)).
 

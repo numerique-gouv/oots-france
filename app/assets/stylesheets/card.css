@@ -1,0 +1,25 @@
+/* The page of the request card, framed in a portal's page: the card fills the
+   frame, with no margin of its own, and the frame follows its height. */
+.request-card-frame {
+  margin: 0;
+  padding: 0.25rem;
+  background: transparent;
+}
+
+.request-card-frame .requirement-card {
+  max-width: none;
+  flex: none;
+  width: 100%;
+  margin-bottom: 0 !important;
+}
+
+/* Nothing stretches over the frame: its height is the content's, which the
+   frame reports to the portal, and a stretched card would grow the frame at
+   each report. */
+html:has(.request-card-frame),
+.request-card-frame,
+.request-card-frame main,
+.request-card-frame .fr-card {
+  height: auto;
+  min-height: 0;
+}

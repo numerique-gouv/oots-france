@@ -151,9 +151,20 @@ class DemoRequirementCardComponent < ViewComponent::Base
 
   def question_field(line, question) = "question-#{requirement_uuid}-#{line.evidence_type_uuid}-#{question.id}"
 
-  def question_name(question) = "classificationFournisseur[#{question.id}]"
+  def question_name(_line, question) = "classificationFournisseur[#{question.id}]"
 
   def answer_failure_field(line) = "reponse-#{requirement_uuid}-#{line.evidence_type_uuid}-erreur"
+
+  # Where a choice that got no answer sends the user to start again.
+  def reload_path = helpers.demo_path(:documents)
+
+  # What a form of the card carries beside its own field, `list` saying which
+  # form: nothing here, the session holding the walk.
+  def carried_fields(_list) = nil
+
+  # What the card says of itself to whatever reads it besides its controller:
+  # nothing here.
+  def root_data = {}
 
   # The card's own address in the page, which a reload of the page can land on.
   def anchor = self.class.anchor(requirement_uuid)

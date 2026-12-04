@@ -811,6 +811,8 @@ en:
         the contents of this site are offered under %{licence}
       licence: licence etalab-2.0
   components:
+    card_request:
+      refused_body: The administration could not send the document.
     site_header:
       search: Search
       menu: Menu
@@ -1010,6 +1012,9 @@ en:
     evidence_subject_builder:
       unknown_subject: "Evidence subject of a type the response cannot write: \"%{type}\"."
   clients:
+    card:
+      resolution_client:
+        unreachable: "The resolution of the contract could not be read: %{error}"
     domibus_client:
       submission_refused: "%{code}: %{message}"
     domibus_parties_client:
@@ -1126,6 +1131,11 @@ en:
       unexpected_type: "ProConnect UserInfo response in \"%{type}\", neither application/json nor application/jwt."
       unreadable_userinfo: "Unreadable ProConnect UserInfo response: %{error}"
   controllers:
+    builds_request_cards:
+      unresolved: "The card could not read the resolution: %{error}"
+    card:
+      preview_confirmations:
+        unconfirmable: No token from the portal, or nothing kept of the answers of the request
     renders_contract_refusals:
       service_closed: Requesting is not open on this deployment.
       unreadable_body: The body of the request is no readable JSON.
@@ -2173,6 +2183,19 @@ en:
       create:
         launched: The update of the directory copy has started.
         already_running: An update of the directory copy is already running.
+  card:
+    cards:
+      show:
+        title: Request a document through OOTS
+        resuming: Resuming your request…
+  fake_portal:
+    show:
+      title: Fake procedure portal
+      lead: A page of another origin than OOTS-France's, which places the request card around its file field.
+      upload_label: Your diploma
+      submit: Send the form
+      submitted: What the form sent
+      events: The events of the card
   admin:
     unreadable: Some criteria could not be read
     solicited_country: Solicited country

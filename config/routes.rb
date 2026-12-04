@@ -62,6 +62,35 @@ Rails.application.routes.draw do
   # The same description, rendered by Swagger UI.
   get 'api/docs', to: 'api_documentation#show', as: :api_documentation
 
+  # The request card a service provider frames in its portal's page, client of
+  # the contract above and of nothing else (decision D1): its page, and what
+  # its lists, its button and its waiting ask, each answering a fragment.
+  scope 'carte/v1', module: :card do
+    get '/', to: 'cards#show', as: :card
+    post 'reprise', to: 'cards#resume', as: :card_resume
+    patch 'pays', to: 'countries#update', as: :card_country
+    patch 'combinaison', to: 'evidence_type_lists#update', as: :card_evidence_type_list
+    patch 'classification_fournisseur', to: 'provider_classifications#update', as: :card_provider_classification
+    post 'demande', to: 'requests#create', as: :card_request
+    post 'etat', to: 'states#create', as: :card_state
+    post 'previsualisation', to: 'preview_confirmations#create', as: :card_preview_confirmation
+  end
+
+  # The loader that frames the card and its stylesheet, one address per
+  # version, each never changing (RG3).
+  get 'carte/:version/chargeur.:extension', to: Card::LoaderEndpoint, as: :card_loader, format: false,
+    constraints: { version: Regexp.union(Card::LoaderEndpoint::VERSIONS),
+                   extension: Regexp.union(Card::LoaderEndpoint::TYPES.keys) }
+
+  # A fake procedure portal placing the card from another origin, where the
+  # card is looked at: on a development machine and in the suites, and
+  # nowhere else, as the development session of the console.
+  if Rails.env.local?
+    get 'faux_portail', to: 'fake_portal#show', as: :fake_portal
+    post 'faux_portail/jeton', to: 'fake_portal/tokens#create', as: :fake_portal_token
+    post 'faux_portail/document', to: 'fake_portal/documents#create', as: :fake_portal_document
+  end
+
   # Where a correspondent's preview space sends the user back (chapter 4.9 §5):
   # a relay that renders nothing and redirects to the procedure.
   get 'retour/:token', to: 'returns#show', as: :preview_return

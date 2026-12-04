@@ -4,12 +4,16 @@ module EvidenceRequest
   # with the two identifiers of the exchange — chapter 1 §7.9 has the link back
   # « include all data elements required for enabling logging for end-to-end
   # correlation », in the words `POST /oots/document` already uses.
+  #
+  # The request card, where it opened the exchange, learns of the return here:
+  # its deadline counts from it, and its departure page stops standing.
   class ReturnToProcedure < ApplicationInteractor
     def call
       exchange = context.exchange
 
       context.resume_address = resume_address(exchange)
       audit_trail.return_to_procedure(exchange:, location: context.location)
+      Card::Request.returned!(exchange.exchange_id)
     end
 
     private

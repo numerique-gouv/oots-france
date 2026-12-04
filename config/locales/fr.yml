@@ -921,6 +921,12 @@ fr:
         site sont proposés sous %{licence}
       licence: licence etalab-2.0
   components:
+    # La carte de demande, dans la page d'un portail de démarche : ce qui n'est
+    # pas dit comme dans la démarche de démonstration.
+    card_request:
+      # Le refus du correspondant, sans renvoyer l'usager ailleurs : le portail
+      # réaffiche lui-même son champ de fichier sous la carte.
+      refused_body: L'administration n'a pas pu envoyer le document.
     # Les libellés que la gem DSFR écrit en dur, en français, dans ses
     # gabarits, et que les sous-classes de ses composants traduisent.
     site_header:
@@ -1307,6 +1313,9 @@ fr:
     evidence_subject_builder:
       unknown_subject: "Sujet de justificatif d'un type que la réponse ne sait pas écrire : « %{type} »."
   clients:
+    card:
+      resolution_client:
+        unreachable: "La résolution du contrat n'a pas pu être lue : %{error}"
     domibus_client:
       # La cause d'un fault de la passerelle, à la place du statut HTTP.
       submission_refused: "%{code} : %{message}"
@@ -1457,6 +1466,11 @@ fr:
       unexpected_type: "Réponse UserInfo de ProConnect en « %{type} », ni application/json ni application/jwt."
       unreadable_userinfo: "Réponse UserInfo de ProConnect illisible : %{error}"
   controllers:
+    builds_request_cards:
+      unresolved: "La carte n'a pas pu lire la résolution : %{error}"
+    card:
+      preview_confirmations:
+        unconfirmable: Aucun jeton du portail, ou rien de gardé des réponses de la demande
     # Les phrases des refus du contrat requêteur que ni un interacteur ni un
     # contrôle du corps ne dit : chacune voyage dans `erreur`, sous son `code`.
     renders_contract_refusals:
@@ -3023,6 +3037,21 @@ fr:
       create:
         launched: La mise à jour de la copie des annuaires est lancée.
         already_running: Une mise à jour de la copie des annuaires est déjà en cours.
+  card:
+    cards:
+      show:
+        title: Demander un document par OOTS
+        resuming: Reprise de votre demande…
+  # Le faux portail de démarche, en développement et dans les suites seulement :
+  # là où la carte se regarde.
+  fake_portal:
+    show:
+      title: Faux portail de démarche
+      lead: Une page d'une autre origine que celle d'OOTS-France, qui pose la carte de demande autour de son champ de fichier.
+      upload_label: Votre diplôme
+      submit: Envoyer le formulaire
+      submitted: Ce que le formulaire a envoyé
+      events: Les événements de la carte
   admin:
     # Le même message pour toutes les listes de l'espace : c'est le filtre qui
     # dit lequel de ses critères est en cause, jamais le titre de l'alerte.

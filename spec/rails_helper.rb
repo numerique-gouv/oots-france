@@ -35,6 +35,7 @@ RSpec.configure do |config|
   config.include DirectorySnapshots
   config.include RequesterTokens
   config.include DemoContractStubs
+  config.include CardContractStubs
   config.include FranceConnectStubs
   config.include ProConnectStubs
   config.include ApiParticulierStubs
