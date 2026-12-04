@@ -1,0 +1,22 @@
+<%# The card, or — reloaded on exchanges the portal names — the waiting the
+    frame replaces once it holds their call tokens. %>
+<% if resumed.any? %>
+  <%= tag.div class: 'fr-card fr-card--shadow fr-card--no-arrow requirement-card',
+        data: { card_frame_target: 'resumed', exchanges: resumed.join(' ') } do %>
+    <div class="fr-card__body">
+      <div class="fr-card__content">
+        <p class="fr-mb-0 demo-request__state demo-request__state--waiting">
+          <span class="demo-request__spinner" aria-hidden="true"></span>
+          <%= t('card.cards.show.resuming') %>
+        </p>
+      </div>
+    </div>
+  <% end %>
+  <div hidden data-card-frame-target="resumeFailure">
+    <%= dsfr_alert(type: :error, title: t('components.demo_request_zone.unavailable_title')) do %>
+      <%= t('components.demo_request_zone.unavailable_body') %>
+    <% end %>
+  </div>
+<% else %>
+  <%= render @card %>
+<% end %>

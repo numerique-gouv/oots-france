@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<%# A fake procedure portal, as a service provider would write its page: the
+    loader pinned by its digest, the card around the portal's own file field,
+    and nothing else of OOTS — no line of JavaScript of its own but the list of
+    the events the card sends, which a portal need not listen to. %>
+<html lang="<%= @language || 'fr' %>" data-fr-scheme="system">
+  <head>
+    <meta charset="utf-8">
+    <title><%= t('fake_portal.show.title') %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= stylesheet_link_tag 'dsfr.min' %>
+    <script src="<%= Settings.oots_france_url %><%= card_loader_path(version: 'v1.0.0') %>"
+            integrity="<%= Card::LoadersController.integrity('v1.0.0') %>" crossorigin="anonymous" defer></script>
+  </head>
+  <body>
+    <main class="fr-container fr-my-4w">
+      <h1><%= t('fake_portal.show.title') %></h1>
+      <p class="fr-text--lead"><%= t('fake_portal.show.lead') %></p>
+
+      <%= form_with url: fake_portal_path, method: :get, local: true, class: 'fr-col-12 fr-col-md-8' do %>
+        <%= hidden_field_tag :demarche, @procedure_code, id: nil %>
+        <%= hidden_field_tag :lang, @language, id: nil if @language %>
+        <%= content_tag 'oots-justificatif', nil, demarche: @procedure_code, jeton: fake_portal_token_path,
+              lang: @language, echange: exchanges.presence do %>
+          <div class="fr-upload-group">
+            <label class="fr-label" for="diplome"><%= t('fake_portal.show.upload_label') %></label>
+            <input class="fr-upload" type="file" id="diplome" name="diplome">
+          </div>
+        <% end %>
+        <button class="fr-btn fr-mt-3w" type="submit"><%= t('fake_portal.show.submit') %></button>
+      <% end %>
+
+      <% if submitted.any? %>
+        <h2 class="fr-h5 fr-mt-4w"><%= t('fake_portal.show.submitted') %></h2>
+        <ul id="soumis">
+          <% submitted.each do |name, value| %>
+            <li><code><%= name %></code> : <code><%= value %></code></li>
+          <% end %>
+        </ul>
+      <% end %>
+
+      <h2 class="fr-h5 fr-mt-4w"><%= t('fake_portal.show.events') %></h2>
+      <ol id="evenements"></ol>
+      <script>
+        ['oots:etat', 'oots:recu', 'oots:sans-document'].forEach(function (name) {
+          document.addEventListener(name, function (event) {
+            var item = document.createElement('li')
+            item.textContent = name + ' ' + JSON.stringify(event.detail)
+            document.getElementById('evenements').appendChild(item)
+          })
+        })
+      </script>
+    </main>
+  </body>
+</html>

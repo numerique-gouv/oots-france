@@ -1,0 +1,14 @@
+/* The page of the request card, framed in a portal's page: the card fills the
+   frame, with no margin of its own, and the frame follows its height. */
+.request-card-frame {
+  margin: 0;
+  padding: 0.25rem;
+  background: transparent;
+}
+
+.request-card-frame .requirement-card {
+  max-width: none;
+  flex: none;
+  width: 100%;
+  margin-bottom: 0;
+}

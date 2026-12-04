@@ -1088,3 +1088,23 @@ if Rails.env.development?
 
   puts "#{ConnectivityTest.count} tests de connectivité, un par issue réglée, l'échec avec et sans code."
 end
+
+# The service provider of the fake procedure portal, which places the request
+# card from another origin than the deployment's: the loop address where
+# `URL_OOTS_FRANCE` says `localhost`, the same machine for the network and
+# another origin for the browser. It signs its tokens with the key of the
+# demonstration procedure, whose route it names, and receives the evidence on
+# its own route. No row of the card's memory: only a request writes one.
+if Rails.env.development?
+  demo_address = Settings.evidence_requesters_data.dig(Settings.demo_requester_id, 'url')
+  portal = RequesterRegistration.find_or_initialize_by(siret: FakePortalController::SIRET)
+  portal.update!(
+    name: 'Faux portail de démarche', jwks_url: "#{demo_address}/auth/cles_publiques",
+    delivery_url: "#{demo_address.delete_suffix('/demo')}/faux_portail/document",
+    origins: [Settings.oots_france_url.sub('//localhost', '//127.0.0.1')],
+  )
+  portal.replace_procedures!(ProcedureCode::ADMITTED.index_with(nil))
+
+  puts "Faux portail inscrit sous #{portal.siret}, origine #{portal.origins.join(', ')} : " \
+       "#{Settings.oots_france_url.sub('//localhost', '//127.0.0.1')}/faux_portail"
+end
