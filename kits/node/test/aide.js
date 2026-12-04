@@ -33,6 +33,10 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
   const faux = {
     requetes: [],
     etats: new Map(),
+    // What OOTS-France holds for withdrawal, by exchange: `{ format, contenu }`,
+    // handed over once.
+    gardes: new Map(),
+    retires: new Set(),
     jetonsDAppel: [],
     statutDuJeuDeCles: 200,
     refus: null,
@@ -70,7 +74,7 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
       return res.end(JSON.stringify(jeu))
     }
 
-    const demande = req.url.match(/^\/api\/v1\/demandes\/([^/?]+)$/)
+    const demande = req.url.match(/^\/api\/v1\/demandes\/([^/?]+)(\/document)?$/)
     if (req.method === 'GET' && demande) {
       try {
         const jeton = req.headers.authorization?.replace(/^Bearer /, '')
@@ -87,7 +91,10 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
         return res.end(faux.corpsBrut)
       }
 
-      const etat = faux.etats.get(decodeURIComponent(demande[1]))
+      const echange = decodeURIComponent(demande[1])
+      if (demande[2]) return retirer(res, echange)
+
+      const etat = faux.etats.get(echange)
       if (!etat) return repondre(res, 404, { code: 'demande_inconnue', erreur: 'inconnue' })
       return repondre(res, 200, etat)
     }
@@ -96,6 +103,20 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
   })
   faux.adresse = serveur.adresse
   faux.fermer = serveur.fermer
+
+  function retirer(res, echange) {
+    const garde = faux.gardes.get(echange)
+    if (garde) {
+      faux.gardes.delete(echange)
+      faux.retires.add(echange)
+      res.statusCode = 200
+      res.setHeader('Content-Type', garde.format)
+      return res.end(garde.contenu)
+    }
+    if (faux.retires.has(echange)) return repondre(res, 410, { code: 'document_efface', erreur: 'effacé' })
+    if (faux.etats.has(echange)) return repondre(res, 404, { code: 'document_non_garde', erreur: 'non gardé' })
+    return repondre(res, 404, { code: 'demande_inconnue', erreur: 'inconnue' })
+  }
 
   return faux
 }
