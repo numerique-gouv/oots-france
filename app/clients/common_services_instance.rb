@@ -45,6 +45,13 @@ class CommonServicesInstance
 
   COMMISSION_PRODUCTION_CERTIFICATES = 'config/certificats/services_communs_prod.pem'.freeze
 
+  # The unit the « CS Sealing QCert » profile of chapter 3.6.2 §2.7 gives the
+  # Commission's sealing certificate, `organizationalUnitName` « OOTS ». The
+  # chapter asks no client to check it: requiring it is a local hardening, since
+  # the Commission's trust stores are roots under which any of its certificates
+  # verifies, whatever it was issued for.
+  COMMISSION_SIGNER_UNIT = 'OOTS'.freeze
+
   # The production instances, whatever environment the deployment exchanges
   # in: what the public page of available evidence reads. The proxy URLs of
   # `Settings.common_services_base_url` stand in for the deployment's own
@@ -82,12 +89,15 @@ class CommonServicesInstance
   # proxy URL stands for the deployment's own instance whatever the country,
   # so its answers are the Commission's.
   def certificates
-    declared = DECLARED_CERTIFICATES[[@country.upcase, environment]] unless configured_base_url
-    return Rails.root.join(declared).to_s if declared
+    return Rails.root.join(declared_certificates).to_s if declared_certificates
     return Rails.root.join(COMMISSION_PRODUCTION_CERTIFICATES).to_s if @environment == PRODUCTION
 
     Settings.common_services_certificates
   end
+
+  # The unit the leaf certificate of an answer must carry, or none where the
+  # instance's own certificates are pinned.
+  def signer_unit = (COMMISSION_SIGNER_UNIT unless declared_certificates)
 
   # A resolver timing out on this record, as the `DnsFailure` a reader that
   # sets the country aside expects: `records` rescues `ResolvError` alone, and
@@ -112,6 +122,8 @@ class CommonServicesInstance
   def environment = @environment || Settings.common_services_environment
 
   def configured_base_url = (Settings.common_services_base_url(@service) unless @environment)
+
+  def declared_certificates = (DECLARED_CERTIFICATES[[@country.upcase, environment]] unless configured_base_url)
 
   # The record is the country's: a plain-http one would send the parameters of
   # the query in clear to a correspondent's server.

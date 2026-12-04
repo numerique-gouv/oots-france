@@ -264,6 +264,23 @@ RSpec.describe CommonServicesQuery do
       expect(asked_under('oots-cs:v2.0', url: 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')).to have_been_made.once
     end
 
+    # OOTS-376: the unit the instance asks of its signer travels with its store.
+    it "verifies each instance's answers against its store and the unit it asks" do
+      allow(CommonServicesSignature).to receive(:new).and_call_original
+      answer_under('oots-cs:v2.0', 'eb_requirements_fr', url: 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+        country: 'FR')
+      refusing_the_2_0
+      answering_the_1_2
+
+      query.search({ queryId: 'une-requête', 'country-code': 'FR' }, parser: RequirementsResponseParser)
+      query.search(asked, parser:)
+
+      expect(CommonServicesSignature).to have_received(:new)
+        .with(trust_store_path: Settings.common_services_certificates, signer_unit: 'OOTS')
+      expect(CommonServicesSignature).to have_received(:new)
+        .with(trust_store_path: Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s, signer_unit: nil)
+    end
+
     # CA2, CA9: the same address, the same parameters, the 1.2; the caller
     # receives what that answer publishes.
     it 'asks the same question again under the 1.2, and hands back what that answer publishes' do

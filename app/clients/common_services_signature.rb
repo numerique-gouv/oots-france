@@ -28,8 +28,11 @@ class CommonServicesSignature
   EDDSA_KEYS = %w[ED25519 ED448].freeze
   COORDINATE_SIZE = 32
 
-  def initialize(trust_store_path: nil)
+  # `signer_unit` defaults to the unit expected under the default trust store,
+  # the Commission's; `nil` checks no unit.
+  def initialize(trust_store_path: nil, signer_unit: CommonServicesInstance::COMMISSION_SIGNER_UNIT)
     @trust_store_path = trust_store_path
+    @signer_unit = signer_unit
   end
 
   def verify!(body:, digest:, signature:)
@@ -87,9 +90,21 @@ class CommonServicesSignature
     raise CommonServicesError, I18n.t('clients.common_services_signature.no_certificate') if chain.empty?
 
     leaf, *intermediates = chain
-    return leaf.public_key if store.verify(leaf, intermediates)
+    raise CommonServicesError, I18n.t('clients.common_services_signature.certificate_rejected', error: store.error_string) unless store.verify(leaf, intermediates)
 
-    raise CommonServicesError, I18n.t('clients.common_services_signature.certificate_rejected', error: store.error_string)
+    reject_unless_signer_unit(leaf.subject)
+    leaf.public_key
+  end
+
+  # A subject may carry several units: one equal to the expected one is enough.
+  def reject_unless_signer_unit(subject)
+    return if @signer_unit.nil?
+
+    entries = subject.to_a
+    return if entries.any? { |name, value| name == 'OU' && value == @signer_unit }
+
+    raise CommonServicesError, I18n.t('clients.common_services_signature.certificate_outside_unit',
+      subject: entries.map { |name, value| "#{name}=#{value}" }.join(', '), unit: @signer_unit)
   end
 
   # A trust store that cannot be read is a deployment fault, not a directory
