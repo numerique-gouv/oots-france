@@ -22,6 +22,8 @@ class LcmSubmission < ApplicationRecord
 
   scope :pending, -> { where(state: PENDING) }
 
+  def self.latest = order(:sent_at).last
+
   # A new submission, refused (`nil`) while another still waits for its answer:
   # each one replaces everything France publishes (§3.1), so two crossing ones
   # could no longer be read. The table lock holds a concurrent command back
@@ -52,4 +54,28 @@ class LcmSubmission < ApplicationRecord
   def unconfirmed? = pending? && refusal.present?
 
   def settle!(state) = update!(state:)
+
+  # Where the wait for the answer stands: `nil` while it goes on, the state
+  # the worker wrote once it settled the submission, `:unattributed` or
+  # `:unanswered` otherwise. A response naming no request ends the wait; one
+  # naming another request is reported only at the deadline, the answer awaited
+  # being able to follow it.
+  def outcome(timeout:, now:)
+    reload
+    return state.to_sym unless pending?
+    return :unattributed if strays(named: false).exists?
+    return unless unanswered?(timeout:, now:)
+
+    strays.exists? ? :unattributed : :unanswered
+  end
+
+  # The response an outcome rests on: the stray one for `:unattributed`, the
+  # first that settled the submission otherwise.
+  def response_for(outcome)
+    outcome == :unattributed ? strays.last : responses.order(:received_at).first
+  end
+
+  private
+
+  def strays(named: true) = LcmResponse.unattributed_since(sent_at, named:)
 end
