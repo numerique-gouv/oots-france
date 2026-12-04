@@ -2733,13 +2733,20 @@ fr:
     admin:
       start_pro_connect_sign_in:
         undiscoverable: "ProConnect n'a pas répondu à la découverte de sa configuration : %{error}"
-      complete_pro_connect_sign_in:
-        refused_by_provider: "ProConnect a refusé la connexion : %{error} %{description}"
-        unexpected_state: Le state du retour de ProConnect n'est pas celui que la session attendait.
-        subjects_differ: L'ID Token et la réponse UserInfo de ProConnect ne désignent pas le même agent.
-        no_email: La réponse UserInfo de ProConnect ne porte aucune adresse.
       end_pro_connect_session:
         unreachable: "Fin de session ProConnect impossible, l'agent est déconnecté malgré tout : %{error}"
+    # Ce qui vérifie un retour de ProConnect, pour la console comme pour l'espace
+    # du fournisseur de service. Écrit dans le journal applicatif seulement.
+    verifies_pro_connect_return:
+      refused_by_provider: "ProConnect a refusé la connexion : %{error} %{description}"
+      unexpected_state: Le state du retour de ProConnect n'est pas celui que la session attendait.
+      subjects_differ: L'ID Token et la réponse UserInfo de ProConnect ne désignent pas le même agent.
+      no_email: La réponse UserInfo de ProConnect ne porte aucune adresse.
+    # La connexion à l'espace du fournisseur de service, au-delà de ce que la
+    # console vérifie aussi. Écrit dans le journal applicatif seulement.
+    provider_space:
+      complete_pro_connect_sign_in:
+        no_siret: La réponse UserInfo de ProConnect ne porte aucun SIRET de quatorze chiffres.
     # Les deux moitiés de la cinématique européenne. Chaque phrase est un refus
     # que l'exploitant lit sous le titre ci-dessus, et qui doit lui dire ce qui
     # a cédé sans qu'il ait à ouvrir les logs.

@@ -1978,13 +1978,16 @@ en:
     admin:
       start_pro_connect_sign_in:
         undiscoverable: "ProConnect did not answer the discovery of its configuration: %{error}"
-      complete_pro_connect_sign_in:
-        refused_by_provider: "ProConnect refused the sign-in: %{error} %{description}"
-        unexpected_state: The state of the ProConnect return is not the one the session expected.
-        subjects_differ: The ID Token and the ProConnect UserInfo response do not designate the same agent.
-        no_email: The ProConnect UserInfo response carries no address.
       end_pro_connect_session:
         unreachable: "Ending the ProConnect session was impossible, the agent is signed out anyway: %{error}"
+    verifies_pro_connect_return:
+      refused_by_provider: "ProConnect refused the sign-in: %{error} %{description}"
+      unexpected_state: The state of the ProConnect return is not the one the session expected.
+      subjects_differ: The ID Token and the ProConnect UserInfo response do not designate the same agent.
+      no_email: The ProConnect UserInfo response carries no address.
+    provider_space:
+      complete_pro_connect_sign_in:
+        no_siret: The ProConnect UserInfo response carries no fourteen-digit SIRET.
     demo:
       unnamed: not provided
       end_identification:

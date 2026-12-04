@@ -14,6 +14,24 @@ RSpec.describe ProConnectClient do
       'scope' => 'openid email', 'state' => 's' * 32, 'nonce' => 'n' * 32)
   end
 
+  # CA2 of OOTS-348: the service provider space asks for the SIRET, on its own
+  # return addresses; the console never does.
+  context 'when it serves the service provider space' do
+    subject(:client) { described_class.new(instance: stub_pro_connect, entrance: ProConnectEntrance::PROVIDER_SPACE) }
+
+    it 'asks for the SIRET as well, back to the address the space declares' do
+      expect(query(client.authorization_url(state: 's' * 32, nonce: 'n' * 32))).to include(
+        'scope' => 'openid email siret',
+        'redirect_uri' => "#{ProConnectStubs::CONSOLE_URL}/espace-fournisseur/proconnect/retour_connexion",
+      )
+    end
+
+    it 'ends the session back to the address the space declares' do
+      expect(query(client.end_session_url(id_token_hint: 'un.jeton.signe', state: 's' * 32)))
+        .to include('post_logout_redirect_uri' => "#{ProConnectStubs::CONSOLE_URL}/espace-fournisseur/proconnect/retour_deconnexion")
+    end
+  end
+
   it 'presents the code to /token with the credentials in the body' do
     stub_pro_connect_tokens('un.id.token')
 
