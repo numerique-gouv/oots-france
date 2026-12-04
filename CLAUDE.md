@@ -45,6 +45,7 @@ Each piece of information has a single owning document; everything else links to
 | Deploying on a server: machine sizing, the order of operations and what each one freezes, the HTTPS front, what to firewall and back up, how to update | `docs/deploiement.md` |
 | Configuring Domibus by hand in its admin console (Plugin User, keystores, PMode, admin accounts) | `docs/configurer_domibus_via_l_interface.md` |
 | Publishing to the Common Services by hand in the Common Services Administration Tool, screen by screen: evidence type, evidence type list, data service, how to verify each, how to guide someone through it | `docs/configurer_les_annuaires_via_l_interface.md` |
+| The Node kit: its methods, its commands, what each answers, its two example servers | `kits/node/README.md` |
 | The operator console: what it shows, what it deliberately does not, the DSFR wiring, and the account that opens it | `docs/espace_administration.md` |
 | The exchange log of article 17: what is recorded and where, the encryption and retention of personal data, how to read it back | `docs/journal_des_echanges.md` |
 | France's declaration to the directories and its combined LCM submission | `docs/declaration_francaise.md` |
@@ -74,6 +75,8 @@ Keep them rare enough to stay meaningful, and put the actionable consequence in 
 The domain loses nothing by this — it gains. The vocabulary of the TDD *is* English: `EvidenceRequester`, `NaturalPerson`, `ProcedureCode` are not translations of French names, they are the terms the specifications and the EDM elements themselves use. The ubiquitous language stops being a French layer laid over an English vocabulary and becomes that of the source.
 
 The glossary in [docs/glossaire.md](docs/glossaire.md) maps each TDD term to the class that carries it. Read it before naming anything new, and add the entry there when a change introduces a term — nowhere else defines vocabulary. A term the glossary carries is written in full everywhere — code, docs, PR, tickets, scripts: *Technical Support Dashboard*, never « le dashboard », which is a synonym the glossary does not know.
+
+`kits/node/` is the one exception: the Node kit's API and identifiers take the French names of the requester contract, whose fields a French developer already writes, and its example servers are commented in French, for that developer; the kit's own source is commented in English.
 
 Cucumber scenarios stay in French (`# language: fr`), like those of `data_pass`: they address the business and belong to the documentation. Their step definitions are code, and are English.
 
@@ -141,10 +144,10 @@ bundle exec rspec spec/builders/evidence_request_builder_spec.rb   # a single fi
 
 Running the suite outside Docker needs a reachable database. `docker compose up -d postgres` publishes one on `PORT_POSTGRES`, which `.env.template` sets to 5433, and `HOTE_BASE_DE_DONNEES=localhost PORT_BASE_DE_DONNEES=5433` points the suite at it.
 
-CI (GitHub Actions) runs three jobs side by side in `tests.yml` — every migration replayed on an empty database with RuboCop and `i18n-tasks`, RSpec, Cucumber —, plus CodeQL, the end-to-end suite (`e2e.yml`) and the Schematron validation (`schematron.yml`). The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception — Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
+CI (GitHub Actions) runs three jobs side by side in `tests.yml` — every migration replayed on an empty database with RuboCop and `i18n-tasks`, RSpec, Cucumber —, plus CodeQL, the end-to-end suite (`e2e.yml`), the Schematron validation (`schematron.yml`) and the unit tests of the Node kit, `kits/node/` (`kit-node.yml`), on Node alone — its two example servers are played against the stack by `e2e.yml`. The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception — Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
 
 > [!IMPORTANT]
-> **Ruby 4.0.10 is required**, and pinned in eight places that must stay in step: `.ruby-version`, `ruby '4.0.10'` in the `Gemfile`, `FROM ruby:4.0.10-slim` in the `Dockerfile`, and the `ruby-version` of every job — the three of `tests.yml`, then `e2e.yml` and `schematron.yml`. `grep -rn '4\.0\.10' --exclude-dir=vendor --exclude-dir=.worktrees` finds the lot, along with what follows them: `Gemfile.lock` and the mentions of the image in `docs/securite_transport.md` and `config/initializers/tls_profile.rb`.
+> **Ruby 4.0.10 is required**, and pinned in eight places that must stay in step: `.ruby-version`, `ruby '4.0.10'` in the `Gemfile`, `FROM ruby:4.0.10-slim` in the `Dockerfile`, and the `ruby-version` of every job that runs Ruby — the three of `tests.yml`, then `e2e.yml` and `schematron.yml`. `grep -rn '4\.0\.10' --exclude-dir=vendor --exclude-dir=.worktrees` finds the lot, along with what follows them: `Gemfile.lock` and the mentions of the image in `docs/securite_transport.md` and `config/initializers/tls_profile.rb`.
 
 > [!WARNING]
 > The `Dockerfile` pins an exact patch on purpose. A floating `FROM ruby:4.0` lets a stale cached image drift far behind CI — the failure mode is a local `make e2e` dying on a Ruby the workflow never exercises. After any bump here, run `docker compose build --pull web`.

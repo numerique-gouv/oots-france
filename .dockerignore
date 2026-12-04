@@ -7,6 +7,8 @@ docs/prompts
 log
 tmp
 vendor/bundle
+# The Node kit runs in an image of its own, never in the application's.
+kits
 .bundle
 .env*
 # `COPY . /usr/src/app` in the Dockerfile would otherwise put the credentials

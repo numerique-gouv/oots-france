@@ -183,8 +183,26 @@ jobs:
           timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:'"$PORT_OOTS_FRANCE"'/up; do sleep 2; done'
           timeout 60 sh -c 'until curl -sf -o /dev/null http://localhost:3100/api/v2/.well-known/openid-configuration; do sleep 2; done'
 
+      - name: Démarre les deux serveurs d'exemple du kit serveur Node
+        # In `web`'s network namespace, so started after it; each draws its key
+        # at its first start. `features/kit_node.feature` waits for them to
+        # answer before registering them.
+        run: docker compose up --detach kit-node-avec kit-node-sans
+
       - name: Joue le test e2e
         run: make e2e
+
+      - name: Vérifie l'installation d'un serveur d'exemple par la commande du kit
+        # Green for the SIRET the scenarios registered; red, on the
+        # registration line (`Inscription`), for one nobody registered.
+        run: |
+          set -o pipefail
+          verifier() {
+            docker compose exec -T "$@" kit-node-avec oots-france verifier --cles http://localhost:4100/auth/cles_publiques
+          }
+          verifier
+          if verifier -e OOTS_SIRET=00000000000099 | tee inconnu.log; then exit 1; fi
+          grep -q '^ÉCHEC  Inscription : OOTS-France ne connaît pas le SIRET 00000000000099' inconnu.log
 
       - name: Vérifie que la passerelle a remis chaque notification
         # A notification the plugin holds for failed is retried even though the
@@ -224,7 +242,7 @@ jobs:
 
       - name: Logs de l'application en cas d'échec
         if: failure()
-        run: docker compose logs web fake-france-connect || true
+        run: docker compose logs web fake-france-connect kit-node-avec kit-node-sans || true
 
       - name: Arrête la pile
         if: always()

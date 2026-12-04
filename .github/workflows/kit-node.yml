@@ -1,0 +1,42 @@
+name: Kit serveur Node
+
+# The unit tests of the Node kit, `kits/node/`, on a bare runner: they stand
+# against a fake OOTS-France written in `node:http`, and start the two example
+# servers against it. The examples are also played against the whole stack, by
+# `e2e.yml`, which alone has the gateway.
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+concurrency:
+  group: kit-node-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit-node:
+    name: Kit serveur Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: kits/node
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The Node of `kits/node/Dockerfile`, which runs the examples end to end.
+      # The package declares a lower floor, 20.19, from which a CommonJS server
+      # can `require` the ESM-only kit and `jose`.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: kits/node/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm test
