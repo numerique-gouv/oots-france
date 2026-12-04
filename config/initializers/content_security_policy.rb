@@ -1,29 +1,30 @@
-# Be sure to restart your server when you modify this file.
+# The policy every HTML page carries, enforced in every environment. Only the
+# deployment's own origin is admitted: the DSFR, the import map and Swagger UI
+# are all served from it. The inline scripts `javascript_importmap_tags` writes
+# carry the response's nonce; no inline script runs without it.
+#
+# No `form-action`: the return form of a preview session posts to whatever
+# address the correspondent chose, and the only source admitting any such
+# address, `https:`, would protect nothing.
+#
+# GoodJob's dashboard completes only the directives left empty here and keeps
+# the nonce generator below, so `/admin/jobs` runs under this same policy.
+Rails.application.configure do
+  config.content_security_policy do |policy|
+    policy.default_src :self
+    policy.script_src  :self
+    policy.style_src   :self
+    # The DSFR stylesheet embeds its icons as `data:` URIs.
+    policy.img_src     :self, :data
+    policy.font_src    :self
+    policy.object_src  :none
+    policy.base_uri    :self
+  end
 
-# Define an application-wide content security policy.
-# See the Securing Rails Applications Guide for more information:
-# https://guides.rubyonrails.org/security.html#content-security-policy-header
-
-# Rails.application.configure do
-#   config.content_security_policy do |policy|
-#     policy.default_src :self, :https
-#     policy.font_src    :self, :https, :data
-#     policy.img_src     :self, :https, :data
-#     policy.object_src  :none
-#     policy.script_src  :self, :https
-#     policy.style_src   :self, :https
-#     # Specify URI for violation reports
-#     # policy.report_uri "/csp-violation-report-endpoint"
-#   end
-#
-#   # Generate session nonces for permitted importmap, inline scripts, and inline styles.
-#   config.content_security_policy_nonce_generator = ->(request) { request.session.id.to_s }
-#   config.content_security_policy_nonce_directives = %w(script-src style-src)
-#
-#   # Automatically add `nonce` to `javascript_tag`, `javascript_include_tag`, and `stylesheet_link_tag`
-#   # if the corresponding directives are specified in `content_security_policy_nonce_directives`.
-#   # config.content_security_policy_nonce_auto = true
-#
-#   # Report violations without enforcing the policy.
-#   # config.content_security_policy_report_only = true
-# end
+  # Random per response rather than the session id Rails suggests: a public page
+  # served without a session would otherwise get an empty nonce. `style-src`
+  # carries it too: the Turbo of GoodJob's dashboard inserts the `<style>` of its
+  # progress bar under the nonce `csp_meta_tag` publishes.
+  config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
+  config.content_security_policy_nonce_directives = %w[script-src style-src]
+end
