@@ -102,6 +102,13 @@ en:
         subject: FranceConnect+ identifier
         id_token: ID Token
         france_connect: FranceConnect+ that attested the identity
+      evidence_type_form:
+        title_en: Name in English
+        title_fr: Name in French
+        description_en: Description in English
+        description_fr: Description in French
+        formats: Formats delivered
+        level_of_assurance: Level of assurance
     errors:
       models:
         address:
@@ -191,6 +198,11 @@ en:
               inclusion: "is “%{value}”, whereas the TDD only admit %{admitted}"
             gender:
               inclusion: "is “%{value}”, whereas FranceConnect+ only publishes %{admitted}"
+        evidence_type_form:
+          attributes:
+            formats:
+              structured_alone: "cannot be JSON or XML alone without a data model; add a PDF or an image (%{rules})"
+              modelled_withdrawn: "cannot lose %{formats} here, published with a data model"
   accueil:
     index:
       hero:
@@ -1808,12 +1820,29 @@ en:
         male: Male
         female: Female
         unspecified: Not specified
+    lcm_submission_status:
+      pending: A publication to the directories is waiting for the answer of the Common Services.
+      succeeded: The publication to the directories succeeded.
+      unanswered: >-
+        The Common Services did not answer the publication in time: it is neither confirmed nor refused.
+        The list says what the directories publish.
+      unattributed: >-
+        An answer of the Common Services arrived that could not be attributed to a publication: it is neither
+        confirmed nor refused. The list says what the directories publish.
+      failed: The Common Services refused the publication.
+      unreadable: The answer of the Common Services to the publication is unreadable.
+      not_sent: The gateway refused the publication; nothing was sent.
+      received_under: "Received under the action %{action}:"
   models:
     business_rule_violation:
       sentence: "%{rule}: %{description}"
     associated_document:
       unrequestable: >-
         Unknown associated documents: %{values}. Only %{requestable} can be requested.
+    declaration:
+      revision:
+        services: "%{classification}: %{count} data services published"
+        parties: "%{providers} provider(s), %{access_services} access point(s) published for France"
     delivery_error:
       summary: "%{code}: %{detail}"
     exchange:
@@ -1972,6 +2001,11 @@ en:
       invalid_directory_entry: The directory published an entry that a message cannot carry
       invalid_token: Invalid beneficiary token
       lcm_submission_waiting: An LCM submission is waiting for its answer, no other leaves before its outcome or its deadline
+      evidence_type_unpublished: The directories no longer publish this evidence type for France; nothing was sent
+      evidence_type_services: This evidence type is not published under a single data service; nothing was sent
+      french_parties: The directories do not publish a single provider and a single access point for France; nothing was sent
+      modelled_format_withdrawn: The directories publish this format with a data model, which is not withdrawn from here; nothing was sent
+      requirement_no_match: France declares it issues no evidence for this requirement (NoMatch); nothing was sent
       no_evidence_type: No evidence type in this country
       no_provider: No provider in this country
       preview_not_awaited: No preview is awaiting confirmation
@@ -2367,6 +2401,33 @@ en:
             declared: With evidence declared by France
             undeclared: Without evidence declared by France
           none_declared: No French evidence is declared for this requirement.
+          add: Add a French evidence type
+      evidence_types:
+        new:
+          title: Add a French evidence type
+          requirement_html: For the requirement %{requirement}.
+        edit:
+          title: Edit “%{name}”
+          requirement_html: French evidence type of the requirement %{requirement}.
+        form:
+          refused: The form was not saved
+          limit:
+            one: "%{count} character at most."
+            other: "%{count} characters at most."
+          formats_hint: The formats the data service delivers this evidence in.
+          levels:
+            Low: Low
+            Substantial: Substantial
+            High: High
+          save: Save and publish
+          cancel: Cancel
+        not_sent: The gateway refused the publication; nothing was sent
+      submissions:
+        show:
+          title: Publishing to the directories
+          waiting: >-
+            The publication has left for the Common Services of the European Commission. This page waits for their
+            answer and refreshes itself.
     home:
       show:
         heading: Administration
@@ -2599,6 +2660,7 @@ en:
         combination_html: Evidence Type List <strong>%{label}</strong>, required as a whole
         no_format: No format published in the Data Service Directory
         see_providers: See the providers
+        edit: Edit
       no_match:
         declared: This country declares that it issues no evidence for this requirement.
       swept:

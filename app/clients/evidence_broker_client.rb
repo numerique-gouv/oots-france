@@ -35,9 +35,12 @@ class EvidenceBrokerClient
   # is about, which chapter 3.2.4 §4.3.1 has it carry whole, and the evidence
   # types satisfying it in that country. What a request starting from a
   # requirement it already knows needs, with no first query to read it from.
+  #
+  # Without a country, the requirement as the catalogue publishes it, whoever
+  # declares it.
   def requirement_evidence(requirement_id:, country_code:, parser: EvidenceTypesResponseParser)
     @query.search(
-      { queryId: EVIDENCE_TYPES_QUERY, 'requirement-id': requirement_id, 'country-code': country_code },
+      { queryId: EVIDENCE_TYPES_QUERY, 'requirement-id': requirement_id, 'country-code': country_code }.compact,
       parser:,
     )
   end

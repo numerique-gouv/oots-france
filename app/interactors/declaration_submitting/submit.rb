@@ -2,10 +2,11 @@ module DeclarationSubmitting
   # Submits to the Lifecycle Management interface the combined submission of
   # what the directories publish for France, read past the cache at each
   # submission (chapter 3.6.3 §3.1: a submission replaces everything a member
-  # state publishes).
+  # state publishes) — or the declaration a step before revised from that
+  # reading.
   class Submit < ApplicationInteractor
     def call
-      declaration = reading.read
+      declaration = context.declaration || reading.read
       refuse_incomplete(declaration)
 
       context.declaration = declaration
