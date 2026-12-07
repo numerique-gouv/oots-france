@@ -1265,6 +1265,9 @@ en:
       required: The environment variable %{name} is mandatory and cannot be empty.
       retention_below_floor: "DUREE_RETENTION_JOURNAL_MOIS is %{months}: article 17(4) of implementing regulation (EU) 2022/1463 requires keeping at least %{floor}."
       timeouts_out_of_order: "%{longer} is %{longer_value} and %{shorter} is %{shorter_value}: TDD chapter 4.4 requires the waiting side to allow more than the other side allows itself to act, transport included."
+  middleware:
+    error_pages:
+      not_rendered: "Error page of %{path} not rendered, the static page served in its place: %{error}"
   parsers:
     not_a_query_response: The received message is not a QueryResponse.
     plugin_unreadable: Unreadable plugin response.
@@ -1895,6 +1898,23 @@ en:
       preview_not_awaited: This exchange is not awaiting the confirmation of a preview.
       resume_location_invalid: The return URL must be an absolute URL in https:// or http://
       provider_classifications_incomplete: Each classificationFournisseur of the first request must be provided again
+  error_pages:
+    show:
+      mention: Error %{status}
+      home: Home page
+      contact: Contact us
+      not_found:
+        title: Page not found
+        lead: The page you are looking for cannot be found. We apologise for the inconvenience.
+        body_html: "If you typed the web address in the browser, check that it is correct. The page may no longer be available.<br>In that case, you can go on to our home page.<br>Otherwise, contact us so that we can direct you to the right information."
+      unexpected:
+        title: Unexpected error
+        lead: Try refreshing the page, or try again later.
+        body_html: Sorry, the service has run into a problem; we are working to fix it as quickly as possible.
+      refused:
+        title: Request refused
+        lead: Your request could not be processed.
+        body_html: "If you submitted a form, it may have expired: reload the page that carries it and start again. Otherwise, check the address typed in the browser."
   returns:
     show:
       unknown: This return URL is unknown.

@@ -158,8 +158,9 @@ export default class extends Controller {
     // Only what this application wrote for this address is spliced into the
     // page, and only a header it sets itself can say so. Two documents would
     // otherwise land in the card: the `502` nginx answers out of its own pocket
-    // when nothing runs behind it, and `public/500.html`, whose stylesheet would
-    // apply to everything around it. Neither is an answer, so both fail here.
+    // when nothing runs behind it, and an error page of this application, a
+    // whole document whose stylesheets would apply to everything around it.
+    // Neither is an answer, so both fail here.
     if (response.headers.get('Deferred-Fragment') !== '1') return this.fail()
 
     return response.text().then((html) => {

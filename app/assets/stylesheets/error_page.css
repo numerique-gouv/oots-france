@@ -1,0 +1,11 @@
+/*
+ * The pictogram of an error page, at the size the DSFR's model of the page
+ * gives its artwork.
+ */
+.error-page__pictogram .pictogram {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  max-width: 10rem;
+  width: 100%;
+}

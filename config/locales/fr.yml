@@ -1668,6 +1668,9 @@ fr:
       required: La variable d'environnement %{name} est obligatoire et ne peut pas être vide.
       retention_below_floor: "DUREE_RETENTION_JOURNAL_MOIS vaut %{months} : l'article 17(4) du règlement d'exécution (UE) 2022/1463 impose d'en conserver %{floor} au minimum."
       timeouts_out_of_order: "%{longer} vaut %{longer_value} et %{shorter} %{shorter_value} : le chapitre 4.4 des TDD impose que le côté qui attend accorde plus que ce que l'autre s'accorde pour agir, transport compris."
+  middleware:
+    error_pages:
+      not_rendered: "Page d'erreur de %{path} non rendue, la page statique servie à sa place : %{error}"
   parsers:
     # Dits par plusieurs lecteurs, d'où leur place au-dessus d'eux.
     not_a_query_response: Le message reçu n'est pas une QueryResponse.
@@ -2599,6 +2602,26 @@ fr:
       preview_not_awaited: Cet échange n'attend pas la confirmation d'une prévisualisation.
       resume_location_invalid: L'adresse de retour doit être une adresse absolue en https:// ou http://
       provider_classifications_incomplete: Chaque classificationFournisseur de la première requête doit être redonnée
+  # La page d'une erreur qu'aucune action n'a rendue elle-même, sur le modèle
+  # « Pages d'erreur » du DSFR. Les pages 400 et 422 n'y ont pas de modèle :
+  # leurs mots sont à nous, sur la forme du 404.
+  error_pages:
+    show:
+      mention: Erreur %{status}
+      home: Page d'accueil
+      contact: Contactez-nous
+      not_found:
+        title: Page non trouvée
+        lead: La page que vous cherchez est introuvable. Excusez-nous pour la gêne occasionnée.
+        body_html: "Si vous avez tapé l'adresse web dans le navigateur, vérifiez qu'elle est correcte. La page n'est peut-être plus disponible.<br>Dans ce cas, pour continuer votre visite, vous pouvez consulter notre page d'accueil.<br>Sinon, contactez-nous pour que l'on puisse vous rediriger vers la bonne information."
+      unexpected:
+        title: Erreur inattendue
+        lead: Essayez de rafraîchir la page ou bien réessayez plus tard.
+        body_html: Désolé, le service rencontre un problème, nous travaillons pour le résoudre le plus rapidement possible.
+      refused:
+        title: Requête refusée
+        lead: Votre demande n'a pas pu être traitée.
+        body_html: "Si vous avez envoyé un formulaire, il a peut-être expiré : rechargez la page qui le porte et recommencez. Sinon, vérifiez l'adresse saisie dans le navigateur."
   # Ce que l'adresse de retour répond quand elle ne ramène personne : du texte
   # brut, aucune page n'étant rendue à l'usager.
   returns:
