@@ -46,7 +46,7 @@ RSpec.describe 'db/seeds.rb' do
     named = AuditEvent.where.not(evidence_identifier: nil)
 
     expect(named.pluck(:event_type).uniq).to match_array(%w[response_sent response_received])
-    expect(named.count).to eq(6)
+    expect(named.count).to eq(7)
   end
 
   # RG10: what the journal keeps of a document France served has to be
@@ -234,7 +234,7 @@ RSpec.describe 'db/seeds.rb' do
       .reject { |one| one.evidence_subject.nil? }
 
     expect(carrying.map { |one| [one.event_type, one.exchange.status] })
-      .to match_array(Array.new(3) { %w[response_received delivered] })
+      .to match_array(Array.new(4) { %w[response_received delivered] })
   end
 
   # The evidence type the demonstration gives a served document, no column of the

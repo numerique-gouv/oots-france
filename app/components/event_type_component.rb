@@ -5,6 +5,7 @@ class EventTypeComponent < ViewComponent::Base
     'response_sent' => :success,
     'response_received' => :success,
     'evidence_delivered' => :success,
+    'evidence_erased' => :warning,
     'error_sent' => :warning,
     'error_received' => :warning,
     'request_refused' => :error,

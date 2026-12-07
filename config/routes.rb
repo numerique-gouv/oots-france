@@ -50,6 +50,10 @@ Rails.application.routes.draw do
     # reads back here the state of the exchange whose identifier it was given.
     get 'demandes/:exchange_id', to: 'evidence_requests#show', as: :evidence_request
 
+    # The evidence France holds for a procedure that declared no delivery
+    # address, withdrawn once.
+    get 'demandes/:exchange_id/document', to: 'held_evidences#show', as: :held_evidence, format: false
+
     # Chapter 4.9: the procedure confirms the preview a correspondent asked for,
     # and France emits the second request.
     post 'demandes/:exchange_id/previsualisation', to: 'preview_confirmations#create', as: :preview_confirmation

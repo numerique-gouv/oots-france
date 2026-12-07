@@ -26,9 +26,11 @@
 class EvidenceForwarder
   TIMEOUT = 10
 
-  # The gateway erased the message as it handed it over, so a delivery lost to
-  # a passing failure is evidence lost: what got no HTTP answer, and a gateway
-  # in front of the service provider that could not reach it, are tried again.
+  # The gateway erased the message as it handed it over, so a delivery that
+  # fails for good leaves the evidence held for withdrawal. A passing failure is
+  # worth retrying, to spare the provider that detour: what got no HTTP answer,
+  # and a gateway in front of the service provider that could not reach it, are
+  # tried again.
   # A delivery whose answer was lost may thus arrive twice, under the same
   # signature, and the contract asks the receiver to accept each one.
   RETRY = {

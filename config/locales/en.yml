@@ -743,9 +743,9 @@ en:
           question: What does my procedure receive, and in what form?
           answer: >-
             The evidence as the other country issued it — a PDF most often, sometimes structured
-            data —, delivered to the reception address the team registers for your procedure. You
-            file it like an uploaded document. Retrieval by your server, without a reception
-            address, is in preparation.
+            data —, delivered to the reception address (webhook) the team registers for your procedure or,
+            without a reception address, retrieved by your server within twenty-four hours. You
+            file it like an uploaded document.
         failure:
           question: What if the other country does not answer, or refuses?
           answer: >-
@@ -1215,6 +1215,8 @@ en:
       failed: "Cannot expire exchange %{id}: %{error}"
     expire_preview_sessions_job:
       failed: "Cannot expire preview %{id}: %{error}"
+    erase_held_evidences_job:
+      failed: "Cannot erase held evidence %{id}: %{error}"
   lib:
     audit_trail:
       unreadable_field: "Field \"%{field}\" unreadable, absent from the log line: %{error}"
@@ -1996,6 +1998,9 @@ en:
       demo_unexpected: Unexpected response from the query service
       demo_unreachable: The query service could not be reached
       evidence_type_unchosen: No evidence type chosen among those the country publishes
+      evidence_erased: "The evidence has already been withdrawn, or twenty-four hours have passed since it arrived: it is erased."
+      evidence_not_arrived: The evidence of this exchange has not arrived yet.
+      evidence_not_held: No evidence is held for this exchange — it was delivered to the reception address, or the exchange settled without evidence.
       exemption_not_declared: Preview exemption not declared
       format_not_published: Format not published for this evidence
       gateway_refused: The gateway refused the message
@@ -2094,6 +2099,8 @@ en:
       reject_unidentified_request:
         unidentified: The header does not carry the two required correlation identifiers.
     evidence_request:
+      erase_held:
+        erased: "Held evidence erased without having been withdrawn, exchange %{id}"
       check_registration:
         procedure_not_registered: "Procedure %{procedure_code} is not registered for this requester."
         exemption_not_declared: >-
@@ -2136,6 +2143,8 @@ en:
         already_settled: "Response ignored, exchange %{id} is already settled"
         already_delivering: "Response ignored, another process is already handing over the evidence of exchange %{id}"
         foreign_request: "Response ignored, it does not carry the request identifier of exchange %{id}"
+        settled_meanwhile: "Evidence discarded, exchange %{id} settled otherwise before it could be held"
+        delivery_failed: "Delivery of the evidence of exchange %{id} refused, evidence held for withdrawal: %{error}"
       process:
         unreadable_logged: "Unreadable message (%{id}): %{error}"
         unknown_action: "Unknown ebMS action: \"%{action}\"."
@@ -2252,6 +2261,7 @@ en:
         response_received: Response received
         error_received: Error received
         evidence_delivered: Evidence delivered
+        evidence_erased: Held evidence erased unwithdrawn
         request_received: Request received
         response_sent: Response sent
         error_sent: Error sent

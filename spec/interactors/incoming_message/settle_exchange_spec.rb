@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe IncomingMessage::SettleExchange do
+  include ActiveSupport::Testing::TimeHelpers
+
   subject(:settle) do
     described_class.call(message:, exchange: correlated(message), evidence_forwarder:, requesters:,
       audit_trail: AuditTrail.new)
@@ -588,14 +590,101 @@ RSpec.describe IncomingMessage::SettleExchange do
     end
   end
 
-  # The reservation is deliberately one-way: `IncomingMessage::Process` settles
-  # the exchange on a handover that raises, so giving it back would only let a
-  # later response re-enter a delivery whose outcome nobody knows.
+  # The reservation is deliberately one-way: giving it back would let a later
+  # response re-enter a delivery whose outcome nobody knows.
   it 'keeps the reservation when the handover fails' do
     allow(evidence_forwarder).to receive(:deliver).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
 
-    expect { settle }.to raise_error(Faraday::ConnectionFailed)
+    settle
+
     expect(exchange.reload.delivering_at).to be_present
+  end
+
+  # OOTS-357: evidence France holds for the requester to withdraw.
+  describe 'the evidence held' do
+    let(:evidence) { message.evidence(exchange.requested_format) }
+
+    # CA2.
+    context 'when the requester declares a delivery address' do
+      it 'pushes the evidence and keeps no copy' do
+        settle
+
+        expect(evidence_forwarder).to have_received(:deliver)
+        expect(HeldEvidence.count).to eq(0)
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: nil)
+      end
+    end
+
+    # CA3, RG3.
+    context 'when the requester declares none' do
+      before do
+        RequesterRegistration.register!(siret: '00000000000002', name: 'Mairie', jwks_url: 'https://mairie.example/cles',
+          procedures: { '00' => nil })
+      end
+
+      it 'pushes nothing, and holds the evidence encrypted' do
+        freeze_time do
+          settle
+
+          expect(evidence_forwarder).not_to have_received(:deliver)
+          expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: 24.hours.from_now)
+        end
+
+        held = HeldEvidence.sole
+        expect(held.part).to eq(evidence)
+        expect(held.read_attribute_before_type_cast(:content)).not_to include(Base64.strict_encode64(evidence.content))
+      end
+
+      # Settled otherwise since it was read: nothing holds the evidence, and the
+      # journal says it was turned away.
+      it 'journals the evidence turned away when the exchange no longer takes a delivery' do
+        found = correlated(message)
+        allow(found).to receive(:claim_delivery!).and_wrap_original do |claim|
+          Exchange.where(id: found.id).update_all(status: 'declined')
+          claim.call
+        end
+
+        described_class.call(message:, exchange: found, evidence_forwarder:, requesters:, audit_trail: AuditTrail.new)
+
+        expect(HeldEvidence.count).to eq(0)
+        expect(AuditEvent.where(event_type: 'response_refused').pluck(:detail)).to eq(%w[settled_meanwhile])
+      end
+
+      # RG9: the line is written at the withdrawal, not at the arrival.
+      it 'journals no delivery' do
+        settle
+
+        expect(AuditEvent.where(event_type: 'evidence_delivered')).not_to exist
+      end
+    end
+
+    # CA11, RG11: once the forwarder has made its attempts, the evidence is
+    # held as though no address had been declared, and never pushed again.
+    {
+      'answers 500' => Faraday::ServerError.new('500'),
+      'cannot be reached' => Faraday::ConnectionFailed.new('connexion refusée'),
+    }.each do |what, error|
+      context "when the delivery address #{what}" do
+        before { allow(evidence_forwarder).to receive(:deliver).and_raise(error) }
+
+        it 'holds the evidence and settles the exchange delivered' do
+          settle
+
+          expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
+          expect(HeldEvidence.sole.part).to eq(evidence)
+          expect(evidence_forwarder).to have_received(:deliver).once
+        end
+
+        it 'says so to the application log, and journals no delivery' do
+          allow(Rails.logger).to receive(:error)
+
+          settle
+
+          expect(Rails.logger).to have_received(:error).with(include(exchange.exchange_id))
+          expect(AuditEvent.where(event_type: 'evidence_delivered')).not_to exist
+        end
+      end
+    end
   end
 
   # `processable?` lets a presumed exchange through, so two late responses both
