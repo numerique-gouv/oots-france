@@ -715,7 +715,7 @@ def card_answered?
         !card.querySelector('[data-demo-card-target~="foot"] > template.scenario-pending')
     })()
   JS
-rescue Ferrum::NoExecutionContextError, Ferrum::NodeNotFoundError
+rescue Ferrum::NoExecutionContextError, Ferrum::ExecutionContextDestroyedError, Ferrum::NodeNotFoundError
   false
 end
 

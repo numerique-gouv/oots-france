@@ -9,7 +9,7 @@
 # to refuse; and cut the connection, so that no answer arrives at all.
 #
 # All four rest on Chrome's `Fetch` domain, which Ferrum exposes as
-# `network.intercept` plus a subscription to its `Fetch.requestPaused` event.
+# `network.intercept` plus its `on(:request)` callbacks.
 #
 # A scenario declares what is to become of the successive requests it cares
 # about — `pass.hold`, `cut.cut.cut` — and everything past that list goes its
@@ -44,7 +44,17 @@ class InterceptedRequests
 
   # Held until the scenario releases it. What `held` then waits on, and what
   # makes the hold deterministic rather than timed.
-  def hold = plan(:hold) { |request| @paused.push(request) }
+  #
+  # Ferrum continues every paused request no `on(:request)` callback handled by
+  # the time it returns, and offers no public way to defer one: setting its
+  # status is the only thing its chain reads as handled without sending a
+  # terminal command, which `release` sends later.
+  def hold
+    plan(:hold) do |request|
+      request.status = :held
+      @paused.push(request)
+    end
+  end
 
   # Answered in the browser, with a document this application never wrote — the
   # `502` nginx renders out of its own pocket when nothing runs behind it. No
@@ -143,14 +153,11 @@ class InterceptedRequests
   # request and hands back control, the scenario's own thread being what releases
   # it.
   #
-  # The subscription is registered once however many treatments are planned, and
-  # the refusal that guards it is not decoration: `Ferrum::Client` *appends* a
-  # subscriber rather than replacing one, and delivers every
-  # `Fetch.requestPaused` to all of them. Two would each send their own terminal
-  # command for the same paused request, where the `Fetch` domain admits one —
-  # and every command going out asynchronously, the second would fail out of
-  # sight of the scenario that caused it. That is also why one pattern serves a
-  # scenario: `Fetch.enable` carries one set at a time.
+  # The callback is registered once however many treatments are planned: Ferrum
+  # *appends* each `on(:request)` to a chain and hands a request to the next one
+  # only while it is unhandled, so a second callback of this double would never
+  # see the requests the first passed on to its default. One pattern serves a
+  # scenario for the same reason: `Fetch.enable` carries one set at a time.
   def plan(mode, &treatment)
     @lock.synchronize do
       @treatments.push(treatment)
@@ -162,19 +169,18 @@ class InterceptedRequests
     self
   end
 
-  # The raw event rather than `on(:request)`: Ferrum 0.21 continues a request no
-  # `:request` callback handled by the time it returns, which would let a held
-  # request through to the server at once.
+  # `on(:request)` and never the raw `Fetch.requestPaused`: Ferrum answers that
+  # event itself through its own chain, so a second subscriber would race it to
+  # the one terminal command the `Fetch` domain admits per request — and lose.
+  # `intercept` first, to narrow what the chain pauses to the pattern.
   def arm
     browser.network.intercept(pattern:)
-    browser.on('Fetch.requestPaused') do |params|
-      request = Ferrum::Network::InterceptedRequest.new(browser.page.client, params)
+    browser.on(:request) do |request|
       record(request)
       next_treatment(request).call(request)
     rescue StandardError => e
-      # An exception here dies on Ferrum's thread, which `loop`s over the events
-      # and stops on it: the request would stay paused, every later one with it,
-      # and Cucumber would report a Capybara timeout naming nothing. Kept for
+      # Ferrum would only print an exception raised here, on its own thread, and
+      # Cucumber would then report a Capybara timeout naming nothing. Kept for
       # the scenario's thread, and the request let through so nothing waits.
       @lock.synchronize { @failure ||= e }
       release_quietly(request)
