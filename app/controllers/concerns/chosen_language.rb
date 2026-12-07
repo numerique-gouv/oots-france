@@ -20,14 +20,41 @@ module ChosenLanguage
 
   def self.language(value) = value.to_s.to_sym.presence_in(LANGUAGES)
 
-  def self.read(cookies) = language(cookies[COOKIE]) || I18n.default_locale
+  def self.chosen(cookies) = language(cookies[COOKIE])
+
+  def self.read(cookies) = chosen(cookies) || I18n.default_locale
+
+  # The first of the site's languages an `Accept-Language` header names (RFC
+  # 9110 §12.5.4), by weight, a weight of zero refusing the language (§12.4.2).
+  # The RFC leaves ties open: the earlier entry wins.
+  def self.accepted(header)
+    header.to_s.split(',').each_with_index
+      .filter_map { |entry, index| weighed(entry, index) }
+      .min_by { |_, rank| rank }&.first
+  end
+
+  def self.weighed(entry, index)
+    range, *parameters = entry.split(';').map(&:strip)
+    chosen = language(range.to_s.split('-').first.to_s.downcase)
+    weight = quality(parameters)
+
+    [chosen, [-weight, index]] if chosen && weight.positive?
+  end
+
+  def self.quality(parameters)
+    quality = parameters.find { it.start_with?('q=') }
+    quality ? quality.delete_prefix('q=').to_f : 1.0
+  end
+  private_class_method :weighed, :quality
 
   private
 
   # Around the whole action and not as an `around_action`: the page a
   # `rescue_from` handler renders comes after the callbacks have unwound, and
   # would otherwise be rendered in the default locale.
-  def process_action(...) = I18n.with_locale(ChosenLanguage.read(cookies)) { super }
+  def process_action(...) = I18n.with_locale(page_language) { super }
+
+  def page_language = ChosenLanguage.read(cookies)
 
   # The selector's link lands here, and is sent back to the same address
   # without the parameter, so that the address stays the page's own.
