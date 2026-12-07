@@ -13,6 +13,7 @@ class EventTypeComponent < ViewComponent::Base
     'message_unreadable' => :error,
     'message_unhandled' => :error,
     'answer_not_sent' => :error,
+    'answer_outcome_unknown' => :warning,
     'preview_visited' => :info,
     'preview_identified' => :info,
     'preview_decided' => :info,

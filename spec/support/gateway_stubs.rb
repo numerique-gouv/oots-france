@@ -19,13 +19,23 @@ module GatewayStubs
   def refusal_cause = REFUSAL_CAUSE
 
   def refuse_submissions(gateway)
+    fail_submissions(gateway) { it.to_return(status: 500, body: read_fixture('incoming/domibus/soumissionRefusee.xml')) }
+  end
+
+  # The real client behind the double, over a `submitMessage` the block makes
+  # fail: whether the answer may have gone out is the client's to say, from
+  # what its transport raised.
+  def fail_submissions(gateway)
     allow(Settings).to receive_messages(domibus_base_url: 'http://domibus:8080/domibus',
       domibus_credentials: { login: 'oots', password: 'secret' })
-    stub_request(:post, 'http://domibus:8080/domibus/services/wsplugin/submitMessage')
-      .to_return(status: 500, body: read_fixture('incoming/domibus/soumissionRefusee.xml'))
+    yield stub_request(:post, 'http://domibus:8080/domibus/services/wsplugin/submitMessage')
     client = DomibusClient.new(connection: DomibusClient.connection)
     allow(gateway).to receive(:submit) { |envelope| client.submit(envelope) }
   end
+
+  # What the client raises once a gateway refused every connection: certain
+  # that nothing left.
+  def connection_refused = Faraday::ConnectionFailed.new(Errno::ECONNREFUSED.new)
 
   # The error the real client raises on that refusal, for a spec that stubs
   # what reads it.

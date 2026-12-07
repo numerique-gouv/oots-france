@@ -3188,13 +3188,15 @@ fr:
         response_sent: Réponse émise
         error_sent: Erreur émise
         response_refused: Réponse écartée
-        # Les trois qui disent qu'il ne s'est rien passé d'autre : un message
-        # dont l'enveloppe n'a pas pu être lue, un dont l'action ne désigne
-        # aucun traitement, et une réponse française que la passerelle n'a pas
-        # prise.
+        # Ceux qui disent qu'il ne s'est rien passé d'autre : un message dont
+        # l'enveloppe n'a pas pu être lue, un dont l'action ne désigne aucun
+        # traitement, une réponse française que la passerelle n'a pas prise, et
+        # une dont on ignore si elle l'a prise — partie sans qu'une réponse
+        # lisible ne revienne.
         message_unreadable: Message illisible
         message_unhandled: Message non traité
         answer_not_sent: Réponse non remise
+        answer_outcome_unknown: Réponse à l'issue inconnue
         # Les trois pas de l'usager dans l'espace de prévisualisation de la
         # France (chapitre 4.8 §3.2, article 17 du règlement 2022/1463) : la
         # visite, l'identité qu'il y établit (chapitre 4.9 §2, étape 18) et son

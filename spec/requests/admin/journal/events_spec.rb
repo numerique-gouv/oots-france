@@ -112,6 +112,17 @@ RSpec.describe 'Admin::Journal::Events' do
       expect(response.body).not_to include('exclu-par-le-filtre')
     end
 
+    # OOTS-390, CA7: the two answers that did not go through, told apart.
+    it 'narrows on the answers whose outcome is unknown' do
+      create(:audit_event, event_type: 'answer_not_sent', exchange_id: 'exclu-par-le-filtre')
+      create(:audit_event, event_type: 'answer_outcome_unknown', exchange_id: 'attendu-du-filtre')
+
+      get admin_journal_root_path(event_type: 'answer_outcome_unknown')
+
+      expect(response.body).to include('attendu-du-filtre')
+      expect(response.body).not_to include('exclu-par-le-filtre')
+    end
+
     # The filter refuses it rather than ignoring it: widening a listing under a
     # heading claiming the opposite is what `SubmittedCriteria` exists to stop.
     it 'refuses an unknown event type rather than widening the listing' do
@@ -126,18 +137,19 @@ RSpec.describe 'Admin::Journal::Events' do
 
   # Rendered, not merely raised: `full_messages` is what looks the translation
   # up, and a missing key takes the whole page down with it.
-  # The three types record that nothing else happened, so each has a badge and a
+  # These types record that nothing else happened, so each has a badge and a
   # label of its own — both derived from `EVENT_TYPES`, which is exactly why a
   # type added without them would go unnoticed until an operator met it.
-  it 'shows the three lines that record that nothing else happened' do
+  it 'shows the lines that record that nothing else happened' do
     create(:audit_event, event_type: 'message_unreadable', message_id: 'un-message',
       exchange_id: nil, conversation_id: nil, procedure_code: nil, evidence_requester_id: nil)
     create(:audit_event, event_type: 'message_unhandled', ebms_action: 'SomethingElse')
     create(:audit_event, event_type: 'answer_not_sent', message_id: nil)
+    create(:audit_event, event_type: 'answer_outcome_unknown', message_id: nil)
 
     get admin_journal_root_path
 
-    %w[message_unreadable message_unhandled answer_not_sent].each do |type|
+    %w[message_unreadable message_unhandled answer_not_sent answer_outcome_unknown].each do |type|
       expect(response.body).to include(CGI.escapeHTML(I18n.t("admin.journal.event_types.#{type}")))
     end
   end

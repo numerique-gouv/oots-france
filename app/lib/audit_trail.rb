@@ -85,13 +85,15 @@ class AuditTrail
   # did. What the line is for is the RegRep body: the gateway never took it, and
   # no other place holds it.
   def answer_not_sent(reason:, exception: nil, **answer)
-    record(
-      'answer_not_sent',
-      ebms_action: exception ? EbmsAction::EXCEPTION_RESPONSE : EbmsAction::EXECUTE_QUERY_RESPONSE,
-      edm_error_code: exception&.code,
-      detail: reason,
-      **answered(**answer),
-    )
+    record('answer_not_sent', **undelivered(reason:, exception:, **answer))
+  end
+
+  # The same answer, where the request left and nothing came back that says
+  # whether the gateway took it: a line saying it did not would affirm what the
+  # code knows it does not know. Kept whole all the same, for whatever the
+  # gateway did with it.
+  def answer_outcome_unknown(reason:, exception: nil, **answer)
+    record('answer_outcome_unknown', **undelivered(reason:, exception:, **answer))
   end
 
   # Recorded before the message is dispatched, and not inside the handler that
@@ -222,6 +224,15 @@ class AuditTrail
       **AuditEvent.authorities(requesting: requester, providing: provider),
       **AuditEvent.circulated(first_part),
       ebms_header:,
+    }
+  end
+
+  def undelivered(reason:, exception:, **answer)
+    {
+      ebms_action: exception ? EbmsAction::EXCEPTION_RESPONSE : EbmsAction::EXECUTE_QUERY_RESPONSE,
+      edm_error_code: exception&.code,
+      detail: reason,
+      **answered(**answer),
     }
   end
 

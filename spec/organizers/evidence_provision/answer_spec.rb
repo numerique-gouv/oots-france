@@ -911,7 +911,8 @@ RSpec.describe EvidenceProvision::Answer do
   describe 'a gateway that will not take the answer' do
     let(:gateway) { instance_double(DomibusClient) }
 
-    before { allow(gateway).to receive(:submit).and_raise(Faraday::ConnectionFailed, 'connexion refusée') }
+    # OOTS-390, CA1: refused at every attempt, nothing ever left.
+    before { fail_submissions(gateway) { it.to_raise(Errno::ECONNREFUSED) } }
 
     it 'journals the attempt, and still lets the failure surface' do
       expect { answer }.to raise_error(Faraday::ConnectionFailed)
@@ -924,7 +925,7 @@ RSpec.describe EvidenceProvision::Answer do
         request_id: message.body.request_id,
         country_code: 'FR',
         edm_error_code: nil,
-        detail: 'connexion refusée',
+        detail: a_string_including('Connection refused'),
         # The gateway never named the message, there being none: a line
         # carrying one would send an auditor to a *Message Log* that has
         # nothing under it.
@@ -956,17 +957,90 @@ RSpec.describe EvidenceProvision::Answer do
       end
     end
 
-    # The gateway answering 200 with a body we cannot read is the same problem
-    # from here: the answer is no more submitted than if the connection had
-    # dropped.
-    context 'when the gateway answers something we cannot read' do
-      before { allow(gateway).to receive(:submit).and_raise(UnreadableMessageError, 'réponse du greffon illisible') }
+    # CA2: a fault is the gateway saying it did not take the answer.
+    context 'when the gateway refuses the answer with a fault' do
+      before { refuse_submissions(gateway) }
 
-      it 'journals the attempt all the same' do
+      it 'journals the answer as not delivered, under the cause the fault gives' do
+        expect { answer }.to raise_error(SubmissionRefused)
+
+        expect(AuditEvent.sole).to have_attributes(event_type: 'answer_not_sent', detail: a_string_including(*refusal_cause))
+      end
+    end
+  end
+
+  # OOTS-390: the request left and nothing says whether the gateway took it. A
+  # line saying it did not would be one the code knows it cannot vouch for.
+  describe 'a gateway whose taking of the answer is unknown' do
+    let(:gateway) { instance_double(DomibusClient) }
+
+    def submit_requests = a_request(:post, 'http://domibus:8080/domibus/services/wsplugin/submitMessage')
+
+    # CA3: sent once, and never again.
+    context 'when the gateway answers too late' do
+      before { fail_submissions(gateway) { it.to_raise(Net::ReadTimeout) } }
+
+      it 'journals an answer with unknown outcome, and sends it only once' do
+        expect { answer }.to raise_error(Faraday::TimeoutError)
+
+        expect(AuditEvent.sole).to have_attributes(
+          event_type: 'answer_outcome_unknown',
+          ebms_action: EbmsAction::EXECUTE_QUERY_RESPONSE,
+          exchange_id: message.exchange_id,
+          detail: a_string_including('Net::ReadTimeout'),
+          message_id: nil,
+          regrep_body: decoded_payload(gateway_body),
+        )
+        expect(submit_requests).to have_been_made.once
+      end
+    end
+
+    # CA4.
+    context 'when the connection is reset once the request was written' do
+      before { fail_submissions(gateway) { it.to_raise(Errno::ECONNRESET) } }
+
+      it 'journals an answer with unknown outcome' do
+        expect { answer }.to raise_error(Faraday::ConnectionFailed)
+
+        expect(AuditEvent.pluck(:event_type)).to eq(%w[answer_outcome_unknown])
+      end
+    end
+
+    # CA5: a 200 is the gateway having answered, with what we cannot read.
+    context 'when the gateway answers something we cannot read' do
+      before { fail_submissions(gateway) { it.to_return(body: 'pas une enveloppe <') } }
+
+      it 'journals an answer with unknown outcome' do
         expect { answer }.to raise_error(UnreadableMessageError)
 
         expect(AuditEvent.sole).to have_attributes(
-          event_type: 'answer_not_sent', detail: 'réponse du greffon illisible',
+          event_type: 'answer_outcome_unknown', detail: I18n.t('parsers.plugin_unreadable'),
+        )
+      end
+    end
+
+    # CA8: every column a line of an answer not delivered carries.
+    context 'when what France was answering was a refusal' do
+      let(:message) { unserved_request }
+
+      before { fail_submissions(gateway) { it.to_raise(Net::ReadTimeout) } }
+
+      it 'journals the code the refusal carried, under the action of an exception' do
+        expect { answer }.to raise_error(Faraday::TimeoutError)
+
+        expect(AuditEvent.sole).to have_attributes(
+          event_type: 'answer_outcome_unknown',
+          ebms_action: EbmsAction::EXCEPTION_RESPONSE,
+          edm_error_code: 'EDM:ERR:0004',
+          conversation_id: message.conversation_id,
+          exchange_id: message.exchange_id,
+          request_id: message.body.request_id,
+          country_code: 'FR',
+          message_id: nil,
+          evidence_digest: nil,
+          regrep_mime_type: EbmsHeaderBuilder::REGREP_MIME_TYPE,
+          regrep_body: decoded_payload(gateway_body),
+          ebms_header: be_present,
         )
       end
     end
@@ -997,7 +1071,7 @@ RSpec.describe EvidenceProvision::Answer do
   it 'writes no line for an answer the gateway did take' do
     answer
 
-    expect(AuditEvent.where(event_type: 'answer_not_sent')).to be_empty
+    expect(AuditEvent.where(event_type: %w[answer_not_sent answer_outcome_unknown])).to be_empty
   end
 
   # Counting the interval is the first thing the provider side asks of an
@@ -1281,7 +1355,7 @@ RSpec.describe EvidenceProvision::Answer do
   # leave it pending a sequel that is never coming, and it is `Process` that
   # settles it on seeing the error come back up.
   it 'lets a failure to submit the answer surface' do
-    allow(gateway).to receive(:submit).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
+    allow(gateway).to receive(:submit).and_raise(connection_refused)
 
     expect { answer }.to raise_error(Faraday::ConnectionFailed)
   end

@@ -15,6 +15,16 @@ RSpec.describe EventTypeComponent, type: :component do
     expect(missing).to be_empty
   end
 
+  # OOTS-390, CA6: a warning, and not the error of an answer the gateway
+  # refused — it may have gone through. In either language.
+  it 'renders an answer with unknown outcome as a warning' do
+    %i[fr en].each do |locale|
+      I18n.with_locale(locale) { render_inline(described_class.new(event_type: 'answer_outcome_unknown')) }
+
+      expect(page).to have_css('.fr-badge--warning', text: I18n.t('admin.journal.event_types.answer_outcome_unknown', locale:))
+    end
+  end
+
   it 'renders the label of the type it is given' do
     render_inline(described_class.new(event_type: 'error_received'))
 

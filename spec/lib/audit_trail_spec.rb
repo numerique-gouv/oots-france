@@ -931,6 +931,25 @@ RSpec.describe AuditTrail do
         ebms_action: EbmsAction::EXCEPTION_RESPONSE, edm_error_code: 'EDM:ERR:0004',
       )
     end
+
+    # OOTS-390, RG6: the same columns, under the type that says nothing tells
+    # whether the gateway took it.
+    it 'keeps the answer the gateway may have taken, refusal and document alike' do
+      unknown = answered.merge(message_id: nil)
+
+      audit_trail.answer_outcome_unknown(**unknown, reason: 'Net::ReadTimeout')
+      expect(journalled).to have_attributes(
+        event_type: 'answer_outcome_unknown', ebms_action: EbmsAction::EXECUTE_QUERY_RESPONSE,
+        edm_error_code: nil, message_id: nil, detail: 'Net::ReadTimeout', evidence_digest: nil,
+        regrep_body: first_part.content, ebms_header:,
+      )
+
+      audit_trail.answer_outcome_unknown(**unknown, exception: EdmException::OBJECT_NOT_FOUND, reason: 'Net::ReadTimeout')
+      expect(journalled).to have_attributes(
+        event_type: 'answer_outcome_unknown',
+        ebms_action: EbmsAction::EXCEPTION_RESPONSE, edm_error_code: 'EDM:ERR:0004',
+      )
+    end
   end
 
   # An arrival nobody can make anything of still leaves a line: an incomplete
