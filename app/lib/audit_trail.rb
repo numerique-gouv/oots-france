@@ -173,6 +173,18 @@ class AuditTrail
     )
   end
 
+  # The evidence France held, erased without the requester having withdrawn it.
+  # Its fingerprint, so that the line names the document lost, and in `detail`
+  # why it was lost when the document no longer reads.
+  def evidence_erased(exchange:, evidence:, reason: nil)
+    record(
+      'evidence_erased',
+      **borne_by(exchange),
+      **AuditEvent.fingerprint(evidence),
+      detail: reason,
+    )
+  end
+
   private
 
   # Both identifiers of chapter 4.4, and never one alone: the exchange's is what

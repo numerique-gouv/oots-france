@@ -367,6 +367,13 @@ if Rails.env.development?
                  'eu.domibus.api.model.PartyId@25429047[value=AP_DE_IP_DEV,' \
                  'type=urn:oasis:names:tc:ebcore:partyid-type:unregistered:DE]'),
       events: [] },
+    # Un fournisseur de service sans adresse de réception, qui n'a pas retiré
+    # le justificatif gardé : `EraseHeldEvidencesJob` l'a effacé au terme de
+    # `HeldEvidence::RETENTION`, et la ligne `evidence_erased` tient la place de
+    # la remise. L'échange reste `delivered`, et garde le terme qu'il portait.
+    { status: 'delivered', country_code: 'FI', procedure_code: ProcedureCode::SYSTEM_CHECK,
+      specification: EdmSpecification::V2_0, held: true,
+      events: %w[request_sent response_received evidence_erased] },
   ]
 
   # Ce que `EvidenceRequest::OpenExchange` garde de tout échange émis, pour une
@@ -475,8 +482,9 @@ if Rails.env.development?
   # received request names its procedure but not the requester, whom
   # `AuditTrail` records as a requesting authority instead; and only what
   # travelled through the gateway names a message.
-  carries_procedure = %w[request_sent request_refused evidence_delivered request_received return_to_procedure].freeze
-  carries_requester = %w[request_sent request_refused evidence_delivered return_to_procedure].freeze
+  carries_procedure = %w[request_sent request_refused evidence_delivered evidence_erased request_received
+                         return_to_procedure].freeze
+  carries_requester = %w[request_sent request_refused evidence_delivered evidence_erased return_to_procedure].freeze
   carries_message = (AuditEvent::SENT_BY_FRANCE + AuditEvent::RECEIVED_BY_FRANCE).freeze
 
   # The ebMS action, which every message names and nothing else does: what
@@ -576,7 +584,7 @@ if Rails.env.development?
   # writes it: the two answers that carry a document, and the handover to the
   # French requester. A deferred answer announces a date and carries nothing, so
   # it gets neither column — as the code leaves both empty there.
-  carries_evidence = %w[response_sent response_received evidence_delivered].freeze
+  carries_evidence = %w[response_sent response_received evidence_delivered evidence_erased].freeze
 
   # Le type de justificatif que le document servi nomme. Aucune colonne du
   # journal ne le porte — le chapitre 4.8 ne le demande pas —, donc les données
@@ -779,7 +787,7 @@ if Rails.env.development?
     exchange.update!(
       scenario.except(:events, :incoming, :conversation, :error_detail, :response_detail,
         :request_id, :request_id_as_sent, :message_error_code, :subject,
-        :confirmed_without, :presumed, :decision, :previewed, :student_status, :arrival_corners).merge(
+        :confirmed_without, :presumed, :decision, :previewed, :student_status, :arrival_corners, :held).merge(
           conversation_id:,
           # `SendToGateway` l'écrit au moment de soumettre, et
           # `IncomingMessage::OpenExchange` à l'ouverture : un échange que rien
@@ -813,6 +821,9 @@ if Rails.env.development?
           # qu'un correspondant a dit. Au même instant que le règlement, comme
           # le fait la transition.
           presumed_at: (opened if scenario[:presumed]),
+          # Ce que `Exchange#hold_evidence!` écrit à l'arrivée d'un justificatif
+          # gardé, et qui survit à son effacement.
+          evidence_held_until: (opened + HeldEvidence::RETENTION if scenario[:held]),
         ),
     )
 

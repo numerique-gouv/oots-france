@@ -1,9 +1,11 @@
 # A French service provider the team running the deployment registered, in a
 # console on the server, to ask this deployment for evidence: its SIRET, the
 # address where it publishes the keys that sign its tokens, the address where it
-# receives the evidence, the origins of its portal, and the procedures it asks
-# under. Read again at every request: registering, amending or withdrawing takes
-# effect at the next one, without a restart.
+# receives the evidence pushed, if it declares one, the origins of its portal,
+# and the procedures it asks under. Without a delivery address, it withdraws the
+# evidence France holds for it (`HeldEvidence`). Read again at every request:
+# registering, amending or withdrawing takes effect at the next one, without a
+# restart.
 #
 # Chapter 1 §7.9: « Mechanisms must be in place to ensure that Online Procedure
 # Portals may only request pieces of evidence that are lawful in the context of
@@ -15,6 +17,7 @@ class RequesterRegistration < ApplicationRecord
   has_many :procedures, class_name: 'RequesterRegistration::Procedure', inverse_of: :registration,
     dependent: :destroy
 
+  normalizes :delivery_url, with: ->(address) { address.strip.presence }
   normalizes :origins, with: ->(origins) { origins.map { |origin| origin.to_s.strip } }
 
   validates :siret, format: { with: SIRET }, uniqueness: true
@@ -23,7 +26,7 @@ class RequesterRegistration < ApplicationRecord
 
   # `procedures` maps each procedure code to the legal basis of its exemption
   # from the preview, or to nil where the procedure declares none.
-  def self.register!(siret:, name:, jwks_url:, delivery_url:, origins: [], procedures: {})
+  def self.register!(siret:, name:, jwks_url:, delivery_url: nil, origins: [], procedures: {})
     new(siret:, name:, jwks_url:, delivery_url:, origins:).tap do |registration|
       registration.replace_procedures!(procedures)
     end
@@ -56,9 +59,8 @@ class RequesterRegistration < ApplicationRecord
   # link protected « at a level that is equivalent to or better than that
   # provided by eDelivery Message Exchange ».
   def addresses_admitted
-    { jwks_url:, delivery_url: }.each do |attribute, address|
-      errors.add(attribute, :not_admitted) unless admitted_address?(address)
-    end
+    errors.add(:jwks_url, :not_admitted) unless admitted_address?(jwks_url)
+    errors.add(:delivery_url, :not_admitted) unless delivery_url.nil? || admitted_address?(delivery_url)
   end
 
   # An origin is what a browser sends in its `Origin` header: a scheme, a host,

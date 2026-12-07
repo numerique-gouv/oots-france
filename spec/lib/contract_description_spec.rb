@@ -56,10 +56,10 @@ RSpec.describe ContractDescription do
     expect(document['openapi']).to start_with('3.1.')
   end
 
-  it 'describes the five routes of the contract' do
+  it 'describes the six routes of the contract' do
     expect(document.fetch('paths').keys).to contain_exactly(
       '/api/v1/resolution', '/api/v1/demandes', '/api/v1/demandes/{echange}',
-      '/api/v1/demandes/{echange}/previsualisation', '/auth/cles_publiques',
+      '/api/v1/demandes/{echange}/document', '/api/v1/demandes/{echange}/previsualisation', '/auth/cles_publiques',
     )
   end
 
@@ -137,6 +137,7 @@ RSpec.describe ContractDescription do
         'POST /api/v1/demandes' => [{ 'jetonBeneficiaire' => [] }],
         'POST /api/v1/demandes/{echange}/previsualisation' => [{ 'jetonBeneficiaire' => [] }],
         'GET /api/v1/demandes/{echange}' => [{ 'jetonAppel' => [] }],
+        'GET /api/v1/demandes/{echange}/document' => [{ 'jetonAppel' => [] }],
         'GET /api/v1/resolution' => [],
       )
     end

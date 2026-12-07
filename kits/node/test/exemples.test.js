@@ -100,6 +100,23 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal((await remettre(signee, 'echange=ech-4')).status, 401)
     })
 
+    it("retire à la soumission du dossier le justificatif qu'OOTS-France garde, pour les seuls échanges du dossier", async () => {
+      faux.etats.set('ech-6', { echange: 'ech-6', conversation: 'conv-6', statut: 'delivered', reference: 'DOSSIER-7',
+                               documentARetirerAvant: '2026-12-05T10:00:00Z' })
+      faux.etats.set('ech-7', { echange: 'ech-7', statut: 'delivered', reference: 'DOSSIER-AUTRE' })
+      faux.gardes.set('ech-6', { format: 'application/pdf', contenu: Buffer.from('%PDF-1.7 gardé') })
+      const cookie = await connecter('DOSSIER-7')
+
+      assert.equal((await poster(`${adresse}/dossier`, { oots_echange: 'ech-7' }, cookie)).statut, 403)
+      const { statut, corps } = await poster(`${adresse}/dossier`, { oots_echange: ['ech-6'] }, cookie)
+
+      assert.equal(statut, 200)
+      assert.deepEqual(corps.map(({ echange, conversation, format }) => ({ echange, conversation, format })),
+        [{ echange: 'ech-6', conversation: 'conv-6', format: 'application/pdf' }])
+      assert.equal(faux.gardes.has('ech-6'), false)
+      assert.equal((await poster(`${adresse}/dossier`, {}, {})).statut, 401)
+    })
+
     it('reçoit la remise signée, et refuse celle dont le corps a changé', async () => {
       const contenu = Buffer.from('%PDF-1.7 un justificatif')
       const signature = await faux.remise({ contenu, echange: 'ech-3', conversation: 'conv-3', reference: 'DOSSIER-4' })

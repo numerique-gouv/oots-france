@@ -1,0 +1,90 @@
+require 'rails_helper'
+
+# RG6 of OOTS-357, and the line `evidence_erased`.
+RSpec.describe EraseHeldEvidencesJob do
+  include ActiveSupport::Testing::TimeHelpers
+
+  let(:part) { MimePart.new(mime_type: 'application/pdf', content_id: 'cid:piece@oots', content: '%PDF') }
+  let!(:exchange) { create(:exchange, :sent).tap { it.hold_evidence!(part) } }
+
+  # CA6.
+  it 'erases evidence held past the term, and leaves the exchange delivered' do
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(HeldEvidence.count).to eq(0)
+    expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
+  end
+
+  it 'journals the erasure with the fingerprint of the evidence lost' do
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(AuditEvent.sole).to have_attributes(
+      event_type: 'evidence_erased', exchange_id: exchange.exchange_id,
+      evidence_digest: Digest::SHA256.hexdigest('%PDF'), evidence_mime_type: 'application/pdf',
+    )
+  end
+
+  it 'says the exchange to the application log' do
+    allow(Rails.logger).to receive(:info)
+
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(Rails.logger).to have_received(:info).with(include(exchange.exchange_id))
+  end
+
+  it 'reads the term on the exchange, the one the withdrawal refuses by' do
+    exchange.update_columns(evidence_held_until: 1.minute.ago)
+
+    described_class.perform_now
+
+    expect(HeldEvidence.count).to eq(0)
+  end
+
+  # A withdrawal that took the row between the batch and the lock: the
+  # evidence reached the requester, and nothing says it was lost.
+  it 'journals nothing for evidence withdrawn meanwhile' do
+    allow(HeldEvidence).to receive(:consume).and_wrap_original do |consume, **where, &block|
+      HeldEvidence.where(**where).delete_all
+      consume.call(**where, &block)
+    end
+    allow(Rails.logger).to receive_messages(info: nil, error: nil)
+
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(AuditEvent.count).to eq(0)
+    expect(Rails.logger).not_to have_received(:info).with(include(exchange.exchange_id))
+    expect(Rails.logger).not_to have_received(:error)
+  end
+
+  # The term binds whatever became of the key.
+  it 'erases evidence that no longer reads, without its fingerprint' do
+    exchange.held_evidence.update_column(:content, 'pas du base64 !')
+
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(HeldEvidence.count).to eq(0)
+    expect(AuditEvent.sole).to have_attributes(event_type: 'evidence_erased', evidence_digest: nil,
+      detail: HeldEvidence::UNREADABLE)
+  end
+
+  it 'leaves evidence still within the term' do
+    travel(23.hours) { described_class.perform_now }
+
+    expect(HeldEvidence.count).to eq(1)
+    expect(AuditEvent.count).to eq(0)
+  end
+
+  # One row may not carry away the others, as in `ExpirePreviewSessionsJob`.
+  it 'erases the evidence behind one that fails' do
+    other = create(:exchange, :sent).tap { it.hold_evidence!(part) }
+    trail = AuditTrail.new
+    allow(AuditTrail).to receive(:new).and_return(trail)
+    allow(trail).to receive(:evidence_erased).and_call_original
+    allow(trail).to receive(:evidence_erased).with(hash_including(exchange:)).and_raise(ArgumentError)
+
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(HeldEvidence.pluck(:exchange_id)).to eq([exchange.id])
+    expect(other.reload.held_evidence).to be_nil
+  end
+end

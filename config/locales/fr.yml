@@ -689,8 +689,7 @@ fr:
   # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
   # Elle ne présente comme disponible que ce qui l'est. Y sont dits en
   # préparation : la carte (OOTS-351), le kit Node (OOTS-352), l'espace du
-  # fournisseur de service (OOTS-348), le retrait sans adresse de réception
-  # (OOTS-357), et le guide d'intégration avec son démarrage rapide (OOTS-353).
+  # fournisseur de service (OOTS-348), et le guide d'intégration avec son démarrage rapide (OOTS-353).
   onboarding:
     show:
       title: Raccorder une démarche
@@ -828,9 +827,9 @@ fr:
           question: Que reçoit ma démarche, et sous quelle forme ?
           answer: >-
             Le justificatif tel que l'autre pays l'a émis — un PDF le plus souvent, parfois une
-            donnée structurée —, déposé sur l'adresse de réception que l'équipe inscrit pour votre
-            démarche. Vous le rangez dans le dossier comme une pièce téléversée. Le retrait par
-            votre serveur, sans adresse de réception, est en préparation.
+            donnée structurée —, déposé sur l'adresse de réception (webhook) que l'équipe inscrit pour votre
+            démarche, ou, sans adresse de réception, retiré par votre serveur dans les
+            vingt-quatre heures. Vous le rangez dans le dossier comme une pièce téléversée.
         failure:
           question: Et si l'autre pays ne répond pas, ou refuse ?
           answer: >-
@@ -1601,6 +1600,9 @@ fr:
       failed: "Expiration impossible pour l'échange %{id} : %{error}"
     expire_preview_sessions_job:
       failed: "Expiration impossible pour la prévisualisation %{id} : %{error}"
+    # Aucune donnée personnelle : l'identifiant de l'échange, ou de la ligne.
+    erase_held_evidences_job:
+      failed: "Effacement impossible pour le justificatif gardé %{id} : %{error}"
   lib:
     audit_trail:
       unreadable_field: "Champ « %{field} » illisible, absent de la ligne de journal : %{error}"
@@ -2790,6 +2792,13 @@ fr:
       # que l'usager n'en a choisi aucun : rien n'est refusé, rien n'est encore
       # demandé au Data Service Directory.
       evidence_type_unchosen: Aucun type de justificatif choisi parmi ceux que le pays publie
+      # Les trois refus du retrait d'un justificatif gardé, rendus au
+      # fournisseur de service dans le champ `erreur`.
+      evidence_erased: >-
+        Le justificatif a déjà été retiré, ou vingt-quatre heures ont passé depuis son arrivée : il
+        est effacé.
+      evidence_not_arrived: Le justificatif de cet échange n'est pas encore arrivé.
+      evidence_not_held: Aucun justificatif n'est gardé pour cet échange — il a été remis à l'adresse de réception, ou l'échange s'est réglé sans justificatif.
       # Refus que l'inscription du requêteur oppose, avant tout annuaire.
       exemption_not_declared: Dispense de prévisualisation non déclarée
       format_not_published: Format non publié pour ce justificatif
@@ -2935,6 +2944,8 @@ fr:
       reject_unidentified_request:
         unidentified: L'entête ne porte pas les deux identifiants de corrélation exigés.
     evidence_request:
+      erase_held:
+        erased: "Justificatif gardé effacé sans avoir été retiré, échange %{id}"
       check_registration:
         procedure_not_registered: "La démarche %{procedure_code} n'est pas inscrite pour ce requêteur."
         exemption_not_declared: >-
@@ -3011,6 +3022,8 @@ fr:
         already_settled: "Réponse ignorée, l'échange %{id} est déjà réglé"
         already_delivering: "Réponse ignorée, un autre traitement remet déjà le justificatif de l'échange %{id}"
         foreign_request: "Réponse ignorée, elle ne porte pas l'identifiant de requête de l'échange %{id}"
+        settled_meanwhile: "Justificatif écarté, l'échange %{id} s'est réglé autrement avant qu'il soit gardé"
+        delivery_failed: "Remise du justificatif de l'échange %{id} refusée, justificatif gardé pour être retiré : %{error}"
       process:
         unreadable_logged: "Message illisible (%{id}) : %{error}"
         unknown_action: "Action ebMS inconnue : « %{action} »."
@@ -3170,6 +3183,7 @@ fr:
         response_received: Réponse reçue
         error_received: Erreur reçue
         evidence_delivered: Justificatif remis
+        evidence_erased: Justificatif gardé effacé sans retrait
         request_received: Requête reçue
         response_sent: Réponse émise
         error_sent: Erreur émise

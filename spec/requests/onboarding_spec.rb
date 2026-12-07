@@ -105,7 +105,15 @@ RSpec.describe 'Onboarding' do
       expect(main_text).not_to include('retirer', 'formulaire')
       expect(section('parcours').css('ol > li')[1].text.squish)
         .to include("Le justificatif est déposé sur l'adresse de réception qu'elle inscrit")
-      expect(section('faq').at_css('#faq-received').text.squish).to include("l'adresse de réception que l'équipe inscrit")
+      expect(section('faq').at_css('#faq-received').text.squish).to include("l'adresse de réception (webhook) que l'équipe inscrit")
+    end
+
+    # CA10 of OOTS-357: the withdrawal is delivered, and no longer said in preparation.
+    it 'says the evidence withdrawn by the server without a reception address' do
+      received = section('faq').at_css('#faq-received').text.squish
+
+      expect(received).to include('sans adresse de réception, retiré par votre serveur dans les vingt-quatre heures')
+      expect(received).not_to include('en préparation')
     end
 
     it 'offers no form, and reads nothing over the network to render' do

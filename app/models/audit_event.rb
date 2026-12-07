@@ -29,8 +29,13 @@ class AuditEvent < ApplicationRecord
   # four tables describing messages that circulated. What they buy is that a
   # message we could not read, one we could not handle, and an answer France
   # built and failed to hand over stop being invisible.
+  #
+  # `evidence_erased` is of that family too: evidence France held for a
+  # requester that never withdrew it, erased at the term or because it no longer
+  # reads. Article 17 does not ask for it; the operator needs it, the line
+  # saying that a document reached France and never reached the requester.
   EVENT_TYPES = %w[
-    request_sent request_refused response_received error_received evidence_delivered
+    request_sent request_refused response_received error_received evidence_delivered evidence_erased
     request_received response_sent error_sent response_refused
     message_unreadable message_unhandled answer_not_sent
     preview_visited preview_identified preview_decided return_to_procedure

@@ -22,13 +22,16 @@
 # **No personal data.** The beneficiary lives in the token the requester
 # supplies, and the exchange advances without keeping it — the portal gives it
 # again when it confirms a preview, and `request_basis` keeps everything else
-# the second request repeats. The one exception on this side is a preview France
-# answers, whose `PreviewSession` keeps what chapter 4.9 asks for, encrypted,
-# and not here.
+# the second request repeats. Two records keep some, encrypted and not here: a
+# preview France answers, whose `PreviewSession` keeps what chapter 4.9 asks
+# for, and evidence France holds for a requester to withdraw (`HeldEvidence`).
 class Exchange < ApplicationRecord
   include NormalisesCountryCode
 
   IN_PROGRESS = %w[pending sent].freeze
+
+  # Where France asks, the states its evidence may still come out of.
+  AWAITING_EVIDENCE = %w[pending sent preview_required deferred].freeze
 
   # Where France asks, an exchange goes pending → sent → delivered, preview and
   # deferral aside; where it answers, pending → delivered, declined, unmatched,
@@ -139,6 +142,10 @@ class Exchange < ApplicationRecord
   # state it relates.
   has_many :audit_events, -> { order(occurred_at: :asc) }, dependent: nil,
     primary_key: :exchange_id, foreign_key: :exchange_id, inverse_of: :exchange
+
+  # Destroyed with the exchange by the database, `on_delete: :cascade`: the
+  # evidence it holds outlives nothing it was held for.
+  has_one :held_evidence, dependent: nil, inverse_of: :exchange
 
   # Fixed at opening: both readings of `country_code` depend on it, and turning
   # it round would make `requester_country_code` name the solicited country.
@@ -332,6 +339,27 @@ class Exchange < ApplicationRecord
 
   def delivered! = answered(:deliver)
 
+  # Delivered all the same: the evidence has reached France for the requester,
+  # which withdraws it before `evidence_held_until`. The term is kept on the
+  # exchange, which outlives the evidence, so that a withdrawal tells evidence
+  # erased from evidence never held. Says whether it was held: nothing is held
+  # where the exchange no longer takes a delivery.
+  def hold_evidence!(part)
+    transaction do
+      held = answered?(:deliver, evidence_held_until: HeldEvidence::RETENTION.from_now)
+      HeldEvidence.hold!(self, part) if held
+      held
+    end
+  end
+
+  def evidence_awaited? = status.in?(AWAITING_EVIDENCE)
+
+  # Read by the state a requester reads: past the term, the evidence is no
+  # longer handed over, whether or not the sweep has erased it yet.
+  def evidence_awaiting_withdrawal?
+    evidence_held_until.present? && evidence_held_until.future? && HeldEvidence.exists?(exchange_id: id)
+  end
+
   def declined! = answered(:decline)
 
   def unmatched! = answered(:match_nothing)
@@ -490,8 +518,12 @@ class Exchange < ApplicationRecord
   # are cleared unless the answer names its own, so that an exchange which stops
   # failing stops naming a failure.
   def answered(event, **attributes)
-    fire(event, edm_error_code: nil, error_description: nil, presumed_at: nil, **attributes)
+    fire(event, **answer_clears, **attributes)
   end
+
+  def answered?(event, **attributes) = fired?(event, **answer_clears, **attributes)
+
+  def answer_clears = { edm_error_code: nil, error_description: nil, presumed_at: nil }
 
   # Two races meet here, and this lock decides both. The fallback sweep can pick
   # up a message the push notification also delivered, so two workers record two

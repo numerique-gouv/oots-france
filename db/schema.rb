@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -172,6 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.datetime "preview_confirmed_at"
     t.string "request_message_id"
     t.string "reference", limit: 128
+    t.datetime "evidence_held_until"
     t.index ["conversation_id"], name: "index_exchanges_on_conversation_id"
     t.index ["exchange_id"], name: "index_exchanges_on_exchange_id", unique: true
     t.index ["request_message_id"], name: "index_exchanges_on_request_message_id"
@@ -286,6 +287,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.index ["email"], name: "index_guests_on_email", unique: true
   end
 
+  create_table "held_evidences", force: :cascade do |t|
+    t.bigint "exchange_id", null: false
+    t.text "content", null: false
+    t.string "mime_type", null: false
+    t.string "content_id"
+    t.datetime "created_at", null: false
+    t.index ["exchange_id"], name: "index_held_evidences_on_exchange_id", unique: true
+  end
+
   create_table "journal_readings", force: :cascade do |t|
     t.string "administrator_email", null: false
     t.string "kind", null: false
@@ -376,7 +386,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.string "siret", null: false
     t.string "name", null: false
     t.string "jwks_url", null: false
-    t.string "delivery_url", null: false
+    t.string "delivery_url"
     t.string "origins", default: [], null: false, array: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -384,6 +394,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   end
 
   add_foreign_key "directory_snapshot_answers", "directory_snapshots", on_delete: :cascade
+  add_foreign_key "held_evidences", "exchanges", on_delete: :cascade
   add_foreign_key "lcm_responses", "lcm_submissions"
   add_foreign_key "requester_registration_procedures", "requester_registrations", on_delete: :cascade
 end

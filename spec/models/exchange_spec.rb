@@ -494,6 +494,51 @@ RSpec.describe Exchange do
     end
   end
 
+  # OOTS-357.
+  describe 'holding the evidence' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:exchange) { create(:exchange, :sent) }
+    let(:part) { MimePart.new(mime_type: 'application/pdf', content_id: 'cid:piece@oots', content: "%PDF\xFF".b) }
+
+    it 'settles the exchange delivered, with the term of the withdrawal' do
+      freeze_time do
+        exchange.hold_evidence!(part)
+
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: 24.hours.from_now)
+        expect(exchange.held_evidence.part).to eq(part)
+      end
+    end
+
+    # A transition the exchange no longer admits holds nothing, as it settles
+    # nothing.
+    it 'holds nothing for an exchange that takes no delivery' do
+      exchange.update_columns(status: 'declined')
+
+      expect(exchange.hold_evidence!(part)).to be(false)
+      expect(HeldEvidence.count).to eq(0)
+      expect(exchange.reload).to have_attributes(status: 'declined', evidence_held_until: nil)
+    end
+
+    it 'awaits a withdrawal while the evidence is held and the term not reached' do
+      exchange.hold_evidence!(part)
+      expect(exchange.evidence_awaiting_withdrawal?).to be(true)
+
+      travel_to(24.hours.from_now + 1.second) { expect(exchange.evidence_awaiting_withdrawal?).to be(false) }
+
+      exchange.held_evidence.destroy!
+      expect(exchange.evidence_awaiting_withdrawal?).to be(false)
+    end
+
+    it 'goes with its exchange' do
+      exchange.hold_evidence!(part)
+
+      exchange.delete
+
+      expect(HeldEvidence.count).to eq(0)
+    end
+  end
+
   # Two workers, each holding its own instance of the row: the pattern the rest
   # of this file uses, and the only one that reproduces what threads would.
   describe 'claiming a delivery' do
