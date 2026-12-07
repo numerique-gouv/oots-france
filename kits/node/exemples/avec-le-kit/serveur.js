@@ -16,6 +16,9 @@ const oots = ootsFrance({
 const sessions = new Map()
 const dossiers = new Map()
 
+const joindre = (reference, piece) => dossiers.set(reference, [...(dossiers.get(reference) ?? []), piece])
+const empreinteDe = (contenu) => createHash('sha256').update(contenu).digest('hex')
+
 const session = (req) => sessions.get(req.headers.cookie?.match(/(?:^|;\s*)session=([^;]+)/)?.[1])
 
 const app = express()
@@ -42,9 +45,34 @@ app.post('/oots/jeton', oots.jeton(session))
 // 3. Le justificatif, poussé par OOTS-France et vérifié avant que la fonction
 // soit appelée.
 app.post('/oots/document', limiteDeRemises, oots.reception(async ({ reference, echange, conversation, format, contenu }) => {
-  const empreinte = createHash('sha256').update(contenu).digest('hex')
-  dossiers.set(reference, [...(dossiers.get(reference) ?? []), { echange, conversation, format, empreinte }])
+  joindre(reference, { echange, conversation, format, empreinte: empreinteDe(contenu) })
 }))
+
+// 4. La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
+// justificatif demandé. Sans adresse de réception inscrite, ou quand la remise a
+// échoué, OOTS-France garde le justificatif vingt-quatre heures : le serveur
+// relit l'état, vérifie que l'échange est celui du dossier de la session, et
+// retire le justificatif quand l'état dit qu'il attend.
+app.post('/dossier', express.json(), async (req, res) => {
+  const courante = session(req)
+  if (!courante) return res.sendStatus(401)
+
+  for (const echange of [req.body?.oots_echange].flat().filter((valeur) => typeof valeur === 'string' && valeur !== '')) {
+    try {
+      const etat = await oots.etat(echange)
+      if (etat.reference !== courante.reference) return res.sendStatus(403)
+      if (!etat.documentARetirerAvant) continue
+
+      const { format, contenu } = await oots.retirer(echange)
+      joindre(courante.reference, { echange, conversation: etat.conversation, format, empreinte: empreinteDe(contenu) })
+    } catch (erreur) {
+      if (erreur instanceof ErreurOots && erreur.code === 'demande_inconnue') return res.sendStatus(403)
+      console.error('retrait du justificatif impossible :', erreur)
+      return res.sendStatus(502)
+    }
+  }
+  res.json(dossiers.get(courante.reference) ?? [])
+})
 
 // L'état d'un échange, lu par le serveur sous son propre jeton d'appel, et
 // seulement pour le dossier de la session.
@@ -64,7 +92,7 @@ app.get('/echanges/:echange', async (req, res) => {
   res.json(etat)
 })
 
-// Ce que le serveur a reçu pour le dossier de la session.
+// Ce que le serveur a reçu ou retiré pour le dossier de la session.
 app.get('/dossier', (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)
