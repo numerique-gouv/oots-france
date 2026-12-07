@@ -6,7 +6,7 @@
 # asked for waives it (`ServedEvidenceType.reauthentication_waived?`), or
 # `PreviewDispensation` does for the demonstration procedure.
 class PreviewSessionsController < ApplicationController
-  include ChosenLanguage
+  include PreviewSpaceLanguage
   include RecognisesPreviewIdentity
   include DemoIdentityCookie
 
