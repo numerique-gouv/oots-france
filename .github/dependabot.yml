@@ -8,15 +8,6 @@
 # https://docs.github.com/fr/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 version: 2
 
-registries:
-  # Dependabot's proxy refuses any host outside its default allowlist, which
-  # `code.europa.eu` is, unless a registry declares it here, credentials or none
-  # (https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/resolve-a-blocked-host).
-  # The Domibus images are read anonymously from it.
-  code-europa-eu:
-    type: docker-registry
-    url: code.europa.eu:4567
-
 updates:
   - package-ecosystem: bundler
     directory: /
@@ -57,12 +48,15 @@ updates:
       time: "09:00"
       timezone: Europe/Paris
 
-  # The images `docker-compose.yml` names, Domibus's included, read from the
-  # `code-europa-eu` registry declared above.
+  # The images `docker-compose.yml` names, except Domibus's: Dependabot's proxy
+  # refuses `code.europa.eu`, outside its default allowlist, unless a registry
+  # declared here allows it
+  # (https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/resolve-a-blocked-host),
+  # a `docker-registry` is only accepted with credentials
+  # (https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#type-and-authentication-details),
+  # and the repository holds none for this public registry.
   - package-ecosystem: docker-compose
     directory: /
-    registries:
-      - code-europa-eu
     schedule:
       interval: weekly
       day: monday
@@ -71,3 +65,5 @@ updates:
     ignore:
       # Built here from the repository's Dockerfiles, published nowhere.
       - dependency-name: "oots-france-*"
+      - dependency-name: "edelivery/docker/domibus-tomcat10"
+      - dependency-name: "edelivery/docker/domibus-mysql8"
