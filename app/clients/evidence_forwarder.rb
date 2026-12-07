@@ -39,6 +39,14 @@ class EvidenceForwarder
     # Followed, `Retry-After` would hold the worker past the delivery
     # reservation; capped by `max_interval`, it would stop the retry instead.
     header_parser_block: ->(_value) {},
+    # The exchange from the query string and never the whole address, which is
+    # the service provider's own and may carry whatever it put there. A retried
+    # status raises a `Faraday::RetriableResponse` whose message is empty.
+    retry_block: lambda { |env:, retry_count:, exception:, **|
+      Rails.logger.warn(LogLine.t('clients.evidence_forwarder.retrying',
+        exchange_id: Faraday::Utils.parse_query(env.url.query).to_h['echange'],
+        attempt: retry_count + 2, cause: exception.try(:response_status) || exception.message))
+    },
   }.freeze
 
   def self.connection

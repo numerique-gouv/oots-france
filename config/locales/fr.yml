@@ -1323,6 +1323,14 @@ fr:
     domibus_client:
       # La cause d'un fault de la passerelle, à la place du statut HTTP.
       submission_refused: "%{code} : %{message}"
+      # Ligne de journal applicatif écrite avant chaque nouvelle tentative d'un
+      # appel à la passerelle : l'opération est le chemin de l'URL.
+      retrying: "Appel à la passerelle %{operation} retenté (tentative %{attempt}) : %{cause}"
+    evidence_forwarder:
+      # Ligne de journal applicatif écrite avant chaque nouvelle tentative de
+      # remise au fournisseur de service : la cause est le statut HTTP reçu,
+      # ou le message de l'erreur de transport.
+      retrying: "Remise de l'échange %{exchange_id} au fournisseur de service retentée (tentative %{attempt}) : %{cause}"
     domibus_parties_client:
       refused: "La passerelle refuse le Plugin User : %{error}"
       unreachable: "La passerelle n'a pas rendu la liste de ses parties : %{error}"

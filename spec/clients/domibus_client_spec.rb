@@ -259,6 +259,33 @@ RSpec.describe DomibusClient do
     end
   end
 
+  # OOTS-390, CA12 to CA14: a retry leaves a line in the application log, naming
+  # the call, the attempt it opens and what interrupted the one before.
+  describe 'the trace of a retry' do
+    def operation(name) = "#{base_url}/services/wsplugin/#{name}"
+
+    before { allow(Rails.logger).to receive(:warn) }
+
+    it 'writes the operation, the attempt and the cause of a listing tried again' do
+      stub_request(:post, operation('listPendingMessages'))
+        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+
+      client.pending_messages
+
+      expect(Rails.logger).to have_received(:warn).once.with(LogLine.t('clients.domibus_client.retrying',
+        operation: '/domibus/services/wsplugin/listPendingMessages', attempt: 2,
+        cause: 'Connection refused - Exception from WebMock'))
+    end
+
+    it 'writes nothing for a call that succeeds the first time' do
+      stub_request(:post, operation('listPendingMessages')).to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+
+      client.pending_messages
+
+      expect(Rails.logger).not_to have_received(:warn)
+    end
+  end
+
   # OOTS-390: what a failed submission says of whether the gateway took it.
   describe '.submission_outcome_unknown?' do
     def failure_of_submission

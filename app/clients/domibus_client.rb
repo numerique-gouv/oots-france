@@ -20,6 +20,10 @@ class DomibusClient
     max: 2, interval: 0.5, backoff_factor: 2,
     exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed],
     retry_if: ->(_env, error) { not_sent?(error) },
+    retry_block: lambda { |env:, retry_count:, exception:, **|
+      Rails.logger.warn(LogLine.t('clients.domibus_client.retrying',
+        operation: env.url.path, attempt: retry_count + 2, cause: exception.message))
+    },
   }.freeze
 
   def self.not_sent?(error) = NOT_SENT.any? { error.try(:wrapped_exception).is_a?(it) }
