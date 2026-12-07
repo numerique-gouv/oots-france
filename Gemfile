@@ -24,7 +24,7 @@ gem 'nokogiri'
 gem 'prawn', '~> 2.5'
 
 # The archive of the files of a Commission test, served by the console.
-gem 'rubyzip', '~> 3.0'
+gem 'rubyzip', '~> 3.7'
 
 # Beneficiary token: a JWE encrypted for us, holding a JWT signed by the
 # requester. RSA-OAEP-256 / A256GCM.
