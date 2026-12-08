@@ -197,6 +197,11 @@ module Settings
     # `Host` header would fail on the header an attacker sets, and only there.
     def oots_france_url = required('URL_OOTS_FRANCE').delete_suffix('/')
 
+    # The local loop and continuous integration, whose stack serves itself and
+    # its fake requester in `http://`: there, what a correspondent declares in
+    # `http://` and on a host of the stack is admitted.
+    def without_tls? = oots_france_url.downcase.start_with?('http:')
+
     # The FranceConnect+ this deployment declares, in the order `FRANCE_CONNECT`
     # writes them: what the home page of the demonstration offers a card for.
     def france_connect_instances = FRANCE_CONNECT.keys.filter_map { |name| france_connect_instance(name) }
