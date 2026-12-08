@@ -37,6 +37,11 @@ else
   scripts/ci/prepare_environment.sh
 fi
 
+# Started first, so that a cluster of another major version than the tree's
+# stops the installation before anything else is touched.
+echo "→ PostgreSQL, l'état des échanges et la file des jobs"
+scripts/start_postgres.sh
+
 # Domibus's database is created on the container's first start, and the gateway
 # fails if it connects before that.
 echo "→ MySQL, la base de la passerelle"
@@ -73,9 +78,7 @@ echo "→ Redémarrage de la passerelle, pour activer ses notifications"
 docker compose restart domibus
 scripts/ci/wait_for_domibus.sh
 
-echo "→ PostgreSQL, l'état des échanges et la file des jobs"
-docker compose up --detach postgres
-scripts/ci/wait_for_postgres.sh
+echo "→ Schéma de la base de l'application"
 docker compose run --rm --no-deps web bundle exec rails db:prepare
 # The restricted role and its privileges, replayed after `db:prepare` for the
 # reason `lib/database_privileges.rb` gives.

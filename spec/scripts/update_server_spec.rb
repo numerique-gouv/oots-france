@@ -135,7 +135,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'ne touche à rien quand l’état des migrations est illisible' do
-      write('bin/docker', "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAUX_JOURNAL\"\ncase \"$*\" in *db:migrate:status*) exit 1 ;; esac\n")
+      write('bin/docker', "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAUX_JOURNAL\"\ncase \"$*\" in *db:migrate:status*) exit 1 ;; *'config --images'*) echo postgres:19-alpine ;; *'for f in'*PG_VERSION*) echo 19 ;; esac\n")
 
       output, status = migrate
 
@@ -165,6 +165,123 @@ RSpec.describe 'scripts/update_server.sh' do
       expect(state).to include('SAUVEGARDE' => taken)
       expect(output).to include("make restore SAUVEGARDE=#{taken}")
     end
+  end
+
+  context 'when the tree names a more recent PostgreSQL than the cluster' do
+    let!(:departure) { commit_naming('A', 18) }
+
+    before { commit_naming('B', 19) }
+
+    def commit_naming(message, version)
+      write('docker-compose.yml', "services:\n  postgres:\n    image: postgres:#{version}-alpine\n")
+      commit(message)
+    end
+
+    def upgrade(**)
+      update(departure:, FAUX_VERSION_CLUSTER: '18', FAUX_MAJEUR_CONTENEUR: '18', **)
+    end
+
+    def index_of(pattern)
+      docker_calls.index { |call| call.match?(pattern) }
+    end
+
+    it 'sauvegarde le cluster en service, services arrêtés, monte après la construction, puis migre' do
+      output, status = upgrade(FAUX_EN_ATTENTE: '20261204000000')
+
+      expect(status).to be_success, output
+      steps = [/compose build web/, /compose stop web worker/, /pg_dump --no-owner --no-privileges -U/, /-c mv /, /db:prepare/]
+      expect(steps.map { |step| index_of(step) }).to all(be_an(Integer)).and(eq(steps.map { |step| index_of(step) }.sort))
+      expect(docker_calls.grep(/pg_dump --no-owner --no-privileges -U/).size).to eq(1)
+      expect(docker_calls.take(index_of(/-c mv /)).grep(/compose up .*postgres/)).to be_empty
+      expect(state).to include('ETAT' => 'terminee', 'SAUVEGARDE' => Dir.children(path('sauvegardes')).grep(/\A\d/).first)
+    end
+
+    it 'ne dit pas en finissant que make rollback ramène la version d’avant' do
+      output, status = upgrade
+
+      expect(status).to be_success, output
+      expect(output).to include('changé de version majeure', 'make rollback refusera')
+      expect(output).not_to include('make rollback ramène')
+    end
+
+    it 'garde consignée la sauvegarde de la première tentative, et nomme la relance et make rollback quand la montée échoue' do
+      write('sauvegardes/2026-12-01T000000/application.sql', '')
+      write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
+
+      output, status = upgrade(FAUX_CHARGEMENT_ECHOUE: '1')
+
+      expect(status).not_to be_success
+      expect(output).to include('« chargement »', 'relancer : make update', 'make rollback')
+      expect(state).to include('SAUVEGARDE' => '2026-12-01T000000')
+      expect(index_of(/db:prepare/)).to be_nil
+    end
+
+    it 'ne monte rien quand la sauvegarde d’avant la montée échoue, et nomme make rollback' do
+      output, status = upgrade(FAUX_DUMP_TRONQUE: '1')
+
+      expect(status).not_to be_success
+      expect(output).to include('La sauvegarde a échoué', 'make rollback')
+      expect(index_of(/PGDATA=/)).to be_nil
+    end
+
+    it 'ne propose pas make rollback quand la montée échoue après la bascule' do
+      output, status = upgrade(FAUX_PRIVILEGES_ECHOUE: '1')
+
+      expect(status).not_to be_success
+      expect(output).to include('après la bascule')
+      expect(output).not_to include('     make rollback')
+    end
+
+    it 'dit, quand l’état des migrations est illisible après la montée, que la base a changé et comment la remettre' do
+      output, status = upgrade(FAUX_STATUT_ILLISIBLE: '1')
+
+      expect(status).not_to be_success
+      expect(output).to include('après la montée', 'PostgreSQL 19', 'make restore SAUVEGARDE=')
+      expect(output).not_to include('rien n\'a été arrêté')
+    end
+
+    it 'refuse un volume qui porte deux clusters, sans rien arrêter ni construire' do
+      output, status = upgrade(FAUX_VERSION_CLUSTER: '18 19')
+
+      expect(status).not_to be_success
+      expect(output).to include('18 19')
+      expect(docker_calls.grep(/ stop |compose build/)).to be_empty
+    end
+
+    it 'ne nomme pas make rollback quand une migration échoue après la bascule' do
+      write('sauvegardes/2026-12-01T000000/application.sql', '')
+      write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
+
+      output, status = update(departure:, FAUX_VERSION_CLUSTER: '19', FAUX_EN_ATTENTE: '20261204000000', FAUX_PREPARE_ECHOUE: '1')
+
+      expect(status).not_to be_success
+      expect(output).to include('make restore SAUVEGARDE=2026-12-01T000000', 'Corriger en avant')
+      expect(output).not_to include('     make rollback')
+      expect(index_of(/-c mv /)).to be_nil
+    end
+  end
+
+  it 'refuse un volume illisible, sans rien arrêter ni construire' do
+    a = commit('A')
+    commit('B')
+
+    output, status = update(departure: a, FAUX_VOLUME_ILLISIBLE: '1')
+
+    expect(status).not_to be_success
+    expect(output).to include('illisible')
+    expect(docker_calls.grep(/ stop | up |compose build/)).to be_empty
+  end
+
+  it 'refuse un arbre qui nomme un PostgreSQL plus ancien que le cluster, sans rien arrêter ni recréer' do
+    a = commit('A')
+    commit('B')
+
+    output, status = update(departure: a, FAUX_VERSION_ARBRE: '18', FAUX_VERSION_CLUSTER: '19')
+
+    expect(status).not_to be_success
+    expect(output).to include('PostgreSQL 18', 'PostgreSQL 19', 'make rollback')
+    expect(docker_calls.grep(/ stop | up |compose build/)).to be_empty
+    expect(state).to include('COMMIT' => a)
   end
 
   it 'ne réécrit pas la version consignée quand une mise à jour arrêtée en chemin est rejouée' do

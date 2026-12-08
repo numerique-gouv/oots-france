@@ -9,6 +9,11 @@
 # first: the repository allows a schema change with no compatibility window, so
 # the old code may not read what a migration lays down.
 #
+# When the tree names a more recent major version of PostgreSQL than the
+# cluster in service, it stops the same services, takes the same backup on the
+# cluster in service, and plays scripts/upgrade_postgres.sh before the
+# migrations. A tree naming an older one is refused before anything stops.
+#
 # What a pull changes in the gateway's configuration is not its business:
 # scripts/configure_domibus.sh is — the notification it writes, alone with
 # `notification`; the PMode and the certificates, only when FICHIER_PMODE and
@@ -59,6 +64,12 @@ ecritEtat() {
 
 IMAGE=$(docker compose config --images | grep '^oots-france-app-' | head -n 1)
 
+. scripts/postgres_versions.sh
+
+apresMontee() {
+  commitAvantMontee "$(etatMiseAJour COMMIT)"
+}
+
 # What the rollback leads to, recorded before anything else can stop the run.
 # An update that stopped half-way and is replayed records nothing: the rollback
 # must lead to the last version that succeeded, not to the one that failed. A
@@ -86,12 +97,93 @@ echo "→ Fichiers d'environnement"
 scripts/check_environment.sh
 scripts/check_secrets.sh
 
+POSTGRES_ARBRE=$(versionArbre)
+POSTGRES_CLUSTER=$(versionCluster)
+if [ -n "$POSTGRES_CLUSTER" ] && [ "$POSTGRES_ARBRE" -lt "$POSTGRES_CLUSTER" ]; then
+  {
+    echo "❌ L'arbre tiré nomme PostgreSQL $POSTGRES_ARBRE, et la base de l'application est en PostgreSQL $POSTGRES_CLUSTER :"
+    echo "   aucune image ne la sert en version antérieure. Rien n'a été arrêté ni recréé."
+    if apresMontee; then
+      echo "   La base a changé de version majeure depuis la version consignée : corriger en avant, par une mise à jour dont l'arbre nomme PostgreSQL $POSTGRES_CLUSTER."
+    else
+      echo "   Ramener l'arbre à la version qui tourne :"
+      echo "     make rollback"
+    fi
+  } >&2
+  exit 1
+fi
+MONTEE=""
+[ -z "$POSTGRES_CLUSTER" ] || [ "$POSTGRES_ARBRE" -eq "$POSTGRES_CLUSTER" ] || MONTEE=1
+
 echo "→ Image de l'application"
 . scripts/image_target.sh
 docker compose build web
 
-docker compose up --detach postgres
-scripts/ci/wait_for_postgres.sh
+# Without a departure recorded by this update — the tree unchanged since the
+# version running — there is no version before to go back to: the restoration
+# alone is offered.
+RETOUR=""
+[ "$(etatMiseAJour ETAT)" != en_cours ] || [ -z "$(etatMiseAJour COMMIT)" ] || RETOUR=1
+retour() {
+  if apresMontee; then
+    echo "   La base a changé de version majeure depuis la version consignée : make rollback refuserait." >&2
+    echo "   Corriger en avant, par une mise à jour qui porte le correctif : make update." >&2
+  elif [ -n "$RETOUR" ]; then
+    echo "     make rollback" >&2
+  else
+    echo "   Aucune version d'avant n'est consignée : make rollback n'a rien à ramener." >&2
+  fi
+}
+
+# Not restarted on failure: the checkout is mounted in `web`, which would
+# load the pulled code on the old image.
+arreteApplication() {
+  echo "→ Arrêt de web et worker"
+  docker compose stop web worker fake-france-connect
+  trap '[ $? -eq 0 ] || echo "   web, worker et fake-france-connect restent arrêtés." >&2' EXIT
+}
+
+# A replay after a failure takes a new backup and keeps the one it recorded:
+# the backup the rollback needs is the one from before the first migration, or
+# the upgrade, of this update. A rollback ends the update, so what follows it
+# records afresh.
+sauvegarde() {
+  GARDEE=$(etatMiseAJour SAUVEGARDE)
+  SAUVEGARDE=$(date -u +%Y-%m-%dT%H%M%S)
+  echo "→ Sauvegarde avant $1 : $SAUVEGARDE"
+  if ! POSTGRES_EN_SERVICE=1 scripts/backup_server.sh "$SAUVEGARDE"; then
+    echo >&2
+    echo "❌ La sauvegarde a échoué : $2. Lever la cause et rejouer make update, ou revenir :" >&2
+    if apresMontee && [ -n "$GARDEE" ]; then
+      echo "     make restore SAUVEGARDE=$GARDEE SEULEMENT=application ECRASER=application" >&2
+    fi
+    retour
+    exit 1
+  fi
+  A_RESTAURER="$SAUVEGARDE"
+  if [ -n "$RETOUR" ]; then
+    if [ -n "$GARDEE" ] && [ -d "sauvegardes/$GARDEE" ]; then
+      A_RESTAURER="$GARDEE"
+    else
+      ecritEtat en_cours "$(etatMiseAJour COMMIT)" "$SAUVEGARDE"
+    fi
+  fi
+}
+
+if [ -n "$MONTEE" ]; then
+  arreteApplication
+  sauvegarde "la montée de PostgreSQL" "la base n'a pas été montée"
+  echo "→ Montée de PostgreSQL $POSTGRES_CLUSTER à $POSTGRES_ARBRE"
+  STATUT_MONTEE=0
+  RELANCE="make update" scripts/upgrade_postgres.sh || STATUT_MONTEE=$?
+  if [ "$STATUT_MONTEE" -eq 1 ]; then
+    echo "   Ou revenir :" >&2
+    retour
+  fi
+  [ "$STATUT_MONTEE" -eq 0 ] || exit 1
+else
+  scripts/start_postgres.sh
+fi
 
 # On the new image. Read apart from the filter: in a pipeline, a status that cannot be read would
 # pass for a schema with nothing pending.
@@ -102,56 +194,31 @@ migrationsEnAttente() {
 
 echo "→ Migrations en attente"
 if ! EN_ATTENTE=$(migrationsEnAttente); then
-  echo "❌ L'état des migrations est illisible : rien n'a été arrêté ni migré." >&2
+  if [ -n "$MONTEE" ]; then
+    echo "❌ L'état des migrations est illisible, après la montée : la base est en PostgreSQL $POSTGRES_ARBRE, aucune migration n'a été jouée. Lever la cause et rejouer make update ; pour remettre la base d'avant la mise à jour :" >&2
+    echo "     make restore SAUVEGARDE=$A_RESTAURER SEULEMENT=application ECRASER=application" >&2
+    retour
+  else
+    echo "❌ L'état des migrations est illisible : rien n'a été arrêté ni migré." >&2
+  fi
   exit 1
 fi
 
 if [ -z "$EN_ATTENTE" ]; then
-  echo "  Aucune : l'ancienne version sert jusqu'au redémarrage."
+  if [ -n "$MONTEE" ]; then
+    echo "  Aucune."
+  else
+    echo "  Aucune : l'ancienne version sert jusqu'au redémarrage."
+  fi
   docker compose run --rm --no-deps web bundle exec rails db:prepare
 else
   echo "  $(echo "$EN_ATTENTE" | wc -l | tr -d ' ') : $(echo $EN_ATTENTE)"
 
-  # Not restarted on failure: the checkout is mounted in `web`, which would
-  # load the pulled code on the old image.
-  echo "→ Arrêt de web et worker"
-  docker compose stop web worker fake-france-connect
-  trap '[ $? -eq 0 ] || echo "   web, worker et fake-france-connect restent arrêtés." >&2' EXIT
-
-  # Without a departure recorded by this update — the tree unchanged since the
-  # version running — there is no version before to go back to: the
-  # restoration alone is offered.
-  RETOUR=""
-  [ "$(etatMiseAJour ETAT)" != en_cours ] || [ -z "$(etatMiseAJour COMMIT)" ] || RETOUR=1
-  retour() {
-    if [ -n "$RETOUR" ]; then
-      echo "     make rollback" >&2
-    else
-      echo "   Aucune version d'avant n'est consignée : make rollback n'a rien à ramener." >&2
-    fi
-  }
-
-  SAUVEGARDE=$(date -u +%Y-%m-%dT%H%M%S)
-  echo "→ Sauvegarde avant migration : $SAUVEGARDE"
-  if ! scripts/backup_server.sh "$SAUVEGARDE"; then
-    echo >&2
-    echo "❌ La sauvegarde a échoué : aucune migration n'a été jouée. Lever la cause et rejouer make update, ou revenir :" >&2
-    retour
-    exit 1
-  fi
-
-  # A replay after a failed migration takes a new backup and keeps the one it
-  # recorded: the backup the rollback needs is the one from before the first
-  # migration of this update. A rollback ends the update, so what follows it
-  # records afresh.
-  A_RESTAURER="$SAUVEGARDE"
-  if [ -n "$RETOUR" ]; then
-    GARDEE=$(etatMiseAJour SAUVEGARDE)
-    if [ -n "$GARDEE" ] && [ -d "sauvegardes/$GARDEE" ]; then
-      A_RESTAURER="$GARDEE"
-    else
-      ecritEtat en_cours "$(etatMiseAJour COMMIT)" "$SAUVEGARDE"
-    fi
+  # The upgrade has just taken its backup, services stopped since: nothing was
+  # written that a second one would hold.
+  if [ -z "$MONTEE" ]; then
+    arreteApplication
+    sauvegarde migration "aucune migration n'a été jouée"
   fi
 
   echo "→ Migrations"
@@ -170,7 +237,11 @@ else
       echo "   L'état des migrations est illisible : lesquelles ont passé n'est pas connu." >&2
     fi
     echo >&2
-    echo "   Pour revenir à la version précédente, dans cet ordre :" >&2
+    if apresMontee; then
+      echo "   Pour remettre la base d'avant la mise à jour, dans PostgreSQL $POSTGRES_ARBRE qui la sert désormais :" >&2
+    else
+      echo "   Pour revenir à la version précédente, dans cet ordre :" >&2
+    fi
     echo "     make restore SAUVEGARDE=$A_RESTAURER SEULEMENT=application ECRASER=application" >&2
     retour
     exit 1
@@ -225,7 +296,9 @@ done
 ecritEtat terminee "$(etatMiseAJour COMMIT)" "$(etatMiseAJour SAUVEGARDE)" "$(git rev-parse HEAD)"
 
 echo
-if [ -n "$(etatMiseAJour COMMIT)" ]; then
+if apresMontee; then
+  echo "✅ Mise à jour terminée. La base de l'application a changé de version majeure de PostgreSQL : make rollback refusera de revenir à $(git rev-parse --short "$(etatMiseAJour COMMIT)"), qui nomme la précédente."
+elif [ -n "$(etatMiseAJour COMMIT)" ]; then
   echo "✅ Mise à jour terminée. make rollback ramène $(git rev-parse --short "$(etatMiseAJour COMMIT)")."
 else
   echo "✅ Mise à jour terminée."

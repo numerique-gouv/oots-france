@@ -22,7 +22,7 @@ RSpec.describe 'scripts/restore_server.sh' do
   end
 
   def touching_calls
-    docker_calls.grep(/ stop | run | -q -1 /)
+    docker_calls.grep(/ stop | run | -q -1 /).grep_v(/PG_VERSION/)
   end
 
   it 'refuse d’écraser une base de l’application qui porte une table, sans y toucher' do
@@ -68,6 +68,32 @@ RSpec.describe 'scripts/restore_server.sh' do
     expect(status).to be_success, output
     expect(output).to include('20261204000000', 'make rollback')
     expect(docker_calls.grep(/compose up --detach --no-deps web/)).to be_empty
+  end
+
+  it 'refuse un cluster d’une autre version que l’arbre en nommant la montée, sans rien toucher' do
+    output, status = run_script('restore_server.sh', '2026-12-01T000000',
+      SEULEMENT: 'application', ECRASER: 'application', FAUX_VERSION_CLUSTER: '18')
+
+    expect(status).not_to be_success
+    expect(output).to include('make upgrade-postgres')
+    expect(touching_calls).to be_empty
+    expect(docker_calls.grep(/up .*postgres/)).to be_empty
+  end
+
+  it 'nomme la correction en avant, et non make rollback, quand la version consignée précède la montée' do
+    system('git', 'init', '-q', '-b', 'main', checkout, exception: true)
+    write('docker-compose.yml', "services:\n  postgres:\n    image: postgres:18-alpine\n")
+    system('git', '-C', checkout, 'add', 'docker-compose.yml', exception: true)
+    system('git', '-C', checkout, '-c', 'user.name=spec', '-c', 'user.email=spec@example.org', 'commit', '-q', '-m', 'A', exception: true)
+    head = Open3.capture2('git', '-C', checkout, 'rev-parse', 'HEAD').first.strip
+    write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{head}\nSAUVEGARDE=2026-12-01T000000\n")
+
+    output, status = run_script('restore_server.sh', '2026-12-01T000000',
+      SEULEMENT: 'application', ECRASER: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_EN_ATTENTE: '20261204000000')
+
+    expect(status).to be_success, output
+    expect(output).to include('corriger en avant', 'make update')
+    expect(output).not_to include('make rollback ramène')
   end
 
   it 'laisse l’application arrêtée quand la sauvegarde porte une migration que l’arbre ne connaît pas' do

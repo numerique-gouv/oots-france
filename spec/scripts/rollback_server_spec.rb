@@ -84,6 +84,30 @@ RSpec.describe 'scripts/rollback_server.sh' do
     end
   end
 
+  it 'refuse de traverser une montée de PostgreSQL, sans rien toucher' do
+    write('docker-compose.yml', "services:\n  postgres:\n    image: postgres:18-alpine\n")
+    git('add', '.')
+    git('commit', '-q', '--amend', '--no-edit')
+    head = git('rev-parse', 'HEAD')
+    write('sauvegardes/.mise-a-jour', "ETAT=terminee\nCOMMIT=#{head}\nSAUVEGARDE=2026-12-04T100000\n")
+
+    output, status = run_script('rollback_server.sh', FAUX_VERSION_CLUSTER: '19')
+
+    expect(status).not_to be_success
+    expect(output).to include('PostgreSQL 18', 'PostgreSQL 19', 'Corriger en avant')
+    expect(docker_calls.grep(/ stop | up | start /)).to be_empty
+  end
+
+  it 'lit le schéma sur le cluster en service, sans recréer postgres sur l’image de l’arbre' do
+    output, status = run_script('rollback_server.sh', FAUX_MIGRATIONS: '20261101000000 20261204000000',
+      FAUX_VERSION_CLUSTER: '18', FAUX_EN_ROUTE: 'postgres', FAUX_MAJEUR_CONTENEUR: '18')
+
+    expect(status).not_to be_success
+    expect(output).to include('20261204000000')
+    expect(docker_calls).to include('compose start postgres')
+    expect(docker_calls.grep(/compose up .*postgres/)).to be_empty
+  end
+
   it 'refuse sans mise à jour consignée' do
     FileUtils.rm(path('sauvegardes', '.mise-a-jour'))
 
