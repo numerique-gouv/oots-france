@@ -10,6 +10,7 @@ Lu pour dimensionner un lot, ou quand un skill a besoin d'un ordre de grandeur. 
 - Une attente, une reprise
 - L'heure de cache du frontmatter
 - La machine
+- La fenêtre de cinq heures et la semaine
 
 ## Un ticket livré
 
@@ -82,4 +83,6 @@ Le cache (`ttl` d'une heure au 2026-09-09, cinq minutes quand la session est en 
 
 **Relevé sur la VM de l'ancien poste**, pour comparaison, avec trois ouvriers au travail et six conteneurs debout, sur 2 vCPU / 8 Gio / 40 Gio : 3,6 Gio de RAM sur 7,8 (dont 0,5 pour les conteneurs), 16 Gio de disque sur 40, `/proc/pressure/memory` à zéro. Rien n'y était saturé — **le facteur limitant y était les deux cœurs**, que trois suites de tests simultanées se disputaient.
 
-Le budget, lui, n'arbitre plus un lot : à ~114 M la semaine (relevé du 2026-11-03 à 19 %, `mesurer-les-jetons` § 2 ; c'était ~25 M par fenêtre de cinq heures le 2026-09-09, avant que le forfait ne retire la fenêtre), trois ouvriers et leurs reliquats en valent ~7 M, 6 %, et c'est la machine qui plafonne. Ce qu'il arbitre, c'est la semaine — une quinzaine de lots au plus, et un rythme qui devance le calendrier se paie en jours à sec avant la remise. **Vérifie-le avant chaque lot** — la ligne `rythme`, et le reste divisé par ~2 M par ouvrier plus le `spec-nerd` du lot : un forfait se change dans les deux sens.
+## La fenêtre de cinq heures et la semaine
+
+**Le budget arbitre de nouveau, et c'est la fenêtre de cinq heures qui coupe.** Relevé du 2026-12-08 (`mesurer-les-jetons` § 2) : la fenêtre vaut **~16 M** de jetons neufs — 16,3 M dépensés de son ouverture à 09:40 jusqu'à la coupure de 11:27, et 16,0 à 16,9 M l'après-midi par deux méthodes —, soit **~3,3 M/h** tenables jusqu'à sa remise. Une racine active, ouvrier et ses relecteurs ou `spec-nerd`, en coûtait 0,8 à 1,4 M/h en moyenne, et un ouvrier **en revue 2,2 à 3,4 M/h** (OOTS-351, quatre passes sur une PR ; OOTS-398) : une fenêtre ne porte qu'**un ouvrier en revue et deux qui planifient ou implémentent**, ou trois hors revue. Ce matin-là, deux orchestrateurs tenaient ensemble sept à huit ouvriers et trois `spec-nerd`, 9 M/h : la fenêtre a duré 1 h 47. La semaine, ~93 M par différence entre deux lectures du même jour (c'était ~114 M le 2026-11-03), vaut moins de six fenêtres pleines — elle ne coupe qu'une flotte qui vide chaque fenêtre l'une après l'autre. **Une reprise après coupure se paie à froid** : à la remise de 14:40, les agents coupés ont réécrit 3,68 M de cache en dix minutes, le quart de la fenêtre suivante avant tout travail. Un forfait se change dans les deux sens, et ces chiffres avec lui.

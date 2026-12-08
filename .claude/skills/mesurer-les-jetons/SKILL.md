@@ -1,11 +1,11 @@
 ---
 name: mesurer-les-jetons
-description: Mesure ce qu'un arbre d'agents a coûté en jetons neufs et en cache relu, et ce qu'il reste du budget de la semaine — à la source, dédoublonné par message.id, étalonné plutôt que recopié. L'orchestrateur l'appelle avant chaque lot, harness-engineer à chaque audit. Déclencheurs : "combien a coûté…", "qu'est-ce qui reste cette semaine ?".
+description: Mesure ce qu'un arbre d'agents a coûté en jetons neufs et en cache relu, et ce qu'il reste de la fenêtre de cinq heures et de la semaine — à la source, dédoublonné par message.id, étalonné plutôt que recopié. L'orchestrateur l'appelle avant chaque lot, harness-engineer à chaque audit. Déclencheurs : "combien a coûté…", "qu'est-ce qui reste dans la fenêtre ?", "qu'est-ce qui reste cette semaine ?".
 ---
 
 # mesurer-les-jetons
 
-Le CPU dit combien d'ouvriers travaillent **en même temps** ; les jetons disent combien de lots iront **jusqu'au bout**. Cette contrainte-là ne ralentit pas : elle coupe. Ce skill rend trois chiffres — ce qu'un agent et ses enfants ont coûté, ce que la session a coûté, ce qu'il reste dans la semaine — et rien d'autre : ce qu'on en fait est à l'appelant, et les ordres de grandeur mesurés sont dans [`orchestrateur/couts.md`](../orchestrateur/couts.md).
+Le CPU dit combien d'ouvriers travaillent **en même temps** ; les jetons disent combien de lots iront **jusqu'au bout**. Cette contrainte-là ne ralentit pas : elle coupe. Ce skill rend trois chiffres — ce qu'un agent et ses enfants ont coûté, ce que la session a coûté, ce qu'il reste dans la fenêtre de cinq heures et dans la semaine — et rien d'autre : ce qu'on en fait est à l'appelant, et les ordres de grandeur mesurés sont dans [`orchestrateur/couts.md`](../orchestrateur/couts.md).
 
 ## 1. Le coût d'un arbre d'agents
 
@@ -32,35 +32,41 @@ Les **jetons neufs** sont ce que le travail coûte ; le **cache relu**, ce que l
 > [!WARNING]
 > **Trois façons de mal compter, toutes trois commises ici.** Le `subagent_tokens` des rapports de tâche minore d'un facteur dix — un ouvrier annonçant 425 k en avait dépensé 4,9 M. Le transcript de l'ouvrier pris seul minore d'un facteur deux, les relecteurs n'y étant pas. Et sommer `usage` ligne à ligne **majore d'un facteur 3 à 9** — mesuré le 2026-09-09 : 125 lignes pour 28 tours sur un `spec-nerd`, dont le coût passe de 9,56 M à 1,11 M une fois groupé. Le facteur croît avec le nombre d'appels d'outils par tour, donc il fausse aussi la comparaison entre deux rôles. Un chiffre mesuré autrement que par la commande ci-dessus ne se compare pas à ceux-ci.
 
-## 2. Ce qu'il reste dans la semaine
+## 2. Ce qu'il reste : la fenêtre de cinq heures, puis la semaine
 
-**Étalonne, ne recopie pas.** La taille de la semaine en jetons périme au prochain changement de forfait : celle de la fenêtre de cinq heures s'est démentie d'un facteur dix en une journée (2026-09-09), puis la fenêtre elle-même a disparu début novembre 2026, ne laissant que `rate_limits.seven_day`. La commande la remesure : l'ouverture de la semaine est `resets_at` moins sept jours, les jetons dépensés depuis sont la somme dédoublonnée des `usage` postérieurs, et la taille est `jetons × 100 / pourcentage` — le pourcentage n'étant publié qu'en entier, c'est un ordre de grandeur, qui ne distingue pas les modèles et ignore le cache relu.
+Deux limites, deux clés du payload : `rate_limits.five_hour`, qui coupe tous les agents du compte en plein tour quand elle est vide, et `rate_limits.seven_day`. La fenêtre de cinq heures avait disparu début novembre 2026 ; elle est revenue début décembre, et le 2026-12-08 elle a coupé huit ouvriers en plein travail, dont deux en revue, quand la semaine n'en était qu'au quart. **Lis les deux, et décide sur la plus courte.**
+
+**Étalonne, ne recopie pas.** La taille d'une limite en jetons périme au prochain changement de forfait : celle de la fenêtre s'est démentie d'un facteur dix en une journée (2026-09-09). La commande la remesure — `L=five_hour D=18000` pour la fenêtre, `L=seven_day D=604800` pour la semaine : l'ouverture est `resets_at` moins la durée, les jetons dépensés depuis sont la somme dédoublonnée des `usage` postérieurs, et la taille est `jetons × 100 / pourcentage` — le pourcentage n'étant publié qu'en entier, c'est un ordre de grandeur, qui ne distingue pas les modèles et ignore le cache relu.
 
 ```sh
 touch ~/.claude/.statusline-debug   # une fois ; réécrit toutes les 10 s
-E=~/.claude/.statusline-derniere-entree.json
-OUV=$(jq -r '(.rate_limits.seven_day.resets_at - 604800) | todate' "$E")
-PCT=$(jq -r '.rate_limits.seven_day.used_percentage' "$E")
+E=~/.claude/.statusline-derniere-entree.json; L=five_hour D=18000   # ou L=seven_day D=604800
+OUV=$(jq -r --arg l $L --argjson d $D '(.rate_limits[$l].resets_at - $d) | todate' "$E")
+PCT=$(jq -r --arg l $L '.rate_limits[$l].used_percentage' "$E")
 NEUFS=$(find ~/.claude/projects -name '*.jsonl' -newermt "$(date -d "$OUV" '+%F %T')" -print0 |
   xargs -0 jq -rR --arg o "$OUV" 'fromjson? // empty | select(.type=="assistant" and .message.usage and .timestamp >= $o)
     | [.message.id, ((.message.usage.input_tokens//0)+(.message.usage.output_tokens//0)+(.message.usage.cache_creation_input_tokens//0))] | @tsv' |
   sort -u -k1,1 | awk -F'\t' '{n+=$2} END {printf "%.2f", n/1e6}')
 awk -v p="$PCT" -v n="$NEUFS" 'BEGIN {
-  if (p < 5) print "trop tôt dans la semaine pour étalonner : garde le dernier chiffre de couts.md";
-  else printf "semaine ≈ %.0f M de jetons neufs, dont %.2f M déjà dépensés\n", n * 100 / p, n }'
+  if (p < 5) print "trop tôt pour étalonner : garde le dernier chiffre de couts.md";
+  else printf "≈ %.0f M de jetons neufs, dont %.2f M déjà dépensés\n", n * 100 / p, n }'
 ```
+
+> [!WARNING]
+> **La semaine s'étalonne par différence, pas depuis son ouverture.** Le 2026-12-08, la commande rendait 259 M pour la semaine quand deux lectures du même jour — 26 % à 14:44, 35 % à 15:38 — et les 8,33 M dépensés entre elles en donnaient 93 : le compteur de la semaine ne part pas toujours de `resets_at` moins sept jours. Pour la semaine, relis donc le payload une heure plus tard, et divise les jetons dépensés entre les deux lectures par l'écart des pourcentages ; la fenêtre, elle, a rendu 16,0 et 16,9 M par les deux méthodes le même jour.
 
 Ce `xargs` tourne sans `-P` : deux `jq` qui écrivent dans le même tube entrelacent leurs lignes, et la somme meurt sur une erreur de parsing. Et les deux commandes lisent en `-R` avec `fromjson? // empty`, jamais en `-s` ni en JSON direct : un transcript en cours d'écriture finit sur une ligne tronquée, sur laquelle `jq` meurt en abandonnant le fichier entier — la même mesure a rendu 4,31 M puis 7,35 M le 2026-09-10 selon que la ligne était filtrée ou non. Ce qui reste se lit ensuite dans le même payload, que [`session.sh`](../../statusline/session.sh) dépose sur disque — `m` étant la taille que l'étalonnage vient de rendre :
 
 ```sh
 jq -r --argjson m <taille> '.rate_limits.seven_day as $f | (($f.resets_at - now) / 3600) as $h |
+  "fenêtre reste \(100 - .rate_limits.five_hour.used_percentage)%, remise à \(.rate_limits.five_hour.resets_at | localtime | strftime("%H:%M"))",
   "reste   \(100 - $f.used_percentage)% ≈ \((($m * (100 - $f.used_percentage) / 100) * 10 | floor) / 10) M jetons",
   "recharge \($f.resets_at | localtime | strftime("%a %H:%M")), dans \($h / 24 | floor) j \($h | floor % 24) h",
   "rythme  \($f.used_percentage)% dépensés pour \((604800 - ($f.resets_at - now)) / 6048 | floor)% de la semaine écoulée"' \
    ~/.claude/.statusline-derniere-entree.json
 ```
 
-Elle rend ce sur quoi on décide — des jetons, des jours, et le **rythme** : la part de la semaine dépensée face à la part écoulée, qui dit si l'on finira la semaine à sec bien avant que le reste ne paraisse court —, pas un pourcentage à convertir de tête ni une date à soustraire. **Vérifie son horodatage** : témoin éteint ou statusline arrêtée, il reste figé. **Remesure au moment de te servir du chiffre, jamais depuis ta mémoire** : la dépense se fait chez les ouvriers, hors du transcript de l'appelant, et une passe de revue en avale plus que tout ce qu'il a fait pendant qu'elle tournait — le 2026-09-08, « il reste ~16 M » relevé avant trois `review-loop` a été redit vingt minutes plus tard, quand le fichier disait **5,2 M**. **Et lis `resets_at`, ne le déduis jamais** : c'est lui qui date la semaine, et le forfait a déjà changé de forme une fois.
+Elle rend ce sur quoi on décide pour la semaine — des jetons, des jours, et le **rythme** : la part de la semaine dépensée face à la part écoulée, qui dit si l'on finira la semaine à sec bien avant que le reste ne paraisse court —, pas un pourcentage à convertir de tête ni une date à soustraire. **Vérifie son horodatage** : témoin éteint ou statusline arrêtée, il reste figé. **Remesure au moment de te servir du chiffre, jamais depuis ta mémoire** : la dépense se fait chez les ouvriers, hors du transcript de l'appelant, et une passe de revue en avale plus que tout ce qu'il a fait pendant qu'elle tournait — le 2026-09-08, « il reste ~16 M » relevé avant trois `review-loop` a été redit vingt minutes plus tard, quand le fichier disait **5,2 M**. **Et lis `resets_at`, ne le déduis jamais** : c'est lui qui date chaque limite, et le forfait a déjà changé de forme deux fois.
 
 ## 3. Le cache, et ce qu'une attente coûte
 
