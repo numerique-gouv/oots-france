@@ -1,5 +1,6 @@
 require Rails.root.join('spec/support/fixtures')
 require Rails.root.join('spec/support/directory_stubs')
+require Rails.root.join('spec/support/directory_snapshots')
 
 # The demonstration scenarios give themselves the Evidence Broker answer the
 # home page reads. `spec/rails_helper.rb` does the same for RSpec, which does
@@ -22,7 +23,7 @@ require Rails.root.join('spec/support/directory_stubs')
 # signature headers included: the verification runs for real against them, and
 # a runner that carries no `.env.oots` — the unit workflow's — would otherwise
 # have nothing to verify with.
-World(Fixtures, DirectoryStubs)
+World(Fixtures, DirectoryStubs, DirectorySnapshots)
 
 Before('not @bout_en_bout') do
   ENV['URL_BASE_EVIDENCE_BROKER'] ||= "#{DirectoryStubs::ACCEPTANCE}/eb/"
