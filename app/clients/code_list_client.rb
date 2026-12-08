@@ -77,7 +77,7 @@ class CodeListClient
   end
 
   def remember(key, names)
-    Rails.cache.write(key, names, expires_in: Settings.common_services_cache_duration)
+    Rails.cache.write(key, names, expires_in: CommonServicesQuery::CACHE_DURATION)
   rescue StandardError => e
     Rails.logger.warn("Liste de codes non mise en cache (#{key}) : #{e.message}")
   end
@@ -89,8 +89,8 @@ class CodeListClient
   def connection
     @connection ||= Faraday.new do |builder|
       builder.response :raise_error
-      builder.options.timeout = Settings.common_services_timeout
-      builder.options.open_timeout = Settings.common_services_timeout
+      builder.options.timeout = CommonServicesQuery::TIMEOUT
+      builder.options.open_timeout = CommonServicesQuery::TIMEOUT
       builder.adapter :net_http
     end
   end

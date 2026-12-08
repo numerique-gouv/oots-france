@@ -24,21 +24,14 @@ module Settings
     MOT_DE_PASSE_API_REST
     IDENTIFIANT_EXPEDITEUR_DOMIBUS
     TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS
-    SUFFIXE_IDENTIFIANTS_DOMIBUS
     LOGIN_NOTIFICATION_DOMIBUS
     MOT_DE_PASSE_NOTIFICATION_DOMIBUS
     ENVIRONNEMENT_SERVICES_COMMUNS
-    PAYS_SERVICES_COMMUNS
-    DUREE_CACHE_SERVICES_COMMUNS
-    DELAI_MAX_SERVICES_COMMUNS
-    DEBIT_MAX_RESOLUTION_PAR_MINUTE
     CERTIFICATS_SERVICES_COMMUNS
-    DELAI_MAX_ATTENTE_DOMIBUS
     CLE_CHIFFREMENT_JOURNAL
     CLE_CHIFFREMENT_DETERMINISTE_JOURNAL
     SEL_DERIVATION_CLES_JOURNAL
     DUREE_RETENTION_JOURNAL_MOIS
-    DELAI_RESERVATION_REMISE_MINUTES
     DELAI_REDIRECTION_FOURNISSEUR_MINUTES
     DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES
     DELAI_REDIRECTION_REQUETEUR_MINUTES
@@ -53,11 +46,9 @@ module Settings
   # `verify!` and fail on the first request, which is the whole point of
   # checking here rather than at the point of use.
   NUMERIC = %w[
-    DUREE_CACHE_SERVICES_COMMUNS DELAI_MAX_SERVICES_COMMUNS DUREE_RETENTION_JOURNAL_MOIS
-    DELAI_RESERVATION_REMISE_MINUTES DELAI_REDIRECTION_FOURNISSEUR_MINUTES
+    DUREE_RETENTION_JOURNAL_MOIS DELAI_REDIRECTION_FOURNISSEUR_MINUTES
     DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES DELAI_REDIRECTION_REQUETEUR_MINUTES
-    DELAI_PREVISUALISATION_REQUETEUR_MINUTES DELAI_MAX_ATTENTE_DOMIBUS
-    DEBIT_MAX_RESOLUTION_PAR_MINUTE
+    DELAI_PREVISUALISATION_REQUETEUR_MINUTES
   ].freeze
 
   # The two columns of the timeout table of chapter 4.4.3, asked of a deployment
@@ -109,22 +100,27 @@ module Settings
     password: 'MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES',
   }.freeze
 
-  # The FranceConnect+ a deployment may declare, each by its issuer and its own
-  # two credentials, in the order the home page of the demonstration offers
-  # them. Outside REQUIRED because a deployment declares one, the other or both:
-  # what is mandatory is that at least one be complete, and a declaration begun
-  # be finished, which `Settings::Contract` is what refuses.
+  # The FranceConnect+ a deployment may declare, in the order the home page of
+  # the demonstration offers them: the real one by its issuer and the two
+  # credentials the portal delivered, the fake by its address alone — its
+  # credentials are `FranceConnectInstance::FAKE_CLIENT_ID` and
+  # `FAKE_CLIENT_SECRET`, which no deployment chooses. Outside REQUIRED because a
+  # deployment declares one, the other or both: what is mandatory is that at
+  # least one be complete, and a declaration begun be finished, which
+  # `Settings::Contract` is what refuses.
   #
   # The names say which of the two they declare, so that editing the file cannot
-  # fill half of one with half of the other. No value of the fake is written
-  # here — its own constants live in `features/support/fake_france_connect/`.
+  # fill half of one with half of the other.
   FRANCE_CONNECT = {
     'real' => { issuer: 'URL_VRAI_FRANCE_CONNECT',
                 client_id: 'IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT',
                 client_secret: 'SECRET_CLIENT_VRAI_FRANCE_CONNECT' },
-    'fake' => { issuer: 'URL_FAUX_FRANCE_CONNECT',
-                client_id: 'IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT',
-                client_secret: 'SECRET_CLIENT_FAUX_FRANCE_CONNECT' },
+    'fake' => { issuer: 'URL_FAUX_FRANCE_CONNECT' },
+  }.freeze
+
+  FAKE_FRANCE_CONNECT_CREDENTIALS = {
+    client_id: FranceConnectInstance::FAKE_CLIENT_ID,
+    client_secret: FranceConnectInstance::FAKE_CLIENT_SECRET,
   }.freeze
 
   # The staging of API Particulier, the address `.env.oots.template` gives
@@ -223,6 +219,7 @@ module Settings
       values = variables.transform_values { |variable| optional(variable) }
       return nil if values.each_value.any?(&:nil?)
 
+      values = values.merge(FAKE_FRANCE_CONNECT_CREDENTIALS) if name == 'fake'
       FranceConnectInstance.new(name:, **values)
     end
 
@@ -295,19 +292,10 @@ module Settings
       permitted_hosts.include?(host.to_s.sub(/:\d+\z/, '').downcase)
     end
 
-    # `acc` or `prod`, and the country whose NAPTR record names the instance to
-    # query: chapter 3.4 lets a member state run its own.
+    # `acc` or `prod`: the segment of the NAPTR name chapter 3.4 publishes.
     def common_services_environment = required('ENVIRONNEMENT_SERVICES_COMMUNS')
 
-    def common_services_country_code = required('PAYS_SERVICES_COMMUNS')
-
-    def common_services_cache_duration = whole('DUREE_CACHE_SERVICES_COMMUNS').seconds
-
-    def common_services_timeout = whole('DELAI_MAX_SERVICES_COMMUNS').to_f / 1000
-
     def common_services_certificates = required('CERTIFICATS_SERVICES_COMMUNS')
-
-    def resolution_rate_limit = whole('DEBIT_MAX_RESOLUTION_PAR_MINUTE')
 
     # Chapter 3.4 publishes the address of an instance as a NAPTR record, which
     # a deployment answering elsewhere — a caching proxy — has no way of being
@@ -338,12 +326,6 @@ module Settings
     def requester_timeout = whole('DELAI_EXPIRATION_REQUETEUR_MINUTES').minutes
 
     def provider_timeout = whole('DELAI_EXPIRATION_FOURNISSEUR_MINUTES').minutes
-
-    # How long `Exchange#claim_delivery!` holds a handover under way. Not a
-    # timeout of chapter 4.4.3 but a guard against two workers handing the same
-    # evidence over, so it is configured and read whether or not the dispositif
-    # applies — and the method it serves says what the value arbitrates.
-    def delivery_lease = whole('DELAI_RESERVATION_REMISE_MINUTES').minutes
 
     # T2 and T3 of chapter 4.4 §4.4.3, provider side: how long France waits for
     # the user to reach its preview space and for the second request, then for
@@ -378,10 +360,6 @@ module Settings
 
     def domibus_base_url = required('URL_BASE_DOMIBUS')
 
-    # Bounds both the opening of the connection and the wait for the answer,
-    # on every call to the gateway, WS plugin and REST alike.
-    def domibus_timeout = whole('DELAI_MAX_ATTENTE_DOMIBUS').to_f / 1000
-
     def domibus_credentials
       { login: required('LOGIN_API_REST'), password: required('MOT_DE_PASSE_API_REST') }
     end
@@ -400,8 +378,6 @@ module Settings
       { id: required('IDENTIFIANT_EXPEDITEUR_DOMIBUS'), type_id: required('TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS') }
     end
 
-    def identifier_suffix = required('SUFFIXE_IDENTIFIANTS_DOMIBUS')
-
     # The Common Services LCM access point, as the PMode loaded writes it:
     # « CS-LCM-AP » in chapter 3.6.3 §3.6, and one party for the UAT and another
     # for acceptance. Outside REQUIRED, as every setting of the LCM is: a
@@ -418,11 +394,6 @@ module Settings
 
       { id: required('IDENTIFIANT_AUTORITE_LCM'), type_id: scheme }
     end
-
-    # How long a submission waits for its answer before another may leave:
-    # chapter 3.6.3 promises no delay. Read again wherever a submission sent is
-    # shown — the waiting page, the list of requirements.
-    def lcm_response_timeout = whole('DELAI_REPONSE_LCM_MINUTES').minutes
 
     private
 

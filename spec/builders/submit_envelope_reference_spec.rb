@@ -25,7 +25,6 @@ RSpec.describe 'Les enveloppes soumises au plugin WS' do
 
   before do
     allow(Settings).to receive_messages(
-      identifier_suffix: 'oots.eu',
       french_provider_identity: {
         id: '00000000000001', type_id: IdentifierScheme::FRENCH, name: 'Direction interministérielle du numérique',
       },

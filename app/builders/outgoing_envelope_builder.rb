@@ -10,7 +10,7 @@
 class OutgoingEnvelopeBuilder
   # Also called on its own by the specimen generator, which writes header and
   # body to separate files and so has no envelope to build.
-  def self.payload_reference(document_id) = "cid:#{document_id}@#{Settings.identifier_suffix}"
+  def self.payload_reference(document_id) = "cid:#{document_id}@#{EbmsHeaderBuilder::IDENTIFIER_SUFFIX}"
 
   delegate :provider, to: :body
 

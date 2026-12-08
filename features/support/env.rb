@@ -28,14 +28,9 @@ Before('not @bout_en_bout') do
   # Pinned rather than defaulted: the scenarios name the domain on the page,
   # and a development machine may admit others.
   ENV['DOMAINES_AGENTS_PROCONNECT'] = 'numerique.gouv.fr'
-  ENV['PAYS_SERVICES_COMMUNS'] ||= 'FR'
   # The captures the scenarios are served were taken on acceptance, and the
   # certificates an answer is verified against depend on the environment.
   ENV['ENVIRONNEMENT_SERVICES_COMMUNS'] = ENV['ENVIRONNEMENT_SERVICES_COMMUNS'].presence || 'acc'
-  ENV['DELAI_MAX_SERVICES_COMMUNS'] ||= '10000'
-  ENV['DELAI_MAX_ATTENTE_DOMIBUS'] ||= '30000'
-  ENV['DEBIT_MAX_RESOLUTION_PAR_MINUTE'] ||= '60'
-  ENV['DUREE_CACHE_SERVICES_COMMUNS'] ||= '3600'
 end
 
 # What the demonstration procedure reads on the way to the contract, and which

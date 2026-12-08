@@ -6,6 +6,9 @@ class EbmsHeaderBuilder < ApplicationBuilder
   SERVICE = 'QueryManager'.freeze
   SERVICE_TYPE = 'urn:oasis:names:tc:ebcore:ebrs:ebms:binding:1.0'.freeze
   REGREP_MIME_TYPE = 'application/x-ebrs+xml'.freeze
+  # The right-hand side of the RFC 2822 form `eb:MessageId` and the payload's
+  # `cid:` take; no chapter fixes the domain.
+  IDENTIFIER_SUFFIX = 'oots.eu'.freeze
 
   attr_reader :action, :recipient, :sender, :original_sender, :final_recipient,
     :payload_id, :conversation_id, :attachment, :message_id, :exchange_id
@@ -31,7 +34,7 @@ class EbmsHeaderBuilder < ApplicationBuilder
     @conversation_id = conversation_id
     @attachment = attachment
     @instant = clock.now
-    @message_id = "#{uuid.next}@#{Settings.identifier_suffix}"
+    @message_id = "#{uuid.next}@#{IDENTIFIER_SUFFIX}"
     # Required whatever the version, and never minted here. Chapter 4.4 has
     # every message of one exchange reuse its `ExchangeId` — a value drawn at
     # serialisation time would be a new one per message, which is the

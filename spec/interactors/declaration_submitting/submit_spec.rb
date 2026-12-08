@@ -9,7 +9,7 @@ RSpec.describe DeclarationSubmitting::Submit do
   let(:namespaces) { OotsNamespaces::NAMESPACES.merge('lcm' => 'urn:oasis:names:tc:ebxml-regrep:xsd:lcm:4.0') }
 
   before do
-    allow(Settings).to receive_messages(lcm_party: 'CS-LCM-AP', lcm_response_timeout: 60.minutes,
+    allow(Settings).to receive_messages(lcm_party: 'CS-LCM-AP',
       lcm_authority: { id: '13002526500013', type_id: 'urn:cef.eu:names:identifier:EAS:0009' })
   end
 

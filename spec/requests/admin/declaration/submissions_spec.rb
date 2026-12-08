@@ -8,7 +8,6 @@ RSpec.describe 'Admin::Declaration::Submissions' do
   before do
     sign_in_as_administrator
     allow(Rails).to receive(:cache).and_return(cache)
-    allow(Settings).to receive(:lcm_response_timeout).and_return(60.minutes)
     EvidenceTypeDraft.keep(submission, path: form_path, attributes: { 'title_en' => 'Birth certificate' })
   end
 

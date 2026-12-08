@@ -2,8 +2,9 @@ require 'rails_helper'
 require 'open3'
 
 # The script is exercised as it ships, in a directory of its own holding the
-# templates of the repository and the files a deployment would have written
-# from them — every secret replaced, but what an example sets.
+# templates of the repository, the files a deployment would have written from
+# them — every secret replaced, but what an example sets — and the model the
+# secret of the fake FranceConnect+ is read from.
 RSpec.describe 'scripts/check_secrets.sh' do
   let(:root) { Pathname(File.expand_path('../..', __dir__)) }
   let(:secrets) do
@@ -22,11 +23,17 @@ RSpec.describe 'scripts/check_secrets.sh' do
   def verdict_with(overrides)
     Dir.mktmpdir do |directory|
       directory = Pathname(directory)
-      directory.join('scripts').mkpath
-      %w[check_secrets.sh secret_variables].each { |file| FileUtils.cp(root.join('scripts', file), directory.join('scripts')) }
+      copy(%w[scripts/check_secrets.sh scripts/secret_variables app/models/france_connect_instance.rb], directory)
       root.glob('.env*.template').each { |template| install(template, directory, overrides) }
 
       Open3.capture2e('sh', directory.join('scripts/check_secrets.sh').to_s)
+    end
+  end
+
+  def copy(paths, directory)
+    paths.each do |path|
+      directory.join(path).dirname.mkpath
+      FileUtils.cp(root.join(path), directory.join(path))
     end
   end
 
@@ -72,7 +79,7 @@ RSpec.describe 'scripts/check_secrets.sh' do
 
       expect(status).not_to be_success
       expect(output).to include('le faux FranceConnect+ est déclaré sur un déploiement de production',
-        'ENVIRONNEMENT_SERVICES_COMMUNS=prod')
+        'ENVIRONNEMENT_SERVICES_COMMUNS=prod', 'vider URL_FAUX_FRANCE_CONNECT.')
     end
 
     it 'le refuse à côté d’une autre API Particulier' do
@@ -96,6 +103,16 @@ RSpec.describe 'scripts/check_secrets.sh' do
 
       expect(status).not_to be_success
       expect(output).to include('ENVIRONNEMENT_SERVICES_COMMUNS=prod, URL_API_PARTICULIER hors du staging')
+    end
+
+    # RG7: the secret of the fake is read in the code, and an example that
+    # finds it proves the reading — an empty one would never be refused.
+    it 'refuse le vrai déclaré avec le secret du faux' do
+      output, status = verdict_with({ 'JETON_API_PARTICULIER' => public_token }
+        .merge(only_the_real_france_connect, 'SECRET_CLIENT_VRAI_FRANCE_CONNECT' => FranceConnectInstance::FAKE_CLIENT_SECRET))
+
+      expect(status).not_to be_success
+      expect(output).to include('SECRET_CLIENT_VRAI_FRANCE_CONNECT porte le secret que app/models/france_connect_instance.rb publie')
     end
 
     it 'admet la production qui ne déclare que le vrai' do

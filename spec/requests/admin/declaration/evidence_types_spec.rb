@@ -36,7 +36,6 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       common_services_answer('dsd_data_services_fr_1e4a95b7').first.gsub('4daaf228-43fd-43fc-9148-a416c9a22464', tested_type),
       evidence_type: classification)
     allow(Rails).to receive(:cache).and_return(cache)
-    allow(Settings).to receive(:lcm_response_timeout).and_return(60.minutes)
     allow(DeclarationSubmitting::PublishEvidenceType).to receive(:call).and_return(published_outcome)
   end
 
@@ -238,16 +237,6 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
       expect(response).to redirect_to(admin_restricted_access_path)
       expect(DeclarationSubmitting::PublishEvidenceType).not_to have_received(:call)
-    end
-  end
-
-  context 'with a deployment querying another country by default' do
-    before { allow(Settings).to receive(:common_services_country_code).and_return('DE') }
-
-    it 'offers no form' do
-      get new_admin_declaration_requirement_evidence_type_path(undeclared)
-
-      expect(response).to have_http_status(:not_found)
     end
   end
 end

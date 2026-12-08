@@ -35,4 +35,13 @@ RSpec.describe FranceConnectInstance do
         .to raise_error(ArgumentError, /#{member}/)
     end
   end
+
+  # RG12: the fake holds its own copy of what it knows the procedure by, and the
+  # two copies drifting apart would fail every identification at `/token`.
+  it 'carries the credentials the fake FranceConnect+ knows the procedure by' do
+    require Rails.root.join('features/support/fake_france_connect/clients').to_s
+
+    expect([described_class::FAKE_CLIENT_ID, described_class::FAKE_CLIENT_SECRET])
+      .to eq([FakeFranceConnect::Clients::PRIMARY_ID, FakeFranceConnect::Clients::SECRETS[FakeFranceConnect::Clients::PRIMARY_ID]])
+  end
 end

@@ -95,8 +95,8 @@ URL_OOTS_FRANCE="${URL_OOTS_FRANCE-http://localhost:$PORT_OOTS_FRANCE}"
 
 # The fake FranceConnect+, sole FranceConnect+ of the local stack: the browser
 # follows the European flow there and `web` fetches the discovery document, the
-# token and the JWKS there, under this one name. Its two credentials come from
-# .env.oots.template, being constants of this repository; the three variables of
+# token and the JWKS there, under this one name. Its two credentials are
+# constants of the code, which this address alone declares; the three variables of
 # the real one stay empty, the sandbox requiring a declared domain — so a fresh
 # clone gets the one card, with nothing to edit by hand.
 #

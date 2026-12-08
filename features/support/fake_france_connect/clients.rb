@@ -2,10 +2,10 @@ module FakeFranceConnect
   # A service provider declared to the fake, with what FranceConnect+ holds of
   # one: the addresses it may be sent back to, and the scopes it may ask for.
   #
-  # `client_id` and `client_secret` are the fake's own constants and not
-  # environment variables: they are the demonstration procedure's credentials,
-  # and it is OOTS-179 that will have `app/` read them. Declaring the variables
-  # now would be building for a caller that does not exist.
+  # `client_id` and `client_secret` are the fake's own constants: it plays a
+  # third party and does not load the application, which holds the same two as
+  # `FranceConnectInstance::FAKE_CLIENT_ID` and `FAKE_CLIENT_SECRET` — a spec
+  # refuses the two copies drifting apart.
   Client = Data.define(:id, :secret, :redirect_uris, :post_logout_redirect_uris, :scopes) do
     def declares_redirect?(uri) = redirect_uris.include?(uri)
 

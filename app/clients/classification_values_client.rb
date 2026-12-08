@@ -63,8 +63,8 @@ class ClassificationValuesClient
   def connection
     @connection ||= Faraday.new do |builder|
       builder.response :raise_error
-      builder.options.timeout = Settings.common_services_timeout
-      builder.options.open_timeout = Settings.common_services_timeout
+      builder.options.timeout = CommonServicesQuery::TIMEOUT
+      builder.options.open_timeout = CommonServicesQuery::TIMEOUT
       builder.adapter :net_http
     end
   end

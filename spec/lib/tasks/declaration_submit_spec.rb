@@ -16,7 +16,6 @@ RSpec.describe 'declaration:submit' do
   before(:context) { Rails.application.load_tasks unless Rake::Task.task_defined?('declaration:submit') }
 
   before do
-    allow(Settings).to receive(:lcm_response_timeout).and_return(60.minutes)
     allow(DeclarationSubmitting::Submit).to receive(:call).and_return(Interactor::Context.new(submission:, declaration:))
   end
 

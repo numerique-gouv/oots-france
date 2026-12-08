@@ -7,7 +7,7 @@ Ce que la France publie à l'Evidence Broker et au Data Service Directory, lu de
 
 ## Ce que la lecture rend
 
-`Directories::FrenchDeclaration` lit ce que les instances de la France de l'Evidence Broker et du Data Service Directory publient pour `FR`, dans l'environnement du déploiement et quel que soit `PAYS_SERVICES_COMMUNS`, et le rend en une `Declaration` : une collection par sorte d'objet que porte une soumission combinée ([3.2.5 §5.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932946) pour l'Evidence Broker, [3.1.6 §6.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932940) pour le Data Service Directory) :
+`Directories::FrenchDeclaration` lit ce que les instances de la France de l'Evidence Broker et du Data Service Directory publient pour `FR`, dans l'environnement du déploiement, et le rend en une `Declaration` : une collection par sorte d'objet que porte une soumission combinée ([3.2.5 §5.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932946) pour l'Evidence Broker, [3.1.6 §6.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932940) pour le Data Service Directory) :
 
 | Objet | Ce qui le nomme | Ce qu'il porte, et ses liens |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Ce que la France publie à l'Evidence Broker et au Data Service Directory, lu de
 | Fournisseur — `EvidenceProvider` | son identifiant et son `schemeID` | noms, adresse, juridiction |
 | Point d'accès — `AccessService` | son identifiant et son `schemeID` | noms, versions de l'EDM parlées |
 
-L'Evidence Broker ne se questionne pas par pays fournisseur : la lecture balaie donc le catalogue des exigences une à une, puis demande au Data Service Directory les services de chaque type français. Elle passe **outre le cache** des réponses (`DUREE_CACHE_SERVICES_COMMUNS`) : une soumission bâtie sur des réponses vieilles d'une heure retirerait à l'aveugle ce qui a été publié depuis. `EB:ERR:0001` et `DSD:ERR:0001` disent « rien de publié ici » ; tout autre refus, et toute panne, arrête la commande en nommant l'annuaire et la question, plutôt que de rendre une lecture crue vide qui ferait tout retirer.
+L'Evidence Broker ne se questionne pas par pays fournisseur : la lecture balaie donc le catalogue des exigences une à une, puis demande au Data Service Directory les services de chaque type français. Elle passe **outre le cache** des réponses (`CommonServicesQuery::CACHE_DURATION`) : une soumission bâtie sur des réponses vieilles d'une heure retirerait à l'aveugle ce qui a été publié depuis. `EB:ERR:0001` et `DSD:ERR:0001` disent « rien de publié ici » ; tout autre refus, et toute panne, arrête la commande en nommant l'annuaire et la question, plutôt que de rendre une lecture crue vide qui ferait tout retirer.
 
 Les objets sont liés entre eux, et appariés d'une lecture à l'autre, par ce qui les nomme dans les annuaires. Les réponses donnent bien un `id` à chaque objet ([3.2.4 §4.2.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932939), [3.1.4 §4.3.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932957)), mais les TDD ne promettent rien de sa stabilité d'une requête à l'autre. Le message, lui, tire à chaque construction un `urn:uuid:` neuf par objet, que ses associations nomment ([3.6.3 §3.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932943), `R-LCM-SUB-S059`).
 
@@ -66,7 +66,6 @@ Ce que le déploiement règle, dans `.env.oots` :
 | --- | --- |
 | `IDENTIFIANT_PARTIE_LCM` | la partie LCM des Common Services telle que le PMode chargé l'écrit, `eb:To` et `finalRecipient` sous le type `urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots` ; le texte la dit « `CS-LCM-AP` », et l'UAT et l'acceptation ont chacune la leur : changer de destination, c'est changer cette valeur |
 | `IDENTIFIANT_AUTORITE_LCM`, `TYPE_IDENTIFIANT_AUTORITE_LCM` | l'autorité compétente française, `originalSender` de la soumission ; le type est `urn:cef.eu:names:identifier:EAS:` suivi d'un code EAS, ou `urn:oasis:names:tc:ebcore:partyid-type:unregistered:` suivi d'un code pays |
-| `DELAI_REPONSE_LCM_MINUTES` | le terme de l'attente : le chapitre ne promet aucun délai |
 
 Les quatre restent hors de ce que le démarrage vérifie, pour ne pas les imposer à un déploiement qui ne publie pas : la commande et le formulaire de la console les lisent à l'envoi, et nomment celle qui manque ; le terme se relit aussi à l'affichage d'une soumission partie, sur la page d'attente et sur la liste des exigences.
 

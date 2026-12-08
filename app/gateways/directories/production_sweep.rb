@@ -118,7 +118,7 @@ module Directories
       data_service_directory_of(country).base_url == data_service_directory_of(nil).base_url
     end
 
-    def home?(country) = country.casecmp?(Settings.common_services_country_code)
+    def home?(country) = country.casecmp?(::Declaration::COUNTRY)
 
     def data_service_directory_of(country)
       CommonServicesInstance.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY, environment: PRODUCTION, country:)

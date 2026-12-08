@@ -15,6 +15,10 @@ class LcmSubmission < ApplicationRecord
 
   STATES = [PENDING, SUCCEEDED, FAILED, UNREADABLE, NOT_SENT].freeze
 
+  # How long a submission waits for its answer before another may leave:
+  # chapter 3.6.3 promises no delay.
+  RESPONSE_TIMEOUT = 60.minutes
+
   has_many :responses, class_name: 'LcmResponse', dependent: :restrict_with_exception
 
   validates :request_id, :sent_at, :header, :message, presence: true

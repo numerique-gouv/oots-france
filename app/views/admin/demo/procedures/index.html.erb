@@ -36,7 +36,7 @@
           <% if (count = @requirements_declared[code]) %>
             <% carte.with_list do %>
               <p class="fr-mb-0"><%= t('admin.demo.procedures.index.declared_by_html', count:,
-                    country: render(CountryTagComponent.new(code: Settings.common_services_country_code,
+                    country: render(CountryTagComponent.new(code: Declaration::COUNTRY,
                       name: @country_name))) %></p>
             <% end %>
           <% end %>

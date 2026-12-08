@@ -12,7 +12,6 @@ namespace :oots do
     # bare runner, with no gateway and no environment file, and needs nothing but
     # the structure of the messages. A real configuration, where there is one,
     # wins.
-    ENV['SUFFIXE_IDENTIFIANTS_DOMIBUS'] ||= 'oots.eu'
     ENV['IDENTIFIANT_EXPEDITEUR_DOMIBUS'] ||= 'AP_FR_01'
     ENV['TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS'] ||= 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR'
     ENV['IDENTIFIANT_FOURNISSEUR_FRANCAIS'] ||= '00000000000001'

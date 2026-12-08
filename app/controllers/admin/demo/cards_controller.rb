@@ -65,7 +65,7 @@ module Admin
       # Where the last request of the requirement went, whatever became of it;
       # the deployment's own country otherwise.
       def card_country
-        ::Demo::Request.last_country(journey_id: journey.id, requirement_uuid:) || Settings.common_services_country_code
+        ::Demo::Request.last_country(journey_id: journey.id, requirement_uuid:) || ::Declaration::COUNTRY
       end
 
       def report_unreachable_catalogue(error)

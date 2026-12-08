@@ -4,7 +4,7 @@ require 'webmock/cucumber'
 # fails the scenario, naming the address — the regime `spec/rails_helper.rb`
 # applies. A
 # scenario reaching a server of the Commission would otherwise depend on the
-# network, and wait `DELAI_MAX_SERVICES_COMMUNS` on a host dropping packets.
+# network, and wait `CommonServicesQuery::TIMEOUT` on a host dropping packets.
 Before('not @bout_en_bout') do
   WebMock.enable!
   WebMock.disable_net_connect!(allow_localhost: true)

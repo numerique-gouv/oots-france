@@ -14,7 +14,7 @@ RSpec.describe FranceConnectClient do
       expect(client.jwks_url).to eq(FranceConnectStubs::JWKS_URL)
     end
 
-    # Three variables separate the fake, the sandbox and the production, and a
+    # Its variables separate the fake, the sandbox and the production, and a
     # deployment declares two of them at once: a cached document must be the one
     # its issuer published. Keyed on nothing else, it would serve the fake's
     # endpoints to a client built on the real one, where the check above then
@@ -202,7 +202,7 @@ RSpec.describe FranceConnectClient do
       expect(a_request(:post, FranceConnectStubs::TOKEN_ENDPOINT).with do |request|
         URI.decode_www_form(request.body).to_h.then do |body|
           body.values_at('grant_type', 'code', 'client_id', 'client_secret', 'redirect_uri') ==
-            ['authorization_code', 'un-code', 'oots-france-demarche', 'secret-de-la-demarche',
+            ['authorization_code', 'un-code', FranceConnectStubs::CLIENT_ID, FranceConnectStubs::CLIENT_SECRET,
              client.redirect_uri]
         end
       end).to have_been_made

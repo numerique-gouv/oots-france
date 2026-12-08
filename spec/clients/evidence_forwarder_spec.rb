@@ -152,9 +152,8 @@ RSpec.describe EvidenceForwarder do
     # CA12, RG9: every attempt gone to the end of its connection, writing and
     # reading delays, and the waits between them, stay within the reservation
     # that keeps a second worker off the same delivery.
-    it 'ends within the delivery reservation the template sets' do
-      template = Rails.root.join('.env.oots.template').read
-      reservation = Integer(template[/^DELAI_RESERVATION_REMISE_MINUTES=(\d+)/, 1]).minutes
+    it 'ends within the delivery reservation' do
+      reservation = Exchange::DELIVERY_LEASE
       policy = described_class::RETRY
 
       delays_per_attempt = 3 # connecting, writing, reading

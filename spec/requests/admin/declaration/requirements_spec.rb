@@ -38,8 +38,6 @@ RSpec.describe 'Admin::Declaration::Requirements' do
     context 'with a last submission' do
       let(:submission) { create(:lcm_submission, sent_at: 1.minute.ago) }
 
-      before { allow(Settings).to receive(:lcm_response_timeout).and_return(60.minutes) }
-
       def status = response.parsed_body.at_css('#etat-soumission')
 
       it 'says to any agent that it waits for its answer' do
@@ -319,15 +317,6 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         get admin_declaration_requirements_path(listing: 1)
 
         expect(card('(TEST) Test Requirement').text).not_to include('Modifier')
-      end
-
-      it 'offers nothing where the deployment queries another country by default' do
-        allow(Settings).to receive(:common_services_country_code).and_return('DE')
-        stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', country: 'DE')
-
-        get admin_declaration_requirements_path(listing: 1)
-
-        expect(response.body).not_to include('Ajouter un justificatif français', '/justificatifs/')
       end
 
       it 'reads the directories past the cache when asked' do

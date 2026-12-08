@@ -376,7 +376,7 @@ RSpec.describe CommonServicesQuery do
           headers: common_services_answer('eb_evidence_types_it_v12').last)
 
       query.search(other, parser:)
-      travel(Settings.common_services_cache_duration + 1.second) do
+      travel(CommonServicesQuery::CACHE_DURATION + 1.second) do
         expect { described_class.new(CommonServicesInstance::EVIDENCE_BROKER).search(other, parser:) }
           .to raise_error(CommonServicesError, /oots-cs:v1.2.*oots-cs:v2.0/)
       end
@@ -554,7 +554,7 @@ RSpec.describe CommonServicesQuery do
       search
 
       expect(Rails.cache).to have_received(:write)
-        .with(anything, anything, hash_including(expires_in: Settings.common_services_cache_duration))
+        .with(anything, anything, hash_including(expires_in: CommonServicesQuery::CACHE_DURATION))
     end
 
     # The Evidence Broker answers both its queries at one address, so the same

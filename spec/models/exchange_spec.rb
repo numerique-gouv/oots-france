@@ -554,13 +554,13 @@ RSpec.describe Exchange do
     # run long. What keeps it from being overtaken is the lease, and nothing
     # about the exchange it is taken on.
     it 'holds a reservation younger than its lease' do
-      exchange.update_columns(delivering_at: Settings.delivery_lease.ago + 1.minute)
+      exchange.update_columns(delivering_at: Exchange::DELIVERY_LEASE.ago + 1.minute)
 
       expect(described_class.find(exchange.id).claim_delivery!).to be(false)
     end
 
     it 'lets a reservation go once it is past its lease' do
-      exchange.update_columns(delivering_at: Settings.delivery_lease.ago - 1.minute)
+      exchange.update_columns(delivering_at: Exchange::DELIVERY_LEASE.ago - 1.minute)
 
       expect(described_class.find(exchange.id).claim_delivery!).to be(true)
     end
@@ -581,7 +581,7 @@ RSpec.describe Exchange do
     # sitting exactly on it has not passed it.
     it 'holds one sitting exactly on the cutoff' do
       freeze_time do
-        exchange.update_columns(delivering_at: Settings.delivery_lease.ago)
+        exchange.update_columns(delivering_at: Exchange::DELIVERY_LEASE.ago)
 
         expect(described_class.find(exchange.id).claim_delivery!).to be(false)
       end
@@ -808,7 +808,7 @@ RSpec.describe Exchange do
   describe 'the two countries an exchange stands between' do
     it 'has France asking a correspondent when France asks' do
       expect(build(:exchange, incoming: false, country_code: 'FI')).to have_attributes(
-        requester_country_code: Settings.common_services_country_code,
+        requester_country_code: Declaration::COUNTRY,
         solicited_country_code: 'FI',
       )
     end
@@ -816,7 +816,7 @@ RSpec.describe Exchange do
     it 'has a correspondent asking France when France answers' do
       expect(build(:exchange, incoming: true, country_code: 'BE')).to have_attributes(
         requester_country_code: 'BE',
-        solicited_country_code: Settings.common_services_country_code,
+        solicited_country_code: Declaration::COUNTRY,
       )
     end
   end

@@ -104,10 +104,9 @@ module EvidenceRequest
 
     # Without the country: the requirements of a procedure are read in our own
     # jurisdiction — `Directories::CommonServices#requirements` asks for
-    # `Settings.common_services_country_code` — where the country being asked
-    # only decides which evidence types meet them. Naming `codePays` in this
-    # refusal would send the caller correcting the one parameter that cannot
-    # change it.
+    # `Declaration::COUNTRY` — where the country being asked only decides
+    # which evidence types meet them. Naming `codePays` in this refusal would
+    # send the caller correcting the one parameter that cannot change it.
     def unknown_requirement
       I18n.t('interactors.evidence_request.resolve_evidence_type.unknown_requirement',
         requirement: requirement_id, procedure: context.procedure_code)

@@ -130,7 +130,7 @@ RSpec.describe CodeListClient do
     client.procedure_names
 
     expect(Rails.cache).to have_received(:write)
-      .with('code_lists/Procedures-CodeList/fr', anything, expires_in: Settings.common_services_cache_duration)
+      .with('code_lists/Procedures-CodeList/fr', anything, expires_in: CommonServicesQuery::CACHE_DURATION)
   end
 
   # The column is settled outside the rescue that swallows an unreadable list:

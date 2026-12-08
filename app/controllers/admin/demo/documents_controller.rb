@@ -89,7 +89,7 @@ module Admin
       def code = journey.procedure_code
 
       def resolve_all
-        DirectoryLookup::ResolveAll.call(procedure_code: code, country_code: Settings.common_services_country_code,
+        DirectoryLookup::ResolveAll.call(procedure_code: code, country_code: ::Declaration::COUNTRY,
           countries: card_countries, evidence_type_lists: card_evidence_type_lists,
           provider_classifications: all_card_provider_classifications)
       end

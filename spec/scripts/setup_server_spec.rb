@@ -57,6 +57,7 @@ RSpec.describe 'scripts/setup_server.sh' do
       run_with(real_api) do |output, status, directory|
         expect(status).not_to be_success
         expect(output).to include('Déploiement de production', *fake)
+        expect(output).to include('Passer vides à ce script : URL_FAUX_FRANCE_CONNECT, et déclarer')
         expect(written(directory)).to be_empty
       end
     end
@@ -81,14 +82,6 @@ RSpec.describe 'scripts/setup_server.sh' do
         expect(status).not_to be_success
         expect(output).to include(' URL_FAUX_FRANCE_CONNECT')
         expect(written(directory)).to be_empty
-      end
-    end
-
-    it 'names the variables of the fake still to pass empty' do
-      run_with(real_api.merge('URL_FAUX_FRANCE_CONNECT' => '')) do |output, status|
-        expect(status).not_to be_success
-        expect(output).to include('IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT', 'SECRET_CLIENT_FAUX_FRANCE_CONNECT')
-        expect(output).not_to include(' URL_FAUX_FRANCE_CONNECT')
       end
     end
 

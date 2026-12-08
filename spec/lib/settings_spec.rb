@@ -19,8 +19,7 @@ RSpec.describe Settings do
     # Checked at startup like presence: read at the point of use instead, a
     # delay of « bientôt » would only fail on the first request. Both are named
     # here rather than derived from NUMERIC, so dropping one from it shows.
-    %w[DELAI_MAX_SERVICES_COMMUNS DUREE_CACHE_SERVICES_COMMUNS DELAI_MAX_ATTENTE_DOMIBUS
-       DEBIT_MAX_RESOLUTION_PAR_MINUTE].each do |name|
+    %w[DUREE_RETENTION_JOURNAL_MOIS DELAI_REDIRECTION_FOURNISSEUR_MINUTES].each do |name|
       it "refuses #{name} when it is not a whole number" do
         with_environment(filled.merge(name => 'bientôt')) do
           expect { described_class.verify! }
@@ -29,9 +28,9 @@ RSpec.describe Settings do
       end
     end
 
-    # A delay of minus one passes `Integer()` and would reach Faraday as it is.
+    # A delay of minus one passes `Integer()` and would be applied as it is.
     it 'refuses a duration that is a number but not a positive one' do
-      with_environment(filled.merge('DELAI_MAX_SERVICES_COMMUNS' => '-1')) do
+      with_environment(filled.merge('DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '-1')) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /entiers positifs/)
       end
     end
@@ -39,11 +38,11 @@ RSpec.describe Settings do
     # Named at once, like the absent ones: correcting one to discover the next
     # on the following deployment is the cycle this check exists to spare.
     it 'names every malformed number at once, rather than the first' do
-      wrong = { 'DELAI_MAX_SERVICES_COMMUNS' => 'bientôt', 'DUREE_CACHE_SERVICES_COMMUNS' => 'longtemps' }
+      wrong = { 'DUREE_RETENTION_JOURNAL_MOIS' => 'bientôt', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => 'longtemps' }
 
       with_environment(filled.merge(wrong)) do
         expect { described_class.verify! }.to raise_error(ConfigurationError) do |erreur|
-          expect(erreur.message).to include('DELAI_MAX_SERVICES_COMMUNS', 'DUREE_CACHE_SERVICES_COMMUNS')
+          expect(erreur.message).to include('DUREE_RETENTION_JOURNAL_MOIS', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES')
         end
       end
     end
@@ -58,8 +57,20 @@ RSpec.describe Settings do
     # A variable set to spaces is the failure mode a hand-edited `.env` really
     # produces, and it reaches much further than an absent one before failing.
     it 'treats a blank variable as missing' do
-      with_environment(filled.merge('SUFFIXE_IDENTIFIANTS_DOMIBUS' => '   ')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /SUFFIXE_IDENTIFIANTS_DOMIBUS/)
+      with_environment(filled.merge('LOGIN_API_REST' => '   ')) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /LOGIN_API_REST/)
+      end
+    end
+
+    # CA3: what became a constant of the code is no longer read, so a line a
+    # `.env.oots` installed before still carries changes nothing.
+    it 'ignores a variable that became a constant of the code' do
+      stale = { 'DELAI_MAX_ATTENTE_DOMIBUS' => '1', 'PAYS_SERVICES_COMMUNS' => 'DK' }
+
+      with_environment(filled.merge(stale)) do
+        expect { described_class.verify! }.not_to raise_error
+        expect(DomibusClient.connection.options.to_h).to include(open_timeout: 30, timeout: 30)
+        expect(CommonServicesInstance.new('eb').name).to start_with('fr.eb.')
       end
     end
   end
@@ -111,8 +122,8 @@ RSpec.describe Settings do
   # configured to a value that exceeds the timeout interval of the Data
   # Service ». Set the other way round, this side gives up while the
   # correspondent may still answer.
-  # A FranceConnect+ is declared by its three variables, and the demonstration
-  # needs one declared to offer anything at all. Neither is in REQUIRED: a
+  # The real FranceConnect+ is declared by its three variables, the fake by its
+  # address alone, and the demonstration needs one declared to offer anything at all. Neither is in REQUIRED: a
   # deployment declares the fake, the real one, or both.
   describe 'the FranceConnect+ a deployment declares' do
     def only_the_real
@@ -122,7 +133,7 @@ RSpec.describe Settings do
     # CA3: a card served in silence on a configuration that declares nothing
     # would lead to a refusal known in advance, and none at all would leave the
     # demonstration with no way in and nothing said about it.
-    it 'refuses a configuration that declares none, naming the six variables' do
+    it 'refuses a configuration that declares none, naming the address of the fake and the three variables of the real one' do
       with_environment(filled.merge(no_france_connect)) do
         expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
           expect(refus.message).to include('Aucun FranceConnect+ déclaré',
@@ -143,19 +154,18 @@ RSpec.describe Settings do
       end
     end
 
-    # CA14: an installation whose `.env.oots` predates the two sets of names
-    # carries `URL_FAUX_FRANCE_CONNECT` and neither credential — a declaration
-    # with holes, and the refusal names the two to add rather than starting on a
-    # deployment that would offer no card.
-    it 'refuses a file written before the two sets of names, naming the credentials it lacks' do
-      ancien = filled.merge(no_france_connect)
+    # CA6: the fake is declared by its address alone, and its credentials are
+    # the constants of the code whatever the environment says.
+    it 'declares the fake by its address alone, with the credentials of the code' do
+      only_the_fake = filled.merge(no_france_connect)
         .merge('URL_FAUX_FRANCE_CONNECT' => 'http://localhost:3100/api/v2')
 
-      with_environment(ancien) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-          expect(refus.message).to include('IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT',
-            'SECRET_CLIENT_FAUX_FRANCE_CONNECT')
-        end
+      with_environment(only_the_fake) do
+        expect { described_class.verify! }.not_to raise_error
+        expect(described_class.france_connect_instance('fake')).to have_attributes(
+          issuer: 'http://localhost:3100/api/v2', client_id: FranceConnectInstance::FAKE_CLIENT_ID,
+          client_secret: FranceConnectInstance::FAKE_CLIENT_SECRET
+        )
       end
     end
 
@@ -194,6 +204,19 @@ RSpec.describe Settings do
 
         expect(message).to include(*fake, 'URL_API_PARTICULIER')
         expect(message).not_to include('ENVIRONNEMENT_SERVICES_COMMUNS')
+      end
+
+      # CA13: the address alone is what declares the fake, so it alone is named,
+      # in every language the message is read in.
+      it 'asks for the address of the fake alone to be emptied' do
+        environment = filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod')
+
+        french = refusal_in(environment)
+        english = I18n.with_locale(:en) { refusal_in(environment) }
+
+        expect([french, english]).to match([include('Vider URL_FAUX_FRANCE_CONNECT et'),
+                                            include('Empty URL_FAUX_FRANCE_CONNECT and')])
+        expect([french, english]).to all(satisfy { |message| !message.match?(/trois|three/) })
       end
 
       # CA3: both markers in the one refusal.
@@ -579,25 +602,6 @@ RSpec.describe Settings do
     end
   end
 
-  # Not a timeout of chapter 4.4.3 but a guard against two workers handing the
-  # same evidence over, so a deployment configures it either way.
-  describe 'the lease on a delivery under way' do
-    it 'reads in minutes' do
-      with_environment(filled.merge('DELAI_RESERVATION_REMISE_MINUTES' => '6')) do
-        expect(described_class.delivery_lease).to eq(6.minutes)
-      end
-    end
-
-    it 'is asked for even with the dispositif off' do
-      off = { Settings::TIMEOUT_SWITCH => 'false', 'DELAI_RESERVATION_REMISE_MINUTES' => nil }
-
-      with_environment(filled.merge(off)) do
-        expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /DELAI_RESERVATION_REMISE_MINUTES/)
-      end
-    end
-  end
-
   # T2 and T3 of chapter 4.4.3, which the preview space applies whether or not
   # the timeout dispositif is on: what it keeps of a user cannot outlive them.
   describe 'the two intervals of the preview space' do
@@ -977,15 +981,6 @@ RSpec.describe Settings do
     end
   end
 
-  describe '.lcm_response_timeout' do
-    it 'reads minutes, and refuses what is not a whole number' do
-      with_environment('DELAI_REPONSE_LCM_MINUTES' => '45') { expect(described_class.lcm_response_timeout).to eq(45.minutes) }
-      with_environment('DELAI_REPONSE_LCM_MINUTES' => 'bientôt') do
-        expect { described_class.lcm_response_timeout }.to raise_error(ConfigurationError, /DELAI_REPONSE_LCM_MINUTES/)
-      end
-    end
-  end
-
   describe '.domibus_base_url' do
     # Memoising this at load time would freeze it for the life of the
     # process, and no change of environment could be picked up without a
@@ -1026,14 +1021,6 @@ RSpec.describe Settings do
         with_environment(unset.merge(alone => 'seule')) do
           expect { described_class.application_database_role }.to raise_error(ConfigurationError, /BASE_DE_DONNEES/)
         end
-      end
-    end
-  end
-
-  describe '.resolution_rate_limit' do
-    it 'reads the calls a client address may make in a minute' do
-      with_environment(filled.merge('DEBIT_MAX_RESOLUTION_PAR_MINUTE' => '60')) do
-        expect(described_class.resolution_rate_limit).to eq(60)
       end
     end
   end

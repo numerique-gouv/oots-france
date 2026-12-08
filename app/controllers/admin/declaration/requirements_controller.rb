@@ -28,7 +28,7 @@ module Admin
 
       private
 
-      def country = Settings.common_services_country_code
+      def country = ::Declaration::COUNTRY
 
       def reread? = params[:relue].present?
 
@@ -46,7 +46,7 @@ module Admin
 
       # What a submission can carry from here: France's own declaration, read
       # by an administrator. A type changes with its one data service.
-      def editable? = named_administrator? && country == ::Declaration::COUNTRY
+      def editable? = named_administrator?
 
       def editable_type?(type) = editable? && @distribution_formats.services_count(type.id) == 1
 

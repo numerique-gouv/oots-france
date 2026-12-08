@@ -10,6 +10,12 @@
 class CommonServicesQuery
   SEARCH_PATH = 'rest/search'.freeze
 
+  # Chapter 3.4 §4 asks clients to limit unnecessary access and recommends a
+  # proxy cache, without fixing a delay or a freshness: these two are chosen
+  # here, and serve every reader of the directories.
+  TIMEOUT = 10
+  CACHE_DURATION = 1.hour
+
   # `fresh` asks the directory every time, the cache being written but never
   # read: what a submission would replace must be read as it is now, an answer
   # an hour old making a difference that would have France submit blind
@@ -122,7 +128,7 @@ class CommonServicesQuery
 
   def retain(instance)
     Rails.cache.write(retention_key(instance), CommonServicesSpecification::FALLBACK,
-      expires_in: Settings.common_services_cache_duration)
+      expires_in: CACHE_DURATION)
   rescue StandardError => e
     Rails.logger.warn(LogLine.t('clients.common_services_query.fallback_not_retained', url: url(instance), error: e.message))
   end
@@ -131,7 +137,7 @@ class CommonServicesQuery
 
   # Which instance a query goes to, without resolving it: a page asks after a
   # query whose instance the DNS may never have named.
-  def instance_key(parameters) = @instance ? :configured : (country_code(parameters).presence || Settings.common_services_country_code).upcase
+  def instance_key(parameters) = @instance ? :configured : (country_code(parameters).presence || Declaration::COUNTRY).upcase
 
   def instance_for(parameters)
     @instance || CommonServicesInstance.new(@service, environment: @environment, country: country_code(parameters))
@@ -160,7 +166,7 @@ class CommonServicesQuery
   # A cache is an optimisation: one that cannot be written must not cost the
   # answer that was already obtained.
   def remember(url, key, body)
-    Rails.cache.write(key, body, expires_in: Settings.common_services_cache_duration)
+    Rails.cache.write(key, body, expires_in: CACHE_DURATION)
   rescue StandardError => e
     Rails.logger.warn(LogLine.t('clients.common_services_query.not_cached', url:, error: e.message))
   end
@@ -186,8 +192,8 @@ class CommonServicesQuery
       builder.headers['Accept'] = CommonServicesSpecification::MEDIA_TYPE
       builder.request :retry, max: 2, interval: 0.5, backoff_factor: 2
       builder.response :raise_error
-      builder.options.timeout = Settings.common_services_timeout
-      builder.options.open_timeout = Settings.common_services_timeout
+      builder.options.timeout = TIMEOUT
+      builder.options.open_timeout = TIMEOUT
       builder.adapter :net_http
     end
   end

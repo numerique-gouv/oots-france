@@ -42,7 +42,7 @@ module DeclarationSubmitting
     end
 
     def open_submission(request_id, header, message)
-      opened = LcmSubmission.open(timeout: Settings.lcm_response_timeout, now: clock.now, request_id:, header:, message:)
+      opened = LcmSubmission.open(timeout: LcmSubmission::RESPONSE_TIMEOUT, now: clock.now, request_id:, header:, message:)
       fail_with_error(:lcm_submission_waiting) if opened.nil?
 
       opened
