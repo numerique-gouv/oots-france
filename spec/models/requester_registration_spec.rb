@@ -86,4 +86,71 @@ RSpec.describe RequesterRegistration do
       expect([described_class.count, RequesterRegistration::Procedure.count]).to eq([0, 0])
     end
   end
+
+  describe '#agent_emails' do
+    it 'keeps the addresses the team named, trimmed and in lower case' do
+      registered = described_class.register!(**registration, agent_emails: [' C.Durand@Bourses-Exemple.gouv.fr ', ''])
+
+      expect(registered.reload.agent_emails).to eq(['c.durand@bourses-exemple.gouv.fr'])
+    end
+
+    it 'names an agent regardless of the case ProConnect returns' do
+      registered = described_class.register!(**registration, agent_emails: ['c.durand@bourses-exemple.gouv.fr'])
+
+      expect([registered.names?('C.DURAND@bourses-exemple.gouv.fr'), registered.names?('j.petit@bourses-exemple.gouv.fr'),
+              registered.names?(nil)]).to eq([true, false, false])
+    end
+
+    it 'names nobody by default' do
+      expect(described_class.register!(**registration).names?('c.durand@bourses-exemple.gouv.fr')).to be(false)
+    end
+  end
+
+  describe '#amend' do
+    subject(:registered) { described_class.register!(**registration, procedures: { 'T1' => nil, 'T2' => nil }) }
+
+    let(:amendment) do
+      { origins: ['https://demarche.mairie.example', 'https://recette.mairie.example'],
+        jwks_url: 'https://mairie.example/nouvelles-cles', delivery_url: 'https://mairie.example/nouvelle-reception',
+        exemptions: { 'T2' => 'Décret de test, article 4' } }
+    end
+
+    it 'saves what the space changes, and the exemption of each procedure' do
+      expect(registered.amend(**amendment)).to be(true)
+
+      expect(described_class.find_by!(siret: registration[:siret]).to_evidence_requester).to have_attributes(
+        jwks_url: 'https://mairie.example/nouvelles-cles', delivery_url: 'https://mairie.example/nouvelle-reception',
+        procedure_codes: contain_exactly('T1', 'T2'), preview_exemptions: ['T2'],
+      )
+      expect(registered.reload.origins).to eq(amendment[:origins])
+    end
+
+    it 'lifts an exemption the form carries as none, and keeps one it does not carry' do
+      registered.amend(**amendment, exemptions: { 'T1' => 'Arrêté de test', 'T2' => 'Décret de test, article 4' })
+
+      registered.amend(**amendment, exemptions: { 'T1' => nil })
+
+      expect(registered.reload.to_evidence_requester.preview_exemptions).to eq(['T2'])
+    end
+
+    it 'neither adds nor removes a procedure, and ignores a code it does not carry' do
+      registered.amend(**amendment, exemptions: { 'R1' => 'Décret de test' })
+
+      expect(registered.reload.procedures.map(&:procedure_code)).to contain_exactly('T1', 'T2')
+    end
+
+    it 'saves nothing when an exemption lacks its basis or an origin carries a path' do
+      refused = registered.amend(**amendment, origins: ['https://demarche.mairie.example/candidature'],
+        exemptions: { 'T1' => '' })
+
+      expect(refused).to be(false)
+      expect(registered.errors.attribute_names).to include(:origins)
+      expect(registered.procedures.find { |procedure| procedure.procedure_code == 'T1' }.errors)
+        .to include(:preview_exemption_basis)
+      expect(described_class.find_by!(siret: registration[:siret])).to have_attributes(
+        origins: registration[:origins], jwks_url: registration[:jwks_url],
+      )
+      expect(described_class.find_by!(siret: registration[:siret]).to_evidence_requester.preview_exemptions).to be_empty
+    end
+  end
 end
