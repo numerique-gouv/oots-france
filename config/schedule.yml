@@ -47,6 +47,10 @@ default: &commun
     cron: '* * * * *'
     class: ReadConnectivityVerdictsJob
     description: Lit dans la passerelle le verdict des tests de connectivité en cours, et clôt ceux restés sans réponse
+  oubli_memoire_carte:
+    cron: '29 * * * *'
+    class: ForgetCardRequestsJob
+    description: Efface ce que la carte de demande garde d'un échange, vingt-quatre heures après la demande
 
 development: *commun
 test: {}

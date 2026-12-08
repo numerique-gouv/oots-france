@@ -102,7 +102,7 @@ export default class extends Controller {
   // directories never answer fails as the network does rather than holding
   // every choice after it.
   send(form, choice) {
-    const body = new FormData(form)
+    const body = this.formData(form)
 
     const sent = (this.sent ?? 0) + 1
     this.sent = sent
@@ -124,6 +124,11 @@ export default class extends Controller {
         console.error(error)
         window.location.reload()
       })
+  }
+
+  // What a choice sends: the form as it was built.
+  formData(form) {
+    return new FormData(form)
   }
 
   // Only what this application wrote for this address is spliced into the card,

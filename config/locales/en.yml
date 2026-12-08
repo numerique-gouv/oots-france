@@ -672,7 +672,10 @@ en:
           one: "Nothing was saved: one field needs correcting."
           other: "Nothing was saved: %{count} fields need correcting."
         hints:
-          origins: "One per line: a scheme, a host and at most a port, without a path."
+          origins: >-
+            One per line: a scheme, a host and at most a port, without a path. The request card is
+            shown only in pages of these origins, and brings the user back only to them after the
+            preview.
           jwks_url: >-
             The JWKS where OOTS-France reads the keys that sign your tokens: the beneficiary token
             and the call token.
@@ -859,6 +862,8 @@ en:
     application_helper:
       new_window: "%{link} - new window"
   layouts:
+    card:
+      title: Request a document through OOTS
     application:
       name: OOTS-France
       skiplink: Quick access
@@ -899,6 +904,8 @@ en:
         the contents of this site are offered under %{licence}
       licence: licence etalab-2.0
   components:
+    card_request:
+      refused_body: The administration could not send the document.
     site_header:
       search: Search
       menu: Menu
@@ -1098,6 +1105,9 @@ en:
     evidence_subject_builder:
       unknown_subject: "Evidence subject of a type the response cannot write: \"%{type}\"."
   clients:
+    card:
+      resolution_client:
+        unreachable: "The resolution of the contract could not be read: %{error}"
     domibus_client:
       submission_refused: "%{code}: %{message}"
       retrying: "Gateway call %{operation} retried (attempt %{attempt}): %{cause}"
@@ -1218,6 +1228,21 @@ en:
       unexpected_type: "ProConnect UserInfo response in \"%{type}\", neither application/json nor application/jwt."
       unreadable_userinfo: "Unreadable ProConnect UserInfo response: %{error}"
   controllers:
+    builds_request_cards:
+      unclaimed: "Card: no call token from the portal names exchange %{exchange}, nothing is read"
+      unresolved: "The card could not read the resolution in %{country} (%{status}): %{error}"
+    card:
+      base:
+        unframed: "Card refused under procedure %{procedure} from %{origin}: %{reason}"
+      requests:
+        tokenless: "Card: the portal's token route returned no token, nothing is requested"
+        unnamed: "Card click on a type it did not name: %{type}"
+      preview_confirmations:
+        unconfirmed: "Card: preview of exchange %{exchange} not confirmed (token: %{token}, memory: %{memory})"
+        unconfirmable: No token from the portal, or nothing kept of the answers of the request
+    fake_portal:
+      documents:
+        refused: "Fake portal: delivery refused, invalid signature: %{error}"
     renders_contract_refusals:
       service_closed: Requesting is not open on this deployment.
       unreadable_body: The body of the request is no readable JSON.
@@ -2144,6 +2169,12 @@ en:
     provider_space:
       complete_pro_connect_sign_in:
         no_siret: The ProConnect UserInfo response carries no fourteen-digit SIRET.
+    card:
+      request_evidence:
+        refused: "The contract refused the card's request (%{status}): %{error}"
+        unreachable: "Requester contract out of reach from the request card: %{error}"
+      confirm_preview:
+        unconfirmed: "The card could not confirm the preview of exchange %{exchange}: %{error}"
     demo:
       unnamed: not provided
       end_identification:
@@ -2326,6 +2357,18 @@ en:
       create:
         launched: The update of the directory copy has started.
         already_running: An update of the directory copy is already running.
+  card:
+    cards:
+      show:
+        resuming: Resuming your request…
+  fake_portal:
+    show:
+      title: Fake procedure portal
+      lead: A page of another origin than OOTS-France's, which places the request card around its file field.
+      upload_label: Your diploma
+      submit: Send the form
+      submitted: What the form sent
+      events: The events of the card
   admin:
     unreadable: Some criteria could not be read
     solicited_country: Solicited country

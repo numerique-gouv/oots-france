@@ -17,6 +17,14 @@ RSpec.describe 'GET /retour/:token' do
 
   # OOTS-278 RG6: the place in the page the procedure named is kept, the
   # identifiers going in the query before it.
+  it 'marks the return on what the request card kept of the exchange' do
+    kept = card_request(exchange.exchange_id, preview_address: 'https://ap.example/preview')
+
+    get "/retour/#{exchange.return_token}"
+
+    expect(kept.reload.returned_at).to be_present
+  end
+
   it 'keeps the fragment of the address the procedure named' do
     exchange.update!(resume_location: 'https://demarche.example.fr/documents#exigence-1')
 

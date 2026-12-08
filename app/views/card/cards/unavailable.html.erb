@@ -1,0 +1,8 @@
+<%# Nothing the card can offer: a page framed from no registered origin, or a
+    procedure the resolution refuses (OOTS-351 RG34). The portal's own field comes back
+    below the card (OOTS-351 RG42). %>
+<div data-card-issue="indisponible">
+  <%= dsfr_alert(type: :error, title: t('components.demo_request_zone.unavailable_title')) do %>
+    <%= t('components.demo_request_zone.unavailable_body') %>
+  <% end %>
+</div>

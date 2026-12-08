@@ -12,7 +12,7 @@
     its own edge past the card's padding, so a rule on it would run wider than
     the wording above it. %>
 <div class="<%= css_classes %>" id="<%= anchor %>" data-controller="demo-card"
-     data-action="demo-request:holding->demo-card#hold">
+     data-action="demo-request:holding->demo-card#hold" <%= tag.attributes(data: root_data) %>>
   <%# The cross of an added card, in its top right corner. Its name is said in
       words to whoever cannot see the icon, which criterion 11.9 of the RGAA
       asks of a button whose label is one. Outside what an answer replaces, so
@@ -50,6 +50,7 @@
               country that serves nothing. %>
           <% if countries %>
             <%= form_with url: country_path, method: :patch, class: 'requirement-card__country fr-my-2w' do |form| %>
+              <%= carried_fields(:country) %>
               <div class="fr-select-group fr-mb-0" data-demo-card-target="countryGroup">
                 <%= form.label :pays, t('components.demo_requirement_card.country_label'),
                       class: 'fr-label', for: country_field %>
@@ -64,7 +65,7 @@
                     so no answer takes it away but the controller. %>
                 <%= tag.p t('components.demo_requirement_card.unreachable_html',
                             reload: link_to(t('components.demo_requirement_card.reload'),
-                                            helpers.demo_path(:documents))),
+                                            reload_path)),
                           class: 'fr-error-text', id: failure_field, hidden: true,
                           data: { demo_card_target: 'countryFailure' } %>
               </div>
@@ -88,6 +89,7 @@
                   announces what the foot now says. No combination is chosen in
                   the user's place, so the list opens on a prompt until one is. %>
               <%= form_with url: combination_path, method: :patch, class: 'requirement-card__evidence-type' do |form| %>
+                <%= carried_fields(:combination) %>
                 <div class="fr-select-group fr-mb-0" data-demo-card-target="combinationGroup">
                   <%= form.label :combinaison, t('components.demo_requirement_card.combination_label'),
                         class: 'fr-label', for: combination_field, data: { demo_card_announced: true } %>
@@ -100,7 +102,7 @@
                       cannot say it could not be reached. %>
                   <%= tag.p t('components.demo_requirement_card.combination_unreachable_html',
                               reload: link_to(t('components.demo_requirement_card.reload'),
-                                              helpers.demo_path(:documents))),
+                                              reload_path)),
                             class: 'fr-error-text', id: combination_failure_field, hidden: true,
                             data: { demo_card_target: 'combinationFailure' } %>
                 </div>
@@ -138,6 +140,7 @@
             <% if (asked = questions(line)) %>
               <%= form_with url: answer_path(line), method: :patch, class: 'requirement-card__questions',
                     data: { demo_card_target: 'questions', action: 'submit->demo-card#answer' } do %>
+                <%= carried_fields(:questions) %>
                 <% answering = { action: 'change->demo-card#answer' } %>
                 <% asked.each do |question| %>
                   <% label = render(DirectoryValueComponent.new(lang: question.language)) { question.label } %>
@@ -147,7 +150,7 @@
                       <% { 'true' => 'yes', 'false' => 'no' }.each do |value, wording| %>
                         <div class="fr-fieldset__element fr-fieldset__element--inline">
                           <div class="fr-radio-group">
-                            <%= radio_button_tag question_name(question), value, question.value == value,
+                            <%= radio_button_tag question_name(line, question), value, question.value == value,
                                   id: "#{question_field(line, question)}-#{value}", data: answering %>
                             <label class="fr-label" for="<%= question_field(line, question) %>-<%= value %>">
                               <%= t("components.demo_requirement_card.questions.#{wording}") %>
@@ -161,14 +164,14 @@
                         list of the combinations offers its own. %>
                     <div class="fr-select-group fr-mb-2w" data-demo-card-question>
                       <label class="fr-label" for="<%= question_field(line, question) %>"><%= label %></label>
-                      <%= select_tag question_name(question), options_for_select(question.options, question.value),
+                      <%= select_tag question_name(line, question), options_for_select(question.options, question.value),
                             prompt: (t('components.demo_requirement_card.questions.prompt') unless question.value),
                             class: 'fr-select', id: question_field(line, question), data: answering %>
                     </div>
                   <% else %>
                     <div class="fr-input-group fr-mb-2w" data-demo-card-question>
                       <label class="fr-label" for="<%= question_field(line, question) %>"><%= label %></label>
-                      <%= text_field_tag question_name(question), question.value, class: 'fr-input',
+                      <%= text_field_tag question_name(line, question), question.value, class: 'fr-input',
                             id: question_field(line, question), data: answering %>
                     </div>
                   <% end %>
@@ -178,7 +181,7 @@
                     so no answer takes it away but the controller. %>
                 <%= tag.p t('components.demo_requirement_card.questions.unreachable_html',
                             reload: link_to(t('components.demo_requirement_card.reload'),
-                                            helpers.demo_path(:documents))),
+                                            reload_path)),
                           class: 'fr-error-text fr-mb-2w', id: answer_failure_field(line), hidden: true,
                           data: { demo_card_target: 'answerFailure' } %>
               <% end %>

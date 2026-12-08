@@ -61,6 +61,19 @@ class DemoRequestComponent < ViewComponent::Base
   # meant.
   def evidence_path = helpers.demo_path(:justificatif, exigence: requirement_uuid, type: evidence_type.uuid)
 
+  # Where a zone that lost the service sends the user to start again.
+  def reload_path = helpers.demo_path(:documents)
+
+  # What the button's form carries beside the address: nothing here, the
+  # session holding the walk.
+  def carried_params = {}
+
+  # What the block says of itself beside its state: nothing more here.
+  def block_data = {}
+
+  # Whether the block offers its button at all: always here.
+  def offered? = true
+
   # Private: outside the class everything is read through the accessors that
   # apply the precedence of `refused_click?`, and a raw read would skirt it.
   private attr_reader :outcome, :failure
