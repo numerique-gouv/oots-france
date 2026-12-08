@@ -35,8 +35,10 @@ RSpec.describe 'db/seeds.rb' do
     2.times { replay }
 
     agent = ProviderAgent.demonstration
-    expect(RequesterRegistration.where(siret: agent.siret).count).to eq(1)
-    expect(agent.registration.names?(agent.email)).to be(true)
+    registered = RequesterRegistration.find_sole_by(siret: agent.siret)
+
+    expect(agent.registration).to eq(registered)
+    expect(registered.names?(agent.email)).to be(true)
   end
 
   it 'opens one exchange per status the console can show' do
@@ -113,7 +115,7 @@ RSpec.describe 'db/seeds.rb' do
     replay
 
     answered = AuditEvent.where(event_type: %w[request_received response_sent])
-      .where(exchange_id: Exchange.find_by(incoming: true, status: 'delivered', country_code: 'BE').exchange_id)
+      .where(exchange_id: Exchange.find_sole_by(incoming: true, status: 'delivered', country_code: 'BE').exchange_id)
       .index_by(&:event_type)
 
     expect(answered.keys).to contain_exactly('request_received', 'response_sent')
@@ -161,8 +163,8 @@ RSpec.describe 'db/seeds.rb' do
   it 'ties the answer the gateway refused to the request it was answering' do
     replay
 
-    unsent = AuditEvent.find_by(event_type: 'answer_not_sent')
-    arrived = AuditEvent.find_by(exchange_id: unsent.exchange_id, event_type: 'request_received')
+    unsent = AuditEvent.find_sole_by(event_type: 'answer_not_sent')
+    arrived = AuditEvent.find_sole_by(exchange_id: unsent.exchange_id, event_type: 'request_received')
 
     expect(unsent.request_id).to be_present
     expect(unsent.request_id).to eq(arrived.request_id)
@@ -174,15 +176,15 @@ RSpec.describe 'db/seeds.rb' do
   it 'keeps a refusal whose taking by the gateway is unknown, under the request it answers' do
     replay
 
-    unknown = AuditEvent.find_by(event_type: 'answer_outcome_unknown')
-    arrived = AuditEvent.find_by(exchange_id: unknown.exchange_id, event_type: 'request_received')
+    unknown = AuditEvent.find_sole_by(event_type: 'answer_outcome_unknown')
+    arrived = AuditEvent.find_sole_by(exchange_id: unknown.exchange_id, event_type: 'request_received')
 
     expect(unknown).to have_attributes(
       ebms_action: EbmsAction::EXCEPTION_RESPONSE, edm_error_code: 'EDM:ERR:0004',
       request_id: arrived.request_id, message_id: nil, evidence_digest: nil,
       regrep_body: include('EDM:ERR:0004'), ebms_header: be_present,
     )
-    expect(Exchange.find_by(exchange_id: unknown.exchange_id)).to have_attributes(status: 'failed', edm_error_code: nil)
+    expect(Exchange.find_sole_by(exchange_id: unknown.exchange_id)).to have_attributes(status: 'failed', edm_error_code: nil)
   end
 
   # Chapter 4.5.1 lets the evidence subject be an organisation, which has
@@ -196,8 +198,7 @@ RSpec.describe 'db/seeds.rb' do
       AuditEvent.legal_subject_key(eidas_identifier: 'FR/DE/A2635542Y'),
     )
 
-    expect(about_an_organisation.count).to eq(1)
-    expect(about_an_organisation.first.evidence_subject).to include('legal_name')
+    expect(about_an_organisation.sole.evidence_subject).to include('legal_name')
   end
 
   # Chapter 4.6 leaves nobody the duty to refuse a subject a correspondent
@@ -207,11 +208,10 @@ RSpec.describe 'db/seeds.rb' do
   it 'records a confirmed subject short of a field, and gives it no key at all' do
     replay
 
-    keyless = AuditEvent.where(evidence_subject_key: nil).where.not(evidence_subject: nil)
+    keyless = AuditEvent.where(evidence_subject_key: nil).where.not(evidence_subject: nil).sole
 
-    expect(keyless.count).to eq(1)
-    expect(keyless.first).to have_attributes(event_type: 'response_received')
-    expect(keyless.first.described_subject.keys).not_to include('date_of_birth')
+    expect(keyless).to have_attributes(event_type: 'response_received')
+    expect(keyless.described_subject.keys).not_to include('date_of_birth')
   end
 
   # Chapter 4.5.2 has the provider confirm the identity it matched, so one
@@ -245,8 +245,8 @@ RSpec.describe 'db/seeds.rb' do
   it 'gives one exchange a subject carrying neither optional attribute' do
     replay
 
-    minimal = Exchange.find_by(incoming: true, country_code: 'BE')
-    described = AuditEvent.find_by(exchange_id: minimal.exchange_id, event_type: 'request_received')
+    minimal = Exchange.find_sole_by(incoming: true, country_code: 'BE')
+    described = AuditEvent.find_sole_by(exchange_id: minimal.exchange_id, event_type: 'request_received')
       .described_subject
 
     expect(described.keys).to include('level_of_assurance')
@@ -314,7 +314,7 @@ RSpec.describe 'db/seeds.rb' do
   # does not: `AuditTrail#response_sent` writes none, the row of the arriving
   # request carrying it already.
   def requested_subject(event)
-    described = JSON.parse(AuditEvent.find_by!(exchange_id: event.exchange_id,
+    described = JSON.parse(AuditEvent.find_sole_by(exchange_id: event.exchange_id,
       event_type: 'request_received').evidence_subject).symbolize_keys
 
     described.key?(:legal_name) ? LegalPerson.new(described) : NaturalPerson.new(described)
@@ -336,14 +336,14 @@ RSpec.describe 'db/seeds.rb' do
   it 'shows an exchange through the preview space, with its address, visit and decision' do
     replay
 
-    previewed = Exchange.find_by(incoming: true, country_code: 'SE')
+    previewed = Exchange.find_sole_by(incoming: true, country_code: 'SE')
     events = AuditEvent.where(exchange_id: previewed.exchange_id).order(:occurred_at)
 
     expect(events.pluck(:event_type))
       .to eq(%w[request_received error_sent preview_visited preview_identified preview_visited preview_decided response_sent])
-    expect(events.find_by(event_type: 'preview_identified').detail).to eq(PreviewSession::CONFIRMED)
-    expect(events.find_by(event_type: 'error_sent').preview_location).to eq(previewed.preview_location)
-    expect(events.find_by(event_type: 'preview_decided').detail).to eq(PreviewSession::ACCEPTED)
+    expect(events.find_sole_by(event_type: 'preview_identified').detail).to eq(PreviewSession::CONFIRMED)
+    expect(events.find_sole_by(event_type: 'error_sent').preview_location).to eq(previewed.preview_location)
+    expect(events.find_sole_by(event_type: 'preview_decided').detail).to eq(PreviewSession::ACCEPTED)
   end
 
   # CA7 of OOTS-306: no document matched the user, which the journal says of
@@ -351,15 +351,15 @@ RSpec.describe 'db/seeds.rb' do
   it 'shows an exchange through the preview space where no document matched' do
     replay
 
-    unmatched = Exchange.find_by(incoming: true, country_code: 'MT')
+    unmatched = Exchange.find_sole_by(incoming: true, country_code: 'MT')
     events = AuditEvent.where(exchange_id: unmatched.exchange_id).order(:occurred_at)
 
     expect(unmatched.status).to eq('unmatched')
     expect(events.pluck(:event_type))
       .to eq(%w[request_received error_sent preview_visited preview_identified preview_visited preview_decided
                 response_sent])
-    expect(events.find_by(event_type: 'preview_decided').detail).to eq(PreviewSession::UNMATCHED)
-    expect(events.find_by(event_type: 'response_sent'))
+    expect(events.find_sole_by(event_type: 'preview_decided').detail).to eq(PreviewSession::UNMATCHED)
+    expect(events.find_sole_by(event_type: 'response_sent'))
       .to have_attributes(evidence_digest: nil, evidence_identifier: nil, evidence_content_id: nil)
   end
 
@@ -376,15 +376,15 @@ RSpec.describe 'db/seeds.rb' do
   it 'shows exchanges through a correspondent\'s preview, delivered and declined' do
     replay
 
-    delivered = Exchange.find_by(incoming: false, country_code: 'EE')
-    declined = Exchange.find_by(incoming: false, country_code: 'LV')
+    delivered = Exchange.find_sole_by(incoming: false, country_code: 'EE')
+    declined = Exchange.find_sole_by(incoming: false, country_code: 'LV')
     events = AuditEvent.where(exchange_id: delivered.exchange_id).order(:occurred_at)
 
     expect(events.pluck(:event_type))
       .to eq(%w[request_sent error_received request_sent return_to_procedure response_received evidence_delivered])
     expect(events.where(event_type: 'request_sent').last.preview_location).to eq(delivered.preview_location)
-    expect(events.find_by(event_type: 'return_to_procedure').preview_location).to eq(delivered.return_location)
-    expect(events.find_by(event_type: 'response_received').request_id).to eq(delivered.request_id)
+    expect(events.find_sole_by(event_type: 'return_to_procedure').preview_location).to eq(delivered.return_location)
+    expect(events.find_sole_by(event_type: 'response_received').request_id).to eq(delivered.request_id)
     expect(declined).to have_attributes(status: 'declined', preview_confirmed_at: be_present)
     expect(AuditEvent.where(exchange_id: declined.exchange_id, event_type: 'evidence_delivered')).to be_none
   end
@@ -394,19 +394,19 @@ RSpec.describe 'db/seeds.rb' do
   it 'shows an exchange no evidence matched, with its request and its response alone' do
     replay
 
-    unmatched = Exchange.find_by(incoming: false, status: 'unmatched')
+    unmatched = Exchange.find_sole_by(incoming: false, status: 'unmatched')
     events = AuditEvent.where(exchange_id: unmatched.exchange_id).order(:occurred_at)
 
     expect(unmatched).to have_attributes(incoming: false, edm_error_code: nil, preview_confirmed_at: nil)
     expect(events.pluck(:event_type)).to eq(%w[request_sent response_received])
-    expect(events.find_by(event_type: 'response_received'))
+    expect(events.find_sole_by(event_type: 'response_received'))
       .to have_attributes(evidence_identifier: nil, evidence_digest: nil, evidence_subject: nil)
   end
 
   it 'writes the second request once, however many times it is replayed' do
     2.times { replay }
 
-    expect(AuditEvent.where(exchange_id: Exchange.find_by(country_code: 'EE').exchange_id,
+    expect(AuditEvent.where(exchange_id: Exchange.find_sole_by(country_code: 'EE').exchange_id,
       event_type: 'request_sent').count).to eq(2)
   end
 end
