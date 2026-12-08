@@ -94,10 +94,12 @@ RSpec.describe 'db/seeds.rb' do
   it 'names on an arriving response the rule of chapter 4.6 it broke' do
     replay
 
-    breached = AuditEvent.where(event_type: 'response_received').filter_map(&:detail)
+    arrived = AuditEvent.where(event_type: 'response_received')
+    breaching = arrived.where.not(detail: nil).sole
 
-    expect(breached).to contain_exactly(a_string_starting_with('R-EDM-RESP-C002'))
-    expect(Exchange.find_by(country_code: 'CZ')).to have_attributes(status: 'delivered')
+    expect(arrived.filter_map(&:detail)).to contain_exactly(a_string_starting_with('R-EDM-RESP-C002'))
+    expect(Exchange.find_sole_by(exchange_id: breaching.exchange_id))
+      .to have_attributes(country_code: 'CZ', status: 'delivered')
   end
 
   # The correlation of chapter 4.8: a request and the answer to it name one
@@ -226,7 +228,8 @@ RSpec.describe 'db/seeds.rb' do
   it 'gives one exchange the subject its request asked for and the one its response confirmed' do
     replay
 
-    delivered = Exchange.find_by(incoming: false, status: 'delivered', country_code: 'FI')
+    delivered = Exchange.find_sole_by(incoming: false, status: 'delivered', country_code: 'FI',
+      exchange_id: AuditEvent.where(event_type: 'evidence_delivered').select(:exchange_id))
     asked, confirmed = AuditEvent.where(exchange_id: delivered.exchange_id,
       event_type: %w[request_sent response_received]).order(:id).map(&:described_subject)
 
