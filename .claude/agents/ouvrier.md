@@ -43,12 +43,12 @@ printf 'opening\n' > <principal>/.claude/etapes/OOTS-<n>
 Lis la description et les commentaires du ticket en entier (`get_issue`, `list_comments`). **Demande-toi d'abord si quelqu'un est déjà passé sur ce ticket**, avant d'écrire quoi que ce soit :
 
 ```sh
-ls <principal>/.claude/plans/*oots-<n>-*.md <principal>/.claude/reprises/*oots-<n>*.md 2>/dev/null
+find <principal>/.claude/plans <principal>/.claude/reprises -name '*-oots-<n>-*.md' -o -name '*-oots-<n>.md'
 cat <principal>/.claude/etapes/OOTS-<n> 2>/dev/null
 git worktree list | grep -i oots-<n>
 ```
 
-Aucune trace : tu es la première invocation. N'importe laquelle : tu reprends, par [`reprise.md`](ouvrier/reprise.md) — ne recrée jamais un worktree pour un ticket qui en a déjà un, et ne replanifie jamais un ticket qui a déjà son plan.
+Jamais de motif glob nu ici : sous zsh, un motif sans correspondance fait échouer la commande entière avant `ls`, et le plan qui existe n'est pas listé — 75 ouvriers sur 194 du 2026-11-08 au 2026-12-08, quatre plans approuvés refaits. Aucune trace : tu es la première invocation. N'importe laquelle : tu reprends, par [`reprise.md`](ouvrier/reprise.md) — ne recrée jamais un worktree pour un ticket qui en a déjà un, et ne replanifie jamais un ticket qui a déjà son plan.
 
 `save_issue(id: …, state: "In Progress")` **avant** de planifier ; un statut ne recule jamais. Puis fabrique-toi ton arbre, depuis le checkout principal — ta **première écriture**, et rien d'autre ne s'écrit avant :
 
