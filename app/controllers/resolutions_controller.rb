@@ -108,5 +108,5 @@ class ResolutionsController < ActionController::API
     answers.is_a?(ActionController::Parameters) && EvidenceProviderClassification.well_formed_answers?(answers.to_unsafe_h)
   end
 
-  def refuse_unreadable(_detail, reason) = render_refusal(:unreadable_body, reason)
+  def turn_away(key, reason) = render_refusal(key, reason)
 end

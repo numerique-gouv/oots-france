@@ -57,8 +57,8 @@ module RendersContractRefusals
   }.freeze
 
   included do
-    # First of all: every other refusal journals what the body asked, and a
-    # body that does not parse would raise again in the middle of saying so.
+    # First of all: every other refusal reads what the body asked, and a body
+    # that does not parse would raise again in the middle of saying so.
     before_action :check_readable_body
   end
 
@@ -82,8 +82,10 @@ module RendersContractRefusals
 
   def refuse_failure(result)
     error = result.error
-    refuse(error[:key], error[:errors].join(' ; '), exchange: result.exchange)
+    refuse(error[:key], failure_reason(result), exchange: result.exchange)
   end
+
+  def failure_reason(result) = result.error[:errors].join(' ; ')
 
   def audit_trail = @audit_trail ||= AuditTrail.new
 
@@ -94,16 +96,32 @@ module RendersContractRefusals
   # The token, and nowhere else: `Authorization: Bearer`.
   def bearer_token = request.authorization.to_s[/\ABearer +(\S+)\z/, 1]
 
+  # A refusal pronounced before the token is opened and spent: whoever sent it
+  # is nobody yet, and an anonymous caller would write into the exchange log as
+  # many lines as it pleased. The application log takes it instead — without
+  # the token, nor what a parser quoted of the body.
+  def turn_away(key, reason)
+    Rails.logger.info(LogLine.t('controllers.renders_contract_refusals.turned_away',
+      code: REFUSALS.fetch(key).code, verb: one_line(request.request_method), path: one_line(request.path),
+      reason: one_line(reason)))
+
+    render_refusal(key, printable(reason))
+  end
+
+  # One log line, whatever the caller put in its path or its token header: each
+  # control character is written as its escape rather than as itself.
+  def one_line(text) = printable(text).gsub(/[[:cntrl:]\u2028\u2029]/) { |c| c.dump[1..-2] }
+
   # Rails reads the query string and a form body before any callback, inside
   # the action's instrumentation, and raises out of the controller on whatever
   # it refuses to read there. A query string that is not UTF-8 is the same text,
   # refused the same way, as a null character in it.
   def process_action(...)
     super
-  rescue ActionController::BadRequest => e
+  rescue ActionController::BadRequest
     return refuse_unreadable_text unless readable_query_string?
 
-    refuse_unreadable(e.message, I18n.t('controllers.renders_contract_refusals.unreadable_parameters'))
+    turn_away(:unreadable_body, I18n.t('controllers.renders_contract_refusals.unreadable_parameters'))
   end
 
   def readable_query_string? = CGI.unescape(request.query_string).force_encoding(Encoding::UTF_8).valid_encoding?
@@ -112,20 +130,11 @@ module RendersContractRefusals
     return if readable?(request.parameters)
 
     refuse_unreadable_text
-  rescue ActionDispatch::Http::Parameters::ParseError => e
-    refuse_unreadable(e.message, I18n.t('controllers.renders_contract_refusals.unreadable_body'))
+  rescue ActionDispatch::Http::Parameters::ParseError
+    turn_away(:unreadable_body, I18n.t('controllers.renders_contract_refusals.unreadable_body'))
   end
 
-  def refuse_unreadable_text
-    unreadable = I18n.t('controllers.renders_contract_refusals.unreadable_text')
-    refuse_unreadable(unreadable, unreadable)
-  end
-
-  def refuse_unreadable(detail, reason)
-    audit_trail.request_refused(requester_id: nil, procedure_code: nil, country_code: nil, reason: printable(detail))
-
-    render_refusal(:unreadable_body, reason)
-  end
+  def refuse_unreadable_text = turn_away(:unreadable_body, I18n.t('controllers.renders_contract_refusals.unreadable_text'))
 
   # PostgreSQL stores no NUL in a text, and neither it nor JSON carries bytes
   # that are not UTF-8: a value holding either can be neither looked up, nor
@@ -141,24 +150,24 @@ module RendersContractRefusals
 
   def readable_text?(text) = text.valid_encoding? && text.exclude?("\0")
 
-  # What a refusal says may quote the caller's own bytes — a token header, a
-  # parser's complaint — and the journal and the JSON answer take neither.
+  # What a refusal says may quote the caller's own bytes — a token header — and
+  # neither the journals nor the JSON answer take them.
   def printable(reason) = reason.to_s.scrub.delete("\0")
 
   def check_feature_flag
     return if Settings.evidence_request_enabled?
 
-    refuse(:service_closed, I18n.t('controllers.renders_contract_refusals.service_closed'))
+    turn_away(:service_closed, I18n.t('controllers.renders_contract_refusals.service_closed'))
   end
 
   # Before any parameter is checked: a caller nobody registered learns nothing
   # of what its request would have been refused.
   def authenticate
     token = bearer_token
-    return refuse(:invalid_token, I18n.t('controllers.renders_contract_refusals.token_missing')) if token.nil?
+    return turn_away(:invalid_token, I18n.t('controllers.renders_contract_refusals.token_missing')) if token.nil?
 
-    authentication = EvidenceRequest::Authenticate.call(token:, audit_trail:)
-    return refuse_failure(authentication) unless authentication.success?
+    authentication = EvidenceRequest::Authenticate.call(token:)
+    return turn_away(authentication.error[:key], failure_reason(authentication)) unless authentication.success?
 
     @requester = authentication.requester
     @beneficiary = authentication.beneficiary

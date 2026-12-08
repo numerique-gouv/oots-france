@@ -44,6 +44,56 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(response.parsed_body).to include('code' => 'service_ferme', 'erreur' => be_present)
       expect(EvidenceRequest::Authenticate).not_to have_received(:call)
     end
+
+    # CA4 of OOTS-388: refused before any token is read, on every route.
+    {
+      'POST /api/v1/demandes' => [:post, '/api/v1/demandes'],
+      'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%<id>s/previsualisation'],
+      'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%<id>s'],
+      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%<id>s/document'],
+    }.each do |route, (verb, path)|
+      it "writes the refusal of #{route} to the application log, not to the exchange log" do
+        allow(Settings).to receive(:evidence_request_enabled?).and_return(false)
+
+        lines = turned_away_lines do
+          expect { send(verb, format(path, id: exchange.exchange_id), headers: bearer('un-jeton')) }
+            .not_to change(AuditEvent, :count)
+        end
+
+        expect(response).to have_http_status(:not_implemented)
+        expect(lines.sole).to include('service_ferme', verb.to_s.upcase)
+      end
+    end
+  end
+
+  # OOTS-388: a refusal pronounced before the token is opened and spent names
+  # nobody, and an anonymous caller would fill the exchange log with as many as
+  # it pleased.
+  describe 'what it refuses before authentication' do
+    # CA1.
+    it 'refuses a call without a token, writing it to the application log alone' do
+      lines = turned_away_lines do
+        expect { demand(parameters, token: nil) }.not_to change(AuditEvent, :count)
+      end
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.headers['WWW-Authenticate']).to eq('Bearer')
+      expect(lines.sole).to eq(LogLine.t('controllers.renders_contract_refusals.turned_away',
+        code: 'jeton_invalide', verb: 'POST', path: '/api/v1/demandes',
+        reason: I18n.t('controllers.renders_contract_refusals.token_missing')))
+    end
+
+    # CA6: the sentence the caller reads, and neither the token nor the body.
+    it 'writes neither the token nor the body of an unreadable request' do
+      token = requester_token
+      lines = turned_away_lines do
+        post '/api/v1/demandes', params: '{pas du json', headers: bearer(token).merge('Content-Type' => 'application/json')
+      end
+
+      expect(lines.sole).to include(I18n.t('controllers.renders_contract_refusals.unreadable_body'))
+      expect(lines.sole).not_to include(token, 'pas du json')
+    end
   end
 
   describe 'what it refuses' do
@@ -706,20 +756,24 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(response.parsed_body['code']).to eq('passerelle_refusee')
     end
 
-    it 'answers a body that is no JSON under a code of its own, and journals it' do
-      post '/api/v1/demandes', params: '{pas du json', headers: bearer('un-jeton').merge('Content-Type' => 'application/json')
+    it 'answers a body that is no JSON under a code of its own, outside the exchange log' do
+      lines = turned_away_lines do
+        post '/api/v1/demandes', params: '{pas du json', headers: bearer('un-jeton').merge('Content-Type' => 'application/json')
+      end
 
       expect(response).to have_http_status(:bad_request)
       expect(response.parsed_body['code']).to eq('corps_illisible')
-      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
+      expect(AuditEvent.count).to eq(0)
+      expect(lines.sole).to include('corps_illisible')
     end
 
-    it 'answers a text carrying a null character as an unreadable body, and journals it' do
-      demand(parameters.merge(codeDemarche: "R\u00001"))
+    it 'answers a text carrying a null character as an unreadable body, outside the exchange log' do
+      lines = turned_away_lines { demand(parameters.merge(codeDemarche: "R\u00001")) }
 
       expect(response).to have_http_status(:bad_request)
       expect(response.parsed_body['code']).to eq('corps_illisible')
-      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
+      expect(AuditEvent.count).to eq(0)
+      expect(lines.sole).to include('corps_illisible')
     end
 
     it 'answers a query string carrying a null character as an unreadable body' do
@@ -879,14 +933,71 @@ RSpec.describe 'POST /api/v1/demandes' do
     end
 
     # The header is read before anything is decrypted, and what it announces is
-    # quoted in the refusal: neither the journal nor the answer may choke on it.
+    # quoted in the refusal: neither the log nor the answer may choke on it.
     it 'refuses as jeton_invalide a header announcing a null character' do
       header = JWE::Base64.jwe_encode({ alg: "RSA\u0000", enc: 'A256GCM' }.to_json)
-      demand(parameters, token: "#{header}.a.b.c.d")
+      lines = turned_away_lines { demand(parameters, token: "#{header}.a.b.c.d") }
 
       expect(response).to have_http_status(:unauthorized)
       expect(response.parsed_body['code']).to eq('jeton_invalide')
-      expect(AuditEvent.sole.detail).not_to include("\u0000")
+      expect(lines.sole).not_to include("\u0000")
+    end
+
+    # CA7 of OOTS-388: whatever the header announces, the log keeps one line.
+    it 'writes a header announcing a line break on a single line of the log' do
+      header = JWE::Base64.jwe_encode({ alg: "RSA\nfaux", enc: 'A256GCM' }.to_json)
+      lines = turned_away_lines { demand(parameters, token: "#{header}.a.b.c.d") }
+
+      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(lines.sole).not_to include("\n")
+      expect(lines.sole).to be_valid_encoding
+    end
+
+    # CA2 of OOTS-388: the issuer, the signature and the keys are read before
+    # the token is spent, and their refusals name nobody.
+    {
+      'from a SIRET nobody registered' => ['requeteur_inconnu', lambda {
+        allow(Settings).to receive(:evidence_requesters_data).and_return({})
+        demand(parameters, token: requester_token(iss: '00000000000009'))
+      }],
+      'signed with a key the registration does not publish' => ['jeton_invalide', lambda {
+        demand(parameters, token: requester_token(signing_key: OpenSSL::PKey::EC.generate('prime256v1')))
+      }],
+      'whose keys cannot be read' => ['cles_requeteur_injoignables', lambda {
+        allow(requester_key_fetcher).to receive(:call).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
+        demand(parameters, token: requester_token)
+      }],
+    }.each do |what, (code, call)|
+      it "writes the refusal of a token #{what} to the application log, not to the exchange log" do
+        lines = turned_away_lines do
+          expect { instance_exec(&call) }.not_to change(AuditEvent, :count)
+        end
+
+        expect(response.parsed_body['code']).to eq(code)
+        expect(lines.sole).to include(code)
+      end
+    end
+
+    # CA3 of OOTS-388.
+    it 'writes the refusal of a token presented a second time to the application log alone' do
+      token = requester_token
+      demand(parameters, token:)
+
+      lines = turned_away_lines do
+        expect { demand(parameters, token:) }.not_to change(AuditEvent, :count)
+      end
+
+      expect(lines.sole).to include('jeton_invalide')
+    end
+
+    # CA8 of OOTS-388: once the token is spent, the caller is known, and its
+    # refusals go to the exchange log under its name.
+    it 'journals the refusal of a request it has authenticated, under the requester' do
+      lines = turned_away_lines { demand(parameters.except(:codePays), token: requester_token) }
+
+      expect(response.parsed_body['code']).to eq('parametre_manquant')
+      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused', evidence_requester_id: siret)
+      expect(lines).to be_empty
     end
 
     it 'challenges a caller that presents no token for a Bearer one' do
