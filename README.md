@@ -55,6 +55,16 @@ Ce que le relancer ne fait **pas**, c'est compléter un `.env*` déjà là : ces
 
 Les identifiants de la base vivent dans `.env.postgres` (lu par l'image) et dans `.env.oots` (lu par l'application, sous les noms `*_BASE_DE_DONNEES`) : les deux doivent rester en phase, comme `.env.domibus` l'impose déjà entre `MYSQL_USER` et `DB_USER`.
 
+**Un volume créé sous une version majeure de PostgreSQL antérieure à celle que `docker-compose.yml` nomme ne démarre plus** : l'image refuse de servir le cluster d'une autre version, et `make up`, `make database`, `make test` comme `make setup` s'arrêtent avant de toucher à `postgres`, en nommant la commande de montée. Deux issues. Garder ses données : `make upgrade-postgres` exporte la base de développement, la charge dans un cluster neuf de la nouvelle version posé dans le même volume, compare les lignes table par table, puis bascule — l'ancien cluster reste dans le volume, et la commande dit en finissant comment le retirer ; la base de test n'est pas portée, `make database-test` la recrée. Ou repartir de zéro, la base recréée et chargée des seeds :
+
+```sh
+$ docker compose down
+$ docker volume rm "$(basename "$PWD")_postgres_data"
+$ make database
+```
+
+La montée d'un serveur, qui la joue par `make update`, est décrite dans [docs/deploiement.md](docs/deploiement.md#monter-la-base-de-lapplication-dune-version-majeure-de-postgresql).
+
 Deux rôles PostgreSQL cohabitent. Le **propriétaire** des tables est celui que l'image crée : il fait le DDL, et les tâches `db:*` comme la console Rails s'en servent. Le **rôle applicatif** (`*_APPLICATIF_BASE_DE_DONNEES`) est celui avec lequel `web` et `worker` se connectent, et `rails db:privileges` lui refuse l'`UPDATE` sur le [journal des échanges](docs/journal_des_echanges.md) et sur ses [traces de lecture](docs/journal_des_echanges.md#le-relire), que rien ne doit pouvoir réécrire. Les deux variables laissées vides, tout tourne en propriétaire.
 
 ### Les identifiants ProConnect du poste
