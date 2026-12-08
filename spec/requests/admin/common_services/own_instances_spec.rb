@@ -309,14 +309,14 @@ RSpec.describe 'Admin::CommonServices pages reading the instance a member state 
         get admin_common_services_requirement_evidence_type_providers_path(nil_uuid, french.uuid)
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).not_to include('504')
+        expect(main.css('.fr-alert').text).not_to include('504')
       end
 
       it 'answers a type found in no answer with the error of the Italian instance' do
         get admin_common_services_requirement_evidence_type_providers_path(nil_uuid, birth)
 
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.body).to include('504')
+        expect(main.css('.fr-alert').text).to include('504')
       end
 
       it 'answers a requirement found in no answer with the error of the Italian instance' do
