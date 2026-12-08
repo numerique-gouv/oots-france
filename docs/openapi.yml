@@ -24,6 +24,10 @@ info:
     `GET /auth/cles_publiques` publie deux clés : celle sous `use: enc`, pour laquelle le portail chiffre le jeton du bénéficiaire, et celle sous `use: sig`, contre laquelle il vérifie la signature d'une remise. Chaque clé se choisit par son `use`, jamais par sa place dans le jeu.
 
     Les jetons du portail sont signés de la clé dont son inscription déclare l'adresse du jeu public : OOTS-France y lit les clés de vérification, et les garde cinq minutes.
+
+    ## La carte de demande et la route de jeton
+
+    Un portail qui pose la carte de demande d'OOTS-France (`<oots-justificatif demarche="…" jeton="…">`, chargée par `/carte/v1.0.6/chargeur.js`, avec sa feuille `/carte/v1.0.6/chargeur.css` liée dans le `<head>`) n'appelle pas ces routes lui-même : la carte les appelle, sous des jetons que le portail scelle à la **route de jeton** que nomme l'attribut `jeton`. Ce n'est pas un webhook : c'est le chargeur, dans la page du portail, qui l'appelle en `POST`, avec les cookies de la page et un corps JSON — `{}` pour un jeton du bénéficiaire, scellé pour le geste qui suit (une demande, une confirmation de prévisualisation), et `{ "echange": "<identifiant>" }` pour un jeton d'appel dont le claim `echange` est cet identifiant. Elle répond `200` et `{ "jeton": "<jeton>" }` ; toute autre réponse — la session du portail expirée, un refus — est l'absence de jeton, et la carte dit alors qu'OOTS n'est pas disponible sans rien demander à ces routes.
 servers:
   - url: /
     description: Le déploiement qui sert cette description.
@@ -45,7 +49,7 @@ paths:
 
         De quoi tenir les exigences 24, 26 et 27 du [chapitre 1 §2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) : faire choisir à l'usager le type de justificatif, et lui nommer le fournisseur « *before any request is made* ».
 
-        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges. Faute de jeton, ses appels sont bornés par adresse cliente : au-delà de soixante appels dans la minute, la route répond `429 trop_de_requetes` avant tout autre refus, sans lire ses paramètres ni interroger aucun annuaire.
+        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges. Faute de jeton, ses appels sont bornés par adresse cliente : au-delà de soixante appels dans la minute, la route répond `429 trop_de_requetes` avant tout autre refus, sans lire ses paramètres ni interroger aucun annuaire. Les appels de la carte de demande d'OOTS-France, que son serveur fait pour tous ses usagers depuis une seule adresse, ne sont pas comptés ici : la carte compte ceux de chaque navigateur.
       security: []
       parameters:
         - $ref: '#/components/parameters/codeDemarcheRequete'
