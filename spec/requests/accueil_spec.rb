@@ -63,7 +63,8 @@ RSpec.describe 'Accueil' do
         [onboarding_path, 'Se raccorder'], ['#faq', 'Questions fréquentes'], ['/demonstration', 'Démo'],
       ])
       expect(page.css('.fr-header__tools-links .fr-btns-group a').map { [it['href'], it.text.squish] })
-        .to eq([[ApplicationHelper::TEAM_MAIL_ADDRESS, 'Contact'], [admin_root_path, 'Administration']])
+        .to eq([[ApplicationHelper::TEAM_MAIL_ADDRESS, 'Contact'], [provider_space_root_path, 'Espace fournisseur'],
+                [admin_root_path, 'Administration']])
       expect(page.at_css('.fr-header__tools-links .fr-translate')).to be_present
       expect(page.css('#button-header-menu, .fr-header__menu-links').size).to eq(2)
       expect(page.at_css('header').text).not_to include('Annuaires', 'Se déconnecter')

@@ -619,6 +619,79 @@ en:
         body: >-
           The OOTS-France team, at DINUM, helps you check your scope and prepare your connection.
         write: Write to the OOTS-France team
+  provider_space:
+    connections:
+      write: Write to the team
+      sign_in:
+        title: Service provider space
+        lead: >-
+          Sign in with the ProConnect account the OOTS-France team named on your service
+          provider's registration.
+        undeclared: "No ProConnect is declared: the space cannot open."
+        development:
+          lead: "In development: enter without ProConnect, as %{email}, under the SIRET %{siret}."
+          button: Sign in without ProConnect (Dev)
+      unregistered:
+        title: Your SIRET is not registered
+        body: >-
+          ProConnect ties you to the SIRET %{siret}, which no registered service provider carries.
+          The OOTS-France team registers service providers: write to it at %{address}.
+        onboarding: What it takes to connect
+      unnamed:
+        title: You are not named for this service provider
+        body: >-
+          Your SIRET is that of the service provider “%{name}”, but only the agents the OOTS-France
+          team named on its registration amend its connection. To be named, write to it at
+          %{address}.
+      siret: SIRET
+      portal: Your portal
+      server: Your server
+      procedures: Your procedures
+      procedures_hint: >-
+        The team registers your procedures; write to it to add or remove one. The preview is
+        offered to the user, unless French law exempts the procedure from it (Article 14(5) of
+        Regulation (EU) 2018/1724).
+      labels:
+        origins: Origins of your portal
+        jwks_url: Address of your public keys
+        delivery_url: Delivery address
+        preview_exemption_basis: Legal basis of the exemption
+      show:
+        edit: Edit
+        no_origin: No origin declared.
+        no_delivery_url: >-
+          None: your server retrieves each piece of evidence by GET
+          /api/v1/demandes/{echange}/document, within 24 hours.
+        exempted: Exempted from the preview.
+        offered: The preview is offered to the user.
+      edit:
+        delivery_url_label: Delivery address (optional)
+        submit: Save
+        cancel: Cancel
+        refused:
+          one: "Nothing was saved: one field needs correcting."
+          other: "Nothing was saved: %{count} fields need correcting."
+        hints:
+          origins: "One per line: a scheme, a host and at most a port, without a path."
+          jwks_url: >-
+            The JWKS where OOTS-France reads the keys that sign your tokens: the beneficiary token
+            and the call token.
+          delivery_url: >-
+            OOTS-France pushes each piece of evidence there, signed. Left empty, your server
+            retrieves each piece of evidence by GET /api/v1/demandes/{echange}/document, within 24 hours.
+          preview_exemption_basis: The French legal text that provides for it.
+        exempt: Exempt this procedure from the preview
+        refusals:
+          origins:
+            not_bare: "Origins must name a scheme, a host and at most a port, without a path: %{origins}"
+          jwks_url:
+            not_admitted: The address of your public keys must be an absolute https:// address.
+          delivery_url:
+            not_admitted: The delivery address must be an absolute https:// address.
+          preview_exemption_basis:
+            blank: An exemption from the preview is saved only with its legal basis.
+      update:
+        saved: Connection saved. It applies from your next request.
   onboarding:
     show:
       title: Connect a procedure
@@ -710,10 +783,12 @@ en:
               the declaration of your procedure to the European directories, which we make for you.
           access:
             title: Request access to acceptance
-            body: >-
+            body_html: >-
               Write to the team, which registers your procedure and replies with the address of
-              acceptance. The evidence is delivered to the reception address it registers. Your
-              service provider space, in preparation, will then let you change your connection.
+              acceptance. The evidence is delivered to the reception address (webhook) it registers if
+              you declare one, which is optional: without it, your server retrieves it by %{withdrawal}
+              within twenty-four hours. You then change your connection in your %{space}.
+            space: service provider space
           integrate:
             title: Integrate and receive your first test evidence
             body: >-
@@ -803,6 +878,7 @@ en:
         connecting: Connecting
         faq: FAQ
         demo: Demo
+      provider_space: Provider space
       admin_space: Administration
       demo: Demo
       directories: Common Services
@@ -1169,6 +1245,10 @@ en:
         undeclared: ProConnect return on a deployment that declares none.
         unexpected_logout_state: The state of the ProConnect logout return is not the one the session expected.
         agent_refused: "Agent refused, neither in an admitted domain nor invited: %{email}"
+    provider_space:
+      connections:
+        unregistered: "Service provider space refused, SIRET registered by nobody: %{siret}, %{email}"
+        unnamed: "Service provider space refused, agent not named on the registration: %{siret}, %{email}"
     ends_france_connect_session:
       undeclared: "FranceConnect+ session not closed: the identity had been attested by \"%{name}\", which this deployment no longer declares."
     reads_demo_request:
@@ -2050,13 +2130,16 @@ en:
     admin:
       start_pro_connect_sign_in:
         undiscoverable: "ProConnect did not answer the discovery of its configuration: %{error}"
-      complete_pro_connect_sign_in:
-        refused_by_provider: "ProConnect refused the sign-in: %{error} %{description}"
-        unexpected_state: The state of the ProConnect return is not the one the session expected.
-        subjects_differ: The ID Token and the ProConnect UserInfo response do not designate the same agent.
-        no_email: The ProConnect UserInfo response carries no address.
       end_pro_connect_session:
         unreachable: "Ending the ProConnect session was impossible, the agent is signed out anyway: %{error}"
+    verifies_pro_connect_return:
+      refused_by_provider: "ProConnect refused the sign-in: %{error} %{description}"
+      unexpected_state: The state of the ProConnect return is not the one the session expected.
+      subjects_differ: The ID Token and the ProConnect UserInfo response do not designate the same agent.
+      no_email: The ProConnect UserInfo response carries no address.
+    provider_space:
+      complete_pro_connect_sign_in:
+        no_siret: The ProConnect UserInfo response carries no fourteen-digit SIRET.
     demo:
       unnamed: not provided
       end_identification:

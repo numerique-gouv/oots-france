@@ -83,6 +83,15 @@ RSpec.describe 'Onboarding' do
       expect(second_step).not_to match(/formulaire/i)
     end
 
+    # CA19 of OOTS-348: the space exists, and the second step leads to it.
+    it 'leads from the second step to the service provider space, without saying it in preparation' do
+      second_step = section('parcours').css('ol > li')[1]
+
+      expect(second_step.css('a').map { [it.text.squish, it['href']] })
+        .to eq([['espace du fournisseur de service', '/espace-fournisseur']])
+      expect(second_step.text).not_to include('en préparation')
+    end
+
     # CA8
     it 'leads to the demonstration where a FranceConnect+ is declared' do
       expect(section('parcours').css('a').map { [it.text.squish, it['href']] })
@@ -98,13 +107,15 @@ RSpec.describe 'Onboarding' do
 
     # CA14
     it 'says in preparation whatever is not delivered yet, and the evidence delivered where the team registers' do
-      sentences = sentences_naming(/carte|kit|espace de fournisseur|retrait|guide d'intégration|démarrage rapide/i)
+      sentences = sentences_naming(/carte|kit|retrait|guide d'intégration|démarrage rapide/i)
 
-      expect(sentences.size).to be >= 6
+      expect(sentences.size).to be >= 5
       expect(sentences).to all(include('en préparation'))
       expect(main_text).not_to include('retirer', 'formulaire')
       expect(section('parcours').css('ol > li')[1].text.squish)
-        .to include("Le justificatif est déposé sur l'adresse de réception qu'elle inscrit")
+        .to include("Le justificatif est déposé sur l'adresse de réception (webhook) qu'elle inscrit si vous en " \
+                    'déclarez une, facultative : sans elle, votre serveur le retire par ' \
+                    'GET /api/v1/demandes/{echange}/document dans les vingt-quatre heures.')
       expect(section('faq').at_css('#faq-received').text.squish).to include("l'adresse de réception (webhook) que l'équipe inscrit")
     end
 

@@ -1,0 +1,25 @@
+<% content_for :title, t('provider_space.connections.sign_in.title') %>
+
+<h1><%= t('provider_space.connections.sign_in.title') %></h1>
+
+<div class="fr-grid-row">
+  <div class="fr-col-12 fr-col-md-8">
+    <% if @pro_connect %>
+      <p><%= t('provider_space.connections.sign_in.lead') %></p>
+      <%= render ProConnectButtonComponent.new(target: provider_space_session_path) %>
+    <% else %>
+      <p><%= t('provider_space.connections.sign_in.undeclared') %></p>
+    <% end %>
+  </div>
+</div>
+
+<% if @development_agent %>
+  <div class="fr-mt-6w">
+    <p class="fr-text--sm">
+      <%= t('provider_space.connections.sign_in.development.lead', email: @development_agent.email,
+            siret: spaced_siret(@development_agent.siret)) %>
+    </p>
+    <%= button_to t('provider_space.connections.sign_in.development.button'),
+          provider_space_development_session_path, class: 'fr-btn fr-btn--secondary' %>
+  </div>
+<% end %>

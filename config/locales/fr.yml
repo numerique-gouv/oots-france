@@ -686,10 +686,96 @@ fr:
           L'équipe OOTS-France, à la DINUM, vous aide à vérifier votre périmètre et à préparer votre
           raccordement.
         write: Écrire à l'équipe OOTS-France
+  # L'espace du fournisseur de service, `/espace-fournisseur` : un agent que
+  # l'équipe a nommé sur une inscription y modifie ce qu'elle déclare, et rien
+  # d'autre — ni le SIRET, ni le nom, ni les démarches, ni les agents.
+  provider_space:
+    connections:
+      write: Écrire à l'équipe
+      sign_in:
+        title: Espace du fournisseur de service
+        lead: >-
+          Connectez-vous avec le compte ProConnect que l'équipe d'OOTS-France a nommé à
+          l'inscription de votre fournisseur de service.
+        undeclared: "Aucun ProConnect n'est déclaré : l'espace ne peut pas s'ouvrir."
+        # Rendu en développement et en test seulement, la route n'existant
+        # nulle part ailleurs.
+        development:
+          lead: "En développement : entrer sans ProConnect, comme %{email}, sous le SIRET %{siret}."
+          button: Se connecter sans ProConnect (Dev)
+      unregistered:
+        title: Votre SIRET n'est pas inscrit
+        body: >-
+          ProConnect vous rattache au SIRET %{siret}, qu'aucun fournisseur de service inscrit ne
+          porte. C'est l'équipe d'OOTS-France qui inscrit les fournisseurs de service : écrivez-lui à
+          %{address}.
+        onboarding: Ce qu'il faut pour se raccorder
+      unnamed:
+        title: Vous n'êtes pas nommé pour ce fournisseur de service
+        body: >-
+          Votre SIRET est celui du fournisseur de service « %{name} », mais seuls les agents que
+          l'équipe d'OOTS-France a nommés à son inscription modifient son raccordement. Pour être
+          nommé, écrivez-lui à %{address}.
+      # Ce que l'affichage et le formulaire partagent.
+      siret: SIRET
+      portal: Votre portail
+      server: Votre serveur
+      procedures: Vos démarches
+      procedures_hint: >-
+        L'équipe inscrit vos démarches ; écrivez-lui pour en ajouter ou en retirer une. La
+        prévisualisation est offerte à l'usager, sauf si le droit français en dispense la démarche
+        (article 14(5) du règlement (UE) 2018/1724).
+      labels:
+        origins: Origines de votre portail
+        jwks_url: Adresse de vos clés publiques
+        delivery_url: Adresse de réception
+        preview_exemption_basis: Base légale de la dispense
+      # L'inscription telle qu'elle est, sans aucun champ ; « Modifier » mène au
+      # formulaire.
+      show:
+        edit: Modifier
+        no_origin: Aucune origine déclarée.
+        no_delivery_url: >-
+          Aucune : votre serveur retire chaque justificatif par GET
+          /api/v1/demandes/{echange}/document, dans les 24 heures.
+        exempted: Dispensée de prévisualisation.
+        offered: La prévisualisation est offerte à l'usager.
+      # L'aide des origines ne dit rien de la carte tant qu'elle ne les lit pas
+      # (OOTS-351).
+      edit:
+        delivery_url_label: Adresse de réception (facultatif)
+        submit: Enregistrer
+        cancel: Annuler
+        refused:
+          one: "Rien n'a été enregistré : un champ est à corriger."
+          other: "Rien n'a été enregistré : %{count} champs sont à corriger."
+        hints:
+          origins: "Une par ligne : un schéma, un hôte et au plus un port, sans chemin."
+          jwks_url: >-
+            Le JWKS où OOTS-France lit les clés qui signent vos jetons : le jeton du bénéficiaire et le
+            jeton d'appel.
+          delivery_url: >-
+            OOTS-France y pousse chaque justificatif, signé. Laissée vide, votre serveur retire chaque
+            justificatif par GET /api/v1/demandes/{echange}/document, dans les 24 heures.
+          preview_exemption_basis: Le texte de droit français qui la prévoit.
+        exempt: Dispenser cette démarche de prévisualisation
+        # Écrits pour l'agent ; l'exploitant lit en console ceux de
+        # `activerecord.errors.models.requester_registration`.
+        refusals:
+          origins:
+            not_bare: "Les origines doivent nommer un schéma, un hôte et au plus un port, sans chemin : %{origins}"
+          jwks_url:
+            not_admitted: L'adresse de vos clés publiques doit être une adresse absolue en https://.
+          delivery_url:
+            not_admitted: L'adresse de réception doit être une adresse absolue en https://.
+          preview_exemption_basis:
+            blank: Une dispense de prévisualisation ne s'enregistre qu'avec sa base légale.
+      update:
+        saved: Raccordement enregistré. Il vaut dès votre prochaine demande.
   # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
   # Elle ne présente comme disponible que ce qui l'est. Y sont dits en
-  # préparation : la carte (OOTS-351), le kit Node (OOTS-352), l'espace du
-  # fournisseur de service (OOTS-348), et le guide d'intégration avec son démarrage rapide (OOTS-353).
+  # préparation : la carte (OOTS-351), le kit Node (OOTS-352), et le guide
+  # d'intégration avec son démarrage rapide (OOTS-353).
   onboarding:
     show:
       title: Raccorder une démarche
@@ -793,11 +879,12 @@ fr:
               faisons pour vous.
           access:
             title: Demander l'accès à l'acceptation
-            body: >-
+            body_html: >-
               Écrivez à l'équipe, qui inscrit votre démarche et vous répond avec l'adresse de
-              l'acceptation. Le justificatif est déposé sur l'adresse de réception qu'elle inscrit.
-              Votre espace de fournisseur de service, en préparation, vous servira ensuite à
-              modifier votre raccordement.
+              l'acceptation. Le justificatif est déposé sur l'adresse de réception (webhook) qu'elle
+              inscrit si vous en déclarez une, facultative : sans elle, votre serveur le retire par
+              %{withdrawal} dans les vingt-quatre heures. Vous modifiez ensuite votre raccordement dans votre %{space}.
+            space: espace du fournisseur de service
           integrate:
             title: Intégrer et recevoir votre premier justificatif de test
             body: >-
@@ -912,6 +999,8 @@ fr:
         # La démarche de démonstration publique, sous /demonstration, là où le
         # déploiement déclare un FranceConnect+.
         demo: Démo
+      # L'espace du fournisseur de service, entre le contact et la console.
+      provider_space: Espace fournisseur
       admin_space: Administration
       demo: Démo
       directories: Annuaires
@@ -1524,6 +1613,12 @@ fr:
         undeclared: Retour de ProConnect sur un déploiement qui n'en déclare aucun.
         unexpected_logout_state: Le state du retour de déconnexion de ProConnect n'est pas celui que la session attendait.
         agent_refused: "Agent refusé, ni dans un domaine admis ni invité : %{email}"
+    # Écrits dans le log : l'agent que l'espace du fournisseur de service
+    # éconduit lit sa page, l'exploitant y lit ce que ProConnect a rendu.
+    provider_space:
+      connections:
+        unregistered: "Espace du fournisseur de service refusé, SIRET inscrit par personne : %{siret}, %{email}"
+        unnamed: "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : %{siret}, %{email}"
     # Écrit dans le log, par la déconnexion de la console comme par celle de
     # FranceConnect+ seule : c'est le seul endroit qui nomme le FranceConnect+
     # dont la session reste ouverte faute de savoir à qui la demander. Même
@@ -2838,13 +2933,20 @@ fr:
     admin:
       start_pro_connect_sign_in:
         undiscoverable: "ProConnect n'a pas répondu à la découverte de sa configuration : %{error}"
-      complete_pro_connect_sign_in:
-        refused_by_provider: "ProConnect a refusé la connexion : %{error} %{description}"
-        unexpected_state: Le state du retour de ProConnect n'est pas celui que la session attendait.
-        subjects_differ: L'ID Token et la réponse UserInfo de ProConnect ne désignent pas le même agent.
-        no_email: La réponse UserInfo de ProConnect ne porte aucune adresse.
       end_pro_connect_session:
         unreachable: "Fin de session ProConnect impossible, l'agent est déconnecté malgré tout : %{error}"
+    # Ce qui vérifie un retour de ProConnect, pour la console comme pour l'espace
+    # du fournisseur de service. Écrit dans le journal applicatif seulement.
+    verifies_pro_connect_return:
+      refused_by_provider: "ProConnect a refusé la connexion : %{error} %{description}"
+      unexpected_state: Le state du retour de ProConnect n'est pas celui que la session attendait.
+      subjects_differ: L'ID Token et la réponse UserInfo de ProConnect ne désignent pas le même agent.
+      no_email: La réponse UserInfo de ProConnect ne porte aucune adresse.
+    # La connexion à l'espace du fournisseur de service, au-delà de ce que la
+    # console vérifie aussi. Écrit dans le journal applicatif seulement.
+    provider_space:
+      complete_pro_connect_sign_in:
+        no_siret: La réponse UserInfo de ProConnect ne porte aucun SIRET de quatorze chiffres.
     # Les deux moitiés de la cinématique européenne. Chaque phrase est un refus
     # que l'exploitant lit sous le titre ci-dessus, et qui doit lui dire ce qui
     # a cédé sans qu'il ait à ouvrir les logs.
