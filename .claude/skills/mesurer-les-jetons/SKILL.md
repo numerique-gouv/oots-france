@@ -5,7 +5,7 @@ description: Mesure ce qu'un arbre d'agents a coûté en jetons neufs et en cach
 
 # mesurer-les-jetons
 
-Le CPU dit combien d'ouvriers travaillent **en même temps** ; les jetons disent combien de lots iront **jusqu'au bout**. Cette contrainte-là ne ralentit pas : elle coupe. Ce skill rend trois chiffres — ce qu'un agent et ses enfants ont coûté, ce que la session a coûté, ce qu'il reste dans la fenêtre de cinq heures et dans la semaine — et rien d'autre : ce qu'on en fait est à l'appelant, et les ordres de grandeur mesurés sont dans [`orchestrateur/couts.md`](../orchestrateur/couts.md).
+Le CPU dit combien d'ouvriers travaillent **en même temps** ; les jetons disent combien de lots iront **jusqu'au bout**. Cette contrainte-là ne ralentit pas : elle coupe. Ce skill rend quatre chiffres — ce qu'un agent et ses enfants ont coûté, ce que la session a coûté, ce qu'il reste dans la fenêtre de cinq heures et dans la semaine, et l'heure où la fenêtre sera vide — et rien d'autre : ce qu'on en fait est à l'appelant, et les ordres de grandeur mesurés sont dans [`orchestrateur/couts.md`](../orchestrateur/couts.md).
 
 ## 1. Le coût d'un arbre d'agents
 
@@ -68,10 +68,20 @@ jq -r --argjson m <taille> '.rate_limits.seven_day as $f | (($f.resets_at - now)
 
 Elle rend ce sur quoi on décide pour la semaine — des jetons, des jours, et le **rythme** : la part de la semaine dépensée face à la part écoulée, qui dit si l'on finira la semaine à sec bien avant que le reste ne paraisse court —, pas un pourcentage à convertir de tête ni une date à soustraire. **Vérifie son horodatage** : témoin éteint ou statusline arrêtée, il reste figé. **Remesure au moment de te servir du chiffre, jamais depuis ta mémoire** : la dépense se fait chez les ouvriers, hors du transcript de l'appelant, et une passe de revue en avale plus que tout ce qu'il a fait pendant qu'elle tournait — le 2026-09-08, « il reste ~16 M » relevé avant trois `review-loop` a été redit vingt minutes plus tard, quand le fichier disait **5,2 M**. **Et lis `resets_at`, ne le déduis jamais** : c'est lui qui date chaque limite, et le forfait a déjà changé de forme deux fois.
 
-## 3. Le cache, et ce qu'une attente coûte
+## 3. Quand la fenêtre sera vide, et ce qu'on peut encore lancer
+
+Le reste ne dit pas si la fenêtre tiendra : 40 % restants durent quatre heures à trois agents, quarante minutes à dix. **La question qui décide d'un lancement est l'heure où elle sera vide, au rythme de la flotte d'à présent**, et [`prevision.py`](prevision.py) la rend :
+
+```sh
+python3 "$(dirname "$(git rev-parse --git-common-dir)")/.claude/skills/mesurer-les-jetons/prevision.py"
+```
+
+Il lit `rate_limits.five_hour` dans le payload, étalonne la taille de la fenêtre comme le § 2, mesure le rythme de la **dernière demi-heure** sur les transcripts de tout le compte — toutes sessions, tout orchestrateur —, et rend le verdict `TIENT` ou `À SEC vers HH:MM`, la marge en M/h entre ce que la fenêtre tient jusqu'à sa remise et ce que la flotte dépense, ce qu'un agent actif coûte en moyenne à cet instant, et la ligne **`lancer`** : combien d'agents de plus tiennent jusqu'à la remise, ou combien sont en trop. Suivent les racines actives, les plus chères d'abord — un ouvrier en revue y paraît deux à trois fois plus cher que les autres. Sous 5 % la taille ne s'étalonne pas : passe-lui `--taille`, le dernier chiffre de [`orchestrateur/couts.md`](../orchestrateur/couts.md). Et `--a <instant> --pourcent <p> --remise <instant>` rejoue un moment passé : rejoué à 10:00 le 2026-12-08, il rendait « À SEC vers 11:37 … 4 agent(s) en trop », et la coupure a eu lieu à 11:27, après cinq lancements de plus.
+
+## 4. Le cache, et ce qu'une attente coûte
 
 Une attente ne fait repayer son contexte au parent que si le cache a expiré entre-temps, et ce délai se lit : `jq .prompt_cache ~/.claude/.statusline-derniere-entree.json` rend `ttl`, `expires_at`, `warm`, et `recache_tokens_if_cold`, qui chiffre à l'instant même ce qu'une reprise à froid coûterait. Une erreur d'API (`429`, `529`) ne coûte rien — `usage` à zéro — mais la reprise qui suit rejoue tout le transcript.
 
 ## Ce que tu rends
 
-Trois lignes : le coût de chaque arbre demandé (neufs, relus), le coût de la session, et la semaine — sa taille étalonnée, ce qui est dépensé, ce qui reste en jetons et en jours, le rythme, avec l'horodatage du payload lu.
+Quatre lignes : le coût de chaque arbre demandé (neufs, relus), le coût de la session, la semaine — sa taille étalonnée, ce qui est dépensé, ce qui reste en jetons et en jours, le rythme —, et la fenêtre de cinq heures — le verdict de `prevision.py` et sa ligne `lancer` —, avec l'horodatage du payload lu.
