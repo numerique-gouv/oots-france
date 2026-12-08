@@ -17,6 +17,21 @@ Rails.application.routes.draw do
   # The public page a French service provider reads before connecting a procedure.
   get 'raccorder', to: 'onboarding#show', as: :onboarding
 
+  # The service provider's space, which shows and amends the registration of
+  # the SIRET ProConnect returns for the agent and no other — no route names a
+  # registration. Its two ProConnect returns are its own, so that each
+  # controller knows one session only.
+  scope 'espace-fournisseur', module: :provider_space, as: :provider_space do
+    get '/', to: 'connections#show', as: :root
+    get 'modifier', to: 'connections#edit', as: :edit
+    patch '/', to: 'connections#update'
+    resource :session, only: %i[create destroy]
+    get 'proconnect/retour_connexion', to: 'pro_connect#retour_connexion', as: :pro_connect_retour_connexion
+    get 'proconnect/retour_deconnexion', to: 'pro_connect#retour_deconnexion', as: :pro_connect_retour_deconnexion
+    # As the console's: drawn in development and test alone.
+    post 'session/developpement', to: 'development_sessions#create', as: :development_session if Rails.env.local?
+  end
+
   # The addresses of the demonstration procedure, outside `/admin` and so
   # outside what `AdminAuthentication` closes. `docs/eidas_context.md` says why
   # the three FranceConnect+ ones answer publicly.

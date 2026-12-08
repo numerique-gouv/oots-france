@@ -16,6 +16,8 @@ module Admin
 
     private
 
-    def client = context.client ||= ProConnectClient.new(instance: context.instance)
+    def client = context.client ||= ProConnectClient.new(instance: context.instance, entrance:)
+
+    def entrance = context.entrance || ProConnectEntrance::CONSOLE
   end
 end

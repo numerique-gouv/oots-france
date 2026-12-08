@@ -1,7 +1,8 @@
 module Admin
   # Opens the Authorization Code Flow of the declared ProConnect: draws what
   # will tie the return to this departure, and builds the `/authorize` address
-  # the browser is sent to. It draws and does not store: a session is the
+  # the browser is sent to, for the entrance named in `context.entrance` — the
+  # console's where none is. It draws and does not store: a session is the
   # controller's to touch.
   class StartProConnectSignIn < ApplicationInteractor
     # Sixteen bytes, so thirty-two hexadecimal characters: the minimum
@@ -23,6 +24,8 @@ module Admin
 
     private
 
-    def client = context.client ||= ProConnectClient.new(instance: context.instance)
+    def client = context.client ||= ProConnectClient.new(instance: context.instance, entrance:)
+
+    def entrance = context.entrance || ProConnectEntrance::CONSOLE
   end
 end

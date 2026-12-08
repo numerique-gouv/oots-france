@@ -19,8 +19,7 @@ module Admin
       @development_agent = Agent.demonstration.email if Rails.env.local?
     end
 
-    # The POST of the ProConnect button. The `state` and the `nonce` are kept
-    # in the session, which is what ties the return to this departure.
+    # The POST of the ProConnect button.
     def create
       instance = Settings.proconnect_instance
       return redirect_to(new_admin_session_path) if instance.nil?
@@ -28,8 +27,7 @@ module Admin
       result = LogLine.speaking { StartProConnectSignIn.call(instance:) }
       return pro_connect_failed(result.error[:errors]) unless result.success?
 
-      session[:pro_connect] = { 'state' => result.state, 'nonce' => result.nonce }
-      redirect_to result.authorization_url, allow_other_host: true
+      depart(result)
     end
 
     # The operator's session is also the demonstration user's, and ending one
