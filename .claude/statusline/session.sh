@@ -37,6 +37,8 @@ TRANSCRIPT=$(lire '.transcript_path')
 RACINE=$(lire '.workspace.current_dir')
 SEMAINE=$(lire_pourcent '.rate_limits.seven_day.used_percentage')
 REMISE_A=$(lire '.rate_limits.seven_day.resets_at')
+FENETRE=$(lire_pourcent '.rate_limits.five_hour.used_percentage')
+FENETRE_REMISE_A=$(lire '.rate_limits.five_hour.resets_at')
 
 BRANCHE=$(git -C "${RACINE:-.}" branch --show-current 2>/dev/null)
 
@@ -45,36 +47,41 @@ LIGNE1="${MODELE:-?}"
 [ -n "$BRANCHE" ] && LIGNE1="$LIGNE1 · $BRANCHE"
 [ -n "$CONTEXTE" ] && LIGNE1="$LIGNE1 · ${CONTEXTE}% context"
 
-# The weekly window is the only usage limit the Max plan has: the harness
-# passes no `five_hour` entry. The colour carries the alert, so the number
-# need not be read.
+# Two usage windows, five hours and a week, each shown only when the harness
+# passes it. The colour carries the alert, so the number need not be read.
 #
 # The harness gives what has been *used*; the line shows what is *left*, which
 # is the question one asks before launching a batch. Keep the two apart: read
-# `used_percentage` as a remainder and a 31 reads as a week nearly gone when
+# `used_percentage` as a remainder and a 31 reads as a window nearly gone when
 # two thirds of it are still there.
-if [ -n "$SEMAINE" ]; then
-  CREDIT=$(( 100 - SEMAINE ))
-  if [ "$CREDIT" -le 10 ]; then TEINTE=$(printf '\033[31m')
-  elif [ "$CREDIT" -le 25 ]; then TEINTE=$(printf '\033[33m')
-  else TEINTE=''; fi
-  [ -n "$TEINTE" ] && NEUTRE=$(printf '\033[0m') || NEUTRE=''
-
-  # Rounded up to the minute: "0 min" during the last fifty seconds would
-  # announce a reset that has already happened.
-  RESTE=''
-  if [ -n "$REMISE_A" ]; then
-    SECONDES=$(( REMISE_A - $(date +%s) ))
-    MINUTES=$(( (SECONDES + 59) / 60 ))
-    if [ "$SECONDES" -le 0 ]; then RESTE=''
-    elif [ "$MINUTES" -lt 60 ]; then RESTE=", resets in ${MINUTES} min"
-    elif [ "$MINUTES" -lt 1440 ]; then RESTE=", resets in $(( MINUTES / 60 ))h $(( MINUTES % 60 ))min"
-    else RESTE=", resets in $(( MINUTES / 1440 ))d $(( MINUTES % 1440 / 60 ))h"
-    fi
+teinte() {
+  if [ "$1" -le 10 ]; then printf '\033[31m'
+  elif [ "$1" -le 25 ]; then printf '\033[33m'
   fi
+}
 
-  LIGNE1="$LIGNE1 · ${TEINTE}${CREDIT}% week left${RESTE}${NEUTRE}"
-fi
+# Rounded up to the minute: "0 min" during the last fifty seconds would
+# announce a reset that has already happened.
+remise() {
+  [ -n "$1" ] || return 0
+  SECONDES=$(( $1 - $(date +%s) ))
+  MINUTES=$(( (SECONDES + 59) / 60 ))
+  if [ "$SECONDES" -le 0 ]; then :
+  elif [ "$MINUTES" -lt 60 ]; then printf ', resets in %s min' "$MINUTES"
+  elif [ "$MINUTES" -lt 1440 ]; then printf ', resets in %sh %smin' $(( MINUTES / 60 )) $(( MINUTES % 60 ))
+  else printf ', resets in %sd %sh' $(( MINUTES / 1440 )) $(( MINUTES % 1440 / 60 ))
+  fi
+}
+
+credit() {
+  CREDIT=$(( 100 - $1 ))
+  TEINTE=$(teinte "$CREDIT")
+  [ -n "$TEINTE" ] && NEUTRE=$(printf '\033[0m') || NEUTRE=''
+  printf '%s%s%% %s left%s%s' "$TEINTE" "$CREDIT" "$2" "$(remise "$3")" "$NEUTRE"
+}
+
+[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" 5h "$FENETRE_REMISE_A")"
+[ -n "$SEMAINE" ] && LIGNE1="$LIGNE1 · $(credit "$SEMAINE" week "$REMISE_A")"
 
 # Les indices ferment la ligne, en gris : ils sont toujours vrais, donc ne
 # doivent jamais concurrencer ce qui change.
