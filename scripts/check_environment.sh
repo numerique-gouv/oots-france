@@ -2,6 +2,8 @@
 # Confronts each .env* present with the keys its template declares, and names
 # the ones missing. These files are not versioned, so a variable added to a
 # template never reaches an installation already made, and nothing else says so.
+# It names, as a warning, the keys a file carries and its template no longer
+# declares: nothing reads them any more, and they are not worth failing on.
 #
 # It reads and never writes: the value of a variable is local, often secret, and
 # nothing can guess it.
@@ -22,6 +24,30 @@ ERREURS=""
 signale() {
   ERREURS="${ERREURS:+$ERREURS
 }$1"
+}
+
+AVERTISSEMENTS=""
+avertit() {
+  AVERTISSEMENTS="${AVERTISSEMENTS:+$AVERTISSEMENTS
+}$1"
+}
+
+# The keys a file carries by design though its template does not declare them,
+# as `fichier:VARIABLE`. A server's .env.oots holds RAILS_ENV and SECRET_KEY_BASE,
+# which must never be declared empty — .env.oots.template says why. Warned
+# about, they would be deleted from production on this script's advice.
+HORS_GABARIT=".env.oots:RAILS_ENV .env.oots:SECRET_KEY_BASE"
+
+# The keys a file assigns; comments and blank lines assign none.
+cles_de() {
+  sed -n 's/^\([A-Z_][A-Z_0-9]*\)=.*/\1/p' "$1"
+}
+
+hors_gabarit() {
+  case " $HORS_GABARIT " in
+    *" $1:$2 "*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 # The files examined, named rather than counted: a check that says how much it
@@ -61,7 +87,7 @@ for gabarit in .env*.template; do
     continue
   fi
 
-  DECLAREES=$(sed -n 's/^\([A-Z_][A-Z_0-9]*\)=.*/\1/p' "$gabarit")
+  DECLAREES=$(cles_de "$gabarit")
 
   # A template that parses to nothing is a format that has drifted, not a
   # contract demanding nothing.
@@ -79,8 +105,23 @@ for gabarit in .env*.template; do
     signale "❌ Variables déclarées par $gabarit et absentes de $fichier :$MANQUANTES"
   fi
 
+  EN_TROP=""
+  for variable in $(cles_de "$fichier"); do
+    hors_gabarit "$fichier" "$variable" && continue
+    grep -q "^$variable=" "$gabarit" || EN_TROP="$EN_TROP $variable"
+  done
+
+  if [ -n "$EN_TROP" ]; then
+    avertit "⚠️  Variables que $fichier porte et que $gabarit ne déclare pas :$EN_TROP"
+  fi
+
   EXAMINES="$EXAMINES $fichier"
 done
+
+if [ -n "$AVERTISSEMENTS" ]; then
+  echo "$AVERTISSEMENTS" >&2
+  echo "   Supprimer ces lignes de leur fichier : plus rien ne les lit." >&2
+fi
 
 # All the files are reported at once: exiting on the first offender would mask
 # the ones after it, and cost as many round trips as there are files.
