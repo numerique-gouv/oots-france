@@ -11,6 +11,10 @@
 #
 # Usage: make backup   (or scripts/backup_server.sh [name])
 #   name  the UTC date to give the directory, AAAA-MM-JJTHHMMSS; now by default
+#
+# `postgres` is started on the tree's image, and refused when the cluster is of
+# another major version; POSTGRES_EN_SERVICE=1, which scripts/update_server.sh
+# sets before an upgrade, starts the cluster in service on its own version.
 
 set -e
 
@@ -49,6 +53,11 @@ if [ -e "$FINAL" ] || [ -e "$EN_COURS" ]; then
   exit 1
 fi
 
+echo "→ Bases"
+scripts/start_postgres.sh ${POSTGRES_EN_SERVICE:+--en-service}
+docker compose up --detach --no-deps mysql
+scripts/ci/wait_for_mysql.sh
+
 # It carries the private keys of the gateway and of the front.
 umask 077
 mkdir -p sauvegardes
@@ -67,11 +76,6 @@ echoue() {
 termine() {
   tail -n 5 "$1" | grep -q "$2"
 }
-
-echo "→ Bases"
-docker compose up --detach --no-deps postgres mysql
-scripts/ci/wait_for_postgres.sh
-scripts/ci/wait_for_mysql.sh
 
 # Without owner nor privileges: a fresh volume holds no application role, and a
 # GRANT to it would stop the import. `rails db:privileges` lays them again.

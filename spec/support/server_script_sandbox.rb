@@ -8,7 +8,10 @@ require 'tmpdir'
 # every call, one per line, and after a build the image target it was asked
 # for; it answers the questions the scripts ask of the databases from FAUX_*
 # variables, and runs locally what a script hands to `docker compose run …
-# web`, the checkout being mounted there.
+# web`, the checkout being mounted there. The tree names PostgreSQL 19 and the
+# volume holds a cluster of the same version, unless FAUX_VERSION_ARBRE and
+# FAUX_VERSION_CLUSTER say otherwise — the latter empty for a fresh volume —,
+# and of the tree's version once a switchover has moved the old one aside.
 module ServerScriptSandbox
   REPOSITORY = File.expand_path('../..', __dir__)
 
@@ -16,7 +19,27 @@ module ServerScriptSandbox
     #!/bin/sh
     printf '%s\n' "$*" >> "$FAUX_JOURNAL"
     case "$*" in
-      *'config --images'*) echo oots-france-app-spec; echo postgres:18-alpine ;;
+      *'config --images'*)
+        echo oots-france-app-spec
+        [ -z "${FAUX_VERSION_ARBRE-19}" ] || echo "postgres:${FAUX_VERSION_ARBRE-19}-alpine" ;;
+      *'compose config') echo 'name: spec' ;;
+      *'for f in'*PG_VERSION*)
+        [ -z "$FAUX_VOLUME_ILLISIBLE" ] || exit 1
+        [ ! -f "$FAUX_JOURNAL.bascule" ] || { echo "${FAUX_VERSION_ARBRE-19}"; exit 0; }
+        [ -z "${FAUX_VERSION_CLUSTER-19}" ] || printf '%s\n' ${FAUX_VERSION_CLUSTER-19} ;;
+      *"-c mv '"*avant-montee*)
+        [ -z "$FAUX_ECART_ECHOUE" ] || exit 1
+        touch "$FAUX_JOURNAL.bascule" ;;
+      *'[ -e '*avant-montee*) [ -n "$FAUX_COPIE_EXISTE" ] && echo presente || echo absente ;;
+      *'inspect --format'*) echo "PG_MAJOR=$FAUX_MAJEUR_CONTENEUR" ;;
+      *query_to_xml*)
+        [ -z "$FAUX_COMPTAGE_ECHOUE" ] || exit 1
+        case "$*" in
+          *'-h postgres'*) printf '%s\n' "${FAUX_LIGNES_AVANT:-public.audit_events 3}" ;;
+          *) printf '%s\n' "${FAUX_LIGNES_APRES:-${FAUX_LIGNES_AVANT:-public.audit_events 3}}" ;;
+        esac ;;
+      *to_regclass*) [ -n "$FAUX_SANS_SCHEMA" ] && echo f || echo t ;;
+      *' -q -1 -d '*) [ -z "$FAUX_CHARGEMENT_ECHOUE" ] || exit 1 ;;
       *'compose build'*) echo "CIBLE_IMAGE=${CIBLE_IMAGE:-}" >> "$FAUX_JOURNAL" ;;
       *'image inspect'*) [ -z "$FAUX_SANS_IMAGE" ] || exit 1 ;;
       *'compose ps --all --quiet '*)
@@ -32,9 +55,15 @@ module ServerScriptSandbox
         [ -n "$FAUX_DUMP_PASSERELLE_TRONQUE" ] || echo '-- Dump completed on 2026-12-04' ;;
       *pg_database*) [ -z "$FAUX_BASE_EXISTE" ] || echo 1 ;;
       *pg_tables*) echo "${FAUX_TABLES:-0}" ;;
-      *schema_migrations*) printf '%s\n' $FAUX_MIGRATIONS ;;
+      *schema_migrations*)
+        case "$*" in
+          *'-h postgres'*) printf '%s\n' $FAUX_MIGRATIONS ;;
+          *) printf '%s\n' ${FAUX_MIGRATIONS_APRES-$FAUX_MIGRATIONS} ;;
+        esac ;;
+      *db:privileges*) [ -z "$FAUX_PRIVILEGES_ECHOUE" ] || exit 1 ;;
       *db:prepare*) [ -z "$FAUX_PREPARE_ECHOUE" ] || exit 1 ;;
       *db:migrate:status*)
+        [ -z "$FAUX_STATUT_ILLISIBLE" ] || exit 1
         [ -z "$FAUX_EN_ATTENTE" ] || echo "   down    $FAUX_EN_ATTENTE  Essai"
         [ -z "$FAUX_SANS_FICHIER" ] || echo "   up     $FAUX_SANS_FICHIER  ********** NO FILE **********" ;;
       *'run --rm --no-deps -T '*'web '*)
@@ -93,7 +122,8 @@ module ServerScriptSandbox
 
   def install_scripts
     FileUtils.mkdir_p(path('scripts', 'ci'))
-    %w[backup_server.sh restore_server.sh rollback_server.sh update_server.sh image_target.sh].each do |script|
+    %w[backup_server.sh restore_server.sh rollback_server.sh update_server.sh image_target.sh
+       postgres_versions.sh start_postgres.sh upgrade_postgres.sh].each do |script|
       FileUtils.cp(File.join(REPOSITORY, 'scripts', script), path('scripts'))
     end
     FileUtils.cp(Dir[File.join(REPOSITORY, 'scripts', 'ci', 'wait_for_*.sh')], path('scripts', 'ci'))

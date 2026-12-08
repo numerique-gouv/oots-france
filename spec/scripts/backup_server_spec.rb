@@ -38,6 +38,26 @@ RSpec.describe 'scripts/backup_server.sh' do
     expect(archived('2026-12-04T120000', 'nginx.tgz')).to include('./conf/nginx.conf')
   end
 
+  it 'refuse un cluster d’une autre version que l’arbre, sans rien écrire ni retirer' do
+    write('sauvegardes/2026-12-01T000000/application.sql', '')
+
+    output, status = run_script('backup_server.sh', FAUX_VERSION_CLUSTER: '18', SAUVEGARDES_GARDEES: '1')
+
+    expect(status).not_to be_success
+    expect(output).to include('make upgrade-postgres')
+    expect(backups).to eq(['2026-12-01T000000'])
+    expect(docker_calls.grep(/up .*postgres|pg_dump/)).to be_empty
+  end
+
+  it 'sauvegarde le cluster en service sur sa version quand la mise à jour le demande' do
+    output, status = run_script('backup_server.sh', FAUX_VERSION_CLUSTER: '18', FAUX_EN_ROUTE: 'postgres',
+      FAUX_MAJEUR_CONTENEUR: '18', POSTGRES_EN_SERVICE: '1')
+
+    expect(status).to be_success, output
+    expect(docker_calls).to include('compose start postgres')
+    expect(docker_calls.grep(/up .*postgres/)).to be_empty
+  end
+
   it 'sort en erreur sur un export tronqué, et ne laisse aucun répertoire' do
     output, status = run_script('backup_server.sh', FAUX_DUMP_TRONQUE: '1')
 

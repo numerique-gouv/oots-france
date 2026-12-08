@@ -73,12 +73,13 @@ fi
 
 NOM_BASE=$(lisVariable NOM_BASE_DE_DONNEES .env.oots)
 
+. scripts/postgres_versions.sh
+
 postgres() {
   docker compose exec -T postgres sh -c 'psql -tA -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$@"' sh "$@"
 }
 
-docker compose up --detach --no-deps postgres
-scripts/ci/wait_for_postgres.sh > /dev/null
+scripts/start_postgres.sh > /dev/null
 
 # Assigned before being tested, so that a failing query stops the script
 # rather than passing for a database that does not exist.
@@ -163,8 +164,14 @@ echo
 echo "✅ $NOM restaurée$( [ -n "$ENTIERE" ] || echo ', base de l’application seule')."
 if [ -n "$EN_ATTENTE" ]; then
   echo "   Elle précède la version de l'arbre, qui attend des migrations ($(echo $EN_ATTENTE)) :"
-  echo "   l'application reste arrêtée. make rollback ramène la version que la dernière mise à jour a consignée ;"
-  echo "   sans elle, ramener l'arbre à une version qui ne les attend pas."
+  if commitAvantMontee "$(sed -n 's/^COMMIT=//p' sauvegardes/.mise-a-jour 2>/dev/null | head -n 1)"; then
+    echo "   l'application reste arrêtée. La base a changé de version majeure de PostgreSQL depuis la version"
+    echo "   que la dernière mise à jour a consignée, et make rollback refuserait d'y revenir : corriger en avant,"
+    echo "   par make update une fois l'amont porteur du correctif."
+  else
+    echo "   l'application reste arrêtée. make rollback ramène la version que la dernière mise à jour a consignée ;"
+    echo "   sans elle, ramener l'arbre à une version qui ne les attend pas."
+  fi
 elif [ -n "$INCONNUES" ]; then
   echo "   Elle porte des migrations que l'arbre ne connaît pas ($(echo $INCONNUES)) :"
   echo "   l'application reste arrêtée. make update ramène la version qui les porte."

@@ -4,7 +4,7 @@ COMPOSE = docker compose
 IN_WEB = $(COMPOSE) exec -T web bundle exec
 
 .DEFAULT_GOAL = help
-.PHONY: help setup update rollback backup restore update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n security e2e schematron discovery assets console shell logs logs-domibus
+.PHONY: help setup update upgrade-postgres rollback backup restore update-certifs check-env check-secrets database database-test up domibus down test cucumber lint lint-fix i18n security e2e schematron discovery assets console shell logs logs-domibus
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | expand -t 16
@@ -16,6 +16,9 @@ setup: ## Install from a fresh clone: env files, databases, configured gateway
 # the first install, this the next ones.
 update: ## Update a running server: pull, checks, image, migrations — service stopped and backed up first when there are any —, assets, restart
 	scripts/update_server.sh
+
+upgrade-postgres: ## Move the application's database to the major version of PostgreSQL docker-compose.yml names, old cluster kept aside — `make update` plays it on a server
+	scripts/upgrade_postgres.sh
 
 rollback: ## Bring the server back to the version before the last `make update`, database untouched
 	scripts/rollback_server.sh
@@ -46,13 +49,11 @@ check-secrets: ## What a deployment carries as secrets, against the development 
 # sourced. The privileges are replayed after the migrations, for the reason
 # lib/database_privileges.rb gives.
 database: ## Create, migrate and seed the development database if new, and grant the application role its privileges
-	$(COMPOSE) up --detach postgres
-	scripts/ci/wait_for_postgres.sh
+	scripts/start_postgres.sh
 	$(COMPOSE) run --rm --no-deps web bundle exec rails db:prepare db:privileges
 
 database-test: ## Recreate the test database from db/schema.rb
-	$(COMPOSE) up --detach postgres
-	scripts/ci/wait_for_postgres.sh
+	scripts/start_postgres.sh
 	$(COMPOSE) run --rm --no-deps test bundle exec rails db:test:prepare
 
 # The gateway's bind mount must exist before `depends_on` starts it: see

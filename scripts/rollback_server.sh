@@ -71,9 +71,25 @@ fi
 
 NOM_BASE=$(lisVariable NOM_BASE_DE_DONNEES .env.oots)
 
+# No image of an older major version serves the cluster: past an upgrade of
+# PostgreSQL, the fix is carried forward.
+. scripts/postgres_versions.sh
+POSTGRES_COMMIT=$(versionDuCommit "$COMMIT")
+POSTGRES_CLUSTER=$(versionCluster)
+if [ -n "$POSTGRES_COMMIT" ] && [ -n "$POSTGRES_CLUSTER" ] && [ "$POSTGRES_COMMIT" -lt "$POSTGRES_CLUSTER" ]; then
+  {
+    echo "❌ $COURT nomme PostgreSQL $POSTGRES_COMMIT, une version majeure plus ancienne que celle de la base de l'application,"
+    echo "   en PostgreSQL $POSTGRES_CLUSTER depuis sa montée : aucune image ne l'y servirait. Rien n'a été touché."
+    echo "   Corriger en avant, par une mise à jour qui porte le correctif : make update."
+  } >&2
+  exit 1
+fi
+
+# Started on the version of the cluster, never recreated on the image of the
+# tree being left: after an upgrade that failed, that image is of a version the
+# cluster is not.
 echo "→ Schéma de la base, contre $COURT"
-docker compose up --detach --no-deps postgres
-scripts/ci/wait_for_postgres.sh > /dev/null
+scripts/start_postgres.sh --en-service > /dev/null
 APPLIQUEES=$(docker compose exec -T postgres sh -c 'psql -tA -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" -c "SELECT version FROM schema_migrations ORDER BY version"' sh "$NOM_BASE")
 CONNUES=$(git ls-tree --name-only "$COMMIT" db/migrate/ | sed -n 's|^db/migrate/\([0-9]*\)_.*|\1|p')
 
