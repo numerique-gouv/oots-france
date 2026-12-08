@@ -9,10 +9,9 @@
 # this being neither.
 class ResolutionsController < ActionController::API
   include RendersContractRefusals
+  include CountsResolutions
 
   TEXTS = %w[codeDemarche codePays idExigence].freeze
-  RATE_WINDOW = 1.minute
-  RATE_LIMIT = 60
 
   before_action :check_open
   before_action :check_types
@@ -40,15 +39,15 @@ class ResolutionsController < ActionController::API
     super
   end
 
+  # The request card's own calls are not counted: `Card::ResolutionVoucher`.
   def rate_exceeded?
-    count = Rails.cache.increment("rate-limit:#{controller_path}:#{request.remote_ip}", 1, expires_in: RATE_WINDOW)
-    count.to_i > RATE_LIMIT
+    return false if Card::ResolutionVoucher.valid?(request.headers[Card::ResolutionVoucher::HEADER])
+
+    resolutions_exceeded?(controller_path)
   end
 
-  # RFC 6585 §4. `Retry-After` is the whole window: the store does not report
-  # how long the key has left.
   def refuse_rate
-    response.set_header('Retry-After', RATE_WINDOW.to_i.to_s)
+    announce_retry
     render_refusal(:too_many_requests, I18n.t('controllers.resolutions.too_many_requests'))
   end
 

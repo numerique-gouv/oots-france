@@ -280,7 +280,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     before do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      stub_const('ResolutionsController::RATE_LIMIT', 2)
+      stub_const('CountsResolutions::LIMIT', 2)
       2.times do
         resolve
         admitted << response.status
@@ -319,6 +319,20 @@ RSpec.describe 'GET /api/v1/resolution' do
       expect_refusal(:too_many_requests, 'trop_de_requetes')
     end
 
+    it 'leaves the request card uncounted, its server asking for every user at once' do
+      get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE' },
+        headers: { Card::ResolutionVoucher::HEADER => Card::ResolutionVoucher.issue }
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'counts a call whose card voucher this deployment did not sign' do
+      get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE' },
+        headers: { Card::ResolutionVoucher::HEADER => 'carte' }
+
+      expect_refusal(:too_many_requests, 'trop_de_requetes')
+    end
+
     it 'leaves the token-bearing routes alone' do
       resolve
       post '/api/v1/demandes'
@@ -328,7 +342,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     it 'counts again once the window has passed, however often it was called meanwhile' do
       travel(40.seconds) { resolve }
-      travel(ResolutionsController::RATE_WINDOW + 1.second) { resolve }
+      travel(CountsResolutions::WINDOW + 1.second) { resolve }
 
       expect(response).to have_http_status(:ok)
     end
