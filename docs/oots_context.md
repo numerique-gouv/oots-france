@@ -148,11 +148,13 @@ app/interactors/     Étapes unitaires ; app/organizers/ les enchaîne
 app/jobs/            Travaux de fond GoodJob : traitement d'un message, ramassage
 app/errors/          Hiérarchie d'exceptions et codes EDM
 app/controllers/     Requête, état d'un échange, retrait du justificatif gardé,
-                     JWKS, notifications de la passerelle,
-                     et admin/ pour l'espace d'administration
+                     JWKS, notifications de la passerelle, admin/ pour l'espace
+                     d'administration et provider_space/ pour l'espace du
+                     fournisseur de service
 app/views/           Les pages HTML : le site public (accueil, justificatifs
-                     disponibles, /raccorder, démonstration), la prévisualisation
-                     et l'espace d'administration
+                     disponibles, /raccorder, espace du fournisseur de service,
+                     démonstration), la prévisualisation et l'espace
+                     d'administration
 app/components/      ViewComponent, pour ce que le DSFR ne fournit pas
 app/filters/         Ce qu'une page dérive de ses paramètres de requête
 app/lib/             Settings (seule porte sur l'environnement), horloge, UUID,
