@@ -1487,6 +1487,10 @@ fr:
       unreadable_text: Un texte de la demande porte un caractère nul, ou des octets qui ne sont pas de l'UTF-8.
       unreadable_parameters: Les paramètres de la demande ne peuvent pas être lus.
       token_missing: "Le jeton doit être porté dans l'en-tête Authorization: Bearer."
+      # Une ligne du journal applicatif, jamais une réponse : le refus d'un
+      # appelant que rien n'a encore authentifié, que le journal des échanges
+      # ne prend pas.
+      turned_away: "Appel du contrat refusé avant authentification, hors journal des échanges : %{code}, %{verb} %{path} — %{reason}"
     # La lecture des annuaires avant toute demande, `GET /api/v1/resolution`,
     # où les réponses sont nommées par type de justificatif puis par question.
     resolutions:

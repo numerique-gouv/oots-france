@@ -38,12 +38,12 @@ class AuditTrail
     )
   end
 
-  # The refusals that never reach the gateway: an unknown procedure, an invalid
-  # token, a directory that would not answer. Article 17 does not reach these —
+  # The refusals that never reach the gateway: an unknown procedure, an unknown
+  # country, a directory that would not answer. Article 17 does not reach these —
   # it covers the request, the response, an error report actually sent, and the
   # eDelivery events — and neither does Domibus, which sees no message at all.
-  # Recording them is this deployment's own decision: without it, a caller turned
-  # away leaves no trace anywhere.
+  # Recording them is this deployment's own decision, for a caller already
+  # authenticated: without it, a caller turned away leaves no trace anywhere.
   def request_refused(requester_id:, procedure_code:, country_code:, reason:, exchange: nil)
     record(
       'request_refused',

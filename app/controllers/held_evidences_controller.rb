@@ -36,6 +36,4 @@ class HeldEvidencesController < ActionController::API
   def withdrawable_exchange
     called_exchange if @call.exchange_id.nil?
   end
-
-  def refused_request = { requester_id: @requester&.id, procedure_code: nil, country_code: nil }
 end

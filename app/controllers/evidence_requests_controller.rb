@@ -123,7 +123,7 @@ class EvidenceRequestsController < ActionController::API
   def outside_procedure? = body[:exigenceHorsDemarche] == true
 
   def refused_request
-    { requester_id: @requester&.id, procedure_code: body[:codeDemarche], country_code: }
+    { requester_id: @requester.id, procedure_code: body[:codeDemarche], country_code: }
   end
 
   # A JSON body may carry a number or a list where a text is awaited, which

@@ -13,7 +13,7 @@ module ReadsUnderCallToken
     return render_refusal(:invalid_token, I18n.t('controllers.renders_contract_refusals.token_missing')) if token.nil?
 
     opened = EvidenceRequest::OpenCallToken.call(token:)
-    return render_refusal(opened.error[:key], printable(opened.error[:errors].join(' ; '))) unless opened.success?
+    return render_refusal(opened.error[:key], printable(failure_reason(opened))) unless opened.success?
 
     @requester = opened.requester
     @call = opened.call

@@ -225,7 +225,7 @@ paths:
       operationId: lireEtat
       summary: Relire l'état d'un échange
       description: |
-        L'état n'est rendu qu'au fournisseur de service qui a ouvert l'échange. Une lecture ne change rien, et les refus du jeton d'appel et de l'échange ne vont pas au journal des échanges : une lecture n'est ni un échange ni une demande refusée. `501 service_ferme` et `400 corps_illisible`, prononcés avant le jeton, y vont comme sur `POST /api/v1/demandes`.
+        L'état n'est rendu qu'au fournisseur de service qui a ouvert l'échange. Une lecture ne change rien, et les refus du jeton d'appel et de l'échange ne vont pas au journal des échanges : une lecture n'est ni un échange ni une demande refusée.
 
         Un échange dont la réponse ne porte aucun justificatif — aucun ne correspond, [chapitre 4.9 §2, étape 4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932935) — est `unmatched`, sans `codeErreur`, et rien n'est remis : c'est au portail d'en informer l'usager ([chapitre 4.10 §2.1](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932922)).
       security:

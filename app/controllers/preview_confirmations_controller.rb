@@ -82,6 +82,6 @@ class PreviewConfirmationsController < ActionController::API
   def refuse_with(key) = refuse(key, I18n.t("preview_confirmations.create.#{key}"), exchange: @exchange)
 
   def refused_request
-    { requester_id: @requester&.id, procedure_code: @exchange&.procedure_code, country_code: @exchange&.country_code }
+    { requester_id: @requester.id, procedure_code: @exchange&.procedure_code, country_code: @exchange&.country_code }
   end
 end

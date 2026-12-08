@@ -5,6 +5,8 @@ require 'rails_helper'
 # parameters it cannot build: the caller still reads corps_illisible, as for a
 # null character in the same place.
 RSpec.describe 'An address of /api/v1 Rails refuses to read' do
+  with_and_without_token = [{}, { 'Authorization' => 'Bearer un-jeton' }].freeze
+
   let(:exchange_id) { 'f5b2a0e4-6c1d-4b8e-9a3f-2d7c8e1b0a94' }
 
   let(:reason) { I18n.t('controllers.renders_contract_refusals.unreadable_text') }
@@ -22,12 +24,19 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
     end
   end
 
-  shared_examples 'a journalled refusal' do
-    it 'journals the refusal, in valid UTF-8' do
-      expect { send(verb, address) }.to change(AuditEvent, :count).by(1)
+  # Nobody is authenticated yet: the refusal goes to the application log, on
+  # one line of valid UTF-8, and the exchange log takes nothing of it.
+  shared_examples 'a refusal written to the application log' do
+    with_and_without_token.each do |headers|
+      it "writes one line to the application log and nothing to the exchange log#{' under a token' if headers.any?}" do
+        lines = turned_away_lines do
+          expect { send(verb, address, headers:) }.not_to change(AuditEvent, :count)
+        end
 
-      expect(AuditEvent.last).to have_attributes(event_type: 'request_refused')
-      expect(AuditEvent.last.detail).to be_valid_encoding
+        expect(lines.sole).to include('corps_illisible', verb.to_s.upcase)
+        expect(lines.sole).to be_valid_encoding
+        expect(lines.sole).not_to include("\n", 'un-jeton')
+      end
     end
   end
 
@@ -36,13 +45,14 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
       'POST /api/v1/demandes' => [:post, '/api/v1/demandes'],
       'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%<id>s'],
       'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%<id>s/previsualisation'],
+      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%<id>s/document'],
     }.each do |route, (route_verb, path)|
       describe "on #{route}" do
         let(:verb) { route_verb }
         let(:address) { "#{format(path, id: exchange_id)}?x=%FF" }
 
         it_behaves_like 'an unreadable request'
-        it_behaves_like 'a journalled refusal'
+        it_behaves_like 'a refusal written to the application log'
       end
     end
 
@@ -63,13 +73,14 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
       'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%FF'],
       'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%FF/previsualisation'],
       'GET /api/v1/demandes/:exchange_id, the query string unreadable too' => [:get, '/api/v1/demandes/%FF?x=%FF'],
+      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%FF/document'],
     }.each do |route, (route_verb, path)|
       describe "on #{route}" do
         let(:verb) { route_verb }
         let(:address) { path }
 
         it_behaves_like 'an unreadable request'
-        it_behaves_like 'a journalled refusal'
+        it_behaves_like 'a refusal written to the application log'
       end
     end
 
@@ -89,13 +100,14 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
       'POST /api/v1/demandes' => [:post, '/api/v1/demandes'],
       'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%<id>s'],
       'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%<id>s/previsualisation'],
+      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%<id>s/document'],
     }.each do |route, (route_verb, path)|
       describe "on #{route}" do
         let(:verb) { route_verb }
         let(:address) { "#{format(path, id: exchange_id)}?a=1&a[b]=2" }
 
         it_behaves_like 'an unreadable request'
-        it_behaves_like 'a journalled refusal'
+        it_behaves_like 'a refusal written to the application log'
       end
     end
 
@@ -121,11 +133,37 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
     # Only the query string is read back for its bytes: a form body that is
     # not UTF-8 reaches the caller as parameters Rails could not build.
     { 'of a conflicting shape' => 'a=1&a[b]=2', 'carrying bytes that are not UTF-8' => 'x=%FF' }.each do |kind, body|
-      it "refuses a form body #{kind}" do
-        post '/api/v1/demandes', params: body, headers: { 'Content-Type' => 'application/x-www-form-urlencoded' }
+      it "refuses a form body #{kind}, outside the exchange log" do
+        lines = turned_away_lines do
+          expect { post '/api/v1/demandes', params: body, headers: { 'Content-Type' => 'application/x-www-form-urlencoded' } }
+            .not_to change(AuditEvent, :count)
+        end
 
         expect(response).to have_http_status(:bad_request)
         expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
+        expect(lines.sole).to include('corps_illisible')
+      end
+    end
+  end
+
+  # CA5 and CA6 of OOTS-388: a body that does not parse, on both routes that
+  # take one, is refused before any token is read.
+  describe 'in a body that is no JSON' do
+    {
+      'POST /api/v1/demandes' => '/api/v1/demandes',
+      'POST /api/v1/demandes/:exchange_id/previsualisation' => '/api/v1/demandes/%<id>s/previsualisation',
+    }.each do |route, path|
+      with_and_without_token.each do |token|
+        it "writes the refusal on #{route} to the application log alone#{' under a token' if token.any?}" do
+          lines = turned_away_lines do
+            expect { post format(path, id: exchange_id), params: '{pas du json', headers: token.merge('Content-Type' => 'application/json') }
+              .not_to change(AuditEvent, :count)
+          end
+
+          expect(response).to have_http_status(:bad_request)
+          expect(lines.sole).to include('corps_illisible')
+          expect(lines.sole).not_to include('un-jeton', 'pas du json')
+        end
       end
     end
   end
