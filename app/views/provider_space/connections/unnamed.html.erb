@@ -1,0 +1,12 @@
+<% content_for :title, t('provider_space.connections.unnamed.title') %>
+
+<h1><%= t('provider_space.connections.unnamed.title') %></h1>
+
+<p class="fr-text--lead">
+  <%= t('provider_space.connections.unnamed.body', name: @registration.name,
+        address: team_mail_address.delete_prefix('mailto:')) %>
+</p>
+
+<p>
+  <%= link_to t('provider_space.connections.write'), team_mail_address, class: 'fr-btn fr-btn--icon-left fr-icon-mail-line' %>
+</p>

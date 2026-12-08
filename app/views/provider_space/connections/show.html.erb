@@ -1,0 +1,55 @@
+<% content_for :title, @registration.name %>
+
+<%# The title on the left and the one action on the right, as a DSFR page
+    heading lays them out. %>
+<div class="provider-space__heading">
+  <div><%= render 'identity' %></div>
+  <%= link_to t('provider_space.connections.show.edit'), provider_space_edit_path,
+        class: 'fr-btn fr-btn--icon-left fr-icon-edit-line' %>
+</div>
+
+<div class="fr-col-12 fr-col-md-10">
+  <h2 class="fr-h5 fr-mt-4w"><%= t('provider_space.connections.portal') %></h2>
+  <dl class="provider-space__values">
+    <dt><%= t('provider_space.connections.labels.origins') %></dt>
+    <% if @registration.origins.any? %>
+      <% @registration.origins.each do |origin| %>
+        <dd><code><%= origin %></code></dd>
+      <% end %>
+    <% else %>
+      <dd><%= t('provider_space.connections.show.no_origin') %></dd>
+    <% end %>
+  </dl>
+
+  <h2 class="fr-h5 fr-mt-4w"><%= t('provider_space.connections.server') %></h2>
+  <dl class="provider-space__values">
+    <% %i[jwks_url delivery_url].each do |attribute| %>
+      <dt><%= t("provider_space.connections.labels.#{attribute}") %></dt>
+      <% if (address = @registration.public_send(attribute)) %>
+        <dd><code><%= address %></code></dd>
+      <% else %>
+        <dd><%= t('provider_space.connections.show.no_delivery_url') %></dd>
+      <% end %>
+    <% end %>
+  </dl>
+
+  <h2 class="fr-h5 fr-mt-4w"><%= t('provider_space.connections.procedures') %></h2>
+  <div class="provider-space__procedures">
+    <p class="fr-text--sm fr-mb-2w"><%= t('provider_space.connections.procedures_hint') %></p>
+    <% @registration.procedures.sort_by(&:procedure_code).each do |procedure| %>
+      <% title = render('procedure_title', code: procedure.procedure_code,
+                   name: @procedure_names[procedure.procedure_code]) %>
+      <%= render CardComponent.new(title:, heading_level: 3, dense: true) do %>
+        <% if procedure.preview_exempted? %>
+          <p class="fr-mb-1w"><%= t('provider_space.connections.show.exempted') %></p>
+          <dl class="provider-space__values">
+            <dt><%= t('provider_space.connections.labels.preview_exemption_basis') %></dt>
+            <dd><%= procedure.preview_exemption_basis %></dd>
+          </dl>
+        <% else %>
+          <p class="fr-mb-0"><%= t('provider_space.connections.show.offered') %></p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,13 @@
+<% content_for :title, t('provider_space.connections.unregistered.title') %>
+
+<h1><%= t('provider_space.connections.unregistered.title') %></h1>
+
+<p class="fr-text--lead">
+  <%= t('provider_space.connections.unregistered.body', siret: spaced_siret(provider_agent.siret),
+        address: team_mail_address.delete_prefix('mailto:')) %>
+</p>
+
+<p>
+  <%= link_to t('provider_space.connections.write'), team_mail_address, class: 'fr-btn fr-btn--icon-left fr-icon-mail-line' %>
+  <%= link_to t('provider_space.connections.unregistered.onboarding'), onboarding_path, class: 'fr-link fr-ml-3w' %>
+</p>

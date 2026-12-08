@@ -1,0 +1,7 @@
+<%# A procedure titled as the directory cards title it, by its code and the
+    name the code list gives it — `00` by its code alone, the list naming it not. %>
+<% if name %>
+  <%= render ProcedureComponent.new(code:, name:) %>
+<% else %>
+  <span class="procedure"><span class="procedure__code"><%= code %></span></span>
+<% end %>

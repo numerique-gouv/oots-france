@@ -1,0 +1,7 @@
+<h1 class="fr-h3 fr-mb-1w"><%= @registration.name %></h1>
+<%# Read, never entered: neither the name nor the SIRET is a field, not even a
+    disabled one. %>
+<dl class="provider-space__identity fr-mb-4w">
+  <dt><%= t('provider_space.connections.siret') %></dt>
+  <dd><%= spaced_siret(@registration.siret) %></dd>
+</dl>

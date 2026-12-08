@@ -1,39 +1,35 @@
-# ProConnect, as the administration space calls it to identify an agent: an
-# OpenID Connect provider in Authorization Code Flow, known by its discovery
-# document alone (`OpenidDiscovery`), so that the fake of the repository, the
-# integration and the production are a change of `ProConnectInstance`.
+# ProConnect, as the administration space and the service provider's space
+# call it to identify an agent: an OpenID Connect provider in Authorization
+# Code Flow, known by its discovery document alone (`OpenidDiscovery`), so
+# that the fake of the repository, the integration and the production are a
+# change of `ProConnectInstance`.
 # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/implementation_technique
 class ProConnectClient
   include OpenidDiscovery
-
-  # The address, and nothing else: the console asks an agent for nothing more.
-  # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/scope-claims
-  SCOPES = 'openid email'.freeze
 
   # What `/token` must have answered for the exchange to have happened, checked
   # where it arrives rather than as a `KeyError` far from here.
   GRANTED = %w[access_token id_token].freeze
 
-  def initialize(instance:, connection: nil)
+  def initialize(instance:, entrance: ProConnectEntrance::CONSOLE, connection: nil)
     @instance = instance
+    @entrance = entrance
     @connection = connection
   end
 
   delegate :client_id, to: :instance
 
   # Never derived from the request: ProConnect refuses an address it was not
-  # declared, and these are the two the deployment declares to it.
-  def redirect_uri = url_for(Rails.application.routes.url_helpers.admin_pro_connect_retour_connexion_path)
+  # declared, and these are the ones the deployment declares to it.
+  def redirect_uri = url_for(entrance.sign_in_return_path)
 
-  def post_logout_redirect_uri
-    url_for(Rails.application.routes.url_helpers.admin_pro_connect_retour_deconnexion_path)
-  end
+  def post_logout_redirect_uri = url_for(entrance.sign_out_return_path)
 
   # The required parameters and nothing else: « tout paramètre supplémentaire
   # dans l'URL génèrera une erreur Y000400 ».
   def authorization_url(state:, nonce:)
     with_query(endpoint('authorization_endpoint'), {
-      response_type: 'code', client_id:, redirect_uri:, scope: SCOPES, state:, nonce:,
+      response_type: 'code', client_id:, redirect_uri:, scope: entrance.scopes, state:, nonce:,
     })
   end
 
@@ -61,7 +57,7 @@ class ProConnectClient
   private
 
   # Read and never published: it carries the `client_secret`.
-  attr_reader :instance
+  attr_reader :instance, :entrance
 
   def granted(body)
     tokens = ProConnectAnswer.object(JSON.parse(body), :grant)

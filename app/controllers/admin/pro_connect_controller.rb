@@ -23,7 +23,7 @@ module Admin
     # browser left, the ProConnect one by the time it comes back. What is left
     # to decide is the page it lands on.
     def retour_deconnexion
-      expected = session.delete(:pro_connect_logout).to_h
+      expected = session.delete(pro_connect_entrance.logout_key).to_h
       return signed_out_unacknowledged unless logout_state?(expected)
       return redirect_to(expected['france_connect'], allow_other_host: true) if expected['france_connect']
 
@@ -68,21 +68,10 @@ module Admin
       redirect_to new_admin_session_path
     end
 
-    # The departure is read once: a second return with the same `state` meets
-    # an empty session.
-    def returned
-      { expected: session.delete(:pro_connect), code: params[:code], state: params[:state],
-        announced_error: params[:error], error_description: params[:error_description] }
-    end
-
     def signed_out_unacknowledged
       Rails.logger.warn(LogLine.t('controllers.admin.pro_connect.unexpected_logout_state'))
 
       redirect_to new_admin_session_path, notice: :'admin.sessions.signed_out'
-    end
-
-    def logout_state?(expected)
-      expected['state'].present? && ActiveSupport::SecurityUtils.secure_compare(expected['state'], params[:state].to_s)
     end
   end
 end

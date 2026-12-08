@@ -1,0 +1,30 @@
+<%# One procedure of the registration, titled as the directory cards title it,
+    and its exemption from the preview. The legal basis shows under a ticked box
+    alone, by a CSS rule and without JavaScript: the server renders it under a
+    box it ticks itself, and a browser that cannot read the rule shows it
+    always. %>
+<% code = procedure.procedure_code %>
+<% id = "provider-space-exemption-#{code.downcase}" %>
+<% messages = refusals(procedure, :preview_exemption_basis) %>
+<% title = render('procedure_title', code:, name:) %>
+<%= render CardComponent.new(title:, heading_level: 3, dense: true) do %>
+  <div class="provider-space__exemption">
+    <div class="fr-checkbox-group">
+      <%= check_box_tag "exemptions[#{code}][exempted]", '1', procedure.preview_exempted?, id:,
+            class: 'provider-space__exempted' %>
+      <%= label_tag id, t('provider_space.connections.edit.exempt'), class: 'fr-label' %>
+    </div>
+    <%= tag.div class: ['fr-input-group', 'fr-mt-2w', 'provider-space__basis', ('fr-input-group--error' if messages.any?)] do %>
+      <%= label_tag "#{id}-basis", class: 'fr-label' do %>
+        <%= t('provider_space.connections.labels.preview_exemption_basis') %>
+        <span class="fr-hint-text"><%= t('provider_space.connections.edit.hints.preview_exemption_basis') %></span>
+      <% end %>
+      <%= text_field_tag "exemptions[#{code}][basis]", procedure.preview_exemption_basis, id: "#{id}-basis",
+            class: ['fr-input', ('fr-input--error' if messages.any?)],
+            aria: { describedby: ("#{id}-basis-refusal" if messages.any?) } %>
+      <% if messages.any? %>
+        <%= tag.p safe_join(messages, tag.br), class: 'fr-error-text', id: "#{id}-basis-refusal" %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

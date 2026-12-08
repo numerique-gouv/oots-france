@@ -103,7 +103,15 @@
           <span class="accueil-number" aria-hidden="true"><%= number %></span>
           <div>
             <h3 class="fr-h6 fr-mb-1v"><%= t("onboarding.show.journey.steps.#{step}.title") %></h3>
-            <p class="fr-mb-0"><%= t("onboarding.show.journey.steps.#{step}.body") %></p>
+            <% if step == :access %>
+              <p class="fr-mb-0">
+                <%= t('onboarding.show.journey.steps.access.body_html',
+                      space: link_to(t('onboarding.show.journey.steps.access.space'), provider_space_root_path),
+                      withdrawal: tag.code('GET /api/v1/demandes/{echange}/document')) %>
+              </p>
+            <% else %>
+              <p class="fr-mb-0"><%= t("onboarding.show.journey.steps.#{step}.body") %></p>
+            <% end %>
           </div>
         </li>
       <% end %>

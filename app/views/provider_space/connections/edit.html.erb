@@ -1,0 +1,46 @@
+<% content_for :title, @registration.name %>
+
+<% if @registration.errors.any? %>
+  <%= dsfr_alert(type: :error, title: t('provider_space.connections.edit.refused', count: refused_fields(@registration)),
+        size: :md, html_attributes: { class: 'fr-mb-4w' }) %>
+<% end %>
+
+<%= render 'identity' %>
+
+<%# `dsfr-view-components` ships no form component: the `fr-*` markup is
+    written out by hand, as in `admin/journal/_filtre`. %>
+<%= form_with url: provider_space_path, method: :patch, class: 'fr-col-12 fr-col-md-10' do |form| %>
+  <fieldset class="fr-fieldset">
+    <legend class="fr-fieldset__legend fr-h5"><%= t('provider_space.connections.portal') %></legend>
+    <%= render layout: 'field', locals: { form:, attribute: :origins } do |id, described_by, input_class| %>
+      <%= form.text_area :origins, value: @registration.origins.join("\n"), id:, rows: 3,
+            class: [input_class, 'provider-space__origins'], aria: { describedby: described_by } %>
+    <% end %>
+  </fieldset>
+
+  <fieldset class="fr-fieldset">
+    <legend class="fr-fieldset__legend fr-h5"><%= t('provider_space.connections.server') %></legend>
+    <% %i[jwks_url delivery_url].each do |attribute| %>
+      <% label = t('provider_space.connections.edit.delivery_url_label') if attribute == :delivery_url %>
+      <%= render layout: 'field', locals: { form:, attribute:, label: }.compact do |id, described_by, input_class| %>
+        <%= form.url_field attribute, value: @registration.public_send(attribute), id:, class: input_class,
+              aria: { describedby: described_by } %>
+      <% end %>
+    <% end %>
+  </fieldset>
+
+  <fieldset class="fr-fieldset">
+    <legend class="fr-fieldset__legend fr-h5"><%= t('provider_space.connections.procedures') %></legend>
+    <div class="fr-fieldset__element provider-space__procedures">
+      <p class="fr-text--sm fr-mb-2w"><%= t('provider_space.connections.procedures_hint') %></p>
+      <% @registration.procedures.sort_by(&:procedure_code).each do |procedure| %>
+        <%= render 'procedure', form:, procedure:, name: @procedure_names[procedure.procedure_code] %>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <ul class="fr-btns-group fr-btns-group--inline-md">
+    <li><button type="submit" class="fr-btn"><%= t('provider_space.connections.edit.submit') %></button></li>
+    <li><%= link_to t('provider_space.connections.edit.cancel'), provider_space_root_path, class: 'fr-btn fr-btn--secondary' %></li>
+  </ul>
+<% end %>

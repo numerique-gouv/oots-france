@@ -2,10 +2,11 @@
 # console on the server, to ask this deployment for evidence: its SIRET, the
 # address where it publishes the keys that sign its tokens, the address where it
 # receives the evidence pushed, if it declares one, the origins of its portal,
-# and the procedures it asks under. Without a delivery address, it withdraws the
-# evidence France holds for it (`HeldEvidence`). Read again at every request:
-# registering, amending or withdrawing takes effect at the next one, without a
-# restart.
+# the procedures it asks under, and the ProConnect addresses of the agents the
+# team named to amend it in the service provider's space. Without a delivery
+# address, it withdraws the evidence France holds for it (`HeldEvidence`). Read
+# again at every request: registering, amending or withdrawing takes effect at
+# the next one, without a restart.
 #
 # Chapter 1 §7.9: « Mechanisms must be in place to ensure that Online Procedure
 # Portals may only request pieces of evidence that are lawful in the context of
@@ -15,10 +16,11 @@ class RequesterRegistration < ApplicationRecord
   SIRET = /\A\d{14}\z/
 
   has_many :procedures, class_name: 'RequesterRegistration::Procedure', inverse_of: :registration,
-    dependent: :destroy
+    dependent: :destroy, autosave: true
 
   normalizes :delivery_url, with: ->(address) { address.strip.presence }
   normalizes :origins, with: ->(origins) { origins.map { |origin| origin.to_s.strip } }
+  normalizes :agent_emails, with: ->(emails) { emails.map { |email| email.to_s.strip.downcase }.compact_blank.uniq }
 
   validates :siret, format: { with: SIRET }, uniqueness: true
   validates :name, presence: true
@@ -26,8 +28,8 @@ class RequesterRegistration < ApplicationRecord
 
   # `procedures` maps each procedure code to the legal basis of its exemption
   # from the preview, or to nil where the procedure declares none.
-  def self.register!(siret:, name:, jwks_url:, delivery_url: nil, origins: [], procedures: {})
-    new(siret:, name:, jwks_url:, delivery_url:, origins:).tap do |registration|
+  def self.register!(siret:, name:, jwks_url:, delivery_url: nil, origins: [], procedures: {}, agent_emails: [])
+    new(siret:, name:, jwks_url:, delivery_url:, origins:, agent_emails:).tap do |registration|
       registration.replace_procedures!(procedures)
     end
   end
@@ -42,6 +44,25 @@ class RequesterRegistration < ApplicationRecord
       end
       save!
     end
+  end
+
+  # Regardless of case, as ProConnect may return an address capitalised
+  # otherwise than the team wrote it.
+  def names?(email) = email.present? && agent_emails.include?(email.to_s.strip.downcase)
+
+  # What the service provider's space changes, and nothing else: neither the
+  # SIRET, the name, the procedures nor the agents. `exemptions` maps a code of
+  # the registration's own procedures to the legal basis of its exemption, or to
+  # nil; a code it does not carry is ignored, and a procedure it does not name
+  # keeps its exemption — a form opened before the team added that procedure.
+  # Nothing is saved unless all of it is admitted.
+  def amend(origins:, jwks_url:, delivery_url:, exemptions:)
+    assign_attributes(origins:, jwks_url:, delivery_url:)
+    procedures.select { |procedure| exemptions.key?(procedure.procedure_code) }.each do |procedure|
+      procedure.preview_exemption_basis = exemptions[procedure.procedure_code]
+    end
+
+    save
   end
 
   def to_evidence_requester
