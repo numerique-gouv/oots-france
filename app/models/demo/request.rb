@@ -16,6 +16,8 @@ module Demo
     # value objects too.
     self.table_name = 'demo_requests'
 
+    include ReturnsFromPreview
+
     # The journey and the requirement join the two identifiers: they are how the
     # zone of a card finds its own request again, the session holding nothing of
     # it, and the table has all four `null: false`.
@@ -59,18 +61,6 @@ module Demo
 
     def evidence? = evidence_received_at.present?
 
-    # Chapter 4.9 §5 has the portal present a link, and the answer to the
-    # confirmation is the only place that link is ever given: kept, so that the
-    # departure page says the same thing at every reload, and so that nothing
-    # is confirmed twice.
-    def preview_link? = preview_address.present?
-
-    def returned? = returned_at.present?
-
-    # The departure page stands while the user has somewhere to go and has not
-    # come back from it.
-    def awaiting_return? = preview_link? && !returned?
-
     # The user back by the return address. Chapter 4.9 §5 has the portal check
     # that whoever returns is the user of the procedure, so the exchange is
     # looked up under the journey the session holds: one of any other walk is
@@ -82,10 +72,6 @@ module Demo
 
       returned.update!(returned_at: Time.current) unless returned.returned?
     end
-
-    # What the screen's deadline counts from: the click, or the return from the
-    # preview space, the time spent there being the user's and not the answer's.
-    def waiting_since = returned_at || created_at
 
     # Chapter 1 §4.2 has the user unable to « modify its content in any way », so
     # what is filed is what arrived, byte for byte, and the digest is taken of

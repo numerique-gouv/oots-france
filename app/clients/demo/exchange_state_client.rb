@@ -25,9 +25,13 @@ module Demo
 
     # Under a call token of the entrance that opened the exchange: the contract
     # answers the state to that requester alone.
-    def fetch(exchange_id, requester_id:)
+    def fetch(exchange_id, requester_id:) = read(exchange_id, token: token_writer.call(exchange_id, requester_id:))
+
+    # Under a call token sealed elsewhere: the request card holds no key, and
+    # presents the one the portal's token route returned.
+    def read(exchange_id, token:)
       response = connection.get("#{Settings.oots_france_url}#{PATH}/#{CGI.escape(exchange_id.to_s)}", nil,
-        'Authorization' => "Bearer #{token_writer.call(exchange_id, requester_id:)}")
+        'Authorization' => "Bearer #{token}")
 
       ContractAnswer.from(response, path: PATH)
     rescue Faraday::Error => e
