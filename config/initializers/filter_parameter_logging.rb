@@ -8,6 +8,10 @@ Rails.application.config.filter_parameters += [
   # The user's answers to the questions of the Data Service Directory, which may
   # describe the subject as the token does.
   :classificationFournisseur,
+  # The same answers, and the tokens a portal sealed for the request card —
+  # `jeton` and every `jetons[<exchange>]` —, which the card posts as
+  # parameters: the beneficiary token names the user.
+  :reponses, :jeton,
   # The criteria of the search by subject, which the journal keeps only encrypted.
   :family_name, :given_name, :date_of_birth, :legal_person_identifier,
   # The authorization code FranceConnect+ returns the user with, which the

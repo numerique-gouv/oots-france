@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<%# The page of the request card, framed by a service provider's portal: the
+    DSFR and the stylesheets of the demonstration's cards, and nothing of the
+    application's header, menu or footer — the portal around it has its own.
+
+    `card-frame` is the bridge with the loader in the portal's page: it asks
+    the tokens, follows the height, and says what became of the request. It
+    talks to the origin the loader named and to no other. %>
+<html lang="<%= I18n.locale %>" data-fr-scheme="system">
+  <head>
+    <meta charset="utf-8">
+    <title><%= t('layouts.card.title') %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= stylesheet_link_tag 'dsfr.min' %>
+    <%= stylesheet_link_tag 'utility/dsfr-utility.min' %>
+    <%= stylesheet_link_tag 'application', 'country_tag_component', 'directory_value_component',
+          'demo_requirement_card_component', 'demo_request_zone_component', 'pictogram_component', 'card' %>
+    <%= javascript_importmap_tags 'card' %>
+  </head>
+
+  <%= tag.body class: 'request-card-frame', data: {
+        controller: 'card-frame', card_frame_origin_value: carried.origin,
+        card_frame_carried_value: carried.base.to_json, card_frame_resume_url_value: card_resume_path,
+        card_frame_confirm_url_value: card_preview_confirmation_path,
+      } do %>
+    <main id="contenu">
+      <%= yield %>
+    </main>
+  <% end %>
+</html>

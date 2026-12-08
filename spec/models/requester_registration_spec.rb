@@ -77,6 +77,23 @@ RSpec.describe RequesterRegistration do
     end
   end
 
+  describe '.framing_origins' do
+    def register(siret, origin, procedure_code)
+      described_class.register!(siret:, name: siret, jwks_url: 'https://portail.exemple.fr/cles',
+        delivery_url: 'https://portail.exemple.fr/oots/document', origins: [origin], procedures: { procedure_code => nil })
+    end
+
+    it 'gathers the origins of every registration carrying the procedure, and of no other' do
+      register('00000000000011', 'https://a.exemple.fr', 'T1')
+      register('00000000000012', 'https://b.exemple.fr', 'R1')
+      register('00000000000013', 'https://c.exemple.fr', 'T1')
+
+      expect(described_class.framing_origins('T1')).to contain_exactly('https://a.exemple.fr', 'https://c.exemple.fr')
+      expect(described_class.framing_origins('R1')).to eq(['https://b.exemple.fr'])
+      expect(described_class.framing_origins('T2')).to be_empty
+    end
+  end
+
   describe '.withdraw' do
     it 'removes the registration and its procedures' do
       described_class.register!(**registration, procedures: { 'T1' => nil })

@@ -109,13 +109,15 @@ RSpec.describe 'ProviderSpace' do
           expect(page.css('main a').find { it.text.squish == 'Annuler' }['href']).to eq('/espace-fournisseur')
         end
 
-        # CA12, CA13. Until OOTS-351, the help of the origins says nothing of the card.
-        it 'offers no field for the SIRET, the name, the procedures nor the agents, and no word of the card' do
+        # CA12, CA13; OOTS-351 RG38 for the help of the origins.
+        it 'offers no field for the SIRET, the name, the procedures nor the agents, and says what the origins govern' do
           expect(page.css('main form input, main form textarea').pluck('name').compact.uniq).to contain_exactly(
             '_method', 'origins', 'jwks_url', 'delivery_url',
             *%w[00 T1 T2].flat_map { ["exemptions[#{it}][exempted]", "exemptions[#{it}][basis]"] }
           )
-          expect(text).not_to include('carte')
+          expect(page.at_css('label[for=provider-space-origins]').text.squish).to include(
+            'La carte de demande ne s\'affiche que dans les pages de ces origines',
+          )
           expect(page.at_css('label[for=provider-space-delivery-url]').text.squish).to eq(
             'Adresse de réception (facultatif) OOTS-France y pousse chaque justificatif, signé. Laissée vide, ' \
             'votre serveur retire chaque justificatif par GET /api/v1/demandes/{echange}/document, dans les 24 heures.',

@@ -36,6 +36,12 @@ class RequesterRegistration < ApplicationRecord
 
   def self.withdraw(siret) = where(siret:).destroy_all
 
+  # The origins the pages framing the request card may be served from, under
+  # the procedure it names: those of every registration carrying it.
+  def self.framing_origins(procedure_code)
+    joins(:procedures).where(requester_registration_procedures: { procedure_code: }).pluck(:origins).flatten.uniq
+  end
+
   def replace_procedures!(declared)
     transaction do
       procedures.destroy_all

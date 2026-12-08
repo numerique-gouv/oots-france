@@ -740,8 +740,6 @@ fr:
           /api/v1/demandes/{echange}/document, dans les 24 heures.
         exempted: Dispensée de prévisualisation.
         offered: La prévisualisation est offerte à l'usager.
-      # L'aide des origines ne dit rien de la carte tant qu'elle ne les lit pas
-      # (OOTS-351).
       edit:
         delivery_url_label: Adresse de réception (facultatif)
         submit: Enregistrer
@@ -750,7 +748,10 @@ fr:
           one: "Rien n'a été enregistré : un champ est à corriger."
           other: "Rien n'a été enregistré : %{count} champs sont à corriger."
         hints:
-          origins: "Une par ligne : un schéma, un hôte et au plus un port, sans chemin."
+          origins: >-
+            Une par ligne : un schéma, un hôte et au plus un port, sans chemin. La carte de demande
+            ne s'affiche que dans les pages de ces origines, et n'y ramène l'usager qu'après la
+            prévisualisation.
           jwks_url: >-
             Le JWKS où OOTS-France lit les clés qui signent vos jetons : le jeton du bénéficiaire et le
             jeton d'appel.
@@ -965,6 +966,8 @@ fr:
     application_helper:
       new_window: "%{link} - nouvelle fenêtre"
   layouts:
+    card:
+      title: Demander un document par OOTS
     application:
       # Le nom du service, que le titre de l'onglet, le bloc service de l'entête
       # et la page d'accueil disent tous les trois.
@@ -1023,6 +1026,12 @@ fr:
         site sont proposés sous %{licence}
       licence: licence etalab-2.0
   components:
+    # La carte de demande, dans la page d'un portail de démarche : ce qui n'est
+    # pas dit comme dans la démarche de démonstration.
+    card_request:
+      # Le refus du correspondant, sans renvoyer l'usager ailleurs : le portail
+      # réaffiche lui-même son champ de fichier sous la carte.
+      refused_body: L'administration n'a pas pu envoyer le document.
     # Les libellés que la gem DSFR écrit en dur, en français, dans ses
     # gabarits, et que les sous-classes de ses composants traduisent.
     site_header:
@@ -1409,6 +1418,9 @@ fr:
     evidence_subject_builder:
       unknown_subject: "Sujet de justificatif d'un type que la réponse ne sait pas écrire : « %{type} »."
   clients:
+    card:
+      resolution_client:
+        unreachable: "La résolution du contrat n'a pas pu être lue : %{error}"
     domibus_client:
       # La cause d'un fault de la passerelle, à la place du statut HTTP.
       submission_refused: "%{code} : %{message}"
@@ -1568,6 +1580,21 @@ fr:
       unexpected_type: "Réponse UserInfo de ProConnect en « %{type} », ni application/json ni application/jwt."
       unreadable_userinfo: "Réponse UserInfo de ProConnect illisible : %{error}"
   controllers:
+    builds_request_cards:
+      unclaimed: "Carte : aucun jeton d'appel du portail ne nomme l'échange %{exchange}, rien n'est lu"
+      unresolved: "La carte n'a pas pu lire la résolution dans %{country} (%{status}) : %{error}"
+    card:
+      base:
+        unframed: "Carte refusée sous la démarche %{procedure} depuis %{origin} : %{reason}"
+      requests:
+        tokenless: "Carte : la route de jeton du portail n'a rendu aucun jeton, rien n'est demandé"
+        unnamed: "Clic de la carte sur un type qu'elle ne nommait pas : %{type}"
+      preview_confirmations:
+        unconfirmed: "Carte : prévisualisation de l'échange %{exchange} non confirmée (jeton : %{token}, mémoire : %{memory})"
+        unconfirmable: Aucun jeton du portail, ou rien de gardé des réponses de la demande
+    fake_portal:
+      documents:
+        refused: "Faux portail : remise refusée, signature invalide : %{error}"
     # Les phrases des refus du contrat requêteur que ni un interacteur ni un
     # contrôle du corps ne dit : chacune voyage dans `erreur`, sous son `code`.
     renders_contract_refusals:
@@ -2960,6 +2987,12 @@ fr:
     provider_space:
       complete_pro_connect_sign_in:
         no_siret: La réponse UserInfo de ProConnect ne porte aucun SIRET de quatorze chiffres.
+    card:
+      request_evidence:
+        refused: "Le contrat a refusé la demande de la carte (%{status}) : %{error}"
+        unreachable: "Contrat de requête injoignable depuis la carte de demande : %{error}"
+      confirm_preview:
+        unconfirmed: "La carte n'a pas pu confirmer la prévisualisation de l'échange %{exchange} : %{error}"
     # Les deux moitiés de la cinématique européenne. Chaque phrase est un refus
     # que l'exploitant lit sous le titre ci-dessus, et qui doit lui dire ce qui
     # a cédé sans qu'il ait à ouvrir les logs.
@@ -3225,6 +3258,20 @@ fr:
       create:
         launched: La mise à jour de la copie des annuaires est lancée.
         already_running: Une mise à jour de la copie des annuaires est déjà en cours.
+  card:
+    cards:
+      show:
+        resuming: Reprise de votre demande…
+  # Le faux portail de démarche, en développement et dans les suites seulement :
+  # là où la carte se regarde.
+  fake_portal:
+    show:
+      title: Faux portail de démarche
+      lead: Une page d'une autre origine que celle d'OOTS-France, qui pose la carte de demande autour de son champ de fichier.
+      upload_label: Votre diplôme
+      submit: Envoyer le formulaire
+      submitted: Ce que le formulaire a envoyé
+      events: Les événements de la carte
   admin:
     # Le même message pour toutes les listes de l'espace : c'est le filtre qui
     # dit lequel de ses critères est en cause, jamais le titre de l'alerte.

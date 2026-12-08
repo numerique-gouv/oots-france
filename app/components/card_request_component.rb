@@ -1,0 +1,72 @@
+# One block of the zone of the request card: the block of the demonstration,
+# rendered by its own template, with what the card does differently — the
+# evidence is the service provider's and the card offers no link to it
+# (OOTS-351 RG28), the correspondent's refusal is said in a sentence of the card's own
+# (OOTS-351 RG33), and every refusal of a click is OOTS unavailable (OOTS-351 RG8, RG23).
+#
+# `exchange_id` is the exchange the block follows, which the card's frame asks
+# a call token for; `lines` what the button carries of the combination, for
+# the request to name what the user saw (OOTS-351 RG16).
+class CardRequestComponent < DemoRequestComponent
+  # `offered`: false for a block said by its status alone, whose type the card
+  # can no longer name, and which asks for nothing.
+  def initialize(carried:, lines: [], exchange_id: nil, offered: true, **)
+    @carried = carried
+    @lines = lines
+    @exchange_id = exchange_id
+    @offered = offered
+    super(**)
+  end
+
+  def offered? = @offered
+
+  def button_path = helpers.card_request_path
+
+  def evidence_path = nil
+
+  # The frame reloaded on the exchanges the zone follows, as the portal's page
+  # reloads it: a reload resumes them, and never offers to ask a second time.
+  def reload_path = helpers.card_path(carried.base.merge(echange: carried.exchanges).compact)
+
+  def carried_params
+    carried.carried(type: evidence_type.uuid, reponses: carried.answers, lignes: lines.to_json)
+  end
+
+  # What the frame reads of the block, to ask its call token, to fill
+  # `oots_echange` and to tell the portal what became of it (OOTS-351 RG29, RG36).
+  def block_data
+    return { issue: unavailable_issue }.compact unless exchange_id
+
+    { exchange: exchange_id, **state_data, issue: unavailable_issue || (wording.issue if failed?),
+      confirm: (exchange_id if confirming?) }.compact
+  end
+
+  def failure_title
+    return t('components.demo_request_zone.unavailable_title') if refused_click?
+
+    super
+  end
+
+  def failure_body
+    return t('components.demo_request_zone.unavailable_body') if refused_click?
+    return t('components.card_request.refused_body') if refused_by_correspondent?
+
+    super
+  end
+
+  private
+
+  attr_reader :carried, :lines, :exchange_id
+
+  def wording = outcome
+
+  def refused_by_correspondent? = wording.present? && !wording.unreadable? && wording.outcome == :refused
+
+  def state_data
+    { status: wording.exchange_status, conversation: wording.conversation_id.presence, format: wording.format }
+  end
+
+  def unavailable_issue = (CardOutcomeWording::UNAVAILABLE if refused_click?)
+
+  def confirming? = pending? && wording.awaiting_confirmation?
+end
