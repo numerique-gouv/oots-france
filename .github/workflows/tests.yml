@@ -45,7 +45,7 @@ jobs:
     # state of the conversations lives there, and so does GoodJob's queue.
     services: &postgres
       postgres:
-        image: postgres:18-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_USER: oots_france
           POSTGRES_PASSWORD: oots_france
