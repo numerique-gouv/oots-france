@@ -81,6 +81,8 @@ group :development do
 end
 
 group :test do
+  # For the `axe.min.js` it ships alone: `features/support/accessibility.rb` says why.
+  gem 'axe-core-api', require: false
   gem 'capybara'
   gem 'cucumber-rails', require: false
   gem 'cuprite'
