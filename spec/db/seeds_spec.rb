@@ -136,7 +136,8 @@ RSpec.describe 'db/seeds.rb' do
     replay
 
     expect(AuditEvent.where.not(response_id: nil).distinct.pluck(:event_type))
-      .to contain_exactly('response_sent', 'response_received', 'error_sent', 'answer_not_sent')
+      .to contain_exactly('response_sent', 'response_received', 'error_sent', 'answer_not_sent',
+        'answer_outcome_unknown')
 
     expect(AuditEvent.where.not(request_id: nil).pluck(:request_id)).to all(start_with('urn:uuid:'))
     expect(AuditEvent.where.not(response_id: nil).pluck(:response_id)).to all(match(/\A\h{8}-(\h{4}-){3}\h{12}\z/))
@@ -154,6 +155,22 @@ RSpec.describe 'db/seeds.rb' do
     expect(unsent.request_id).to be_present
     expect(unsent.request_id).to eq(arrived.request_id)
     expect(unsent.response_id).to be_present
+  end
+
+  # OOTS-390, CA10: the line the code writes for a refusal whose taking is
+  # unknown, and nothing it does not write.
+  it 'keeps a refusal whose taking by the gateway is unknown, under the request it answers' do
+    replay
+
+    unknown = AuditEvent.find_by(event_type: 'answer_outcome_unknown')
+    arrived = AuditEvent.find_by(exchange_id: unknown.exchange_id, event_type: 'request_received')
+
+    expect(unknown).to have_attributes(
+      ebms_action: EbmsAction::EXCEPTION_RESPONSE, edm_error_code: 'EDM:ERR:0004',
+      request_id: arrived.request_id, message_id: nil, evidence_digest: nil,
+      regrep_body: include('EDM:ERR:0004'), ebms_header: be_present,
+    )
+    expect(Exchange.find_by(exchange_id: unknown.exchange_id)).to have_attributes(status: 'failed', edm_error_code: nil)
   end
 
   # Chapter 4.5.1 lets the evidence subject be an organisation, which has

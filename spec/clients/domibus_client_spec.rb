@@ -259,6 +259,70 @@ RSpec.describe DomibusClient do
     end
   end
 
+  # OOTS-390, CA12 to CA14: a retry leaves a line in the application log, naming
+  # the call, the attempt it opens and what interrupted the one before.
+  describe 'the trace of a retry' do
+    def operation(name) = "#{base_url}/services/wsplugin/#{name}"
+
+    before { allow(Rails.logger).to receive(:warn) }
+
+    it 'writes the operation, the attempt and the cause of a listing tried again' do
+      stub_request(:post, operation('listPendingMessages'))
+        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+
+      client.pending_messages
+
+      expect(Rails.logger).to have_received(:warn).once.with(LogLine.t('clients.domibus_client.retrying',
+        operation: '/domibus/services/wsplugin/listPendingMessages', attempt: 2,
+        cause: 'Connection refused - Exception from WebMock'))
+    end
+
+    it 'writes nothing for a call that succeeds the first time' do
+      stub_request(:post, operation('listPendingMessages')).to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+
+      client.pending_messages
+
+      expect(Rails.logger).not_to have_received(:warn)
+    end
+  end
+
+  # OOTS-390: what a failed submission says of whether the gateway took it.
+  describe '.submission_outcome_unknown?' do
+    def failure_of_submission
+      client.submit('<soap:Envelope/>')
+    rescue Faraday::Error, UnreadableMessageError => e
+      e
+    end
+
+    def submission_failing(&)
+      instance_exec(stub_request(:post, "#{base_url}/services/wsplugin/submitMessage"), &)
+      described_class.submission_outcome_unknown?(failure_of_submission)
+    end
+
+    {
+      'a connection refused at every attempt' => ->(stub) { stub.to_raise(Errno::ECONNREFUSED) },
+      'a connection whose opening timed out at every attempt' => ->(stub) { stub.to_raise(Net::OpenTimeout) },
+      'an answer 503' => ->(stub) { stub.to_return(status: 503) },
+      'a SOAP fault' => lambda { |stub|
+        stub.to_return(status: 500, body: read_fixture('incoming/domibus/soumissionRefusee.xml'))
+      },
+    }.each do |label, failure|
+      it "knows the answer was not taken after #{label}" do
+        expect(submission_failing(&failure)).to be(false)
+      end
+    end
+
+    {
+      'an answer that came too late' => ->(stub) { stub.to_raise(Net::ReadTimeout) },
+      'a connection reset once the request was written' => ->(stub) { stub.to_raise(Errno::ECONNRESET) },
+      'a 200 the parser cannot read' => ->(stub) { stub.to_return(body: 'pas une enveloppe <') },
+    }.each do |label, failure|
+      it "cannot tell whether the answer was taken after #{label}" do
+        expect(submission_failing(&failure)).to be(true)
+      end
+    end
+  end
+
   it 'reads the gateway URL at each call, never memoising it at load time' do
     allow(Settings).to receive(:domibus_base_url).and_return('http://ailleurs:8080/domibus')
     stub = stub_request(:post, 'http://ailleurs:8080/domibus/services/wsplugin/submitMessage')

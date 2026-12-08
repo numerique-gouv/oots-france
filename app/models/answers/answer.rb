@@ -19,8 +19,9 @@ module Answers
   # questions the end of the chain puts to it: which line of the log to write,
   # and how the exchange closes.
   module Answer
-    # Only a refusal names one, and `answer_not_sent` records it whichever
-    # answer the gateway would not take. Overridden by the member `Refusal`
+    # Only a refusal names one, and `answer_not_sent` or
+    # `answer_outcome_unknown` records it whichever answer the gateway did not
+    # certainly take. Overridden by the member `Refusal`
     # declares, an accessor of the class winning over an included module.
     def exception = nil
 

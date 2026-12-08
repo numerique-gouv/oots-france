@@ -1024,6 +1024,9 @@ en:
   clients:
     domibus_client:
       submission_refused: "%{code}: %{message}"
+      retrying: "Gateway call %{operation} retried (attempt %{attempt}): %{cause}"
+    evidence_forwarder:
+      retrying: "Delivery of exchange %{exchange_id} to the service provider retried (attempt %{attempt}): %{cause}"
     domibus_parties_client:
       refused: "The gateway refuses the Plugin User: %{error}"
       unreachable: "The gateway did not return its list of parties: %{error}"
@@ -2289,6 +2292,7 @@ en:
         message_unreadable: Unreadable message
         message_unhandled: Unhandled message
         answer_not_sent: Answer not delivered
+        answer_outcome_unknown: Answer with unknown outcome
         preview_visited: Preview opened
         preview_identified: Identity checked
         preview_decided: Preview completed

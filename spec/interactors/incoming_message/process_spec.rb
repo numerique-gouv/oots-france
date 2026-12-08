@@ -625,12 +625,34 @@ RSpec.describe IncomingMessage::Process do
 
     # CA3.
     describe 'an answer the gateway would not take' do
-      before { allow(gateway).to receive(:submit).and_raise(Faraday::ConnectionFailed, 'connexion refusée') }
+      before { allow(gateway).to receive(:submit).and_raise(connection_refused) }
 
       it 'journals it under the identifier France minted' do
         expect { process }.to raise_error(Faraday::ConnectionFailed)
 
         expect(line('answer_not_sent').exchange_id).to eq(Exchange.sole.exchange_id)
+      end
+    end
+
+    # OOTS-390, CA9: the exchange is settled whatever the line says, and what
+    # reaches GoodJob is what reached it before.
+    describe 'an answer whose taking by the gateway is unknown' do
+      it 'fails the exchange and lets an answer too late surface' do
+        fail_submissions(gateway) { it.to_raise(Net::ReadTimeout) }
+
+        expect { process }.to raise_error(Faraday::TimeoutError)
+
+        expect(line('answer_outcome_unknown').exchange_id).to eq(Exchange.sole.exchange_id)
+        expect(Exchange.sole.status).to eq('failed')
+      end
+
+      it 'fails the exchange and gives up on an answer it cannot read' do
+        fail_submissions(gateway) { it.to_return(body: 'pas une enveloppe <') }
+
+        expect { process }.not_to raise_error
+
+        expect(line('answer_outcome_unknown').exchange_id).to eq(Exchange.sole.exchange_id)
+        expect(Exchange.sole.status).to eq('failed')
       end
     end
 

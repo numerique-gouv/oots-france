@@ -19,8 +19,25 @@ class DomibusClient
   RETRY = {
     max: 2, interval: 0.5, backoff_factor: 2,
     exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed],
-    retry_if: ->(_env, error) { NOT_SENT.any? { error.try(:wrapped_exception).is_a?(it) } },
+    retry_if: ->(_env, error) { not_sent?(error) },
+    retry_block: lambda { |env:, retry_count:, exception:, **|
+      Rails.logger.warn(LogLine.t('clients.domibus_client.retrying',
+        operation: env.url.path, attempt: retry_count + 2, cause: exception.message))
+    },
   }.freeze
+
+  def self.not_sent?(error) = NOT_SENT.any? { error.try(:wrapped_exception).is_a?(it) }
+
+  # Whether a submission that failed may still have been taken by the gateway:
+  # the request left and no HTTP answer came back — a read timeout, a reset
+  # connection —, or a `200` came back that the plugin's parser could not read.
+  # An HTTP error or a SOAP fault, which carry their response, and a request
+  # that never left, say for certain that it was not.
+  def self.submission_outcome_unknown?(error)
+    return true if error.is_a?(UnreadableMessageError)
+
+    error.is_a?(Faraday::Error) && error.response.nil? && !not_sent?(error)
+  end
 
   def initialize(connection: nil)
     @connection = connection

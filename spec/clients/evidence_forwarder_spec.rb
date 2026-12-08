@@ -118,6 +118,37 @@ RSpec.describe EvidenceForwarder do
       expect(described_class.connection.options.to_h).to include(open_timeout: 10, timeout: 10)
     end
 
+    # OOTS-390, CA12 and CA14: the exchange, never the whole address, which is
+    # the service provider's own.
+    describe 'the trace of a retry' do
+      before { allow(Rails.logger).to receive(:warn) }
+
+      it 'writes the exchange, the attempt and the status that interrupted the one before' do
+        stub_request(:post, address).to_return({ status: 503 }, { status: 201 })
+
+        forwarder.deliver(evidence, requester, exchange)
+
+        expect(Rails.logger).to have_received(:warn).once.with(LogLine.t('clients.evidence_forwarder.retrying',
+          exchange_id: exchange.exchange_id, attempt: 2, cause: 503))
+      end
+
+      it 'writes the cause of a connection reset on the way' do
+        stub_request(:post, address).to_raise(Errno::ECONNRESET).then.to_return(status: 201)
+
+        forwarder.deliver(evidence, requester, exchange)
+
+        expect(Rails.logger).to have_received(:warn).once.with(a_string_including('Connection reset'))
+      end
+
+      it 'writes nothing for a delivery taken the first time' do
+        stub_request(:post, address).to_return(status: 201)
+
+        forwarder.deliver(evidence, requester, exchange)
+
+        expect(Rails.logger).not_to have_received(:warn)
+      end
+    end
+
     # CA12, RG9: every attempt gone to the end of its connection, writing and
     # reading delays, and the waits between them, stay within the reservation
     # that keeps a second worker off the same delivery.

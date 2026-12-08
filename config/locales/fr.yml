@@ -1323,6 +1323,14 @@ fr:
     domibus_client:
       # La cause d'un fault de la passerelle, à la place du statut HTTP.
       submission_refused: "%{code} : %{message}"
+      # Ligne de journal applicatif écrite avant chaque nouvelle tentative d'un
+      # appel à la passerelle : l'opération est le chemin de l'URL.
+      retrying: "Appel à la passerelle %{operation} retenté (tentative %{attempt}) : %{cause}"
+    evidence_forwarder:
+      # Ligne de journal applicatif écrite avant chaque nouvelle tentative de
+      # remise au fournisseur de service : la cause est le statut HTTP reçu,
+      # ou le message de l'erreur de transport.
+      retrying: "Remise de l'échange %{exchange_id} au fournisseur de service retentée (tentative %{attempt}) : %{cause}"
     domibus_parties_client:
       refused: "La passerelle refuse le Plugin User : %{error}"
       unreachable: "La passerelle n'a pas rendu la liste de ses parties : %{error}"
@@ -3188,13 +3196,15 @@ fr:
         response_sent: Réponse émise
         error_sent: Erreur émise
         response_refused: Réponse écartée
-        # Les trois qui disent qu'il ne s'est rien passé d'autre : un message
-        # dont l'enveloppe n'a pas pu être lue, un dont l'action ne désigne
-        # aucun traitement, et une réponse française que la passerelle n'a pas
-        # prise.
+        # Ceux qui disent qu'il ne s'est rien passé d'autre : un message dont
+        # l'enveloppe n'a pas pu être lue, un dont l'action ne désigne aucun
+        # traitement, une réponse française que la passerelle n'a pas prise, et
+        # une dont on ignore si elle l'a prise — partie sans qu'une réponse
+        # lisible ne revienne.
         message_unreadable: Message illisible
         message_unhandled: Message non traité
         answer_not_sent: Réponse non remise
+        answer_outcome_unknown: Réponse à l'issue inconnue
         # Les trois pas de l'usager dans l'espace de prévisualisation de la
         # France (chapitre 4.8 §3.2, article 17 du règlement 2022/1463) : la
         # visite, l'identité qu'il y établit (chapitre 4.9 §2, étape 18) et son

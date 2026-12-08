@@ -374,6 +374,15 @@ if Rails.env.development?
     { status: 'delivered', country_code: 'FI', procedure_code: ProcedureCode::SYSTEM_CHECK,
       specification: EdmSpecification::V2_0, held: true,
       events: %w[request_sent response_received evidence_erased] },
+    # La France refuse en `EDM:ERR:0004` un justificatif qu'elle ne détient
+    # pas, et la passerelle ne répond pas à temps : la requête est partie, rien
+    # ne dit si elle a pris le refus. L'échange échoue sans code EDM, comme
+    # `IncomingMessage::Process` le laisse, et la réponse a sa ligne plus bas.
+    { incoming: true, status: 'failed', country_code: 'RO',
+      procedure_code: ProcedureCode::DIPLOMA_RECOGNITION,
+      specification: EdmSpecification::V2_0,
+      error_description: "L'échange a échoué : Net::ReadTimeout with #<TCPSocket:(closed)>",
+      events: %w[request_received] },
   ]
 
   # Ce que `EvidenceRequest::OpenExchange` garde de tout échange émis, pour une
@@ -992,6 +1001,35 @@ if Rails.env.development?
       ebms_header: demonstration_header.call(action: EbmsAction::EXECUTE_QUERY_RESPONSE, message_id: nil,
         conversation_id: refused_by_gateway.conversation_id, exchange_id: refused_by_gateway.exchange_id,
         occurred_at: refused_by_gateway.created_at + 7.minutes),
+    )
+  end
+
+  # The refusal France built for the exchange above, kept whole as the answer
+  # the gateway did not take is: the request left and the gateway answered too
+  # late, so nothing says whether it went out — no message identifier, no
+  # evidence digest, the line saying exactly that much.
+  # Désigné par son pays, comme les précédents : les scénarios s'ajoutent en fin.
+  unknown_outcome = demonstrations.find { |one| one.incoming? && one.country_code == 'RO' }
+
+  unless AuditEvent.exists?(event_type: 'answer_outcome_unknown')
+    answered_request = AuditEvent.find_by(exchange_id: unknown_outcome.exchange_id, event_type: 'request_received')
+
+    AuditEvent.create!(
+      event_type: 'answer_outcome_unknown', occurred_at: unknown_outcome.created_at + 2.minutes,
+      ebms_action: EbmsAction::EXCEPTION_RESPONSE,
+      edm_error_code: EdmException::OBJECT_NOT_FOUND.code,
+      conversation_id: unknown_outcome.conversation_id,
+      exchange_id: unknown_outcome.exchange_id,
+      country_code: unknown_outcome.country_code,
+      request_id: answered_request&.request_id,
+      response_id: SecureRandom.uuid,
+      detail: 'Net::ReadTimeout with #<TCPSocket:(closed)>',
+      regrep_mime_type: EbmsHeaderBuilder::REGREP_MIME_TYPE,
+      regrep_body: demonstration_body.call('error_sent', echoed: answered_request&.request_id,
+        code: EdmException::OBJECT_NOT_FOUND.code),
+      ebms_header: demonstration_header.call(action: EbmsAction::EXCEPTION_RESPONSE, message_id: nil,
+        conversation_id: unknown_outcome.conversation_id, exchange_id: unknown_outcome.exchange_id,
+        occurred_at: unknown_outcome.created_at + 2.minutes),
     )
   end
 
