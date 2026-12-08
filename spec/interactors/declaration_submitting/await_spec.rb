@@ -8,8 +8,6 @@ RSpec.describe DeclarationSubmitting::Await do
   let(:pauses) { [] }
   let(:pause) { ->(seconds) { pauses << seconds } }
 
-  before { allow(Settings).to receive(:lcm_response_timeout).and_return(60.minutes) }
-
   it 'waits until the worker settles the submission, and hands back its response' do
     response = LcmResponse.create!(submission:, received_at: submission.sent_at, status: LcmResponseParser::FAILURE)
     pause = lambda do |seconds|

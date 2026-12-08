@@ -30,7 +30,7 @@ RSpec.describe 'Admin::Exchanges' do
         get admin_journal_exchange_path(exchange.exchange_id)
 
         expect(response.body).not_to include(admin_common_services_procedure_country_path(
-          ProcedureCode::SYSTEM_CHECK, Settings.common_services_country_code,
+          ProcedureCode::SYSTEM_CHECK, Declaration::COUNTRY,
         ))
       end
 
@@ -42,7 +42,7 @@ RSpec.describe 'Admin::Exchanges' do
         get admin_journal_exchange_path(exchange.exchange_id)
 
         expect(response.body).to include(I18n.t('admin.solicited_country'))
-        expect(response.body).to include(CountryTagComponent.flag(Settings.common_services_country_code))
+        expect(response.body).to include(CountryTagComponent.flag(Declaration::COUNTRY))
       end
 
       it 'renders its page with none of what only an outgoing exchange knows' do

@@ -23,7 +23,7 @@ class LcmSubmissionStatus
 
   def initialize(submission, now: Clock.new.now)
     @submission = submission
-    @outcome = submission.outcome(timeout: Settings.lcm_response_timeout, now:) || :pending
+    @outcome = submission.outcome(timeout: LcmSubmission::RESPONSE_TIMEOUT, now:) || :pending
   end
 
   def waiting? = outcome == :pending

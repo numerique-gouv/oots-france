@@ -126,6 +126,9 @@ class Exchange < ApplicationRecord
   # it there too.
   STATUSES = state_machines[:status].states.map { |state| state.name.to_s }.freeze
 
+  # How long `claim_delivery!` holds a handover under way.
+  DELIVERY_LEASE = 6.minutes
+
   # `R-EDM-ebMS-017` and `-037`: both identifiers travel in the ebMS header and
   # must be expressed as UUIDs. Public because the requester interface refuses a
   # conversation identifier of another shape before doing any work with it.
@@ -457,9 +460,9 @@ class Exchange < ApplicationRecord
   # count says who moved it. Under `read committed` the loser re-evaluates the
   # condition against the row the winner committed, and matches nothing.
   #
-  # It lapses after `DELAI_RESERVATION_REMISE_MINUTES`, because a worker killed
-  # mid-handover writes nothing back and a reservation nobody can release would
-  # hold a row no answer could ever reach again. That setting is where the two
+  # It lapses after `DELIVERY_LEASE`, because a worker killed mid-handover
+  # writes nothing back and a reservation nobody can release would hold a row
+  # no answer could ever reach again. `DELIVERY_LEASE` is where the two
   # ways of being wrong are weighed: set too short it takes back a handover
   # still running — `EvidenceForwarder` makes up to three attempts, each given
   # `TIMEOUT` seconds of silence to connect, to send and to be answered — and
@@ -473,7 +476,7 @@ class Exchange < ApplicationRecord
     row = self.class.where(id:)
 
     row.where(delivering_at: nil)
-      .or(row.where(delivering_at: ...Settings.delivery_lease.ago))
+      .or(row.where(delivering_at: ...DELIVERY_LEASE.ago))
       .update_all(delivering_at: Time.current) == 1
   end
 
@@ -505,10 +508,10 @@ class Exchange < ApplicationRecord
   # `Directories::CommonServices#requirements` asks the Evidence Broker
   # about it under France's own code — so France declares it when France asks,
   # and the correspondent does when the correspondent asks.
-  def requester_country_code = incoming? ? country_code : Settings.common_services_country_code
+  def requester_country_code = incoming? ? country_code : Declaration::COUNTRY
 
   # The country the evidence is asked of, and the mirror of the one above.
-  def solicited_country_code = incoming? ? Settings.common_services_country_code : country_code
+  def solicited_country_code = incoming? ? Declaration::COUNTRY : country_code
 
   private
 

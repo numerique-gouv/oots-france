@@ -5,8 +5,8 @@ module Admin
     # Unlike the rest of the administration space, which reads the local
     # database, these make the application call the Common Services — the
     # Commission's instance, or the one the country of a query runs: each query is
-    # bounded by `DELAI_MAX_SERVICES_COMMUNS` and its answer cached for
-    # `DUREE_CACHE_SERVICES_COMMUNS`.
+    # bounded by `CommonServicesQuery::TIMEOUT` and its answer cached for
+    # `CommonServicesQuery::CACHE_DURATION`.
     #
     # A directory refusing is information here, not a failure — showing it is
     # what these pages are for — so a refusal is rendered rather than raised:

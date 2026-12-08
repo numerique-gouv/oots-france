@@ -12,6 +12,7 @@ class ResolutionsController < ActionController::API
 
   TEXTS = %w[codeDemarche codePays idExigence].freeze
   RATE_WINDOW = 1.minute
+  RATE_LIMIT = 60
 
   before_action :check_open
   before_action :check_types
@@ -41,7 +42,7 @@ class ResolutionsController < ActionController::API
 
   def rate_exceeded?
     count = Rails.cache.increment("rate-limit:#{controller_path}:#{request.remote_ip}", 1, expires_in: RATE_WINDOW)
-    count.to_i > Settings.resolution_rate_limit
+    count.to_i > RATE_LIMIT
   end
 
   # RFC 6585 §4. `Retry-After` is the whole window: the store does not report

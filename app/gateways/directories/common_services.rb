@@ -94,7 +94,7 @@ module Directories
       found = translating(UNKNOWN_PROCEDURE, ProcedureCodeNotFound,
         'gateways.directories.common_services.unknown_procedure', procedure: procedure_code) do
         @evidence_broker.requirements(
-          procedure_code:, country_code: Settings.common_services_country_code,
+          procedure_code:, country_code: ::Declaration::COUNTRY,
         )
       end
 

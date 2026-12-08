@@ -97,7 +97,7 @@ L'écran dit qu'un objet est publié ; seule une requête dit ce qu'un correspon
 Les identifiants que l'outil attribue — classification, combinaison, service — ne se lisent sûrement que là, et se reportent sur le ticket au fil de l'eau : c'est le ticket de code qui suit qui les porte ensuite dans `app/` et dans [test_e2e.md](test_e2e.md).
 
 > [!IMPORTANT]
-> **Une publication ne se voit pas tout de suite dans la démarche de démonstration** : OOTS-France garde une heure les réponses des annuaires (`DUREE_CACHE_SERVICES_COMMUNS`). Une carte constatée avant la publication continue de montrer l'ancien état jusqu'à l'échéance ; la requête directe, elle, montre le nouveau à la minute. Constaté le 2026-11-12 sur la combinaison d'OOTS-277.
+> **Une publication ne se voit pas tout de suite dans la démarche de démonstration** : OOTS-France garde une heure les réponses des annuaires (`CommonServicesQuery::CACHE_DURATION`). Une carte constatée avant la publication continue de montrer l'ancien état jusqu'à l'échéance ; la requête directe, elle, montre le nouveau à la minute. Constaté le 2026-11-12 sur la combinaison d'OOTS-277.
 
 ## Retirer une déclaration de démarche — `For Requesters` → `MS Procedures`
 

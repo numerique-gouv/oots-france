@@ -28,7 +28,7 @@ class LcmHeaderBuilder < ApplicationBuilder
     @payload_id = payload_id
     @conversation_id = conversation_id
     @instant = clock.now
-    @message_id = "#{uuid.next}@#{Settings.identifier_suffix}"
+    @message_id = "#{uuid.next}@#{EbmsHeaderBuilder::IDENTIFIER_SUFFIX}"
   end
 
   protected

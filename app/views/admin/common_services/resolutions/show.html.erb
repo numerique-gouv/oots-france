@@ -60,11 +60,11 @@
       the evidence types belong to the country queried. %>
   <%= render CardComponent.new(title: t('admin.common_services.resolutions.show.requirements.title'), heading_level: 2, dense: true) do |etape| %>
     <%= t('admin.common_services.resolutions.show.requirements.lead_html',
-          country: link_to(wording.named_country(Settings.common_services_country_code),
-            admin_common_services_country_procedures_path(Settings.common_services_country_code)),
+          country: link_to(wording.named_country(Declaration::COUNTRY),
+            admin_common_services_country_procedures_path(Declaration::COUNTRY)),
           procedure: link_to(@question.procedure_code,
             admin_common_services_procedure_path(@question.procedure_code))) %>
-    <%= render InterfaceBadgeComponent.new(version: interface_of(:requirements, Settings.common_services_country_code)) %>
+    <%= render InterfaceBadgeComponent.new(version: interface_of(:requirements, Declaration::COUNTRY)) %>
 
     <% etape.with_list do %>
       <% if @lookup.requirements.blank? %>
@@ -95,9 +95,9 @@
 
       <%= render DirectoryQueryComponent.new(
             query: :requirements,
-            accept_version: interface_of(:requirements, Settings.common_services_country_code),
+            accept_version: interface_of(:requirements, Declaration::COUNTRY),
             parameters: { 'procedure-id' => @question.procedure_code,
-                          'country-code' => Settings.common_services_country_code },
+                          'country-code' => Declaration::COUNTRY },
             embedded: true) %>
     <% end %>
   <% end %>

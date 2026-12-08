@@ -70,7 +70,7 @@ RSpec.describe 'Admin::Journal::Events' do
       # one the link carries in its title rather than by its text.
       ligne = response.parsed_body.css('tbody tr').find { |row| row.to_html.include?('sans-rien') }
 
-      expect(ligne.text).not_to include(CountryTagComponent.flag(Settings.common_services_country_code))
+      expect(ligne.text).not_to include(CountryTagComponent.flag(Declaration::COUNTRY))
     end
 
     # The `title` carries the whole identifier whether the label is abbreviated

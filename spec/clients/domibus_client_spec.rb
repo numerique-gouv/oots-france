@@ -252,10 +252,8 @@ RSpec.describe DomibusClient do
     end
 
     # CA11, RG8: one connection, so the REST readings share its bounds.
-    it 'bounds the connection and the answer by the delay the deployment sets' do
-      with_environment('DELAI_MAX_ATTENTE_DOMIBUS' => '2000') do
-        expect(described_class.connection.options.to_h).to include(open_timeout: 2.0, timeout: 2.0)
-      end
+    it 'bounds the connection and the answer by the same delay' do
+      expect(described_class.connection.options.to_h).to include(open_timeout: 30, timeout: 30)
     end
   end
 

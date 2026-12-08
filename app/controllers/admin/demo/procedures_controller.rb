@@ -36,7 +36,7 @@ module Admin
         {}
       end
 
-      def country = Settings.common_services_country_code
+      def country = ::Declaration::COUNTRY
 
       def code_lists = @code_lists ||= CodeListClient.new
     end

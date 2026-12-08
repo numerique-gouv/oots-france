@@ -19,7 +19,7 @@ module DirectoryLookup
 
     def published
       context.evidence_broker.requirements(
-        procedure_code: context.procedure_code, country_code: Settings.common_services_country_code,
+        procedure_code: context.procedure_code, country_code: ::Declaration::COUNTRY,
       )
     end
 

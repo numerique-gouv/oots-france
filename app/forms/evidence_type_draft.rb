@@ -10,7 +10,7 @@
 # saying what failed.
 EvidenceTypeDraft = Data.define(:path, :attributes) do
   def self.keep(submission, path:, attributes:)
-    Rails.cache.write(key(submission.id), { path:, attributes: }, expires_in: Settings.lcm_response_timeout + 1.hour)
+    Rails.cache.write(key(submission.id), { path:, attributes: }, expires_in: LcmSubmission::RESPONSE_TIMEOUT + 1.hour)
   end
 
   def self.find(submission)

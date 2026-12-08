@@ -20,7 +20,7 @@ RSpec.describe DeclarationSubmitting::PublishEvidenceType do
   let(:namespaces) { OotsNamespaces::NAMESPACES }
 
   before do
-    allow(Settings).to receive_messages(lcm_party: 'CS-LCM-AP', lcm_response_timeout: 60.minutes, common_services_environment: 'acc',
+    allow(Settings).to receive_messages(lcm_party: 'CS-LCM-AP', common_services_environment: 'acc',
       lcm_authority: { id: '13002526500013', type_id: 'urn:cef.eu:names:identifier:EAS:0009' })
   end
 

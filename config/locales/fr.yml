@@ -1743,16 +1743,17 @@ fr:
       france_connect_algorithm: "La clé de la démarche déclare l'algorithme « %{algorithm} » : FranceConnect+ n'accepte que %{expected}."
       france_connect_algorithm_absent: "La clé de la démarche ne déclare aucun algorithme : FranceConnect+ n'accepte que %{expected}, et une clé JWK n'en porte un que si on l'y écrit."
       france_connect_key_unreadable: "CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64 ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
-      # Un FranceConnect+ se déclare par ses trois variables, et la démarche en
-      # veut au moins un. Les deux refus nomment toutes les variables en cause
-      # d'un coup : en corriger une pour découvrir la suivante au déploiement
-      # d'après est l'aller-retour que ce contrôle existe pour épargner.
-      france_connect_incomplete: "Déclaration de FranceConnect+ à trous : il manque %{names}. Un FranceConnect+ se déclare par son issuer et ses deux identifiants, ou pas du tout."
-      france_connect_absent: "Aucun FranceConnect+ déclaré : la démarche de démonstration n'aurait aucune manière de s'identifier. Renseigner les trois variables de l'un au moins parmi %{names}."
+      # Le vrai FranceConnect+ se déclare par ses trois variables, le faux par
+      # sa seule adresse, et la démarche en veut au moins un. Les deux refus
+      # nomment toutes les variables en cause d'un coup : en corriger une pour
+      # découvrir la suivante au déploiement d'après est l'aller-retour que ce
+      # contrôle existe pour épargner.
+      france_connect_incomplete: "Déclaration du vrai FranceConnect+ à trous : il manque %{names}. Le vrai FranceConnect+ se déclare par son issuer et ses deux identifiants, ou pas du tout."
+      france_connect_absent: "Aucun FranceConnect+ déclaré : la démarche de démonstration n'aurait aucune manière de s'identifier. Renseigner l'adresse du faux, %{fake}, ou les trois variables du vrai, %{real}."
       # Le faux laisse saisir à la main n'importe quelle identité : sans
       # conséquence là où tout répond en test, pas là où les annuaires et API
       # Particulier répondent sur des personnes réelles.
-      fake_france_connect_in_production: "Le faux FranceConnect+ est déclaré (%{fake}) sur un déploiement de production (%{production}) : il laisserait un visiteur saisir à la main l'identité d'une personne réelle. Vider ces trois variables et déclarer le vrai FranceConnect+."
+      fake_france_connect_in_production: "Le faux FranceConnect+ est déclaré (%{fake}) sur un déploiement de production (%{production}) : il laisserait un visiteur saisir à la main l'identité d'une personne réelle. Vider %{fake} et déclarer le vrai FranceConnect+."
       proconnect_incomplete: "Déclaration de ProConnect à trous : il manque %{names}. ProConnect se déclare par son issuer et ses deux identifiants, ou pas du tout."
       agent_domains_absent: "%{name} est vide : l'espace d'administration n'admettrait aucun agent. Y lister, séparés par des virgules, les domaines d'adresse admis, ex. numerique.gouv.fr."
       signing_key_unreadable: "%{name} ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
@@ -3084,7 +3085,7 @@ fr:
       # L'exigence que l'appelant a nommée en `idExigence` n'est aucune de celles
       # que l'Evidence Broker publie pour cette démarche. Sans le pays : les
       # exigences d'une démarche se lisent dans notre propre juridiction
-      # (`Settings.common_services_country_code`), jamais dans le pays
+      # (`Declaration::COUNTRY`), jamais dans le pays
       # interrogé, qui ne sert qu'à en peupler les types — nommer `codePays`
       # ici enverrait l'appelant le corriger en vain.
       #

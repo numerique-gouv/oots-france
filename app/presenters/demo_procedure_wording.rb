@@ -24,7 +24,7 @@ class DemoProcedureWording
   # The jurisdiction the procedure belongs to, which is the one its
   # requirements were asked in: a procedure is a member state's, and the flag
   # says whose before the code says which.
-  def country_flag = CountryTagComponent.flag(Settings.common_services_country_code)
+  def country_flag = CountryTagComponent.flag(Declaration::COUNTRY)
 
   # Nothing when neither source answered, and the page then stands under the
   # wording below rather than under a directory's.
@@ -60,7 +60,7 @@ class DemoProcedureWording
     return @declaration if defined?(@declaration)
 
     @declaration = @requirements.flat_map(&:reference_frameworks)
-      .find { |declared| declared.procedure_code == @code && declared.country == Settings.common_services_country_code }
+      .find { |declared| declared.procedure_code == @code && declared.country == Declaration::COUNTRY }
   end
 
   # A requirement the directory named in no language at all is left out — a

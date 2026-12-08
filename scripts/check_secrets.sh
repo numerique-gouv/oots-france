@@ -149,10 +149,15 @@ apiParticulierReelle() {
   [ "${installee%/}" != "${staging%/}" ]
 }
 
+# Its address alone declares it: its credentials are constants of the code.
 fauxFranceConnectDeclare() {
-  for variable in URL_FAUX_FRANCE_CONNECT IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT SECRET_CLIENT_FAUX_FRANCE_CONNECT; do
-    [ -n "$(valeur "$variable" "$1")" ] || return 1
-  done
+  [ -n "$(valeur URL_FAUX_FRANCE_CONNECT "$1")" ]
+}
+
+# The secret the fake knows the demonstration procedure by, read where the
+# application holds it, on the one line that assigns it.
+secretDuFauxFranceConnect() {
+  sed -n "s/^ *FAKE_CLIENT_SECRET = '\([^']*\)'.*/\1/p" app/models/france_connect_instance.rb
 }
 
 # Case ignored, as `Settings::Contract` ignores it: a DNS name does, so `PROD`
@@ -216,14 +221,14 @@ if contient .env.oots "$INSTALLES"; then
     signale "❌ .env.oots : MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES est posé sans UTILISATEUR_APPLICATIF_BASE_DE_DONNEES."
   fi
 
-  # The real FranceConnect+ declared with the secret the template publishes for
-  # the fake: that value is versioned in this repository, and whoever reads it
+  # The real FranceConnect+ declared with the secret the code publishes for the
+  # fake: that value is versioned in this repository, and whoever reads it
   # can present themselves to the real portal as this deployment. The issuer is
   # what says the real one is declared at all — an empty one declares nothing,
   # and its credentials are then read by nobody.
   if [ -n "$(valeur URL_VRAI_FRANCE_CONNECT .env.oots)" ] &&
-     [ "$(valeur SECRET_CLIENT_VRAI_FRANCE_CONNECT .env.oots)" = "$(valeur SECRET_CLIENT_FAUX_FRANCE_CONNECT .env.oots.template)" ]; then
-    signale "❌ .env.oots : SECRET_CLIENT_VRAI_FRANCE_CONNECT porte le secret que .env.oots.template publie pour le faux FranceConnect+."
+     [ "$(valeur SECRET_CLIENT_VRAI_FRANCE_CONNECT .env.oots)" = "$(secretDuFauxFranceConnect)" ]; then
+    signale "❌ .env.oots : SECRET_CLIENT_VRAI_FRANCE_CONNECT porte le secret que app/models/france_connect_instance.rb publie pour le faux FranceConnect+."
   fi
 
   # The fake FranceConnect+ on a deployment of production, which
@@ -240,7 +245,7 @@ if contient .env.oots "$INSTALLES"; then
       PRODUCTION="${PRODUCTION:+$PRODUCTION, }URL_API_PARTICULIER hors du staging"
     fi
     if [ -n "$PRODUCTION" ]; then
-      signale "❌ .env.oots : le faux FranceConnect+ est déclaré sur un déploiement de production ($PRODUCTION) : vider URL_FAUX_FRANCE_CONNECT, IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT et SECRET_CLIENT_FAUX_FRANCE_CONNECT."
+      signale "❌ .env.oots : le faux FranceConnect+ est déclaré sur un déploiement de production ($PRODUCTION) : vider URL_FAUX_FRANCE_CONNECT."
     fi
   fi
 

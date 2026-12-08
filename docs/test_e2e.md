@@ -233,7 +233,7 @@ L'identifiant interne d'une identité saisie sans identifiant ne sort jamais du 
 
 ### Déclarer le faux, le vrai, ou les deux
 
-La démarche ne connaît FranceConnect+ **que par son document de découverte** : déclarer l'un ou l'autre est un changement de trois variables d'environnement, et rien dans le code. Chacun a son jeu, nommé pour dire lequel des deux il déclare — `URL_FAUX_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT` et `SECRET_CLIENT_FAUX_FRANCE_CONNECT` pour le faux du dépôt, `URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT` et `SECRET_CLIENT_VRAI_FRANCE_CONNECT` pour le vrai —, la première de chaque jeu portant l'*issuer* dont la découverte est déduite. **L'accueil de la démarche offre un bouton d'identification par jeu renseigné**, et un déploiement peut donc les porter tous les deux : montrer le parcours sur des identités de test et l'éprouver contre le bac à sable ne demande plus de le reconfigurer entre les deux.
+La démarche ne connaît FranceConnect+ **que par son document de découverte** : déclarer l'un ou l'autre est un changement de variables d'environnement, et rien dans le code. Le faux du dépôt se déclare par sa seule adresse, `URL_FAUX_FRANCE_CONNECT`, ses identifiants étant les constantes `FranceConnectInstance::FAKE_CLIENT_ID` et `FAKE_CLIENT_SECRET` ; le vrai par trois, `URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT` et `SECRET_CLIENT_VRAI_FRANCE_CONNECT` ; l'adresse est chaque fois l'*issuer* dont la découverte est déduite. **L'accueil de la démarche offre un bouton d'identification par FranceConnect+ déclaré**, et un déploiement peut donc les porter tous les deux : montrer le parcours sur des identités de test et l'éprouver contre le bac à sable ne demande plus de le reconfigurer entre les deux.
 
 Un jeu renseigné à moitié refuse le démarrage en nommant les variables manquantes, et une configuration qui n'en renseigne aucun aussi : une carte qui mène à un refus certain mentirait, et aucune carte sans un mot laisserait la démonstration sans porte d'entrée.
 
@@ -272,12 +272,11 @@ Le test vérifie ces points avant de commencer et échoue sur un message explici
 | --- | --- |
 | `AVEC_REQUETE_PIECE_JUSTIFICATIVE` | `true`, sinon l'API répond `501` |
 | `URL_FAUX_FRANCE_CONNECT` | l'adresse à laquelle le faux FranceConnect+ répond, de la forme `<schéma>://<hôte>[:<port>]/api/v2` ; c'est son *issuer*, celle dont il compose chaque endpoint de sa découverte, et celle que la démarche appelle. Le port qu'il **écoute** est `PORT_FAUX_FRANCE_CONNECT` quand la composition le lui passe, et celui de cette adresse sinon — les deux ne diffèrent que derrière un frontal qui termine TLS. Laissée vide, le service refuse de démarrer et les scénarios d'identification échouent |
-| `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT`, `SECRET_CLIENT_FAUX_FRANCE_CONNECT` | les deux constantes que le faux déclare pour la démarche |
 | `URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT`, `SECRET_CLIENT_VRAI_FRANCE_CONNECT` | **vides** : le bac à sable exige un domaine déclaré, que ni la pile locale ni l'intégration continue n'ont |
 | `URL_PROCONNECT`, `IDENTIFIANT_CLIENT_PROCONNECT`, `SECRET_CLIENT_PROCONNECT` | **vides**, comme `.env.oots.template` les écrit : la console s'ouvre sans ProConnect ; `DOMAINES_AGENTS_PROCONNECT` à `numerique.gouv.fr` |
 | `URL_BASE_EVIDENCE_BROKER`, `URL_BASE_DATA_SERVICE_DIRECTORY` | **vides**, faute de quoi elles remplacent la découverte DNS |
 | `CERTIFICATS_SERVICES_COMMUNS` | `config/certificats/services_communs_acc.pem`, la racine de la Commission pour l'acceptation ; les réponses d'une instance qu'un État membre tient se vérifient contre les certificats que `CommonServicesInstance` déclare pour elle |
-| `ENVIRONNEMENT_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS` | `acc` et `FR` : les deux segments du nom NAPTR à résoudre pour une requête qui ne nomme pas de pays ; une requête qui en nomme un résout celui de ce pays |
+| `ENVIRONNEMENT_SERVICES_COMMUNS` | `acc` : le segment d'environnement du nom NAPTR à résoudre, le pays d'une requête qui n'en nomme pas étant la France ; une requête qui en nomme un résout celui de ce pays |
 | `URL_API_PARTICULIER`, `JETON_API_PARTICULIER`, `SIRET_DESTINATAIRE_API_PARTICULIER` | les valeurs de `.env.oots.template` : le bac à sable d'API Particulier et son jeton public, que les scénarios du statut étudiant joignent pour de bon — la pile doit sortir sur Internet ([README](../README.md)) |
 
 > [!NOTE]
@@ -296,7 +295,7 @@ Le test vérifie ces points avant de commencer et échoue sur un message explici
 | `500`, signature refusée | la chaîne `EC-OOTS-CS-ACC` → `CommisSign - 2 test` → racine a été renouvelée : reprendre `config/certificats/services_communs_acc.pem` |
 | `422` avec `EB:ERR:0001` à l'étape des types | l'exigence `ffffffff-…` (« (TEST) Test Requirement 2 »), que le faux requêteur nomme sous `00`, ne publie plus de type français. Vérifier l'entrée française de l'Evidence Broker |
 | `422` avec `DSD:ERR:0001` | l'entrée française du Data Service Directory a été éditée ou retirée |
-| L'application sert une réponse d'annuaire périmée | le cache dure `DUREE_CACHE_SERVICES_COMMUNS` dans le processus du serveur : `docker compose restart web` |
+| L'application sert une réponse d'annuaire périmée | le cache dure une heure (`CommonServicesQuery::CACHE_DURATION`) dans le processus du serveur : `docker compose restart web` |
 | `401 jeton_invalide` | le jeton n'est pas passé en `Authorization: Bearer`, ou il est refusé : la phrase de `erreur` dit lequel de ses contrôles a échoué |
 | `502 cles_requeteur_injoignables` | le faux requêteur n'est pas joignable depuis le conteneur `web` : le test tourne-t-il bien dans le conteneur ? |
 | `403 requeteur_inconnu` | l'inscription du faux requêteur n'est pas dans la base du serveur : la migration de `requester_registrations` a-t-elle été jouée en `development` ? |

@@ -24,7 +24,7 @@ module HoldsDemoCountries
   def offered_country?(code) = OFFERED.include?(code)
 
   def card_country(requirement_uuid)
-    held_country(requirement_uuid) || chosen_countries[requirement_uuid] || Settings.common_services_country_code
+    held_country(requirement_uuid) || chosen_countries[requirement_uuid] || Declaration::COUNTRY
   end
 
   # The country of every card this journey has either stood somewhere or asked

@@ -10,8 +10,8 @@ module FranceConnectStubs
   # otherwise decide what these examples assert — how many cards the home page
   # offers as much as where the flow departs.
   PROCEDURE_URL = 'http://oots.test'.freeze
-  CLIENT_ID = 'oots-france-demarche'.freeze
-  CLIENT_SECRET = 'secret-de-la-demarche'.freeze
+  CLIENT_ID = FranceConnectInstance::FAKE_CLIENT_ID
+  CLIENT_SECRET = FranceConnectInstance::FAKE_CLIENT_SECRET
 
   ISSUER = 'http://franceconnect.test/api/v2'.freeze
 

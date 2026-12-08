@@ -45,7 +45,7 @@ namespace :declaration do
       abort "Une réponse reçue sous le service LifecycleManager ne nomme aucune soumission attribuable (requestId #{response.request_id.inspect}, " \
             "statut #{response.status.inspect}) :\n#{[*exceptions.call(response), response.content].join("\n")}"
     when :unanswered
-      abort "Aucune réponse à la soumission #{submission.request_id} au terme de #{Settings.lcm_response_timeout.inspect} : " \
+      abort "Aucune réponse à la soumission #{submission.request_id} au terme de #{LcmSubmission::RESPONSE_TIMEOUT.inspect} : " \
             'ni des Common Services, ni rangée par le worker, qui doit tourner pour la recevoir.'
     else
       abort "Soumission #{submission.request_id} close sur l'état #{awaited.outcome.inspect}."

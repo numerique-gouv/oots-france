@@ -8,7 +8,6 @@
 # Assigned at load time rather than from a `before(:suite)` hook: a spec that
 # manipulates the environment restores it in an `ensure`, and a hook leaves a
 # window where the order of two files decides whether the value is there.
-ENV['SUFFIXE_IDENTIFIANTS_DOMIBUS'] ||= 'oots.eu'
 ENV['IDENTIFIANT_EXPEDITEUR_DOMIBUS'] ||= 'AP_FR_01'
 ENV['TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS'] ||= 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR'
 ENV['IDENTIFIANT_FOURNISSEUR_FRANCAIS'] ||= '00000000000001'
@@ -24,28 +23,20 @@ ENV['URL_API_PARTICULIER'] ||= 'https://staging.particulier.api.gouv.fr'
 ENV['JETON_API_PARTICULIER'] ||= 'jeton-api-particulier'
 ENV['SIRET_DESTINATAIRE_API_PARTICULIER'] ||= '13002526500013'
 # The fake FranceConnect+, as a development machine declares it. Only
-# `Settings` reads these: what an example sees of the declarations is what
+# `Settings` reads it: what an example sees of the declarations is what
 # `FranceConnectStubs` pins on it, so that the number of cards a page offers
 # never depends on the `.env.oots` of the machine.
 ENV['URL_FAUX_FRANCE_CONNECT'] ||= 'http://franceconnect.test/api/v2'
-ENV['IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT'] ||= 'oots-france-demarche'
-ENV['SECRET_CLIENT_FAUX_FRANCE_CONNECT'] ||= 'secret-de-la-demarche'
 # The domain a development machine admits. Which ProConnect is declared, the
 # examples say for themselves through `ProConnectStubs`.
 ENV['DOMAINES_AGENTS_PROCONNECT'] ||= 'numerique.gouv.fr'
 ENV['ENVIRONNEMENT_SERVICES_COMMUNS'] ||= 'acc'
-ENV['PAYS_SERVICES_COMMUNS'] ||= 'FR'
-ENV['DUREE_CACHE_SERVICES_COMMUNS'] ||= '3600'
-ENV['DELAI_MAX_SERVICES_COMMUNS'] ||= '10000'
-ENV['DELAI_MAX_ATTENTE_DOMIBUS'] ||= '30000'
-ENV['DEBIT_MAX_RESOLUTION_PAR_MINUTE'] ||= '60'
 ENV['CLE_CHIFFREMENT_JOURNAL'] ||= 'journal_cle_de_chiffrement_pour_la_suite_de_tests'
 ENV['CLE_CHIFFREMENT_DETERMINISTE_JOURNAL'] ||= 'journal_cle_deterministe_pour_la_suite_de_tests'
 ENV['SEL_DERIVATION_CLES_JOURNAL'] ||= 'journal_sel_de_derivation_pour_la_suite_de_tests'
 ENV['DUREE_RETENTION_JOURNAL_MOIS'] ||= '12'
 ENV['DELAI_EXPIRATION_REQUETEUR_MINUTES'] ||= '6'
 ENV['DELAI_EXPIRATION_FOURNISSEUR_MINUTES'] ||= '5'
-ENV['DELAI_RESERVATION_REMISE_MINUTES'] ||= '6'
 ENV['DELAI_REDIRECTION_FOURNISSEUR_MINUTES'] ||= '16'
 ENV['DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES'] ||= '40'
 ENV['DELAI_REDIRECTION_REQUETEUR_MINUTES'] ||= '15'

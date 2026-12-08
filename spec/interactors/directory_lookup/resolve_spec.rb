@@ -43,7 +43,7 @@ RSpec.describe DirectoryLookup::Resolve do
     lookup
 
     expect(evidence_broker).to have_received(:requirements)
-      .with(procedure_code: '00', country_code: Settings.common_services_country_code)
+      .with(procedure_code: '00', country_code: Declaration::COUNTRY)
   end
 
   # The message says the code first, as `CommonServicesResponseParser` composes

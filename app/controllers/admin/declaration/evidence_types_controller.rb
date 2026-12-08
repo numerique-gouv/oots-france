@@ -11,7 +11,7 @@ module Admin
     class EvidenceTypesController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
 
-      before_action :require_named_administrator, :require_french_deployment
+      before_action :require_named_administrator
 
       def new
         refuse_no_match
@@ -40,12 +40,6 @@ module Admin
       private
 
       helper_method :evidence_type
-
-      # The list reads the country the deployment queries by default; the
-      # submission always speaks for France.
-      def require_french_deployment
-        raise ActionController::RoutingError, 'Not Found' unless Settings.common_services_country_code == ::Declaration::COUNTRY
-      end
 
       def french = @french ||= Directories::FrenchDeclaration.new(fresh: false)
 

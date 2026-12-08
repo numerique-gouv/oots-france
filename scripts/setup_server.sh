@@ -10,8 +10,8 @@
 # scripts/ci/prepare_environment.sh letting the environment win. It demands
 # `URL_OOTS_FRANCE`, having no default worth taking. And it refuses to install
 # a deployment of production — `ENVIRONNEMENT_SERVICES_COMMUNS=prod`, or an
-# `URL_API_PARTICULIER` other than the staging — unless the three variables of
-# the fake FranceConnect+ are passed empty.
+# `URL_API_PARTICULIER` other than the staging — unless the address of the
+# fake FranceConnect+ is passed empty.
 #
 # It stops there, before `make setup`: what follows creates the containers, and
 # an operator has the host's firewall to put in place first. docs/deploiement.md
@@ -122,16 +122,15 @@ deProduction() {
     apiParticulierReelle
 }
 
-# The three variables of the fake FranceConnect+ a deployment of production has
-# not passed empty — left out, they would take the template's values.
+# The address of the fake FranceConnect+, which alone declares it, when a
+# deployment of production has not passed it empty — left out, it would take
+# the template's value.
 passeeVide() {
   printenv "$1" >/dev/null 2>&1 && [ -z "$(printenv "$1")" ]
 }
 
 fauxFranceConnectRestant() {
-  for nom in URL_FAUX_FRANCE_CONNECT IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT SECRET_CLIENT_FAUX_FRANCE_CONNECT; do
-    passeeVide "$nom" || printf ' %s' "$nom"
-  done
+  passeeVide URL_FAUX_FRANCE_CONNECT || printf ' %s' URL_FAUX_FRANCE_CONNECT
 }
 
 # Empty and absent are the same answer here, unlike everywhere else in

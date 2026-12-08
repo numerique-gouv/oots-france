@@ -21,7 +21,7 @@ La composition livrée installe tout sur une seule machine : l'application (`web
 
 Trois choses restent hors de sa portée, chacune documentée ailleurs :
 
-- **Le vrai FranceConnect+.** La démarche de démonstration s'identifie sur le faux FranceConnect+ du dépôt, que ce serveur lance avec la pile, en HTTP, sur des identités de test — de quoi montrer la démarche, rien de plus. Le vrai se déclare **à côté** de lui, par ses trois variables à lui (`URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT`, `SECRET_CLIENT_VRAI_FRANCE_CONNECT`) : l'accueil de la démarche offre alors une carte par FranceConnect+ déclaré, et montrer le parcours sur des identités de test puis l'éprouver contre le bac à sable ne demande pas de reconfigurer le serveur entre les deux. [eidas_context.md](eidas_context.md#les-adresses-que-ce-dépôt-déclarera) dit quoi déclarer auprès de FranceConnect+.
+- **Le vrai FranceConnect+.** La démarche de démonstration s'identifie sur le faux FranceConnect+ du dépôt, que ce serveur lance avec la pile, en HTTP, sur des identités de test — de quoi montrer la démarche, rien de plus. Le faux se déclare par sa seule adresse, `URL_FAUX_FRANCE_CONNECT`, ses identifiants étant des constantes du code ; le vrai se déclare **à côté** de lui, par ses trois variables à lui (`URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT`, `SECRET_CLIENT_VRAI_FRANCE_CONNECT`) : l'accueil de la démarche offre alors une carte par FranceConnect+ déclaré, et montrer le parcours sur des identités de test puis l'éprouver contre le bac à sable ne demande pas de reconfigurer le serveur entre les deux. [eidas_context.md](eidas_context.md#les-adresses-que-ce-dépôt-déclarera) dit quoi déclarer auprès de FranceConnect+.
 - **Un autre État membre.** Tant que [le raccordement à l'acceptation](#raccorder-la-passerelle-à-lacceptation) n'a pas été joué, la passerelle dialogue avec elle-même : certificats auto-signés, PMode à une seule partie sur `localhost` (voir [domibus_context.md](domibus_context.md#le-pmode-dexemple)). Et il faut un `nginx` qui mandate `/domibus/services/msh` — le [gabarit](../nginx.template/conf/nginx.conf) ne mandate que `web`.
 - **Être trouvé.** La France est inscrite à l'Evidence Broker et au Data Service Directory de l'acceptation sous `AP_FR_01`, mais ce point d'accès est la passerelle de démonstration : [reste_à_faire.md](reste_à_faire.md) tient l'état de ce raccordement.
 
@@ -94,11 +94,11 @@ $ URL_OOTS_FRANCE=https://<domaine> scripts/setup_server.sh
 Le script écrit `.env`, `.env.oots`, `.env.domibus` et `.env.postgres`, et ne demande presque rien : il **engendre lui-même chaque secret qui s'engendre**, pose `RAILS_ENV=production` avec le `SECRET_KEY_BASE` qui va avec, engendre les quatre clés JWK, et prend partout ailleurs la valeur que le template porte. Il exige `URL_OOTS_FRANCE`, faute de pouvoir le deviner : un `http://localhost:3000` rendrait injoignables les trois adresses que la démarche déclare à FranceConnect+, et rien ne le dirait avant la première authentification d'un usager. Il exige aussi le jeton d'API Particulier quand le déploiement joint une autre adresse que le staging ([§ 2](#2-ce-quon-lui-passe-en-plus)).
 
 > [!IMPORTANT]
-> **Une installation de production passe vides les trois variables du faux FranceConnect+**, sans quoi le script refuse de s'exécuter avant d'écrire quoi que ce soit — et l'application refuserait de démarrer. Est de production le déploiement qui passe `ENVIRONNEMENT_SERVICES_COMMUNS=prod`, ou une `URL_API_PARTICULIER` autre que le staging : le faux y laisserait un visiteur saisir à la main l'identité d'une personne réelle. Le vrai FranceConnect+ s'y déclare sur la même ligne de commande :
+> **Une installation de production passe vide l'adresse du faux FranceConnect+, `URL_FAUX_FRANCE_CONNECT`**, sans quoi le script refuse de s'exécuter avant d'écrire quoi que ce soit — et l'application refuserait de démarrer. Est de production le déploiement qui passe `ENVIRONNEMENT_SERVICES_COMMUNS=prod`, ou une `URL_API_PARTICULIER` autre que le staging : le faux y laisserait un visiteur saisir à la main l'identité d'une personne réelle. Le vrai FranceConnect+ s'y déclare sur la même ligne de commande :
 >
 > ```sh
 > $ URL_OOTS_FRANCE=https://<domaine> ENVIRONNEMENT_SERVICES_COMMUNS=prod \
->     URL_FAUX_FRANCE_CONNECT= IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT= SECRET_CLIENT_FAUX_FRANCE_CONNECT= \
+>     URL_FAUX_FRANCE_CONNECT= \
 >     URL_VRAI_FRANCE_CONNECT=… IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT=… SECRET_CLIENT_VRAI_FRANCE_CONNECT=… \
 >     scripts/setup_server.sh
 > ```
@@ -216,7 +216,7 @@ Le `401` prouve que le serveur écoute ; il ne dit rien de la passerelle. Dans l
 
 La passerelle, elle, a une adresse publique par nature : `/domibus/services/msh`, où un correspondant envoie ses messages. Le frontal mandate ce chemin **et lui seul** : sous le même `/domibus/` vivent la console d'administration, son API `/domibus/rest/` et le plugin WS `/domibus/services/wsplugin` par lequel `web` soumet ses messages, qu'un mot de passe serait alors seul à garder. L'exploitant atteint la console par un tunnel SSH sur `PORT_DOMIBUS`, `web` le plugin par le réseau docker.
 
-Les annuaires centraux sont interrogés en direct, sans cache mandataire. Le [chapitre 3.4 § 4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932916) en recommande fortement un, pour la charge, la latence et la tenue pendant une panne de l'annuaire ; le cache de l'application (`DUREE_CACHE_SERVICES_COMMUNS`) répond aux deux premières, et servir du périmé pendant une panne de l'annuaire d'acceptation n'a pas de valeur sur ce serveur. Un mandataire se brancherait sans code, par `URL_BASE_EVIDENCE_BROKER` et `URL_BASE_DATA_SERVICE_DIRECTORY` ; la question se repose pour la production.
+Les annuaires centraux sont interrogés en direct, sans cache mandataire. Le [chapitre 3.4 § 4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932916) en recommande fortement un, pour la charge, la latence et la tenue pendant une panne de l'annuaire ; le cache de l'application (une heure, `CommonServicesQuery::CACHE_DURATION`) répond aux deux premières, et servir du périmé pendant une panne de l'annuaire d'acceptation n'a pas de valeur sur ce serveur. Un mandataire se brancherait sans code, par `URL_BASE_EVIDENCE_BROKER` et `URL_BASE_DATA_SERVICE_DIRECTORY` ; la question se repose pour la production.
 
 Les journaux de `web` et `worker` vont dans `docker logs`, bornés par la rotation posée [à l'installation](#installer-les-outils-sur-une-machine-nue). Ceux de Domibus restent dans son conteneur, où `make logs-domibus` les suit.
 
@@ -281,6 +281,8 @@ $ make update
 6. `make assets` ;
 7. `docker compose up -d --no-deps web worker`, et `fake-france-connect` avec eux s'il a un conteneur — il emprunte le réseau de `web`, que la recréation détruit. `--no-deps` laisse la passerelle et sa base telles qu'elles tournent, même quand `docker-compose.yml` leur nomme une autre image : la commande le dit alors en finissant, et leur montée suit [la procédure plus bas](#monter-la-passerelle-dun-serveur-dont-la-base-existe) ;
 8. `curl` sur `/up`, jusqu'au `200`, deux minutes au plus ([`scripts/ci/wait_for_web.sh`](../scripts/ci/wait_for_web.sh)).
+
+**Une variable qu'aucun template ne déclare plus se supprime du `.env*` installé**, celles que `make check-env` signale au pas 3 : l'application ne la lit plus, et sa ligne laisserait croire qu'on y règle encore quelque chose. Le 2026-12-08 ([OOTS-391](https://linear.app/pole-api/issue/OOTS-391)), dix variables de `.env.oots` sont ainsi devenues des constantes du code, à la valeur que le template leur donnait : `DELAI_MAX_ATTENTE_DOMIBUS`, `DELAI_MAX_SERVICES_COMMUNS`, `DUREE_CACHE_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS`, `DEBIT_MAX_RESOLUTION_PAR_MINUTE`, `DELAI_REPONSE_LCM_MINUTES`, `DELAI_RESERVATION_REMISE_MINUTES`, `SUFFIXE_IDENTIFIANTS_DOMIBUS`, `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT` et `SECRET_CLIENT_FAUX_FRANCE_CONNECT`.
 
 ### Passer à l'image sans root
 

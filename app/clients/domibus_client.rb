@@ -16,6 +16,10 @@ class DomibusClient
     Errno::ECONNREFUSED, Errno::EADDRNOTAVAIL, Net::OpenTimeout, SocketError
   ].freeze
 
+  # Bounds both the opening of the connection and the wait for the answer, in
+  # seconds, on every call to the gateway, WS plugin and REST alike.
+  TIMEOUT = 30
+
   RETRY = {
     max: 2, interval: 0.5, backoff_factor: 2,
     exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed],
@@ -88,9 +92,7 @@ class DomibusClient
   # The plugin's credentials and policy, shared with `DomibusPartiesClient`,
   # which reads the same gateway through its REST interface.
   def self.connection
-    timeout = Settings.domibus_timeout
-
-    Faraday.new(url: Settings.domibus_base_url, request: { open_timeout: timeout, timeout: }) do |builder|
+    Faraday.new(url: Settings.domibus_base_url, request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
       credentials = Settings.domibus_credentials
       builder.request :authorization, :basic, credentials[:login], credentials[:password]
       builder.request :retry, RETRY

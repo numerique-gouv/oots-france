@@ -64,13 +64,13 @@ class CommonServicesInstance
   def initialize(service, environment: nil, country: nil)
     @service = service
     @environment = environment
-    @country = country.presence || Settings.common_services_country_code
+    @country = country.presence || Declaration::COUNTRY
   end
 
   def base_url
     return configured_base_url if configured_base_url
 
-    Rails.cache.fetch("common_services/instance/#{name}", expires_in: Settings.common_services_cache_duration) do
+    Rails.cache.fetch("common_services/instance/#{name}", expires_in: CommonServicesQuery::CACHE_DURATION) do
       resolve
     end
   end

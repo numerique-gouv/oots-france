@@ -280,7 +280,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     before do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      allow(Settings).to receive(:resolution_rate_limit).and_return(2)
+      stub_const('ResolutionsController::RATE_LIMIT', 2)
       2.times do
         resolve
         admitted << response.status

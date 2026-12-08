@@ -726,7 +726,7 @@ if Rails.env.development?
       XML
     end
 
-    values = { action:, message_id: message_id || "#{SecureRandom.uuid}@#{Settings.identifier_suffix}",
+    values = { action:, message_id: message_id || "#{SecureRandom.uuid}@#{EbmsHeaderBuilder::IDENTIFIER_SUFFIX}",
                conversation_id:, timestamp: occurred_at.utc.iso8601(3), exchange_property:,
                regrep: EbmsHeaderBuilder::REGREP_MIME_TYPE }
 

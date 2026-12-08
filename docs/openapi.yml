@@ -45,7 +45,7 @@ paths:
 
         De quoi tenir les exigences 24, 26 et 27 du [chapitre 1 §2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) : faire choisir à l'usager le type de justificatif, et lui nommer le fournisseur « *before any request is made* ».
 
-        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges. Faute de jeton, ses appels sont bornés par adresse cliente : au-delà du seuil que le déploiement fixe dans la minute, la route répond `429 trop_de_requetes` avant tout autre refus, sans lire ses paramètres ni interroger aucun annuaire.
+        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges. Faute de jeton, ses appels sont bornés par adresse cliente : au-delà de soixante appels dans la minute, la route répond `429 trop_de_requetes` avant tout autre refus, sans lire ses paramètres ni interroger aucun annuaire.
       security: []
       parameters:
         - $ref: '#/components/parameters/codeDemarcheRequete'
@@ -99,7 +99,7 @@ paths:
                       code:
                         enum: [parametre_manquant, parametre_invalide, pays_inconnu, classification_invalide, demarche_inconnue, exigence_inconnue]
         '429':
-          description: '`trop_de_requetes` — cette adresse a passé le nombre d''appels admis dans la minute ([RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585#section-4)).'
+          description: '`trop_de_requetes` — cette adresse a passé les soixante appels admis dans la minute ([RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585#section-4)).'
           headers:
             Retry-After:
               description: Les secondes à attendre avant de rappeler — la fenêtre entière.

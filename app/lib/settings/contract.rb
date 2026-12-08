@@ -119,11 +119,12 @@ module Settings
         longer:, longer_value: whole(longer), shorter:, shorter_value: whole(shorter))
     end
 
-    # A FranceConnect+ is declared by its three variables, or not at all: one
-    # begun and left with holes would serve a card leading to a refusal known in
-    # advance, or none at all without a word. The refusal names every variable
-    # the declaration lacks, so that a file with an issuer and no credentials is
-    # corrected in one pass.
+    # The real FranceConnect+ is declared by its three variables, or not at all
+    # — the fake, by its address alone, leaves no hole: one begun and left with
+    # holes would serve a card leading to a refusal known in advance, or none at
+    # all without a word. The refusal names every variable the declaration
+    # lacks, so that a file with an issuer and no credentials is corrected in
+    # one pass.
     def reject_unless_france_connect_whole
       holes = FRANCE_CONNECT.each_value.select { |variables| partly_declared?(variables) }
         .flat_map { |variables| variables.each_value.reject { |name| filled?(name) } }
@@ -138,12 +139,12 @@ module Settings
     #
     # After the rule above, which has already refused a declaration with holes:
     # what is left is the file that declares nothing at all, and the refusal
-    # names the six to choose three from.
+    # names the address of the fake and the three variables of the real one.
     def reject_unless_a_france_connect_declared
       return if FRANCE_CONNECT.each_value.any? { |variables| complete?(variables) }
 
       refuse(I18n.t('lib.settings.france_connect_absent',
-        names: FRANCE_CONNECT.each_value.flat_map(&:values).join(', ')))
+        fake: FRANCE_CONNECT.fetch('fake').values.join(', '), real: FRANCE_CONNECT.fetch('real').values.join(', ')))
     end
 
     # The fake lets whoever reaches the demonstration type an identity by hand,
@@ -151,9 +152,6 @@ module Settings
     # where they answer about real people. A deployment of production is
     # recognised by the directories it joins, or by an API Particulier other
     # than its staging.
-    #
-    # After the two rules above: a fake with holes has already been refused, so
-    # a filled variable of it means the whole of it.
     def reject_fake_france_connect_in_production
       fake = FRANCE_CONNECT.fetch('fake')
       markers = production_markers

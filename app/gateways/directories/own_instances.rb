@@ -108,7 +108,7 @@ module Directories
 
     def declared_codes = @declared_codes ||= @declared.call
 
-    def home_code = Settings.common_services_country_code.upcase
+    def home_code = ::Declaration::COUNTRY
 
     # Raised as it is: without it, nothing on the page can be read.
     def home_url = @home_url ||= CommonServicesInstance.new(SERVICE, environment: @environment).base_url
