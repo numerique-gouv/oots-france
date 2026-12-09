@@ -1438,15 +1438,24 @@ fr:
       # l'hôte de l'adresse de réception est interne : l'hôte seul, ni le
       # chemin ni la requête de l'adresse.
       internal_host: "l'hôte de l'adresse de réception, %{host}, est interne : aucune remise n'est tentée"
+      # Motif de la remise refusée que le journal applicatif consigne quand
+      # l'adresse de réception répond un statut d'erreur : l'hôte et le statut,
+      # ni le chemin ni la requête de l'adresse.
+      refused: "l'adresse de réception, sur %{host}, a répondu %{status}"
     jwks_fetcher:
       # Le champ `erreur` d'une demande refusée sous
       # `cles_requeteur_injoignables` quand l'hôte de l'adresse des clés est
       # interne.
       internal_host: "l'adresse des clés que l'inscription déclare désigne un hôte interne (%{host})"
-    # Le champ `erreur` d'une demande refusée sous `cles_requeteur_injoignables`
-    # quand l'adresse des clés rend un corps qui n'est pas du JSON. Partagé par
-    # le jeton du bénéficiaire et le jeton d'appel.
-    key_set_unreadable: "le jeu de clés que l'inscription déclare n'est pas un document JSON"
+    requester_key_set:
+      # Le champ `erreur` d'une demande refusée sous
+      # `cles_requeteur_injoignables`, selon ce que l'adresse des clés a rendu :
+      # un corps qui n'est pas du JSON, un statut d'erreur (l'hôte et le
+      # statut), ou rien (l'hôte et le texte de l'erreur de transport). Jamais
+      # le chemin ni la requête de l'adresse.
+      unreadable: "le jeu de clés que l'inscription déclare n'est pas un document JSON"
+      refused: "l'adresse des clés que l'inscription déclare, sur %{host}, a répondu %{status}"
+      unreachable: "l'adresse des clés que l'inscription déclare, sur %{host}, n'a pas répondu : %{error}"
     refuse_redirection:
       # Motif d'une remise refusée, au journal applicatif, et champ `erreur`
       # d'une demande refusée sous `cles_requeteur_injoignables`, quand l'adresse

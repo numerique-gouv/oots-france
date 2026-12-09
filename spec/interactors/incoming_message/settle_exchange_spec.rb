@@ -732,6 +732,34 @@ RSpec.describe IncomingMessage::SettleExchange do
         expect(HeldEvidence.count).to eq(0)
         expect(AuditEvent.where(event_type: 'evidence_delivered').count).to eq(1)
       end
+
+      # OOTS-403: what the service provider puts in the path or the query of
+      # its address is its own, and may be a secret.
+      context 'when the delivery address carries a secret' do
+        let(:delivery) { 'https://mairie.example/oots/depot?cle=s3cr3t' }
+
+        before do
+          RequesterRegistration.register!(siret: '00000000000002', name: 'Mairie', jwks_url: 'https://mairie.example/cles',
+            delivery_url: delivery, procedures: { '00' => nil })
+          allow(Rails.logger).to receive(:error)
+          allow(Kernel).to receive(:sleep)
+        end
+
+        # CA1, CA2.
+        [500, 503].each do |status|
+          it "logs a delivery answered #{status} by the host and the status, never the address" do
+            stub_request(:post, %r{\Ahttps://mairie\.example/oots/depot}).to_return(status:)
+
+            settle
+
+            expect(Rails.logger).to have_received(:error).with(
+              start_with("Remise du justificatif de l'échange")
+                .and(include(exchange.exchange_id, "l'adresse de réception, sur mairie.example, a répondu #{status}"))
+                .and(satisfy { |line| line.exclude?('/oots/depot') && line.exclude?('s3cr3t') }),
+            )
+          end
+        end
+      end
     end
   end
 

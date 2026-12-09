@@ -91,10 +91,11 @@ RSpec.describe CallToken do
 
   # Upstream of the token: the requester's server, which the caller is told
   # apart from a bad token.
-  it 'lets an unreachable key set through' do
+  it 'tells an unreachable key set apart from a bad token, by its host alone' do
     allow(requester_key_fetcher).to receive(:call).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
 
-    expect { opener.open(call_token) }.to raise_error(Faraday::ConnectionFailed)
+    expect { opener.open(call_token) }.to raise_error(UnusableKeySetError,
+      "l'adresse des clés que l'inscription déclare, sur localhost, n'a pas répondu : connexion refusée")
   end
 
   # OOTS-404, RG11: a key set that is not JSON is the requester's server too.

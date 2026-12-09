@@ -713,6 +713,19 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
     end
 
+    # CA4 of OOTS-403.
+    it 'says the host and the status the address of the keys answered, never the address' do
+      allow(JwksFetcher).to receive(:new).and_call_original
+      RequesterRegistration.find_by!(siret: '00000000000002').update_column(:jwks_url, 'https://mairie.example/oots/cles?cle=s3cr3t')
+      stub_request(:get, 'https://mairie.example/oots/cles?cle=s3cr3t').to_return(status: 404)
+
+      read_state(exchange)
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+        'erreur' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
+    end
+
     # CA10 of OOTS-349: a token narrowed to one exchange reads that one alone.
     it 'reads the exchange a narrowed token names, and no other' do
       other = create(:exchange)
@@ -1185,6 +1198,53 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+    end
+
+    # OOTS-403: what a provider puts in the path or the query of its address is
+    # its own, and may be a secret; the refusal comes before any signature is
+    # checked, so it names the host alone.
+    context 'when the address of the keys carries a secret' do
+      let(:keys) { 'https://mairie.example/oots/cles?cle=s3cr3t' }
+
+      before do
+        allow(JwksFetcher).to receive(:new).and_call_original
+        RequesterRegistration.find_by!(siret:).update_column(:jwks_url, keys)
+      end
+
+      # CA3, CA5.
+      it 'says the host and the status it answered, never the address' do
+        stub_request(:get, keys).to_return(status: 404)
+
+        demand(parameters, token: requester_token)
+
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+          'erreur' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
+      end
+
+      # CA5.
+      it 'says in French that the host did not answer, never the address' do
+        stub_request(:get, keys).to_timeout
+
+        demand(parameters, token: requester_token)
+
+        expect(response.parsed_body['erreur'])
+          .to start_with("l'adresse des clés que l'inscription déclare, sur mairie.example, n'a pas répondu : ")
+          .and(satisfy { |error| error.exclude?('/oots/cles') && error.exclude?('s3cr3t') })
+      end
+
+      # CA6.
+      it 'logs the refusal without the path or the query of the address' do
+        stub_request(:get, keys).to_return(status: 500)
+        lines = []
+        allow(Rails.logger).to receive(:info).and_wrap_original { |_info, line = nil, &| lines << line if line.is_a?(String) }
+
+        demand(parameters, token: requester_token)
+
+        refusal = lines.grep(/cles_requeteur_injoignables/).sole
+        expect(refusal).to include('mairie.example', '500')
+        expect(refusal).not_to include('/oots/cles', 's3cr3t')
+      end
     end
 
     # CA18.
