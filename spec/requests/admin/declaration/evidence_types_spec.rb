@@ -3,8 +3,8 @@ require 'rails_helper'
 # Read against what the Evidence Broker and the Data Service Directory really
 # answer in acceptance: France publishes `FR - Test Evidence Type` for the test
 # requirement, under one data service in JSON and PDF, and nothing for
-# `Proof of birth`. What a submission carries is the organizer's to prove; here
-# it is doubled, and asked or not.
+# `Proof of birth`. What a submission carries is the job's to prove; here it is
+# enqueued, or not.
 RSpec.describe 'Admin::Declaration::EvidenceTypes' do
   let(:published) { '00000000-0000-0000-0000-000000000000' }
   let(:tested_type) { '869a6748-bfc5-4de6-a0b4-ec0420f6b6a4' }
@@ -20,7 +20,6 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       formats: ['application/pdf'], level_of_assurance: 'Substantial' }
   end
   let(:submission) { create(:lcm_submission) }
-  let(:published_outcome) { Interactor::Context.new(submission:) }
 
   before do
     sign_in_as_administrator
@@ -36,7 +35,8 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       common_services_answer('dsd_data_services_fr_1e4a95b7').first.gsub('4daaf228-43fd-43fc-9148-a416c9a22464', tested_type),
       evidence_type: classification)
     allow(Rails).to receive(:cache).and_return(cache)
-    allow(DeclarationSubmitting::PublishEvidenceType).to receive(:call).and_return(published_outcome)
+    allow(DomibusClient).to receive(:new)
+    allow(Directories::FrenchDeclaration).to receive(:new).and_call_original
   end
 
   def form = response.parsed_body.at_css('form[action*="justificatifs"]')
@@ -117,11 +117,14 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
 
     patch admin_declaration_requirement_evidence_type_path(published, tested_type), params: { evidence_type: valid }
     expect(response).to have_http_status(:not_found)
-    expect(DeclarationSubmitting::PublishEvidenceType).not_to have_received(:call)
+    expect(PublishEvidenceTypeJob).not_to have_been_enqueued
   end
 
   it 'comes back from a refusal to the addition form, filled and saying what the Common Services answered' do
     post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
+    submission = LcmSubmission.sole
+    submission.prepared!(request_id: 'urn:uuid:aaaaaaaa-0000-4000-8000-000000000001', header: '<eb:Messaging/>',
+      message: '<lcm:SubmitObjectsRequest/>', sent_at: Time.current)
     LcmResponse.create!(submission:, received_at: Time.current, status: LcmResponseParser::FAILURE,
       exceptions: [{ 'code' => 'LCM:ERR:0003', 'message' => 'Soumission refusée', 'detail' => 'R-LCM-SUB-S073' }])
     submission.settle!(LcmSubmission::FAILED)
@@ -134,6 +137,19 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
     expect(form.at_css('#evidence_type_title_en')['value']).to eq('Birth certificate')
   end
 
+  # RG7 of OOTS-397: what kept the message from leaving brings the administrator
+  # back like a refusal of the Common Services.
+  it 'comes back to the addition form, filled and naming the directory, when the job could send nothing' do
+    post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
+    LcmSubmission.sole.abandon!(:common_services_refused, ['Evidence Broker : injoignable'])
+
+    get admin_declaration_submission_path(LcmSubmission.sole)
+    follow_redirect!
+
+    expect(response.parsed_body.at_css('#etat-soumission').text).to include("L'annuaire a refusé", 'Evidence Broker : injoignable')
+    expect(form.at_css('#evidence_type_title_en')['value']).to eq('Birth certificate')
+  end
+
   describe 'POST …/justificatifs' do
     it 'refuses a form without an English name, naming the field, and submits nothing' do
       post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid.merge(title_en: '', description_fr: 'a' * 513) }
@@ -141,52 +157,53 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.css('.fr-error-text').text).to include('Nom en anglais', 'Description en français')
       expect(form.at_css('#evidence_type_title_fr')['value']).to eq('Acte de naissance')
-      expect(DeclarationSubmitting::PublishEvidenceType).not_to have_received(:call)
+      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
     end
 
     it 'refuses JSON alone, naming the rule' do
       post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid.merge(formats: ['application/json']) }
 
       expect(response.parsed_body.css('.fr-error-text').text).to include('R-DSD-SUB_RF-C040')
-      expect(DeclarationSubmitting::PublishEvidenceType).not_to have_received(:call)
+      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
     end
 
-    it 'submits the new type for the requirement, then sends the administrator to wait' do
+    # RG2 of OOTS-397: the reading past the cache and the submission are the job's.
+    it 'opens a submission and sends the administrator to its page at once, having read no catalogue nor sent anything' do
       post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid.merge(formats: %w[application/json application/pdf]) }
 
-      expect(DeclarationSubmitting::PublishEvidenceType).to have_received(:call)
-        .with(wording: include(titles: { 'EN' => 'Birth certificate', 'FR' => 'Acte de naissance' }), requirement_id: proof_of_birth)
+      submission = LcmSubmission.sole
+      expect(submission).to be_preparing
+      expect(response).to have_http_status(:see_other)
       expect(response).to redirect_to(admin_declaration_submission_path(submission))
+      expect(PublishEvidenceTypeJob).to have_been_enqueued
+        .with(submission, include(titles: { 'EN' => 'Birth certificate', 'FR' => 'Acte de naissance' }), { requirement_id: proof_of_birth })
+      expect(Directories::FrenchDeclaration).not_to have_received(:new).with(no_args)
+      expect(DomibusClient).not_to have_received(:new)
     end
 
-    context 'when nothing could leave' do
-      let(:published_outcome) do
-        Interactor::Context.new.tap do |context|
-          context.fail!(error: { key: :common_services_refused, errors: ['Evidence Broker : injoignable'] })
-        rescue Interactor::Failure
-          nil
-        end
-      end
+    # RG8 of OOTS-397.
+    context 'when another submission prepares' do
+      before { create(:lcm_submission, :preparing, opened_at: 1.minute.ago) }
 
-      it 'shows the form again with what was typed, and an alert naming the directory' do
+      it 'shows the form again with what was typed, opens no second submission and enqueues nothing' do
         post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body.css('.fr-alert').text).to include("L'annuaire a refusé", 'Evidence Broker : injoignable')
+        expect(response.parsed_body.css('.fr-alert').text).to include('Une publication aux annuaires est en cours')
         expect(form.at_css('#evidence_type_title_en')['value']).to eq('Birth certificate')
+        expect(LcmSubmission.count).to eq(1)
+        expect(PublishEvidenceTypeJob).not_to have_been_enqueued
       end
     end
 
-    context 'when the gateway refuses the submission' do
-      let(:submission) { create(:lcm_submission, state: LcmSubmission::NOT_SENT, refusal: 'EBMS:0003 Receiver party could not be found') }
+    # RG9 of OOTS-397.
+    it 'accepts another once the one preparing is past its deadline' do
+      create(:lcm_submission, :preparing, opened_at: 61.minutes.ago)
 
-      it 'shows the form again at once, with the refusal' do
-        post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
+      post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
 
-        expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body.css('.fr-alert').text).to include('rien n’est parti').or include("rien n'est parti")
-        expect(response.parsed_body.css('.fr-alert').text).to include('EBMS:0003')
-      end
+      expect(response).to have_http_status(:see_other)
+      expect(LcmSubmission.count).to eq(2)
     end
   end
 
@@ -203,7 +220,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
     it 'accepts JSON alone, the service already naming its data model' do
       patch admin_declaration_requirement_evidence_type_path(published, tested_type), params: { evidence_type: valid.merge(formats: ['application/json']) }
 
-      expect(DeclarationSubmitting::PublishEvidenceType).to have_received(:call)
+      expect(PublishEvidenceTypeJob).to have_been_enqueued
     end
 
     it 'refuses to withdraw that format, and submits nothing' do
@@ -211,16 +228,16 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.css('.fr-error-text').text).to include('application/json')
-      expect(DeclarationSubmitting::PublishEvidenceType).not_to have_received(:call)
+      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
     end
   end
 
   describe 'PATCH …/justificatifs/:id' do
-    it 'submits the change of the published type' do
+    it 'enqueues the change of the published type' do
       patch admin_declaration_requirement_evidence_type_path(published, tested_type), params: { evidence_type: valid }
 
-      expect(DeclarationSubmitting::PublishEvidenceType).to have_received(:call).with(wording: anything, classification:)
-      expect(response).to redirect_to(admin_declaration_submission_path(submission))
+      expect(PublishEvidenceTypeJob).to have_been_enqueued.with(LcmSubmission.sole, anything, { classification: })
+      expect(response).to redirect_to(admin_declaration_submission_path(LcmSubmission.sole))
     end
   end
 
@@ -236,7 +253,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
 
       post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
       expect(response).to redirect_to(admin_restricted_access_path)
-      expect(DeclarationSubmitting::PublishEvidenceType).not_to have_received(:call)
+      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
     end
   end
 end

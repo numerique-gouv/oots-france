@@ -48,11 +48,11 @@ RSpec.describe 'Admin::Declaration::Requirements' do
       end
 
       it 'warns once its deadline is past' do
-        submission.update!(sent_at: 61.minutes.ago)
+        submission.update!(opened_at: 61.minutes.ago, sent_at: 61.minutes.ago)
         get admin_declaration_requirements_path
 
         expect(status['class']).to include('fr-alert--warning')
-        expect(status.text).to include('ni confirmée ni refusée')
+        expect(status.text).to include("une heure après l'enregistrement")
       end
 
       it 'describes the failure that came since' do
@@ -70,6 +70,45 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         get admin_declaration_requirements_path
 
         expect(status).to be_nil
+      end
+
+      it 'leads no mere reader to the page of the submission' do
+        submission
+        get admin_declaration_requirements_path
+
+        expect(status.css('a')).to be_empty
+      end
+    end
+
+    # RG6 and RG9 of OOTS-397.
+    context 'with a submission still preparing' do
+      let(:submission) { create(:lcm_submission, :preparing, opened_at: 1.minute.ago) }
+
+      def status = response.parsed_body.at_css('#etat-soumission')
+
+      it 'says to any agent that it prepares' do
+        submission
+        get admin_declaration_requirements_path
+
+        expect(status['class']).to include('fr-alert--info')
+        expect(status.text).to include('se prépare')
+        expect(status.css('a')).to be_empty
+      end
+
+      it 'leads an administrator to its page' do
+        Administrator.appoint(ProConnectStubs::AGENT_EMAIL)
+        submission
+        get admin_declaration_requirements_path
+
+        expect(status.at_css('a')['href']).to eq(admin_declaration_submission_path(submission))
+      end
+
+      it 'says nothing left once its deadline is past, never that it went unanswered' do
+        submission.update!(opened_at: 61.minutes.ago)
+        get admin_declaration_requirements_path
+
+        expect(status['class']).to include('fr-alert--error')
+        expect(status.text).to include("ne s'est pas préparée en une heure", "rien n'est parti")
       end
     end
 

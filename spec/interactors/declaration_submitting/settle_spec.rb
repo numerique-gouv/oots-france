@@ -19,7 +19,7 @@ RSpec.describe DeclarationSubmitting::Settle do
     it 'keeps of the submission its instant, its message, its state and the response, nothing more' do
       settle
 
-      expect(LcmSubmission.column_names).to match_array(%w[id request_id state message_id sent_at header message refusal created_at updated_at])
+      expect(LcmSubmission.column_names).to match_array(%w[id request_id state message_id opened_at sent_at header message refusal failure failure_details created_at updated_at])
       expect(submission.reload.responses).to be_present
     end
   end

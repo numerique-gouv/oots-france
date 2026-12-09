@@ -3,12 +3,19 @@
   <meta http-equiv="refresh" content="<%= Admin::Declaration::SubmissionsController::REFRESH %>">
 <% end %>
 
-<%# Nothing to press: the outcome alone sends the administrator on. %>
 <h1 class="fr-h3"><%= t('admin.declaration.submissions.show.title') %></h1>
 
 <div class="deferred-content">
   <p class="deferred-content__message fr-mb-0" role="status">
     <span class="deferred-content__spinner" aria-hidden="true"></span>
-    <span><%= t('admin.declaration.submissions.show.waiting') %></span>
+    <% if @status.preparing? %>
+      <span><%= t('admin.declaration.submissions.show.preparing') %></span>
+    <% else %>
+      <span><%= t('admin.declaration.submissions.show.waiting') %></span>
+    <% end %>
   </p>
 </div>
+
+<p class="fr-mt-4w">
+  <%= link_to t('admin.declaration.submissions.show.back'), admin_declaration_requirements_path, class: 'fr-link fr-icon-arrow-left-line fr-link--icon-left' %>
+</p>

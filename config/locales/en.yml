@@ -1938,14 +1938,21 @@ en:
         female: Female
         unspecified: Not specified
     lcm_submission_status:
+      preparing: "A publication to the directories is being prepared: the directories are read before it is sent."
       pending: A publication to the directories is waiting for the answer of the Common Services.
       succeeded: The publication to the directories succeeded.
       unanswered: >-
-        The Common Services did not answer the publication in time: it is neither confirmed nor refused.
-        The list says what the directories publish.
+        No answer from the Common Services %{delay} after it was saved: whether the publication was accepted is unknown.
+        The list of requirements shows what the directories actually publish: check there whether your change
+        appears.
+      unprepared: "The publication was not prepared within %{delay}: nothing was sent."
+      delay:
+        one: one hour
+        other: "%{count} hours"
       unattributed: >-
-        An answer of the Common Services arrived that could not be attributed to a publication: it is neither
-        confirmed nor refused. The list says what the directories publish.
+        An answer of the Common Services arrived that could not be attributed to a publication: whether it was
+        accepted is unknown. The list of requirements shows what the directories actually publish: check there
+        whether your change appears.
       failed: The Common Services refused the publication.
       unreadable: The answer of the Common Services to the publication is unreadable.
       not_sent: The gateway refused the publication; nothing was sent.
@@ -2137,7 +2144,9 @@ en:
       invalid_configuration: This installation cannot build the message
       invalid_directory_entry: The directory published an entry that a message cannot carry
       invalid_token: Invalid beneficiary token
-      lcm_submission_waiting: An LCM submission is waiting for its answer, no other leaves before its outcome or its deadline
+      lcm_submission_expired: The publication could not be prepared before its deadline, nothing was sent
+      lcm_submission_interrupted: Preparing the publication stopped on an unforeseen error, nothing was sent
+      lcm_submission_waiting: A publication to the directories is under way, no other leaves before its outcome or its deadline
       evidence_type_unpublished: The directories no longer publish this evidence type for France; nothing was sent
       evidence_type_services: This evidence type is not published under a single data service; nothing was sent
       french_parties: The directories do not publish a single provider and a single access point for France; nothing was sent
@@ -2585,13 +2594,18 @@ en:
             High: High
           save: Save and publish
           cancel: Cancel
-        not_sent: The gateway refused the publication; nothing was sent
+      submission_status:
+        follow: Follow the publication
       submissions:
         show:
           title: Publishing to the directories
+          preparing: >-
+            The directories are being read to compose the publication, which will then leave for the Common Services
+            of the European Commission.
           waiting: >-
             The publication has left for the Common Services of the European Commission. This page waits for their
             answer and refreshes itself.
+          back: Back to the list of requirements
     home:
       show:
         heading: Administration

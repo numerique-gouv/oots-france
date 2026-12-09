@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -348,15 +348,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
   end
 
   create_table "lcm_submissions", force: :cascade do |t|
-    t.string "request_id", null: false
+    t.string "request_id"
     t.string "state", null: false
     t.string "message_id"
-    t.datetime "sent_at", null: false
-    t.text "header", null: false
-    t.text "message", null: false
+    t.datetime "sent_at"
+    t.text "header"
+    t.text "message"
     t.text "refusal"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "opened_at", null: false
+    t.string "failure"
+    t.jsonb "failure_details", default: [], null: false
     t.index ["request_id"], name: "index_lcm_submissions_on_request_id", unique: true
   end
 

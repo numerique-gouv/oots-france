@@ -74,6 +74,28 @@ RSpec.describe DeclarationSubmitting::Submit do
     end
   end
 
+  context 'with a submission the console opened, still preparing' do
+    subject(:outcome) { described_class.call(reading:, gateway:, clock:, submission: preparing) }
+
+    let(:preparing) { create(:lcm_submission, :preparing, opened_at: clock.now - 1.minute) }
+
+    it 'fills it with the message rather than opening another' do
+      expect(outcome.submission).to eq(preparing)
+      expect(preparing.reload).to have_attributes(state: 'pending', message_id: 'lcm@domibus.eu',
+        request_id: submitted_body.root['id'], opened_at: clock.now - 1.minute, sent_at: clock.now)
+      expect(LcmSubmission.count).to eq(1)
+    end
+
+    context 'when its deadline is past' do
+      let(:preparing) { create(:lcm_submission, :preparing, opened_at: clock.now - 61.minutes) }
+
+      it 'sends nothing' do
+        expect(outcome.error[:key]).to eq(:lcm_submission_expired)
+        expect(gateway).not_to have_received(:submit)
+      end
+    end
+  end
+
   context 'when a submission waits for its answer' do
     before { described_class.call!(reading:, gateway: gateway_accepting_submissions, clock:) }
 
