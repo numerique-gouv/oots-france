@@ -6,6 +6,10 @@ RSpec.describe RequesterRegistration do
       delivery_url: 'https://mairie.example/reception', origins: ['https://demarche.mairie.example'] }
   end
 
+  # The name the examples register under, held public: the address is resolved
+  # wherever this deployment runs over TLS.
+  before { allow(PublicHost).to receive(:addresses).with('mairie.example').and_return(['93.184.215.14']) }
+
   describe '.register!' do
     it 'registers the procedures it carries, and the exemption each declares' do
       registered = described_class.register!(**registration, procedures: { 'T1' => nil, '00' => 'Essai du système' })
@@ -63,6 +67,66 @@ RSpec.describe RequesterRegistration do
       allow(Settings).to receive(:oots_france_url).and_return('http://web:3000')
 
       expect(described_class.register!(**registration, jwks_url: 'http://web:4000/cles')).to be_persisted
+    end
+  end
+
+  # OOTS-401: the server calls both addresses, so their host must be public.
+  describe 'the host of the two addresses' do
+    before { allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr') }
+
+    def errors_of(**changed)
+      described_class.new(**registration, **changed).tap(&:validate).errors
+    end
+
+    # CA3.
+    it 'refuses a name that resolves to an internal address' do
+      allow(PublicHost).to receive(:addresses).with('interne.example').and_return(['10.0.0.5'])
+
+      expect(errors_of(delivery_url: 'https://interne.example/reception')).to be_of_kind(:delivery_url, :internal_host)
+    end
+
+    # CA4, RG6.
+    it 'refuses a name one of whose addresses is internal' do
+      allow(PublicHost).to receive(:addresses).with('mixte.example').and_return(['93.184.215.14', '192.168.1.10'])
+
+      expect(errors_of(jwks_url: 'https://mixte.example/cles')).to be_of_kind(:jwks_url, :internal_host)
+    end
+
+    # CA6: in console, the error the team reads. The literal, resolved as the
+    # connection would.
+    it 'refuses an internal address written as the host, saying why' do
+      allow(PublicHost).to receive(:addresses).with('::1').and_call_original
+
+      expect { described_class.register!(**registration, jwks_url: 'https://[::1]/cles') }
+        .to raise_error(ActiveRecord::RecordInvalid, /L'adresse des clés doit désigner un hôte public/)
+      expect(described_class.count).to eq(0)
+    end
+
+    # CA7.
+    it 'registers a name whose addresses are all public, and has it called on a public host alone' do
+      registered = described_class.register!(**registration)
+
+      expect(registered).to be_persisted
+      expect(registered.to_evidence_requester.public_hosts_only).to be(true)
+    end
+
+    it 'registers a name that does not resolve' do
+      allow(PublicHost).to receive(:addresses).with('absent.example').and_raise(SocketError)
+
+      expect(described_class.register!(**registration, delivery_url: 'https://absent.example/reception')).to be_persisted
+    end
+
+    # CA16, RG12: the stack's own hosts, where this deployment runs without TLS.
+    it 'neither checks nor has checked a host where this deployment runs in http' do
+      allow(Settings).to receive(:oots_france_url).and_return('http://web:3000')
+      allow(PublicHost).to receive(:addresses)
+
+      registered = described_class.register!(**registration, jwks_url: 'http://web:4000/cles',
+        delivery_url: 'http://web:4000/reception')
+
+      expect(registered).to be_persisted
+      expect(registered.to_evidence_requester.public_hosts_only).to be(false)
+      expect(PublicHost).not_to have_received(:addresses)
     end
   end
 

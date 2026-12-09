@@ -25,6 +25,9 @@ class EvidenceRequester
   attribute :delivery_url, :string
   attribute :procedure_codes, default: -> { [] }
   attribute :preview_exemptions, default: -> { [] }
+  # Set by a registration where this deployment runs over TLS: the two
+  # addresses are then called only on a public host (`PublicHost`).
+  attribute :public_hosts_only, :boolean, default: false
   attribute :type_id, :string
   attribute :language, :string
 

@@ -213,7 +213,16 @@ RSpec.describe BeneficiaryToken do
     it 'checks the signature against the keys of the requester the iss names' do
       opener.open(token)
 
-      expect(fetcher).to have_received(:call).with(requester.jwks_url, force: anything)
+      expect(fetcher).to have_received(:call).with(requester.jwks_url, force: anything, public_hosts_only: false)
+    end
+
+    # OOTS-401: a registration's requester has its keys read on a public host alone.
+    it 'has the keys read on a public host alone where the requester asks it' do
+      requester.public_hosts_only = true
+
+      opener.open(token)
+
+      expect(fetcher).to have_received(:call).with(requester.jwks_url, force: anything, public_hosts_only: true)
     end
 
     it 'reads the keys again for an unknown kid, once a minute at most' do

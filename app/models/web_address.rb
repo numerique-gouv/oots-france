@@ -30,7 +30,7 @@ class WebAddress
   # secure scheme, or `http://` where this deployment itself runs without TLS —
   # the local loop and continuous integration, whose own preview addresses are
   # then in `http://` and come back as such.
-  def admitted? = secure? || (scheme == 'http' && Settings.oots_france_url.downcase.start_with?('http:'))
+  def admitted? = secure? || (scheme == 'http' && Settings.without_tls?)
 
   private
 

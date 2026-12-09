@@ -227,4 +227,96 @@ RSpec.describe EvidenceForwarder do
         .to raise_error(JWT::VerificationError)
     end
   end
+
+  # OOTS-401: the delivery address of a registration a service provider amends
+  # itself is called only on a public host, at the address verified.
+  describe 'a delivery held to a public host' do
+    let(:public_address) { '93.184.215.14' }
+    let(:address) { %r{\Ahttps://fournisseur\.example/oots/document} }
+    let(:pinned) { [] }
+    let(:requester) do
+      EvidenceRequester.french(id: '00000000000002', name: 'Requêteur', public_hosts_only: true,
+        delivery_url: 'https://fournisseur.example/oots/document?cle=secrete')
+    end
+
+    before do
+      allow(Net::HTTP).to receive(:new).and_wrap_original { |original, *args| original.call(*args).tap { pinned << it } }
+    end
+
+    # RG5: a retry joins the address verified, without resolving the name again.
+    it 'posts to the address verified, and tries it again there' do
+      allow(PublicHost).to receive(:addresses).and_return([public_address], ['127.0.0.1'])
+      stub_request(:post, address).to_return({ status: 503 }, { status: 201 })
+
+      expect(forwarder.deliver(evidence, requester, exchange).status).to eq(201)
+      expect(PublicHost).to have_received(:addresses).with('fournisseur.example').once
+      expect(pinned.map(&:ipaddr)).to eq([public_address, public_address])
+    end
+
+    # As `Net::HTTP` tries each address of a name, once the retries of one are spent.
+    it 'posts to the next address verified where one does not answer' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return([public_address, '8.8.8.8'])
+      stub_request(:post, address).to_raise(Errno::ECONNREFUSED).times(3).then.to_return(status: 201)
+
+      expect(forwarder.deliver(evidence, requester, exchange).status).to eq(201)
+      expect(pinned.map(&:ipaddr)).to eq(([public_address] * 3) + ['8.8.8.8'])
+    end
+
+    # CA14, RG11: the host alone, neither the path nor the query.
+    it 'posts nothing to a host that resolves to an internal address, and names the host alone' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return(['10.0.0.5'])
+
+      expect { forwarder.deliver(evidence, requester, exchange) }.to raise_error(InternalHostError) { |error|
+        expect(error.message)
+          .to eq("l'hôte de l'adresse de réception, fournisseur.example, est interne : aucune remise n'est tentée")
+      }
+      expect(a_request(:post, address)).not_to have_been_made
+      expect(PublicHost).to have_received(:addresses).once
+    end
+
+    # As a connection that got no answer is tried again: OOTS-370, RG1.
+    it 'resolves a name that did not resolve again, then posts to the address verified' do
+      allow(Kernel).to receive(:sleep)
+      resolutions = 0
+      allow(PublicHost).to receive(:addresses) { (resolutions += 1) == 1 ? raise(SocketError, 'getaddrinfo') : [public_address] }
+      stub_request(:post, address).to_return(status: 201)
+
+      expect(forwarder.deliver(evidence, requester, exchange).status).to eq(201)
+      expect(pinned.map(&:ipaddr)).to eq([public_address])
+    end
+
+    it 'gives up on a name after two more resolutions, naming its host as a connection would' do
+      allow(Kernel).to receive(:sleep)
+      allow(PublicHost).to receive(:addresses).and_raise(SocketError, 'getaddrinfo')
+
+      expect { forwarder.deliver(evidence, requester, exchange) }
+        .to raise_error(Faraday::ConnectionFailed, 'Failed to open TCP connection to fournisseur.example:443 (getaddrinfo)')
+      expect(PublicHost).to have_received(:addresses).exactly(3).times
+      expect(a_request(:post, address)).not_to have_been_made
+    end
+
+    # CA13: a redirection is not followed, whatever its target.
+    it 'does not call the address a redirection names' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return([public_address])
+      stub_request(:post, address).to_return(status: 302, headers: { 'Location' => 'https://127.0.0.1/' })
+
+      forwarder.deliver(evidence, requester, exchange)
+
+      expect(a_request(:any, /127\.0\.0\.1/)).not_to have_been_made
+    end
+
+    # CA17, RG13: the demonstration's address, which the environment declares.
+    it 'leaves alone a requester the environment declares, on a host of the stack' do
+      allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
+      allow(PublicHost).to receive(:addresses)
+      demo = EvidenceRequester.french(id: '00000000000001', name: 'Démonstration', delivery_url: 'http://web:3000/demo')
+      stub_request(:post, %r{\Ahttp://web:3000/demo}).to_return(status: 201)
+
+      forwarder.deliver(evidence, demo, exchange)
+
+      expect(a_request(:post, %r{\Ahttp://web:3000/demo})).to have_been_made
+      expect(PublicHost).not_to have_received(:addresses)
+      expect(pinned.map(&:ipaddr)).to eq([nil])
+    end
+  end
 end

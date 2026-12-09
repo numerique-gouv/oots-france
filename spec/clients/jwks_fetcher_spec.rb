@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'webrick/https'
 
 RSpec.describe JwksFetcher do
   include ActiveSupport::Testing::TimeHelpers
@@ -27,7 +28,7 @@ RSpec.describe JwksFetcher do
   end
 
   it 'gives up on an address after ten seconds, opening as answering' do
-    expect(fetcher.send(:connection).options.to_h).to include(open_timeout: 10, timeout: 10)
+    expect(fetcher.send(:connection, nil).options.to_h).to include(open_timeout: 10, timeout: 10)
   end
 
   it 'raises on an address that does not answer, and holds nothing' do
@@ -89,6 +90,158 @@ RSpec.describe JwksFetcher do
       fetcher.call(other, force: true)
 
       expect(a_request(:get, other)).to have_been_made.twice
+    end
+  end
+
+  # OOTS-401: the key set address of a registration a service provider amends
+  # itself is called only on a public host, at the address verified.
+  describe 'a reading held to a public host' do
+    let(:public_address) { '93.184.215.14' }
+    let(:pinned) { [] }
+
+    before do
+      allow(Net::HTTP).to receive(:new).and_wrap_original { |original, *args| original.call(*args).tap { pinned << it } }
+    end
+
+    def read = fetcher.call(url, public_hosts_only: true)
+
+    # CA9: the address joined is the one verified, the name resolved once.
+    it 'connects to the address verified, without resolving the name again' do
+      allow(PublicHost).to receive(:addresses).and_return([public_address], ['127.0.0.1'])
+      publish(url, old_key)
+
+      expect(kids(read)).to eq([old_key.kid])
+      expect(PublicHost).to have_received(:addresses).with('fournisseur.example').once
+      expect(pinned.map(&:ipaddr)).to eq([public_address])
+    end
+
+    # As `Net::HTTP` tries each address of a name.
+    it 'connects to the next address verified where one does not answer' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return([public_address, '8.8.8.8'])
+      stub_request(:get, url).to_raise(Errno::ECONNREFUSED).then
+        .to_return(status: 200, body: { keys: [old_key.export] }.to_json)
+
+      expect(kids(read)).to eq([old_key.kid])
+      expect(pinned.map(&:ipaddr)).to eq([public_address, '8.8.8.8'])
+    end
+
+    # CA8.
+    it 'opens no connection to a name that resolves to an internal address, and says so' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return(['127.0.0.1'])
+      publish(url, old_key)
+
+      expect { read }.to raise_error(InternalHostError,
+        "l'adresse des clés que l'inscription déclare désigne un hôte interne (fournisseur.example)")
+      expect(a_request(:get, url)).not_to have_been_made
+      expect(Rails.cache.exist?("jwks/#{url}")).to be(false)
+    end
+
+    # CA10.
+    it 'opens no connection to a name one of whose addresses is internal' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return([public_address, '10.0.0.5'])
+      publish(url, old_key)
+
+      expect { read }.to raise_error(InternalHostError)
+      expect(a_request(:get, url)).not_to have_been_made
+    end
+
+    # CA12: a redirection is not followed, whatever its target.
+    it 'does not call the address a redirection names' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return([public_address])
+      stub_request(:get, url).to_return(status: 302, headers: { 'Location' => 'https://127.0.0.1/' })
+
+      expect { read }.to raise_error(JSON::ParserError)
+      expect(a_request(:get, 'https://127.0.0.1/')).not_to have_been_made
+    end
+
+    # RG13: an address the environment declares is neither resolved nor pinned.
+    it 'leaves an ordinary reading alone' do
+      allow(PublicHost).to receive(:addresses)
+      publish(url, old_key)
+
+      fetcher.call(url)
+
+      expect(PublicHost).not_to have_received(:addresses)
+      expect(pinned.map(&:ipaddr)).to eq([nil])
+    end
+  end
+
+  # CA11: pinned to an address, the connection still checks the certificate
+  # against the name — the witness being a TLS server on the loopback, which
+  # this example alone holds public.
+  describe 'the certificate of a reading held to a public host' do
+    let(:authority_key) { OpenSSL::PKey::EC.generate('prime256v1') }
+    let(:authority) { certificate('OOTS-401 test authority', authority_key) }
+    let(:directory) { Dir.mktmpdir }
+
+    before do
+      allow(PublicHost).to receive(:addresses).with('cles.example').and_return(['127.0.0.1'])
+      allow(SpecialAddressRegistry).to receive(:internal?).and_return(false)
+      File.write(File.join(directory, 'authority.pem'), authority.to_pem)
+      WebMock.allow_net_connect!
+    end
+
+    after do
+      WebMock.disable_net_connect!
+      FileUtils.remove_entry(directory)
+    end
+
+    def blank_certificate(name, key, issuer)
+      OpenSSL::X509::Certificate.new.tap do |cert|
+        cert.subject = OpenSSL::X509::Name.parse("/CN=#{name}")
+        cert.issuer = issuer&.subject || cert.subject
+        cert.public_key = key
+        valid_for_the_example(cert)
+      end
+    end
+
+    def valid_for_the_example(cert)
+      cert.version = 2
+      cert.serial = SecureRandom.random_number(2**64)
+      cert.not_before = 1.minute.ago
+      cert.not_after = 1.hour.from_now
+    end
+
+    # Self-signed for the authority; signed by it for a server, naming its host.
+    def certificate(name, key, issuer: nil)
+      cert = blank_certificate(name, key, issuer)
+      extensions = OpenSSL::X509::ExtensionFactory.new(issuer || cert, cert)
+      cert.add_extension(extensions.create_extension('basicConstraints', issuer ? 'CA:FALSE' : 'CA:TRUE', true))
+      cert.add_extension(extensions.create_extension('subjectAltName', "DNS:#{name}")) if issuer
+      cert.sign(issuer ? authority_key : key, 'SHA256')
+    end
+
+    def server_for(name)
+      key = OpenSSL::PKey::EC.generate('prime256v1')
+      WEBrick::HTTPServer.new(
+        BindAddress: '127.0.0.1', Port: 0, Logger: WEBrick::Log.new(File::NULL), AccessLog: [],
+        SSLEnable: true, SSLCertificate: certificate(name, key, issuer: authority), SSLPrivateKey: key,
+      ).tap { |server| server.mount_proc('/jwks') { |_, response| response.body = { keys: [old_key.export] }.to_json } }
+    end
+
+    def serving(name)
+      server = server_for(name)
+      thread = Thread.new { server.start }
+      yield "https://cles.example:#{server.config[:Port]}/jwks"
+    ensure
+      server&.shutdown
+      thread&.join
+    end
+
+    def read(url)
+      previous = ENV.fetch('SSL_CERT_FILE', nil)
+      ENV['SSL_CERT_FILE'] = File.join(directory, 'authority.pem')
+      fetcher.call(url, public_hosts_only: true)
+    ensure
+      ENV['SSL_CERT_FILE'] = previous
+    end
+
+    it 'reads a server whose certificate names the host of the address' do
+      serving('cles.example') { |url| expect(kids(read(url))).to eq([old_key.kid]) }
+    end
+
+    it 'refuses a server whose certificate names another host' do
+      serving('autre.example') { |url| expect { read(url) }.to raise_error(Faraday::SSLError, /hostname mismatch/) }
     end
   end
 end

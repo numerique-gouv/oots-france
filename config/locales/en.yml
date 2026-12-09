@@ -21,8 +21,10 @@ en:
           attributes:
             jwks_url:
               not_admitted: must be an absolute https:// URL
+              internal_host: must name a public host
             delivery_url:
               not_admitted: must be an absolute https:// URL
+              internal_host: must name a public host
             origins:
               not_bare: "must name a scheme, a host and at most a port, without a path: %{origins}"
         exchange:
@@ -689,8 +691,10 @@ en:
             not_bare: "Origins must name a scheme, a host and at most a port, without a path: %{origins}"
           jwks_url:
             not_admitted: The address of your public keys must be an absolute https:// address.
+            internal_host: "The address of your public keys must name a public host: an internal or private address is refused."
           delivery_url:
             not_admitted: The delivery address must be an absolute https:// address.
+            internal_host: "The delivery address must name a public host: an internal or private address is refused."
           preview_exemption_basis:
             blank: An exemption from the preview is saved only with its legal basis.
       update:
@@ -1113,6 +1117,9 @@ en:
       retrying: "Gateway call %{operation} retried (attempt %{attempt}): %{cause}"
     evidence_forwarder:
       retrying: "Delivery of exchange %{exchange_id} to the service provider retried (attempt %{attempt}): %{cause}"
+      internal_host: "the host of the delivery address, %{host}, is internal: no delivery is attempted"
+    jwks_fetcher:
+      internal_host: "the key set address the registration declares names an internal host (%{host})"
     domibus_parties_client:
       refused: "The gateway refuses the Plugin User: %{error}"
       unreachable: "The gateway did not return its list of parties: %{error}"
