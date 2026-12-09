@@ -15,7 +15,7 @@ L'interface d'administration s'ouvre sur `http://localhost:[PORT_DOMIBUS]/domibu
 Dans la colonne de gauche, cliquer sur « Plugin Users », puis sur le bouton « New ». Saisir les informations relatives à ce nouveau compte. Choisir comme rôle `ROLE_ADMIN` pour donner les droits administrateur. Cliquer sur « OK ». Cliquer ensuite sur le bouton « Save » en bas à gauche.
 
 > [!IMPORTANT]
-> Les informations de connexion du Plugin User doivent correspondre aux variables `LOGIN_API_REST` et `MOT_DE_PASSE_API_REST` dans le fichier de variables d'environnement `env.oots`.
+> Le Plugin User s'appelle `oots_ci`, le nom que l'application présente (`DomibusClient::LOGIN`), et son mot de passe doit correspondre à la variable `MOT_DE_PASSE_API_REST` du fichier `.env.oots`.
 
 ## Configurer les certificats
 
