@@ -1,7 +1,8 @@
 require 'rails_helper'
 
-# OOTS-357: the evidence France holds for a French service provider without a
-# delivery address, withdrawn once under its call token.
+# OOTS-357: the evidence France holds for a French service provider; OOTS-394:
+# held twenty-four hours, handed over at every withdrawal, and opened by the
+# user's request card under the call token narrowed to its exchange.
 RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -21,15 +22,15 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
   describe 'evidence held' do
     before { exchange.hold_evidence!(part) }
 
-    # CA4, CA5, RG4, RG5.
-    it 'hands the bytes over under their type, and erases them' do
+    # CA4, CA5, RG4, RG5 of OOTS-357; RG8 of OOTS-394.
+    it 'hands the bytes over under their type, and keeps them' do
       withdraw(exchange)
 
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq('application/pdf')
       expect(response.body.b).to eq(part.content)
       expect(response.headers['Cache-Control']).to eq('no-store')
-      expect(HeldEvidence.count).to eq(0)
+      expect(HeldEvidence.count).to eq(1)
     end
 
     # CA9, RG9: the same line as the evidence pushed.
@@ -52,31 +53,36 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
       expect(response.parsed_body).to include('statut' => 'delivered', 'documentARetirerAvant' => be_present)
     end
 
-    # CA7.
-    it 'leaves the state without documentARetirerAvant once withdrawn' do
+    # CA10 of OOTS-394.
+    it 'keeps documentARetirerAvant in the state once withdrawn' do
       withdraw(exchange)
       get "/api/v1/demandes/#{exchange.exchange_id}", headers: bearer(call_token)
 
-      expect(response.parsed_body).to include('statut' => 'delivered')
-      expect(response.parsed_body).not_to have_key('documentARetirerAvant')
+      expect(response.parsed_body).to include('statut' => 'delivered', 'documentARetirerAvant' => be_present)
     end
 
-    # CA8.
-    it 'answers 410 to a second withdrawal' do
+    # CA8 of OOTS-394.
+    it 'hands the same bytes over at a second withdrawal' do
       withdraw(exchange)
       withdraw(exchange)
 
-      expect(response).to have_http_status(:gone)
-      expect(response.parsed_body).to include('code' => 'document_efface', 'erreur' => be_present)
+      expect(response).to have_http_status(:ok)
+      expect(response.body.b).to eq(part.content)
+      expect(AuditEvent.where(event_type: 'evidence_delivered').count).to eq(1)
     end
 
-    # CA6, RG6: past the term, whether or not the sweep has run.
-    it 'answers 410 past the term, the sweep not having run' do
-      travel_to(24.hours.from_now + 1.second) { withdraw(exchange, token: call_token) }
+    # CA9 of OOTS-394: past the term, whether or not the sweep has run, under
+    # either token.
+    [{}, :narrowed].each do |narrowing|
+      it "answers 410 past the term, the sweep not having run#{' (narrowed token)' if narrowing == :narrowed}" do
+        travel_to(24.hours.from_now + 1.second) do
+          withdraw(exchange, token: narrowing == :narrowed ? call_token(echange: exchange.exchange_id) : call_token)
+        end
 
-      expect(response).to have_http_status(:gone)
-      expect(response.parsed_body['code']).to eq('document_efface')
-      expect(AuditEvent.count).to eq(0)
+        expect(response).to have_http_status(:gone)
+        expect(response.parsed_body).to include('code' => 'document_efface', 'erreur' => be_present)
+        expect(AuditEvent.count).to eq(0)
+      end
     end
 
     # CA4.
@@ -91,17 +97,25 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
       expect(HeldEvidence.count).to eq(1)
     end
 
-    # CA12, RG12: the token a card presents names its exchange, and withdraws
-    # nothing, not even that one.
-    it 'answers 404 to a token narrowed to the exchange, and keeps the evidence' do
+    # CA5, CA6 and CA11 of OOTS-394: the token a card presents opens its
+    # exchange's document, the bytes that arrived, and journals nothing.
+    it 'hands the evidence over to a token narrowed to the exchange, and journals nothing' do
       withdraw(exchange, token: call_token(echange: exchange.exchange_id))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq('application/pdf')
+      expect(Digest::SHA256.hexdigest(response.body.b)).to eq(Digest::SHA256.hexdigest(part.content))
+      expect(AuditEvent.count).to eq(0)
+    end
+
+    # CA5 of OOTS-394.
+    it 'answers 404 to a token narrowed to another exchange' do
+      other = create(:exchange, :sent).tap { it.hold_evidence!(part) }
+
+      withdraw(other, token: call_token(echange: exchange.exchange_id))
 
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body['code']).to eq('demande_inconnue')
-      expect(HeldEvidence.count).to eq(1)
-
-      withdraw(exchange)
-      expect(response).to have_http_status(:ok)
     end
 
     it 'answers 401 without a token, and keeps the evidence' do
@@ -120,7 +134,7 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
 
     it 'journals none of its refusals' do
       withdraw(exchange, token: nil)
-      withdraw(exchange, token: call_token(echange: exchange.exchange_id))
+      withdraw(exchange, token: call_token(echange: 'un-autre-echange'))
 
       expect(AuditEvent.count).to eq(0)
     end

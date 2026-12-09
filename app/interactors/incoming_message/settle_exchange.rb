@@ -119,14 +119,15 @@ module IncomingMessage
       refuse(exchange, :settled_meanwhile) unless exchange.hold_evidence!(evidence)
     end
 
-    # A delivery that fails once `EvidenceForwarder` has made its attempts is
-    # not tried again later: the evidence is held, for the requester to
-    # withdraw, as though it had declared no address. Only the forwarder's
+    # The evidence pushed is held all the same, for the user to open from the
+    # request card. A delivery that fails once `EvidenceForwarder` has made its
+    # attempts is not tried again later: the evidence is held, for the requester
+    # to withdraw, as though it had declared no address. Only the forwarder's
     # failure is caught here; anything else still settles the exchange in
     # failure, in `IncomingMessage::Process`.
     def push(exchange, evidence, requester)
       evidence_forwarder.deliver(evidence, requester, exchange)
-      exchange.delivered!
+      exchange.hold_evidence!(evidence, pushed: true)
 
       audit_trail.evidence_delivered(exchange:, evidence:)
     rescue Faraday::Error => e

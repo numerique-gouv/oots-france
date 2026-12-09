@@ -2145,9 +2145,9 @@ en:
       demo_unexpected: Unexpected response from the query service
       demo_unreachable: The query service could not be reached
       evidence_type_unchosen: No evidence type chosen among those the country publishes
-      evidence_erased: "The evidence has already been withdrawn, or twenty-four hours have passed since it arrived: it is erased."
+      evidence_erased: "The evidence is erased: twenty-four hours have passed since it arrived, or it no longer decrypted."
       evidence_not_arrived: The evidence of this exchange has not arrived yet.
-      evidence_not_held: No evidence is held for this exchange — it was delivered to the reception address, or the exchange settled without evidence.
+      evidence_not_held: No evidence is held for this exchange — it settled without evidence.
       exemption_not_declared: Preview exemption not declared
       format_not_published: Format not published for this evidence
       gateway_refused: The gateway refused the message
@@ -2258,7 +2258,7 @@ en:
         unidentified: The header does not carry the two required correlation identifiers.
     evidence_request:
       erase_held:
-        erased: "Held evidence erased without having been withdrawn, exchange %{id}"
+        erased: "Held evidence erased at the end of its term, exchange %{id}"
       check_registration:
         procedure_not_registered: "Procedure %{procedure_code} is not registered for this requester."
         exemption_not_declared: >-

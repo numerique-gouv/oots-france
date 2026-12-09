@@ -512,14 +512,23 @@ RSpec.describe Exchange do
       expect(exchange.reload).to have_attributes(status: 'declined', evidence_held_until: nil)
     end
 
-    it 'awaits a withdrawal while the evidence is held and the term not reached' do
-      exchange.hold_evidence!(part)
-      expect(exchange.evidence_awaiting_withdrawal?).to be(true)
+    it 'holds the evidence pushed as reached, the one withdrawn as not yet' do
+      exchange.hold_evidence!(part, pushed: true)
+      expect(exchange.held_evidence).to be_reached_requester
 
-      travel_to(24.hours.from_now + 1.second) { expect(exchange.evidence_awaiting_withdrawal?).to be(false) }
+      other = create(:exchange, :sent)
+      other.hold_evidence!(part)
+      expect(other.held_evidence).not_to be_reached_requester
+    end
+
+    it 'says the evidence held while it is and the term not reached' do
+      exchange.hold_evidence!(part)
+      expect(exchange.evidence_held?).to be(true)
+
+      travel_to(24.hours.from_now + 1.second) { expect(exchange.evidence_held?).to be(false) }
 
       exchange.held_evidence.destroy!
-      expect(exchange.evidence_awaiting_withdrawal?).to be(false)
+      expect(exchange.evidence_held?).to be(false)
     end
 
     it 'goes with its exchange' do

@@ -13,12 +13,12 @@ RSpec.describe ExchangeState do
     expect(described_class.new(build(:exchange)).to_h).not_to have_key(:reference)
   end
 
-  # CA7 of OOTS-357.
-  describe 'the evidence awaiting withdrawal' do
+  # CA7 of OOTS-357, CA10 of OOTS-394.
+  describe 'the evidence held' do
     let(:exchange) { create(:exchange, :sent) }
     let(:part) { MimePart.new(mime_type: 'application/pdf', content_id: 'cid:piece@oots', content: '%PDF') }
 
-    it 'says before when to withdraw it, while it waits' do
+    it 'says until when it is held, while it is' do
       freeze_time do
         exchange.hold_evidence!(part)
 
@@ -26,7 +26,15 @@ RSpec.describe ExchangeState do
       end
     end
 
-    it 'says nothing once it is withdrawn or erased' do
+    it 'says it still once it is pushed' do
+      freeze_time do
+        exchange.hold_evidence!(part, pushed: true)
+
+        expect(described_class.new(exchange).to_h).to include(documentARetirerAvant: 24.hours.from_now.iso8601)
+      end
+    end
+
+    it 'says nothing once it is erased' do
       exchange.hold_evidence!(part)
       exchange.held_evidence.destroy!
 
@@ -41,7 +49,7 @@ RSpec.describe ExchangeState do
       end
     end
 
-    it 'says nothing of evidence pushed' do
+    it 'says nothing of an exchange settled without holding' do
       exchange.delivered!
 
       expect(described_class.new(exchange).to_h).not_to have_key(:documentARetirerAvant)

@@ -3,27 +3,50 @@ require 'rails_helper'
 RSpec.describe EvidenceRequest::Withdraw do
   include ActiveSupport::Testing::TimeHelpers
 
-  subject(:withdraw) { described_class.call(exchange:) }
+  subject(:withdraw) { described_class.call(exchange:, by_requester: true) }
 
   let(:part) { MimePart.new(mime_type: 'application/pdf', content_id: 'cid:piece@oots', content: '%PDF') }
   let(:exchange) { create(:exchange, :sent) }
 
-  it 'hands the evidence over once' do
+  # CA8, CA11 of OOTS-394.
+  it 'hands the evidence over at every withdrawal, journalling the first alone' do
     exchange.hold_evidence!(part)
 
     expect(withdraw.evidence).to eq(part)
-    expect(described_class.call(exchange: exchange.reload).error[:key]).to eq(:evidence_erased)
+    expect(described_class.call(exchange: exchange.reload, by_requester: true).evidence).to eq(part)
+    expect(HeldEvidence.sole.reached_requester_at).to be_present
+    expect(AuditEvent.where(event_type: 'evidence_delivered').count).to eq(1)
   end
 
-  # Erased and journalled together: a journal that cannot be written leaves the
-  # evidence to withdraw again, rather than lost without a trace.
-  it 'keeps the evidence when the journal cannot be written' do
+  # CA11: the user opening it is not the requester receiving it.
+  it 'journals nothing when the card opens it, and the first withdrawal after' do
+    exchange.hold_evidence!(part)
+
+    expect(described_class.call(exchange:, by_requester: false).evidence).to eq(part)
+    expect(AuditEvent.count).to eq(0)
+    expect(HeldEvidence.sole.reached_requester_at).to be_nil
+
+    withdraw
+    expect(AuditEvent.sole.event_type).to eq('evidence_delivered')
+  end
+
+  it 'journals nothing for evidence already pushed' do
+    exchange.hold_evidence!(part, pushed: true)
+
+    expect(withdraw.evidence).to eq(part)
+    expect(AuditEvent.count).to eq(0)
+  end
+
+  # Marked and journalled together: a journal that cannot be written leaves the
+  # evidence to journal at the next withdrawal, rather than reached without a trace.
+  it 'leaves the evidence unreached when the journal cannot be written' do
     exchange.hold_evidence!(part)
     trail = instance_double(AuditTrail)
     allow(trail).to receive(:evidence_delivered).and_raise(ActiveRecord::StatementInvalid)
 
-    expect { described_class.call(exchange:, audit_trail: trail) }.to raise_error(ActiveRecord::StatementInvalid)
-    expect(HeldEvidence.count).to eq(1)
+    expect { described_class.call(exchange:, by_requester: true, audit_trail: trail) }
+      .to raise_error(ActiveRecord::StatementInvalid)
+    expect(HeldEvidence.sole.reached_requester_at).to be_nil
   end
 
   # Of two withdrawals racing, the row lock lets one through.
@@ -57,6 +80,6 @@ RSpec.describe EvidenceRequest::Withdraw do
     expect(withdraw.error[:key]).to eq(:evidence_not_arrived)
 
     exchange.delivered!
-    expect(described_class.call(exchange:).error[:key]).to eq(:evidence_not_held)
+    expect(described_class.call(exchange:, by_requester: true).error[:key]).to eq(:evidence_not_held)
   end
 end

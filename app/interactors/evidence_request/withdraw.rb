@@ -1,12 +1,12 @@
 module EvidenceRequest
-  # Hands a French service provider, once, the evidence France holds for it.
-  # The row is locked, destroyed and journalled in one transaction, and the
-  # bytes leave only once it has committed: of two withdrawals racing, the
-  # second finds nothing, and evidence lost on the connection afterwards is lost
-  # — « erased at the first withdrawal » is the decision taken.
+  # Hands over the evidence France holds for a French service provider, as often
+  # as it is asked until its term: to the provider's server, under a call token
+  # narrowed to no exchange (`by_requester`), and to the user's request card,
+  # under the token the portal sealed for that one exchange.
   #
-  # `evidence_delivered`, as for the evidence pushed: the line says that the
-  # evidence reached the requester, whichever of the two ways it took.
+  # `evidence_delivered` once, when the evidence first reaches the requester —
+  # pushed, or else first withdrawn by its server. The user opening it from the
+  # card is not the requester receiving it, and is not journalled.
   class Withdraw < ApplicationInteractor
     def call
       exchange = context.exchange
@@ -19,22 +19,33 @@ module EvidenceRequest
     private
 
     # Past the term the evidence is no longer handed over, whether or not
-    # `EraseHeldEvidencesJob` has destroyed it yet.
+    # `EraseHeldEvidencesJob` has destroyed it yet. Under the row lock, so that
+    # two withdrawals racing journal the delivery once.
     def take(exchange)
       return if exchange.evidence_held_until.past?
 
-      HeldEvidence.consume(exchange_id: exchange.id) { |held| journal(exchange, held.readable_part) }
+      HeldEvidence.locked(exchange_id: exchange.id) { |held| hand_over(exchange, held) }
+    end
+
+    def hand_over(exchange, held)
+      evidence = held.readable_part
+      return erase_unreadable(exchange, held) if evidence.nil?
+
+      reach_requester(exchange, held, evidence) if context.by_requester && !held.reached_requester?
+      evidence
+    end
+
+    def reach_requester(exchange, held, evidence)
+      held.update!(reached_requester_at: Time.current)
+      audit_trail.evidence_delivered(exchange:, evidence:)
     end
 
     # A document that no longer reads is erased rather than refused for ever,
-    # and the requester reads `document_efface`, as past the term.
-    def journal(exchange, evidence)
-      if evidence
-        audit_trail.evidence_delivered(exchange:, evidence:)
-      else
-        audit_trail.evidence_erased(exchange:, evidence:, reason: HeldEvidence::UNREADABLE)
-      end
-      evidence
+    # and the caller reads `document_efface`, as past the term.
+    def erase_unreadable(exchange, held)
+      held.destroy!
+      audit_trail.evidence_erased(exchange:, evidence: nil, reason: HeldEvidence::UNREADABLE)
+      nil
     end
 
     def refuse_unheld(exchange)

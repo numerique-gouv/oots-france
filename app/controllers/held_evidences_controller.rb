@@ -1,10 +1,9 @@
-# Where a French service provider withdraws the evidence France holds for it —
-# it declared no delivery address, or the one it declared refused the delivery:
-# `GET /api/v1/demandes/:exchange_id/document`, under its call token.
-#
-# Under a token narrowed to no exchange, the one its server keeps: the token a
-# card presents in the user's browser names its exchange, and the evidence is
-# not to be handed to a browser. One that names an exchange finds none here.
+# Where the evidence France holds for a French service provider is handed over:
+# `GET /api/v1/demandes/:exchange_id/document`, under a call token — the one
+# its server keeps, narrowed to no exchange, or the one the portal seals for the
+# user's request card, which reads that exchange alone. Chapter 1 §4.2: « Any
+# evidences that are returned in response are made available to the specific
+# procedure end-user that issued the query for those evidences. »
 #
 # No `Oots-Signature`, unlike the evidence pushed: the provider fetches the
 # bytes from this deployment's address over TLS, under a token it signs, where
@@ -16,10 +15,10 @@ class HeldEvidencesController < ActionController::API
   before_action :authenticate_caller
 
   def show
-    exchange = withdrawable_exchange
+    exchange = called_exchange
     return refuse_unknown_exchange if exchange.nil?
 
-    result = EvidenceRequest::Withdraw.call(exchange:)
+    result = EvidenceRequest::Withdraw.call(exchange:, by_requester: @call.exchange_id.nil?)
     return render_refusal(result.error[:key], result.error[:errors].join(' ; ')) unless result.success?
 
     hand_over(result.evidence)
@@ -31,9 +30,5 @@ class HeldEvidencesController < ActionController::API
   def hand_over(evidence)
     response.headers['Cache-Control'] = 'no-store'
     send_data evidence.content, type: evidence.mime_type, disposition: :inline
-  end
-
-  def withdrawable_exchange
-    called_exchange if @call.exchange_id.nil?
   end
 end
