@@ -26,4 +26,3 @@ config/credentials/*.key
 # "open domibus: permission denied".
 !.env.template
 !.env.oots.template
-!.env.domibus.template

@@ -8,11 +8,11 @@
 # Sourced and never executed: it changes the environment of the process that
 # reads it, which a child could not do. Hence no shebang and no execute bit.
 #
-# Both variables empty, nothing changes and the process connects as the owner —
-# what an installation that does not want the dispositif does, and what
-# .github/workflows/tests.yml does.
+# It only raises a flag, which config/database.yml reads to pick the role: the
+# owner's name and password are never rewritten. Both variables empty, nothing
+# is raised and the process connects as the owner — what an installation that
+# does not want the dispositif does, and what .github/workflows/tests.yml does.
 if [ -n "$UTILISATEUR_APPLICATIF_BASE_DE_DONNEES" ] && [ -n "$MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES" ]; then
-  UTILISATEUR_BASE_DE_DONNEES="$UTILISATEUR_APPLICATIF_BASE_DE_DONNEES"
-  MOT_DE_PASSE_BASE_DE_DONNEES="$MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES"
-  export UTILISATEUR_BASE_DE_DONNEES MOT_DE_PASSE_BASE_DE_DONNEES
+  CONNEXION_APPLICATIVE_BASE_DE_DONNEES=1
+  export CONNEXION_APPLICATIVE_BASE_DE_DONNEES
 fi

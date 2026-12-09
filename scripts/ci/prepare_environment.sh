@@ -127,19 +127,6 @@ UTILISATEUR_CONTENEURS="${UTILISATEUR_CONTENEURS-$(id -u):$(id -g)}"
 export PORT_OOTS_FRANCE PORT_FAUX_FRANCE_CONNECT UTILISATEUR_CONTENEURS
 export URL_OOTS_FRANCE URL_FAUX_FRANCE_CONNECT DONNEES_REQUETEURS
 
-# The credentials of the two databases live in two files each, under the names
-# their image expects and under the names the application reads. Held in step
-# here rather than asked twice: the application presents the first, the image
-# creates the role with the second, and nothing checks the equality before
-# `db:prepare` meets `password authentication failed`. Both images of the
-# gateway read its password from the one secret.
-DB_USER=$(valeurEffective MYSQL_USER .env.domibus.template)
-UTILISATEUR_BASE_DE_DONNEES=$(valeurEffective POSTGRES_USER .env.postgres.template)
-MOT_DE_PASSE_BASE_DE_DONNEES=$(valeurEffective POSTGRES_PASSWORD .env.postgres.template)
-NOM_BASE_DE_DONNEES=$(valeurEffective POSTGRES_DB .env.postgres.template)
-export DB_USER
-export UTILISATEUR_BASE_DE_DONNEES MOT_DE_PASSE_BASE_DE_DONNEES NOM_BASE_DE_DONNEES
-
 # The continuous integration runner installs Ruby for itself; a development
 # machine has only Git and Docker as prerequisites, hence the fallback on the
 # official image. The version is read from .ruby-version rather than written

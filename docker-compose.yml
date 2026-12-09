@@ -1,6 +1,11 @@
-x-domibus: &env-domibus
-  env_file:
-    - ./.env.domibus
+# The names of the gateway's database and of the account Domibus joins it
+# under, the same on every deployment: `mysql` creates them, `domibus`
+# connects with them, and the two read them from here. A volume keeps the names
+# it was created under, whatever this says afterwards.
+x-domibus-database: &domibus-database
+  MYSQL_DATABASE: domibus
+  MYSQL_USER: domibus
+  DB_USER: domibus
 
 # The part the two example servers of the Node kit share, described where
 # they are declared.
@@ -40,8 +45,15 @@ x-oots: &configuration-base
   # it in their environment rather than in config/credentials/development.key:
   # `env_file` reads a file and relays nothing of the caller's environment. Set
   # only if set, so an absent key stays absent.
+  #
+  # The password of the owner of the database, from `.env`, the one line that
+  # reaches both the `postgres` image, which creates the account with it, and
+  # the application, which connects with it. Here rather than in `.env.oots`:
+  # Compose interpolates `.env` alone. Under `environment`, it takes precedence
+  # over any line of that name `.env.oots` carries.
   environment:
     - RAILS_MASTER_KEY
+    - MOT_DE_PASSE_BASE_DE_DONNEES=${MOT_DE_PASSE_BASE_DE_DONNEES:?à renseigner dans .env, cf. .env.template}
   # The gems live in `/usr/local/bundle`, outside the mounted directory: this
   # mount therefore does not mask them, and no named volume is needed.
   volumes:
@@ -89,9 +101,10 @@ services:
     # SIGTERM from `docker compose stop`, without relaying it. The server is then
     # killed by SIGKILL when the grace period expires, having closed nothing.
     #
-    # `bin/database_role` is sourced, not run: it substitutes the restricted
-    # application role for the owner in this process's environment, which a child
-    # could not do. `web` and `worker` are the only two services to source it.
+    # `bin/database_role` is sourced, not run: it raises in this process's
+    # environment the flag `config/database.yml` reads to connect with the
+    # restricted application role, which a child could not do. `web` and
+    # `worker` are the only two services to source it.
     #
     # The server listens on the very port the host publishes, and not on 3000
     # behind a mapping: `URL_OOTS_FRANCE` has two audiences on a local stack —
@@ -179,10 +192,16 @@ services:
     depends_on:
       - postgres
 
+  # The owner and the database of the application, under the names
+  # `config/database.yml` connects with, and the password `.env` gives the
+  # application too. Read when the volume is created and never after: changing
+  # them on a running stack renames nothing.
   postgres:
     image: postgres:19-alpine
-    env_file:
-      - ./.env.postgres
+    environment:
+      POSTGRES_USER: oots_france
+      POSTGRES_DB: oots_france
+      POSTGRES_PASSWORD: ${MOT_DE_PASSE_BASE_DE_DONNEES:?à renseigner dans .env, cf. .env.template}
     # Published so the suite can run outside the container, with
     # `HOTE_BASE_DE_DONNEES=localhost PORT_BASE_DE_DONNEES=`, followed by the
     # value `.env` gives `PORT_POSTGRES`. The reference one, 5433, differs from
@@ -198,7 +217,6 @@ services:
 
   domibus:
     image: code.europa.eu:4567/edelivery/docker/domibus-tomcat10:5.2.2-JEE10
-    <<: *env-domibus
     # The image reads its two passwords from files and nowhere else: its
     # entrypoint stops when one is missing. The database one goes by the name the `mysql` image reads it under, rather
     # than this image's default `secret-database`: one secret for both sides.
@@ -206,10 +224,11 @@ services:
       - secret-database-mysql
       - secret-activemq
     environment:
-      - DB_TYPE=MySQL
-      - DB_HOST=mysql
-      - DB_PORT=3306
-      - DB_PASS_FILE=secret-database-mysql
+      <<: *domibus-database
+      DB_TYPE: MySQL
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_PASS_FILE: secret-database-mysql
       # The image rewrites only these two levels in logback.xml, and leaves
       # eu.domibus at DEBUG. INFO would not be enough: the authentication of each
       # request logs « [SEC-001] Unsecure login is allowed » at that level. What
@@ -219,17 +238,16 @@ services:
       # These two variables are read only when ./domibus is created: to change a
       # level on a running stack, edit domibus/logback.xml, which Domibus
       # re-reads every 10 s.
-      - LOGGER_LEVEL_EU_DOMIBUS=WARN
+      LOGGER_LEVEL_EU_DOMIBUS: WARN
       # Setting org.apache.cxf to INFO makes the SOAP envelopes appear.
-      - LOGGER_LEVEL_ORG_APACHE_CXF=WARN
-      - CHECK_DEFAULT_PASSWD=false
-      - KEYSTORE_PASSWD=${MOT_DE_PASSE_KEYSTORE_TRUSTSTORE:?à renseigner dans .env, cf. .env.template}
-      - TRUSTSTORE_PASSWD=${MOT_DE_PASSE_KEYSTORE_TRUSTSTORE:?à renseigner dans .env, cf. .env.template}
+      LOGGER_LEVEL_ORG_APACHE_CXF: WARN
+      CHECK_DEFAULT_PASSWD: "false"
+      KEYSTORE_PASSWD: ${MOT_DE_PASSE_KEYSTORE_TRUSTSTORE:?à renseigner dans .env, cf. .env.template}
+      TRUSTSTORE_PASSWD: ${MOT_DE_PASSE_KEYSTORE_TRUSTSTORE:?à renseigner dans .env, cf. .env.template}
       # The image's entrypoint injects SERVER_INIT_PROPERTIES into JAVA_OPTS.
       # It is the only way to fix a property that is not lost the next time the
       # image reinitialises ./domibus.
-      - >-
-        SERVER_INIT_PROPERTIES=
+      SERVER_INIT_PROPERTIES: >-
         -Ddomibus.metrics.slf4j.reporter.enable=false
         -Ddomibus.metrics.monitor.jms.queues=false
         -Ddomibus.metrics.monitor.memory=false
@@ -258,10 +276,10 @@ services:
   #
   # The image sets MYSQL_PASSWORD_FILE and MYSQL_ROOT_PASSWORD_FILE itself, and
   # MySQL's entrypoint refuses a variable alongside its `_FILE`: neither password
-  # may reach this container through `.env.domibus`.
+  # may reach this container through `environment`.
   mysql:
     image: code.europa.eu:4567/edelivery/docker/domibus-mysql8:5.2.2-JEE10
-    <<: *env-domibus
+    environment: *domibus-database
     secrets:
       - secret-database-mysql
       - secret-database-mysql-root

@@ -21,12 +21,6 @@ set -e
 
 cd "$(dirname "$0")/.."
 
-# The variable scripts/secret_variables deliberately leaves out, being a recopy
-# that scripts/ci/prepare_environment.sh keeps equal to POSTGRES_PASSWORD.
-# Checked all the same: the file it lives in is hand-editable, and a recopy
-# left behind is as readable as its original.
-RECOPIES="MOT_DE_PASSE_BASE_DE_DONNEES"
-
 # The one name no template declares, and must not: declared empty, `RAILS_ENV=`
 # would make the test suites run in `development` — see .env.oots.template. Its
 # own check is at the end. Any other name a template fails to declare is a
@@ -166,7 +160,7 @@ annuairesDeProduction() {
   [ "$(valeur ENVIRONNEMENT_SERVICES_COMMUNS "$1" | tr '[:upper:]' '[:lower:]')" = prod ]
 }
 
-for nom in $NOMS $RECOPIES; do
+for nom in $NOMS; do
   gabarit=$(gabaritDe "$nom")
 
   if [ -z "$gabarit" ]; then

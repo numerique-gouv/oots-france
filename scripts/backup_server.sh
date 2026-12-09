@@ -6,8 +6,8 @@
 # exchange log do not travel with what they protect.
 #
 # Each export is checked complete before the directory takes its final name;
-# a failure leaves no directory behind. Only the SAUVEGARDES_GARDEES most
-# recent are kept, and always the one the last update took.
+# a failure leaves no directory behind. Only the GARDEES most recent are kept,
+# and always the one the last update took.
 #
 # Usage: make backup   (or scripts/backup_server.sh [name])
 #   name  the UTC date to give the directory, AAAA-MM-JJTHHMMSS; now by default
@@ -20,24 +20,12 @@ set -e
 
 cd "$(dirname "$0")/.."
 
-# The values of a .env* cannot be sourced with `.`: they carry JSON braces and
-# `&`. The ones the rest needs are taken out of it.
-lisVariable() {
-  valeur=$(sed -n "s/^$1=//p" "$2" | head -n 1)
-  valeur="${valeur%% #*}"
-  if [ -z "$valeur" ]; then
-    echo "❌ $1 est absente de $2 : compléter ce fichier." >&2
-    exit 1
-  fi
-  echo "$valeur"
-}
+# How many backups the machine keeps, those of `make backup` as those `make
+# update` takes before migrations. Each carries a copy of the exchange log,
+# which the nightly purge does not reach.
+GARDEES=7
 
-GARDEES=$(lisVariable SAUVEGARDES_GARDEES .env)
-if ! echo "$GARDEES" | grep -qxE '[0-9]+' || [ "$GARDEES" -lt 1 ]; then
-  echo "❌ SAUVEGARDES_GARDEES vaut « $GARDEES » dans .env : un nombre entier d'au moins 1." >&2
-  exit 1
-fi
-NOM_BASE=$(lisVariable NOM_BASE_DE_DONNEES .env.oots)
+. scripts/postgres_versions.sh
 
 # A date and nothing else: the retention orders backups by name.
 NOM="${1:-$(date -u +%Y-%m-%dT%H%M%S)}"
@@ -80,7 +68,7 @@ termine() {
 # Without owner nor privileges: a fresh volume holds no application role, and a
 # GRANT to it would stop the import. `rails db:privileges` lays them again.
 echo "→ Base de l'application"
-docker compose exec -T postgres sh -c 'pg_dump --no-owner --no-privileges -U "$POSTGRES_USER" "$1"' sh "$NOM_BASE" \
+docker compose exec -T postgres sh -c 'pg_dump --no-owner --no-privileges -U "$POSTGRES_USER" "$1"' sh "$BASE_APPLICATION" \
   > "$EN_COURS/application.sql" || echoue "l'export de la base de l'application a échoué"
 termine "$EN_COURS/application.sql" '^-- PostgreSQL database dump complete' \
   || echoue "l'export de la base de l'application est tronqué"

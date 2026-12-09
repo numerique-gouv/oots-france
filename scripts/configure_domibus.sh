@@ -23,13 +23,13 @@
 #                               else 8180) composes http://localhost:<port>/domibus
 #   DOMIBUS_ADMIN               console admin account (admin)
 #   DOMIBUS_MOT_DE_PASSE_ADMIN  console password (123456) — in no file
-#   LOGIN_API_REST              Plugin User to create (.env.oots)
-#   MOT_DE_PASSE_API_REST       its password (.env.oots) — 16 to 32 characters,
+#   MOT_DE_PASSE_API_REST       the password of the Plugin User to create
+#                               (.env.oots) — 16 to 32 characters,
 #                               with an upper case, a lower case, a digit and a
 #                               special character, failing which Domibus refuses
 #                               it
-#   LOGIN_NOTIFICATION_DOMIBUS  the credentials the gateway puts on the
 #   MOT_DE_PASSE_NOTIFICATION_DOMIBUS
+#                               the password the gateway puts on the
 #                               notifications it pushes at us (.env.oots), which
 #                               the application checks against that same file
 #   IDENTIFIANT_EXPEDITEUR_DOMIBUS
@@ -97,11 +97,16 @@ if [ -z "${URL_NOTIFICATION:-}" ]; then
   exige PORT_OOTS_FRANCE .env
   URL_NOTIFICATION="http://web:$PORT_OOTS_FRANCE/domibus/notifications"
 fi
-exige LOGIN_NOTIFICATION_DOMIBUS .env.oots
+# The two accounts, the same on every deployment: the Plugin User the
+# application calls the gateway with, `DomibusClient::LOGIN`, and the login the
+# gateway puts on its notifications, `DomibusNotificationsController::LOGIN`.
+# spec/ci/fixed_names_spec.rb refuses the two writings drifting apart.
+COMPTE_PLUGIN=oots_ci
+COMPTE_NOTIFICATION=domibus_push
+
 exige MOT_DE_PASSE_NOTIFICATION_DOMIBUS .env.oots
 
 if [ -z "$ETAPE" ]; then
-  exige LOGIN_API_REST .env.oots
   exige MOT_DE_PASSE_API_REST .env.oots
   exige MOT_DE_PASSE_KEYSTORE_TRUSTSTORE .env
   exige IDENTIFIANT_EXPEDITEUR_DOMIBUS .env.oots
@@ -482,14 +487,14 @@ chargePMode() {
 # Recreating an existing Plugin User fails: one is created only where missing, so
 # that the script can be replayed without error.
 creePluginUser() {
-  echo "→ Vérification du Plugin User $LOGIN_API_REST"
+  echo "→ Vérification du Plugin User $COMPTE_PLUGIN"
   existe=$(appelAuthentifie "$URL_DOMIBUS/rest/internal/admin/plugin/users?pageSize=100&page=0&authType=BASIC" \
     | sansPrefixeJSON \
     | python3 -c "
 import json, sys
 utilisateurs = json.load(sys.stdin).get('entries') or []
 print('oui' if any(u.get('userName') == sys.argv[1] for u in utilisateurs) else 'non')
-" "$LOGIN_API_REST")
+" "$COMPTE_PLUGIN")
 
   if [ "$existe" = "oui" ]; then
     echo "  déjà présent, rien à faire"
@@ -499,7 +504,7 @@ print('oui' if any(u.get('userName') == sys.argv[1] for u in utilisateurs) else 
   codeUtilisateur=$(appelAvecCode \
     -X PUT "$URL_DOMIBUS/rest/internal/admin/plugin/users" \
     -H 'Content-Type: application/json' \
-    -d "[{\"userName\":\"$LOGIN_API_REST\",\"password\":\"$MOT_DE_PASSE_API_REST\",\"authRoles\":\"ROLE_ADMIN\",\"authenticationType\":\"BASIC\",\"status\":\"NEW\",\"active\":true,\"suspended\":false,\"domain\":\"default\",\"originalUser\":null,\"certificateId\":null}]")
+    -d "[{\"userName\":\"$COMPTE_PLUGIN\",\"password\":\"$MOT_DE_PASSE_API_REST\",\"authRoles\":\"ROLE_ADMIN\",\"authenticationType\":\"BASIC\",\"status\":\"NEW\",\"active\":true,\"suspended\":false,\"domain\":\"default\",\"originalUser\":null,\"certificateId\":null}]")
   if [ "$codeUtilisateur" != "204" ]; then
     echo "❌ Création du Plugin User refusée ($codeUtilisateur) : $(messageDomibus)" >&2
     echo "   Mot de passe non conforme ? 16 à 32 caractères, majuscule, minuscule, chiffre et spécial." >&2
@@ -562,10 +567,10 @@ testeLaPasserelle() {
   # test.
   echo "→ Vérification de l'accès à l'annuaire des parties"
   codePartie=$(curl -sS -o /dev/null -w '%{http_code}' \
-    -u "$LOGIN_API_REST:$MOT_DE_PASSE_API_REST" \
+    -u "$COMPTE_PLUGIN:$MOT_DE_PASSE_API_REST" \
     "$URL_DOMIBUS/ext/party?name=$PARTIE" || true)
   if [ "$codePartie" != "200" ]; then
-    echo "❌ L'annuaire des parties répond $codePartie au Plugin User $LOGIN_API_REST." >&2
+    echo "❌ L'annuaire des parties répond $codePartie au Plugin User $COMPTE_PLUGIN." >&2
     exit 1
   fi
 
@@ -671,7 +676,7 @@ cat >> "$PROPRIETES_PLUGIN" <<'FIN_BLOC'
 # --- OOTS-France: push to backend (written by configure_domibus.sh)
 wsplugin.push.enabled=true
 wsplugin.push.alert.active=true
-wsplugin.push.auth.username=$LOGIN_NOTIFICATION_DOMIBUS
+wsplugin.push.auth.username=$COMPTE_NOTIFICATION
 wsplugin.push.auth.password=$MOT_DE_PASSE_NOTIFICATION_DOMIBUS
 wsplugin.push.rules.oots=Notification des messages arrivant pour nous et des remises en échec
 wsplugin.push.rules.oots.endpoint=$URL_NOTIFICATION
@@ -720,5 +725,5 @@ if [ -n "$FICHIER_PMODE" ]; then
 else
   PMODE="PMode conservé"
 fi
-echo "✅ Domibus configuré : $STORES, $PMODE, Plugin User $LOGIN_API_REST opérationnel, backendWSPlugin en tête des filtres, message de test acquitté"
+echo "✅ Domibus configuré : $STORES, $PMODE, Plugin User $COMPTE_PLUGIN opérationnel, backendWSPlugin en tête des filtres, message de test acquitté"
 echo "   Notification vers le dorsal écrite ; redémarrer la passerelle pour qu'elle s'applique."

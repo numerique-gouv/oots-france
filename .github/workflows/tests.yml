@@ -29,12 +29,9 @@ env:
   CLE_CHIFFREMENT_JOURNAL: journal_cle_de_chiffrement_pour_integration_continue
   CLE_CHIFFREMENT_DETERMINISTE_JOURNAL: journal_cle_deterministe_pour_integration_continue
   SEL_DERIVATION_CLES_JOURNAL: journal_sel_de_derivation_pour_integration_continue
-  DUREE_RETENTION_JOURNAL_MOIS: 12
   HOTE_BASE_DE_DONNEES: localhost
   PORT_BASE_DE_DONNEES: 5432
-  UTILISATEUR_BASE_DE_DONNEES: oots_france
   MOT_DE_PASSE_BASE_DE_DONNEES: oots_france
-  NOM_BASE_DE_DONNEES: oots_france
 
 jobs:
   controles_rapides:
@@ -78,7 +75,10 @@ jobs:
       - name: Joue toutes les migrations sur une base vide
         env:
           RAILS_ENV: test
-          NOM_BASE_DE_DONNEES: oots_france_rejeu
+          # A database of its own, not the suite's `oots_france_test`: Rails
+          # merges the address over `config/database.yml`, the database name
+          # included.
+          DATABASE_URL: postgres://oots_france:oots_france@localhost:5432/oots_france_rejeu
           SCHEMA: ${{ runner.temp }}/schema_du_rejeu.rb
         run: bundle exec rails db:migrate
 

@@ -11,6 +11,12 @@
 # leaves the application without a database: scripts/upgrade_postgres.sh moves
 # the data across, and nothing else recreates the container across versions.
 
+# The database of the application, under the name `POSTGRES_DB` creates it in
+# docker-compose.yml and config/database.yml connects to — the same on every
+# deployment, and spec/ci/fixed_names_spec.rb refuses the writings
+# drifting apart. Here because every script that names it sources this file.
+BASE_APPLICATION=oots_france
+
 versionArbre() {
   _pg_images=$(docker compose config --images) || return 1
   _pg_version=$(echo "$_pg_images" | sed -n 's/^postgres:\([0-9][0-9]*\).*/\1/p' | head -n 1)

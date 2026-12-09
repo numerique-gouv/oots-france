@@ -52,8 +52,24 @@ RSpec.describe 'scripts/update_server.sh' do
     expect(docker_calls).to include('tag oots-france-app-spec oots-france-app-spec:precedente')
   end
 
+  # A variable docker-compose.yml interpolates under `:?`, missing from `.env`,
+  # empties the name of the image to keep: the run stops on the check that
+  # names it, before recording a departure the rollback could not lead to.
+  it 'ne consigne aucun départ quand les fichiers d’environnement sont incomplets' do
+    write('scripts/check_environment.sh', "#!/bin/sh\necho 'MOT_DE_PASSE_BASE_DE_DONNEES manque' >&2\nexit 1\n")
+    a = commit('A')
+    commit('B')
+
+    output, status = update(departure: a)
+
+    expect(status).not_to be_success
+    expect(output).to include('MOT_DE_PASSE_BASE_DE_DONNEES manque')
+    expect(File).not_to exist(path('sauvegardes/.mise-a-jour'))
+    expect(docker_calls.grep(/tag|config --images/)).to be_empty
+  end
+
   it 'construit pour un serveur l’image sans navigateur ni compilateur' do
-    write('.env.oots', "NOM_BASE_DE_DONNEES=oots_france\nRAILS_ENV=production\n")
+    write('.env.oots', "RAILS_ENV=production\n")
     commit('A')
 
     output, status = update

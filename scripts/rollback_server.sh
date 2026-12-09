@@ -69,8 +69,6 @@ if ! git diff --quiet HEAD; then
   exit 1
 fi
 
-NOM_BASE=$(lisVariable NOM_BASE_DE_DONNEES .env.oots)
-
 # No image of an older major version serves the cluster: past an upgrade of
 # PostgreSQL, the fix is carried forward.
 . scripts/postgres_versions.sh
@@ -90,7 +88,7 @@ fi
 # cluster is not.
 echo "→ Schéma de la base, contre $COURT"
 scripts/start_postgres.sh --en-service > /dev/null
-APPLIQUEES=$(docker compose exec -T postgres sh -c 'psql -tA -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" -c "SELECT version FROM schema_migrations ORDER BY version"' sh "$NOM_BASE")
+APPLIQUEES=$(docker compose exec -T postgres sh -c 'psql -tA -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" -c "SELECT version FROM schema_migrations ORDER BY version"' sh "$BASE_APPLICATION")
 CONNUES=$(git ls-tree --name-only "$COMMIT" db/migrate/ | sed -n 's|^db/migrate/\([0-9]*\)_.*|\1|p')
 
 INCONNUES=""

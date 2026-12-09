@@ -18,16 +18,6 @@ set -e
 
 cd "$(dirname "$0")/.."
 
-lisVariable() {
-  valeur=$(sed -n "s/^$1=//p" "$2" | head -n 1)
-  valeur="${valeur%% #*}"
-  if [ -z "$valeur" ]; then
-    echo "❌ $1 est absente de $2 : compléter ce fichier." >&2
-    exit 1
-  fi
-  echo "$valeur"
-}
-
 refuse() {
   echo "❌ $1" >&2
   exit 1
@@ -71,8 +61,6 @@ if [ -n "$ENTIERE" ]; then
   lisible nginx.tgz
 fi
 
-NOM_BASE=$(lisVariable NOM_BASE_DE_DONNEES .env.oots)
-
 . scripts/postgres_versions.sh
 
 postgres() {
@@ -84,12 +72,12 @@ scripts/start_postgres.sh > /dev/null
 # Assigned before being tested, so that a failing query stops the script
 # rather than passing for a database that does not exist.
 TABLES=0
-EXISTE=$(postgres -d postgres -c "SELECT 1 FROM pg_database WHERE datname = '$NOM_BASE'")
+EXISTE=$(postgres -d postgres -c "SELECT 1 FROM pg_database WHERE datname = '$BASE_APPLICATION'")
 if [ -n "$EXISTE" ]; then
-  TABLES=$(postgres -d "$NOM_BASE" -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+  TABLES=$(postgres -d "$BASE_APPLICATION" -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
 fi
 if [ "$TABLES" -gt 0 ] && ! demande application; then
-  refuse "La base $NOM_BASE porte $TABLES tables, que la restauration effacerait avec tout ce qui s'y est écrit depuis la sauvegarde : le demander par ECRASER=application."
+  refuse "La base $BASE_APPLICATION porte $TABLES tables, que la restauration effacerait avec tout ce qui s'y est écrit depuis la sauvegarde : le demander par ECRASER=application."
 fi
 
 # What runs now is what runs after, as long as the schema put back is the one
@@ -110,8 +98,8 @@ docker compose stop web worker fake-france-connect
 # application role again, and creates it on a fresh volume. Loaded in one
 # transaction: an error leaves an empty database, never half of one.
 echo "→ Base de l'application, depuis $NOM"
-printf 'DROP DATABASE IF EXISTS "%s" WITH (FORCE);\nCREATE DATABASE "%s";\n' "$NOM_BASE" "$NOM_BASE" | postgres -d postgres > /dev/null
-postgres -q -1 -d "$NOM_BASE" < "$REPERTOIRE/application.sql" > /dev/null
+printf 'DROP DATABASE IF EXISTS "%s" WITH (FORCE);\nCREATE DATABASE "%s";\n' "$BASE_APPLICATION" "$BASE_APPLICATION" | postgres -d postgres > /dev/null
+postgres -q -1 -d "$BASE_APPLICATION" < "$REPERTOIRE/application.sql" > /dev/null
 docker compose run --rm --no-deps web bundle exec rails db:privileges
 
 if [ -n "$ENTIERE" ]; then

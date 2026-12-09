@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes the four .env* files of a server, with secrets of its own.
+# Writes the .env* files of a server, with secrets of its own.
 #
 # It prompts for nothing. Every secret scripts/secret_variables names is
 # generated here, but those marked `fourni`, which the operator passes; the

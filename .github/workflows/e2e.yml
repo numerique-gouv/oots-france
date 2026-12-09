@@ -37,15 +37,13 @@ jobs:
     # PORT_OOTS_FRANCE is here for the same reason: `prepare_environment.sh`
     # writes it into .env, and `configure_domibus.sh` composes out of it the
     # address the gateway pushes its notifications at. Declared once, the two
-    # cannot drift. The notification pair likewise: written into .env.oots by
+    # cannot drift. The notification password likewise: written into .env.oots by
     # the first, put on the gateway's pushes by the second, and checked by the
     # application against the file.
     env:
-      LOGIN_API_REST: oots_ci
       MOT_DE_PASSE_API_REST: 'Ci-OotsFrance-2026!'
       MOT_DE_PASSE_KEYSTORE_TRUSTSTORE: test123
       PORT_OOTS_FRANCE: 3000
-      LOGIN_NOTIFICATION_DOMIBUS: domibus_push
       MOT_DE_PASSE_NOTIFICATION_DOMIBUS: 'Push-OotsFrance-2026!'
 
     steps:
@@ -146,8 +144,8 @@ jobs:
         # keystore just loaded kept, the notification block written once.
         run: |
           set -o pipefail
-          env -u LOGIN_API_REST -u MOT_DE_PASSE_API_REST -u MOT_DE_PASSE_KEYSTORE_TRUSTSTORE \
-            -u PORT_OOTS_FRANCE -u LOGIN_NOTIFICATION_DOMIBUS -u MOT_DE_PASSE_NOTIFICATION_DOMIBUS \
+          env -u MOT_DE_PASSE_API_REST -u MOT_DE_PASSE_KEYSTORE_TRUSTSTORE \
+            -u PORT_OOTS_FRANCE -u MOT_DE_PASSE_NOTIFICATION_DOMIBUS \
             scripts/configure_domibus.sh | tee rejeu.log
           grep -q 'keystore et truststore conservés, PMode conservé' rejeu.log
           BLOCS=$(docker compose exec -T domibus \

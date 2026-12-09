@@ -71,7 +71,7 @@ RSpec.describe 'scripts/configure_domibus.sh' do
   CONFIGURE_DOMIBUS = File.expand_path('../../scripts/configure_domibus.sh', __dir__)
   READ_VARIABLES = %w[
     PORT_OOTS_FRANCE PORT_DOMIBUS URL_NOTIFICATION MOT_DE_PASSE_KEYSTORE_TRUSTSTORE
-    LOGIN_API_REST MOT_DE_PASSE_API_REST LOGIN_NOTIFICATION_DOMIBUS MOT_DE_PASSE_NOTIFICATION_DOMIBUS
+    MOT_DE_PASSE_API_REST MOT_DE_PASSE_NOTIFICATION_DOMIBUS
     FICHIER_PMODE REPERTOIRE_KEYSTORE_TRUSTSTORE DOMIBUS_MOT_DE_PASSE_ADMIN IDENTIFIANT_EXPEDITEUR_DOMIBUS
   ].freeze
   PLUGIN_PROPERTIES = "wsplugin.push.enabled=false\nwsplugin.mode=PUSH".freeze
@@ -94,9 +94,7 @@ RSpec.describe 'scripts/configure_domibus.sh' do
       MOT_DE_PASSE_KEYSTORE_TRUSTSTORE=test123
     ENV
     write_env_oots(
-      'LOGIN_API_REST' => 'oots_spec',
       'MOT_DE_PASSE_API_REST' => 'Spec-OotsFrance-2026!',
-      'LOGIN_NOTIFICATION_DOMIBUS' => 'domibus_push',
       'MOT_DE_PASSE_NOTIFICATION_DOMIBUS' => 'Push&{"a":1}',
       'IDENTIFIANT_EXPEDITEUR_DOMIBUS' => 'AP_FR_01'
     )
@@ -124,8 +122,10 @@ RSpec.describe 'scripts/configure_domibus.sh' do
   end
 
   describe 'notification' do
+    # CA9: the login is the code's, whatever a leftover line of `.env.oots`
+    # says.
     it 'writes the plugin properties with the values of the .env files, without calling the console' do
-      write_env_oots('LOGIN_NOTIFICATION_DOMIBUS' => 'domibus_push', 'MOT_DE_PASSE_NOTIFICATION_DOMIBUS' => 'Push&{"a":1}')
+      write_env_oots('LOGIN_NOTIFICATION_DOMIBUS' => 'autre', 'MOT_DE_PASSE_NOTIFICATION_DOMIBUS' => 'Push&{"a":1}')
 
       output, status = run_script('notification')
 
@@ -158,12 +158,12 @@ RSpec.describe 'scripts/configure_domibus.sh' do
   end
 
   it 'stops before authenticating when a variable is in neither the command nor its file' do
-    write_env_oots('LOGIN_API_REST' => 'oots_spec', 'MOT_DE_PASSE_API_REST' => 'x', 'MOT_DE_PASSE_NOTIFICATION_DOMIBUS' => 'y')
+    write_env_oots('MOT_DE_PASSE_API_REST' => 'x')
 
     output, status = run_script
 
     expect(status).not_to be_success
-    expect(output).to include('LOGIN_NOTIFICATION_DOMIBUS', '.env.oots')
+    expect(output).to include('MOT_DE_PASSE_NOTIFICATION_DOMIBUS', '.env.oots')
     expect(output).not_to include('Authentification')
     expect(properties).to eq(PLUGIN_PROPERTIES)
   end
@@ -353,7 +353,7 @@ RSpec.describe 'scripts/configure_domibus.sh' do
         { 'GET /rest/internal/admin/pmode/current' => current_pmode,
           'GET /rest/internal/admin/pmode/7' => [200, EXAMPLE_PMODE],
           'GET /rest/internal/admin/keystore/list' => keystore_with_key,
-          'GET /rest/internal/admin/plugin/users' => [200, ")]}',\n{\"entries\":[{\"userName\":\"oots_spec\"}]}"],
+          'GET /rest/internal/admin/plugin/users' => [200, ")]}',\n{\"entries\":[{\"userName\":\"oots_ci\"}]}"],
           'PUT /rest/internal/admin/messagefilters' => [200, ''] }
       end
 

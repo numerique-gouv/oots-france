@@ -8,8 +8,7 @@ require 'open3'
 RSpec.describe 'scripts/check_secrets.sh' do
   let(:root) { Pathname(File.expand_path('../..', __dir__)) }
   let(:secrets) do
-    root.join('scripts/secret_variables').readlines.filter_map { |line| line[/\A([A-Z_0-9]+)\s/, 1] } +
-      %w[MOT_DE_PASSE_BASE_DE_DONNEES]
+    root.join('scripts/secret_variables').readlines.filter_map { |line| line[/\A([A-Z_0-9]+)\s/, 1] }
   end
   let(:public_token) { template_value('JETON_API_PARTICULIER') }
 
@@ -125,11 +124,14 @@ RSpec.describe 'scripts/check_secrets.sh' do
     end
   end
 
-  it 'refuse toujours une autre valeur de développement' do
+  # CA14: the password of the owner of the database is written once, and so
+  # named once.
+  it 'refuse toujours une autre valeur de développement, le mot de passe de la base sous son seul nom' do
     output, status = verdict_with('JETON_API_PARTICULIER' => public_token,
-      'POSTGRES_PASSWORD' => template_value('POSTGRES_PASSWORD'))
+      'MOT_DE_PASSE_BASE_DE_DONNEES' => template_value('MOT_DE_PASSE_BASE_DE_DONNEES'))
 
     expect(status).not_to be_success
-    expect(output).to include('POSTGRES_PASSWORD porte encore la valeur de développement')
+    expect(output).to include('.env : MOT_DE_PASSE_BASE_DE_DONNEES porte encore la valeur de développement')
+    expect(output.scan('porte encore la valeur de développement').size).to eq(1)
   end
 end

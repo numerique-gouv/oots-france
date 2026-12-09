@@ -18,6 +18,7 @@ RSpec.describe 'scripts/backup_server.sh' do
     expect(backups).to contain_exactly(match(/\A\d{4}-\d\d-\d\dT\d{6}\z/))
     expect(Dir.children(path('sauvegardes', backups.first))).to contain_exactly('application.sql', 'passerelle.sql', 'domibus.tgz')
     expect(archived(backups.first, 'domibus.tgz')).to include('./.configured', './keystores/gateway_keystore.p12')
+    expect(docker_calls.grep(/pg_dump/)).to contain_exactly(end_with(' oots_france'))
   end
 
   it 'ne laisse lire la sauvegarde qu’à l’exploitant, elle porte des clés privées' do
@@ -41,7 +42,7 @@ RSpec.describe 'scripts/backup_server.sh' do
   it 'refuse un cluster d’une autre version que l’arbre, sans rien écrire ni retirer' do
     write('sauvegardes/2026-12-01T000000/application.sql', '')
 
-    output, status = run_script('backup_server.sh', FAUX_VERSION_CLUSTER: '18', SAUVEGARDES_GARDEES: '1')
+    output, status = run_script('backup_server.sh', FAUX_VERSION_CLUSTER: '18')
 
     expect(status).not_to be_success
     expect(output).to include('make upgrade-postgres')
@@ -72,17 +73,6 @@ RSpec.describe 'scripts/backup_server.sh' do
     expect(status).not_to be_success
     expect(output).to include('n\'est pas une date')
     expect(docker_calls).to be_empty
-  end
-
-  %w[0 00].each do |zero|
-    it "refuse SAUVEGARDES_GARDEES=#{zero}, qui retirerait la sauvegarde à peine écrite" do
-      write('.env', "MYSQL_ROOT_PASSWORD=root_ci\nSAUVEGARDES_GARDEES=#{zero}\n")
-
-      output, status = run_script('backup_server.sh')
-
-      expect(status).not_to be_success
-      expect(output).to include("SAUVEGARDES_GARDEES vaut « #{zero} »")
-    end
   end
 
   it 'sort en erreur sur un export tronqué de la passerelle, et ne laisse aucun répertoire' do
@@ -119,12 +109,18 @@ RSpec.describe 'scripts/backup_server.sh' do
       expect(backups.size).to eq(7)
     end
 
-    it 'garde le nombre que SAUVEGARDES_GARDEES fixe' do
-      write('.env', "MYSQL_ROOT_PASSWORD=root_ci\nSAUVEGARDES_GARDEES=3\n")
+    # CA11: seven, whatever a leftover line of `.env` says, and the one
+    # the last update took on top of them.
+    it 'en garde sept et celle de la dernière mise à jour, quoi que .env porte encore' do
+      FileUtils.mkdir_p(path('sauvegardes', '2026-10-31T000000'))
+      write('sauvegardes/.mise-a-jour', "ETAT=terminee\nCOMMIT=abc\nSAUVEGARDE=2026-10-31T000000\n")
+      write('.env', "MYSQL_ROOT_PASSWORD=root_ci\nSAUVEGARDES_GARDEES=1\n")
 
-      run_script('backup_server.sh', '2026-12-04T120000')
+      output, status = run_script('backup_server.sh', '2026-12-04T120000')
 
-      expect(backups).to eq(%w[2026-11-06T000000 2026-11-07T000000 2026-12-04T120000])
+      expect(status).to be_success, output
+      expect(backups).to eq(%w[2026-10-31T000000 2026-11-02T000000 2026-11-03T000000 2026-11-04T000000
+                               2026-11-05T000000 2026-11-06T000000 2026-11-07T000000 2026-12-04T120000])
     end
 
     it 'ne touche pas à ce qui n’est pas une sauvegarde datée' do

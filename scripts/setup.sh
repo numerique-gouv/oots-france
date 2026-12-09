@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 echo "→ Fichiers d'environnement"
 
 MANQUANTS=""
-for fichier in .env .env.domibus .env.oots .env.postgres; do
+for fichier in .env .env.oots; do
   [ -e "$fichier" ] || MANQUANTS="$MANQUANTS $fichier"
 done
 

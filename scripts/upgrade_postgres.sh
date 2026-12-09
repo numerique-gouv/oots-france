@@ -21,17 +21,6 @@ set -e
 cd "$(dirname "$0")/.."
 . scripts/postgres_versions.sh
 
-lisVariable() {
-  valeur=$(sed -n "s/^$1=//p" "$2" | head -n 1)
-  valeur="${valeur%% #*}"
-  if [ -z "$valeur" ]; then
-    echo "❌ $1 est absente de $2 : compléter ce fichier." >&2
-    exit 1
-  fi
-  echo "$valeur"
-}
-
-NOM_BASE=$(lisVariable NOM_BASE_DE_DONNEES .env.oots)
 RELANCE="${RELANCE:-make upgrade-postgres}"
 
 ARBRE=$(versionArbre)
@@ -145,8 +134,8 @@ neuf() {
 }
 
 PAS=export
-echo "→ Export de $NOM_BASE"
-docker exec "$CONTENEUR" sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump --no-owner --no-privileges -h postgres -U "$POSTGRES_USER" "$1"' sh "$NOM_BASE" > "$EXPORT"
+echo "→ Export de $BASE_APPLICATION"
+docker exec "$CONTENEUR" sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump --no-owner --no-privileges -h postgres -U "$POSTGRES_USER" "$1"' sh "$BASE_APPLICATION" > "$EXPORT"
 if ! tail -n 5 "$EXPORT" | grep -q '^-- PostgreSQL database dump complete'; then
   echo "❌ L'export est tronqué." >&2
   exit 1
@@ -154,8 +143,8 @@ fi
 
 PAS=chargement
 echo "→ Chargement dans PostgreSQL $ARBRE"
-printf 'DROP DATABASE IF EXISTS "%s" WITH (FORCE);\nCREATE DATABASE "%s";\n' "$NOM_BASE" "$NOM_BASE" | neuf -d postgres > /dev/null
-neuf -q -1 -d "$NOM_BASE" < "$EXPORT" > /dev/null
+printf 'DROP DATABASE IF EXISTS "%s" WITH (FORCE);\nCREATE DATABASE "%s";\n' "$BASE_APPLICATION" "$BASE_APPLICATION" | neuf -d postgres > /dev/null
+neuf -q -1 -d "$BASE_APPLICATION" < "$EXPORT" > /dev/null
 
 # Exact counts, not the planner's estimates: query_to_xml runs one count per
 # table inside a single statement.
@@ -166,16 +155,16 @@ COMPTES="SELECT n.nspname || '.' || c.relname || ' ' || (xpath('/row/n/text()', 
 # Each reading is assigned on its own, never at the end of a pipeline: a query
 # that fails must stop the run, not pass for an empty database on both sides.
 migrations() {
-  _table=$("$1" -d "$NOM_BASE" -c "SELECT to_regclass('public.schema_migrations') IS NOT NULL") || return 1
+  _table=$("$1" -d "$BASE_APPLICATION" -c "SELECT to_regclass('public.schema_migrations') IS NOT NULL") || return 1
   [ "$_table" = t ] || return 0
-  "$1" -d "$NOM_BASE" -c "SELECT version FROM schema_migrations ORDER BY version"
+  "$1" -d "$BASE_APPLICATION" -c "SELECT version FROM schema_migrations ORDER BY version"
 }
-AVANT=$(ancien -d "$NOM_BASE" -c "$COMPTES")
-APRES=$(neuf -d "$NOM_BASE" -c "$COMPTES")
+AVANT=$(ancien -d "$BASE_APPLICATION" -c "$COMPTES")
+APRES=$(neuf -d "$BASE_APPLICATION" -c "$COMPTES")
 MIGRATIONS_AVANT=$(migrations ancien)
 MIGRATIONS_APRES=$(migrations neuf)
 if [ -z "$AVANT" ]; then
-  echo "❌ L'ancien cluster ne compte aucune table dans $NOM_BASE : rien à comparer." >&2
+  echo "❌ L'ancien cluster ne compte aucune table dans $BASE_APPLICATION : rien à comparer." >&2
   exit 1
 fi
 AVANT=$(echo "$AVANT" | LC_ALL=C sort)

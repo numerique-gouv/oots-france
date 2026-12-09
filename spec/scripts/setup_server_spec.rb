@@ -29,6 +29,17 @@ RSpec.describe 'scripts/setup_server.sh' do
     end
   end
 
+  # CA14: the password of the owner of the database, on its one line of `.env`.
+  it 'engenders the password of the database on its one line' do
+    run_with({}) do |output, status, directory|
+      expect(status).to be_success, output
+      lines = directory.glob('.env*').reject { |file| file.extname == '.template' }
+        .flat_map { |file| file.readlines.grep(/\AMOT_DE_PASSE_BASE_DE_DONNEES=/).map { [file.basename.to_s, it] } }
+      expect(lines.map(&:first)).to eq(['.env'])
+      expect(lines.first.last).to match(/\AMOT_DE_PASSE_BASE_DE_DONNEES=\h{32}\n\z/)
+    end
+  end
+
   it 'demands the token where the deployment joins another address' do
     run_with('URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr') do |output, status|
       expect(status).not_to be_success
