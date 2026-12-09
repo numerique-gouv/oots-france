@@ -28,13 +28,38 @@ RSpec.describe 'The waiting of the request card' do
     expect(response.body).not_to include('Diploma')
   end
 
-  it 'says the document received, and offers no link to it (OOTS-351 RG28)' do
+  # OOTS-394 CA1, RG4: the link names the document route, which the card
+  # fetches under the call token of the exchange.
+  it 'says the document received, and offers to open it while France holds it' do
+    card_request
+    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf',
+      documentARetirerAvant: 1.hour.from_now.iso8601)
+
+    read(exchange_id => card_call_token(exchange_id))
+
+    expect(response.body).to include('Document récupéré avec succès', 'data-format="application/pdf"')
+    link = response.parsed_body.at_css('a', text: 'Ouvrir le document')
+    expect(link).to have_attributes(attributes: include('href' => have_attributes(value: api_held_evidence_path(exchange_id)),
+      'data-action' => have_attributes(value: 'demo-request#open'), 'target' => have_attributes(value: '_blank')))
+  end
+
+  it 'offers to open it in English (OOTS-394 CA1)' do
+    card_request
+    stub_exchange_state(exchange_id, statut: 'delivered', documentARetirerAvant: 1.hour.from_now.iso8601)
+
+    post(card_state_path, params: card_parameters(lang: 'en', jetons: { exchange_id => card_call_token(exchange_id) }))
+
+    expect(response.parsed_body.at_css('a', text: 'Open the document')).to be_present
+  end
+
+  # OOTS-394 CA2: past the term, the state no longer carries it.
+  it 'says the document received, and offers no link once France no longer holds it' do
     card_request
     stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf')
 
     read(exchange_id => card_call_token(exchange_id))
 
-    expect(response.body).to include('Document récupéré avec succès', 'data-format="application/pdf"')
+    expect(response.body).to include('Document récupéré avec succès')
     expect(response.body).not_to include('Ouvrir le document')
   end
 
@@ -136,6 +161,22 @@ RSpec.describe 'The waiting of the request card' do
       blocks = response.parsed_body.css('[data-demo-request-block]')
       expect(blocks.map { |block| [block['data-exchange'], block['data-state']] })
         .to eq([[exchange_id, 'delivered'], [second_id, 'pending']])
+    end
+
+    # OOTS-394 CA3.
+    it 'offers each document received its own link, to its own exchange' do
+      card_request(combination: named, created_at: 2.minutes.ago)
+      card_request(second_id, combination: named, evidence_type_id: CardContractStubs::TRANSCRIPT, position: 2)
+      [exchange_id, second_id].each do |id|
+        stub_exchange_state(id, statut: 'delivered', documentARetirerAvant: 1.hour.from_now.iso8601)
+      end
+
+      read(exchange_id => card_call_token(exchange_id), second_id => card_call_token(second_id))
+
+      links = response.parsed_body.css('[data-demo-request-block]').map do |block|
+        [block['data-exchange'], block.at_css('a[data-action="demo-request#open"]')&.[]('href')]
+      end
+      expect(links).to eq([[exchange_id, api_held_evidence_path(exchange_id)], [second_id, api_held_evidence_path(second_id)]])
     end
   end
 

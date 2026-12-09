@@ -29,6 +29,32 @@ end
   stub_exchange_state(statut: 'delivered', format: 'application/pdf')
 end
 
+# The document route is not doubled: the card fetches it from this
+# application, under the call token the fake portal seals, which the contract
+# opens with the key the fake portal signs with.
+Étantdonné("l'échange ouvert par la carte réglé par un document que la France garde") do
+  stub_exchange_state(statut: 'delivered', format: 'application/pdf', documentARetirerAvant: 1.hour.from_now.iso8601)
+  allow(Settings).to receive(:evidence_request_enabled?).and_return(true)
+
+  portal_keys = 'https://portail-de-test.example/cles'
+  portal_key_set = PublicKeySet.new(Settings.demo_signing_key_jwk, use: PublicKeySet::SIGNATURE)
+  RequesterRegistration.register!(siret: FakePortalController::SIRET, name: 'Portail de test', jwks_url: portal_keys,
+    procedures: { 'T1' => nil })
+  allow(JwksFetcher).to receive(:new).and_wrap_original do |create, *arguments|
+    create.call(*arguments).tap do |fetcher|
+      allow(fetcher).to receive(:call).and_wrap_original do |fetch, url, **options|
+        url == portal_keys ? JWT::JWK::Set.new(portal_key_set.to_h) : fetch.call(url, **options)
+      end
+    end
+  end
+
+  @held_document = MimePart.new(mime_type: 'text/plain', content_id: 'cid:diplome@oots',
+    content: "Diplome de Jacques Martin\n".b)
+  create(:exchange, :sent, exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE,
+    evidence_requester_id: FakePortalController::SIRET).hold_evidence!(@held_document)
+  allow(EvidenceRequest::Withdraw).to receive(:call).and_call_original
+end
+
 Étantdonné('un pays {string} qui ne déclare aucun fournisseur pour le justificatif') do |country_code|
   stub_resolution(resolution_body([card_type(statut: 'aucun_fournisseur')], country: country_code),
     query: { 'codePays' => country_code })
@@ -49,6 +75,12 @@ end
 
 Quand("l'usager demande le document depuis la carte") do
   within_card { click_button I18n.t('components.demo_request_zone.submit') }
+end
+
+Quand("l'usager ouvre le document depuis la carte") do
+  @document_window = window_opened_by do
+    within_card { click_link I18n.t('components.demo_request_zone.open') }
+  end
 end
 
 Quand("l'usager choisit le pays {string} dans la carte") do |country_code|
@@ -98,6 +130,23 @@ end
 
 Alors("la page du portail de test reçoit l'événement {string} avec {string}") do |name, status|
   expect(page).to have_css('#evenements li', text: /#{Regexp.escape(name)}.*#{Regexp.escape(status)}/)
+end
+
+# A withdrawal not by the requester's server is one under a token narrowed to
+# an exchange, and the route admits only the exchange the token names.
+Alors("la France reçoit la demande du document sous le jeton que le portail de test scelle pour l'échange ouvert") do
+  within_window(@document_window) { expect(page).to have_current_path(/\Ablob:/, url: true) }
+  expect(EvidenceRequest::Withdraw).to have_received(:call)
+    .with(exchange: have_attributes(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE), by_requester: false)
+end
+
+# A text and not a PDF: what a browser draws of a PDF is its viewer, which no
+# step can read; the bytes and the type are what chapter 1 §4.2 keeps intact.
+Alors('la nouvelle fenêtre affiche le document que la France garde') do
+  within_window(@document_window) do
+    expect(page).to have_text(@held_document.content.strip)
+    expect(page.evaluate_script('document.contentType')).to eq(@held_document.mime_type)
+  end
 end
 
 Alors('le contrat ne reçoit aucune demande') do

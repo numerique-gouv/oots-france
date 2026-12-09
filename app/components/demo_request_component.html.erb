@@ -29,7 +29,7 @@
         its content in any way » — so it is offered exactly as it arrived. %>
     <% if evidence_path %>
       <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
-            class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line' %>
+            class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: evidence_link_data %>
     <% end %>
 
     <p class="fr-mb-0 demo-request__state">

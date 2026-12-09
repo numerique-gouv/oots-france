@@ -1,5 +1,7 @@
 import DemoRequestController from "controllers/demo_request_controller"
 
+const BLOCK = '[data-demo-request-block]'
+
 // The zone of the demonstration, whose every request carries what the portal
 // sealed for it: the click a beneficiary token, every reading a call token per
 // exchange the zone follows, each obtained by the frame from the portal's
@@ -63,6 +65,44 @@ export default class extends DemoRequestController {
     this.ask(this.frame.confirmUrlValue, { method: 'POST', body }, { click: true })
   }
 
+  // The link to a document France holds (OOTS-394 RG4): the route asks a call
+  // token a link cannot carry, so the document is fetched under the one the
+  // frame obtains for the block's exchange, and shown as it arrived (RG6).
+  //
+  // The window is opened in the gesture itself, before the token is waited
+  // for: opened after, the browser's popup blocker refuses it. Where the route
+  // no longer hands the document over — its term passed meanwhile —, the
+  // window closes and the zone is read again, which renders it without a link.
+  open(event) {
+    event.preventDefault()
+    const link = event.currentTarget
+    const exchange = link.closest(BLOCK).dataset.exchange
+    const opened = window.open('', '_blank')
+    if (opened) opened.opener = null
+
+    this.frame.token(exchange)
+      .then((token) => {
+        if (!token) throw new Error('card: no call token for the document')
+
+        return fetch(link.href, { headers: { 'Authorization': `Bearer ${token}` } })
+      })
+      .then((response) => {
+        if (!response.ok) throw new Error(`card: the document route answered ${response.status}`)
+
+        return response.blob()
+      })
+      .then((blob) => {
+        const address = URL.createObjectURL(blob)
+        if (opened) opened.location = address
+        else window.open(address, '_blank', 'noopener')
+      })
+      .catch((error) => {
+        console.error(error)
+        opened?.close()
+        this.ask(this.urlValue)
+      })
+  }
+
   // The exchanges the zone follows, in its order.
   exchanges() {
     return exchangesOf(this.element)
@@ -70,5 +110,5 @@ export default class extends DemoRequestController {
 }
 
 function exchangesOf(root) {
-  return [...root.querySelectorAll('[data-demo-request-block][data-exchange]')].map((block) => block.dataset.exchange)
+  return [...root.querySelectorAll(`${BLOCK}[data-exchange]`)].map((block) => block.dataset.exchange)
 }
