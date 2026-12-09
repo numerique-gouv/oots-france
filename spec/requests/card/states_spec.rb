@@ -43,13 +43,29 @@ RSpec.describe 'The waiting of the request card' do
       'data-action' => have_attributes(value: 'demo-request#open'), 'target' => have_attributes(value: '_blank')))
   end
 
-  it 'offers to open it in English (OOTS-394 CA1)' do
+  # A viewer opened on a `blob:` address names the file after the address.
+  it 'offers to save it under the title of its type and the extension of its format' do
+    card_request(combination: card_named(card_type(intitule: 'FR - Statut étudiant (MESRI) / attestation')))
+    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf',
+      documentARetirerAvant: 1.hour.from_now.iso8601)
+
+    read(exchange_id => card_call_token(exchange_id))
+
+    link = response.parsed_body.at_css('a[download]')
+    expect(link).to have_attributes(text: 'Télécharger', attributes: include('href' => have_attributes(value: api_held_evidence_path(exchange_id)),
+      'download' => have_attributes(value: 'FR - Statut étudiant (MESRI) attestation.pdf'),
+      'data-action' => have_attributes(value: 'demo-request#download')))
+  end
+
+  it 'offers to open and to save it in English (OOTS-394 CA1)' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'delivered', documentARetirerAvant: 1.hour.from_now.iso8601)
+    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/json',
+      documentARetirerAvant: 1.hour.from_now.iso8601)
 
     post(card_state_path, params: card_parameters(lang: 'en', jetons: { exchange_id => card_call_token(exchange_id) }))
 
     expect(response.parsed_body.at_css('a', text: 'Open the document')).to be_present
+    expect(response.parsed_body.at_css('a[download]')).to have_attributes(text: 'Download', attributes: include('download' => have_attributes(value: end_with('.json'))))
   end
 
   # OOTS-394 CA2: past the term, the state no longer carries it.
@@ -60,7 +76,7 @@ RSpec.describe 'The waiting of the request card' do
     read(exchange_id => card_call_token(exchange_id))
 
     expect(response.body).to include('Document récupéré avec succès')
-    expect(response.body).not_to include('Ouvrir le document')
+    expect(response.body).not_to include('Ouvrir le document', 'Télécharger')
   end
 
   it 'says the refusal in a sentence of its own, with the code, and sends nobody elsewhere (OOTS-351 RG33)' do

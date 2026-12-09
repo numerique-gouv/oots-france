@@ -83,6 +83,13 @@ Quand("l'usager ouvre le document depuis la carte") do
   end
 end
 
+Quand("l'usager enregistre le document depuis la carte") do
+  @downloads = Dir.mktmpdir
+  downloads = page.driver.browser.downloads
+  downloads.set_behavior(save_path: @downloads)
+  downloads.await_download!(timeout: 10) { within_card { click_link I18n.t('components.card_request.download') } }
+end
+
 Quand("l'usager choisit le pays {string} dans la carte") do |country_code|
   within_card { find("select[name='pays'] option[value='#{country_code}']").select_option }
 end
@@ -147,6 +154,14 @@ Alors('la nouvelle fenêtre affiche le document que la France garde') do
     expect(page).to have_text(@held_document.content.strip)
     expect(page.evaluate_script('document.contentType')).to eq(@held_document.mime_type)
   end
+end
+
+Alors("le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis") do
+  expect(Dir.children(@downloads)).to eq(["#{card_type[:intitule]}.pdf"])
+end
+
+Alors('le fichier enregistré contient le document que la France garde') do
+  expect(File.binread(File.join(@downloads, Dir.children(@downloads).sole))).to eq(@held_document.content)
 end
 
 Alors('le contrat ne reçoit aucune demande') do

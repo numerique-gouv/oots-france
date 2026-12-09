@@ -9,6 +9,8 @@
 # a call token for; `lines` what the button carries of the combination, for
 # the request to name what the user saw (OOTS-351 RG16).
 class CardRequestComponent < DemoRequestComponent
+  UNSAFE_IN_FILE_NAME = %r{[/\\:*?"<>|[:cntrl:]]}
+
   # `offered`: false for a block said by its status alone, whose type the card
   # can no longer name, and which asks for nothing.
   def initialize(carried:, lines: [], exchange_id: nil, offered: true, **)
@@ -31,6 +33,17 @@ class CardRequestComponent < DemoRequestComponent
   end
 
   def evidence_link_data = { action: 'demo-request#open' }
+
+  # The name the document is saved under: the title the card shows of its type,
+  # and the extension of the format the state names — that of the evidence
+  # delivered, which the contract guarantees. Stripped of what a file system
+  # refuses in a name.
+  def evidence_download_name
+    extension = OotsMediaType::EXTENSIONS[wording.format]
+    return unless evidence_path && extension
+
+    "#{evidence_type.name.gsub(UNSAFE_IN_FILE_NAME, ' ').squish}.#{extension}"
+  end
 
   # The frame reloaded on the exchanges the zone follows, as the portal's page
   # reloads it: a reload resumes them, and never offers to ask a second time.

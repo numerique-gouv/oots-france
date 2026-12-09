@@ -37,6 +37,18 @@
   gap: 0.5rem 1rem;
 }
 
+/*
+ * The two links to a document the card holds, side by side with no margin of
+ * their own, so that they stand on the line of the state beside them: the
+ * DSFR's `fr-btns-group` gives each button a bottom margin, which would lift
+ * them above it.
+ */
+.demo-request__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
 .demo-request__button {
   flex: 1 1 100%;
 }

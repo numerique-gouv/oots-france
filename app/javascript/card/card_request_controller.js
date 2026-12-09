@@ -75,10 +75,33 @@ export default class extends DemoRequestController {
   // window closes and the zone is read again, which renders it without a link.
   open(event) {
     event.preventDefault()
-    const link = event.currentTarget
-    const exchange = link.closest(BLOCK).dataset.exchange
     const opened = window.open('', '_blank')
     if (opened) opened.opener = null
+
+    this.held(event.currentTarget, (address) => {
+      if (opened) opened.location = address
+      else window.open(address, '_blank', 'noopener')
+    }, () => opened?.close())
+  }
+
+  // The same document, saved under the name the link carries in `download`:
+  // a PDF viewer opened on a `blob:` address names the file after that address,
+  // never after what the document is.
+  download(event) {
+    event.preventDefault()
+    const link = event.currentTarget
+
+    this.held(link, (address) => {
+      const saved = document.createElement('a')
+      saved.href = address
+      saved.download = link.getAttribute('download')
+      saved.click()
+      setTimeout(() => URL.revokeObjectURL(address), 60000)
+    })
+  }
+
+  held(link, show, abandon = () => {}) {
+    const exchange = link.closest(BLOCK).dataset.exchange
 
     this.frame.token(exchange)
       .then((token) => {
@@ -91,14 +114,10 @@ export default class extends DemoRequestController {
 
         return response.blob()
       })
-      .then((blob) => {
-        const address = URL.createObjectURL(blob)
-        if (opened) opened.location = address
-        else window.open(address, '_blank', 'noopener')
-      })
+      .then((blob) => show(URL.createObjectURL(blob)))
       .catch((error) => {
         console.error(error)
-        opened?.close()
+        abandon()
         this.ask(this.urlValue)
       })
   }

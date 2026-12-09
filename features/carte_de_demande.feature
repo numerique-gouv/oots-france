@@ -48,6 +48,14 @@ Fonctionnalité: Demander un justificatif depuis la carte de demande posée dans
     Alors la France reçoit la demande du document sous le jeton que le portail de test scelle pour l'échange ouvert
     Et la nouvelle fenêtre affiche le document que la France garde
 
+  Scénario: le document que la France garde s'enregistre depuis la carte sous l'intitulé de son type
+    Étant donné l'échange ouvert par la carte réglé par un document que la France garde
+    Et l'usager sur la page du portail de test
+    Quand l'usager demande le document depuis la carte
+    Et l'usager enregistre le document depuis la carte
+    Alors le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis
+    Et le fichier enregistré contient le document que la France garde
+
   Scénario: un pays sans fournisseur rend au portail son champ de fichier
     Étant donné un pays "FI" qui ne déclare aucun fournisseur pour le justificatif
     Et l'usager sur la page du portail de test

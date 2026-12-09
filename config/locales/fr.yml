@@ -1033,6 +1033,9 @@ fr:
     # La carte de demande, dans la page d'un portail de démarche : ce qui n'est
     # pas dit comme dans la démarche de démonstration.
     card_request:
+      # Le justificatif enregistré sous l'intitulé de son type : un visionneur
+      # ouvert sur une adresse blob: le nomme d'après l'adresse.
+      download: Télécharger
       # Le refus du correspondant, sans renvoyer l'usager ailleurs : le portail
       # réaffiche lui-même son champ de fichier sous la carte.
       refused_body: L'administration n'a pas pu envoyer le document.

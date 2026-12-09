@@ -910,6 +910,7 @@ en:
       licence: licence etalab-2.0
   components:
     card_request:
+      download: Download
       refused_body: The administration could not send the document.
     site_header:
       search: Search
