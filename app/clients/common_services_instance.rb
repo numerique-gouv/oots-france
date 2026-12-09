@@ -137,7 +137,7 @@ class CommonServicesInstance
 
   def configured_base_url = (Settings.common_services_base_url(@service) unless @environment)
 
-  def declared_certificates = (DECLARED_CERTIFICATES[[@country.upcase, environment]] unless configured_base_url)
+  def declared_certificates = (DECLARED_CERTIFICATES[[@country.upcase, environment.to_s.downcase]] unless configured_base_url)
 
   # The record is the country's: a plain-http one would send the parameters of
   # the query in clear to a correspondent's server.

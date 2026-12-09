@@ -199,6 +199,13 @@ RSpec.describe CommonServicesInstance do
       end
     end
 
+    it 'read the environment whatever its case, as the DNS name built on it does' do
+      allow(Settings).to receive(:common_services_environment).and_return('PROD')
+
+      expect(certificates('FR')).to eq(Rails.root.join('config/certificats/services_communs_prod.pem').to_s)
+      expect(certificates('IT')).to eq(Rails.root.join('config/certificats/services_communs_it_prod.pem').to_s)
+    end
+
     it 'refuses an environment chapter 3.4 does not name, naming the variable' do
       allow(Settings).to receive(:common_services_environment).and_return('uat')
 
