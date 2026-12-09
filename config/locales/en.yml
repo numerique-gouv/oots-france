@@ -1121,7 +1121,10 @@ en:
       refused: "the delivery address, on %{host}, answered %{status}"
     jwks_fetcher:
       internal_host: "the key set address the registration declares names an internal host (%{host})"
-    key_set_unreadable: "the key set the registration declares is not a JSON document"
+    requester_key_set:
+      unreadable: "the key set the registration declares is not a JSON document"
+      refused: "the key set address the registration declares, on %{host}, answered %{status}"
+      unreachable: "the key set address the registration declares, on %{host}, did not answer: %{error}"
     refuse_redirection:
       redirected: "the address answered %{status}, a redirection OOTS-France does not follow"
     domibus_parties_client:

@@ -90,9 +90,9 @@ class CallToken
   # from the requester's server and not from its token.
   def key_set(requester)
     lambda do |options|
-      key_fetcher.call(requester.jwks_url, force: options[:invalidate], public_hosts_only: requester.public_hosts_only)
-    rescue JSON::ParserError
-      raise UnusableKeySetError, I18n.t('clients.key_set_unreadable')
+      RequesterKeySet.reading(requester.jwks_url) do
+        key_fetcher.call(requester.jwks_url, force: options[:invalidate], public_hosts_only: requester.public_hosts_only)
+      end
     end
   end
 end
