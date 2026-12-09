@@ -80,7 +80,22 @@ credit() {
   printf '%s%s%% %s left%s%s' "$TEINTE" "$CREDIT" "$2" "$(remise "$3")" "$NEUTRE"
 }
 
-[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" 5h "$FENETRE_REMISE_A")"
+# The five-hour window cuts every agent mid-turn when it runs dry, so the line
+# says when it will, if that comes before the reset, at the pace kept since
+# the window opened. Not in the first twenty minutes, when one review pass
+# sets any pace. The forecast that decides a launch, on the last half hour of
+# the whole account, is `.claude/skills/mesurer-les-jetons/prevision.py`.
+a_sec() {
+  [ -n "$2" ] && [ "$1" -gt 0 ] || return 0
+  MAINTENANT=$(date +%s)
+  ECOULE=$(( MAINTENANT - $2 + 18000 ))
+  [ "$ECOULE" -ge 1200 ] || return 0
+  A_SEC=$(( MAINTENANT + (100 - $1) * ECOULE / $1 ))
+  [ "$A_SEC" -lt "$2" ] || return 0
+  printf '\033[31m, dry at %s\033[0m' "$(date -d "@$A_SEC" +%H:%M 2>/dev/null || date -r "$A_SEC" +%H:%M)"
+}
+
+[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" 5h "$FENETRE_REMISE_A")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
 [ -n "$SEMAINE" ] && LIGNE1="$LIGNE1 · $(credit "$SEMAINE" week "$REMISE_A")"
 
 # Les indices ferment la ligne, en gris : ils sont toujours vrais, donc ne

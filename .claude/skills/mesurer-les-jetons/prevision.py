@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""La fenêtre de cinq heures tiendra-t-elle jusqu'à sa remise, et combien d'agents peut-on lancer avant de la vider ?
+
+Lit le payload que la statusline dépose (`rate_limits.five_hour`) et les transcripts de tout le compte depuis l'ouverture
+de la fenêtre. Rend le reste, le rythme, l'heure où la fenêtre sera vide à ce rythme, et ce que la marge permet de lancer.
+
+    python3 prevision.py                       # maintenant
+    python3 prevision.py --taille 16           # taille de la fenêtre en M, quand il est trop tôt pour l'étalonner
+    python3 prevision.py --a 2026-12-08T09:10:00Z --pourcent 27 --remise 2026-12-08T13:40:00Z   # rejouer un instant passé
+"""
+
+import argparse
+import glob
+import json
+import math
+import os
+import sys
+import time
+from datetime import datetime, timezone
+
+FENETRE_S = 5 * 3600
+RECENT_S = 30 * 60
+PAYLOAD = os.path.expanduser("~/.claude/.statusline-derniere-entree.json")
+PROJETS = os.path.expanduser("~/.claude/projects")
+
+
+def instant(texte):
+    return datetime.fromisoformat(texte.replace("Z", "+00:00")).timestamp()
+
+
+def heure(t):
+    return time.strftime("%H:%M", time.localtime(t))
+
+
+def duree(s):
+    m = max(0, int(s // 60))
+    return f"{m // 60} h {m % 60:02d}" if m >= 60 else f"{m} min"
+
+
+def racine(fichier, metas):
+    """Le rôle de tête dont ce transcript fait partie : un ouvrier compte avec ses relecteurs."""
+    agent = os.path.basename(fichier)[:-6]
+    if agent not in metas:
+        return "session", agent[:8]
+    while metas.get(agent, {}).get("parentAgentId"):
+        agent = "agent-" + metas[agent]["parentAgentId"]
+    meta = metas.get(agent, {})
+    return meta.get("agentType", "?"), meta.get("description", agent)[:40]
+
+
+def tours(depuis, jusqua):
+    metas = {}
+    for m in glob.glob(f"{PROJETS}/*/*/subagents/*.meta.json"):
+        try:
+            metas[os.path.basename(m)[:-10]] = json.load(open(m))
+        except (OSError, ValueError):
+            pass
+    vus = {}
+    for f in glob.glob(f"{PROJETS}/**/*.jsonl", recursive=True):
+        if os.path.getmtime(f) < depuis:
+            continue
+        role = racine(f, metas)
+        for ligne in open(f, errors="ignore"):
+            try:
+                o = json.loads(ligne)  # une ligne tronquée, en cours d'écriture, se saute
+            except ValueError:
+                continue
+            u = (o.get("message") or {}).get("usage") if o.get("type") == "assistant" else None
+            if not u or "timestamp" not in o:
+                continue
+            t = instant(o["timestamp"])
+            if depuis <= t <= jusqua:
+                # Une réponse occupe une ligne par bloc, chacune portant le même usage : on groupe par message.id.
+                vus[o["message"]["id"]] = (t, u.get("input_tokens", 0) + u.get("output_tokens", 0) + u.get("cache_creation_input_tokens", 0), role)
+    return vus.values()
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--taille", type=float, help="taille de la fenêtre en M de jetons neufs, si l'étalonnage est impossible")
+    p.add_argument("--a", help="instant à rejouer (ISO 8601), au lieu de maintenant")
+    p.add_argument("--pourcent", type=float, help="pourcentage dépensé à cet instant, au lieu du payload")
+    p.add_argument("--remise", help="remise de la fenêtre à cet instant (ISO 8601), au lieu du payload")
+    a = p.parse_args()
+
+    maintenant = instant(a.a) if a.a else time.time()
+    if a.pourcent is not None and a.remise:
+        pct, remise = a.pourcent, instant(a.remise)
+    else:
+        try:
+            entree = json.load(open(PAYLOAD))
+        except (OSError, ValueError):
+            sys.exit(f"payload illisible : {PAYLOAD} — `touch ~/.claude/.statusline-debug` et attends un tick")
+        age = time.time() - os.path.getmtime(PAYLOAD)
+        if age > 120 and not a.a:
+            print(f"! payload vieux de {duree(age)} : témoin éteint ou statusline arrêtée, les chiffres sont figés")
+        f = (entree.get("rate_limits") or {}).get("five_hour")
+        if not f:
+            sys.exit("pas de rate_limits.five_hour dans le payload : le forfait n'a pas de fenêtre de cinq heures, seule la semaine compte")
+        pct, remise = float(f["used_percentage"]), float(f["resets_at"])
+
+    if remise <= maintenant:
+        print(f"fenêtre fermée depuis {heure(remise)} : rien n'est dépensé, la suivante s'ouvre au prochain tour")
+        return
+    ouverture = remise - FENETRE_S
+    ecoule, reste_s = maintenant - ouverture, remise - maintenant
+    print(f"fenêtre  {pct:.0f} % dépensés à {heure(maintenant)}, ouverte à {heure(ouverture)}, remise à {heure(remise)} (dans {duree(reste_s)})")
+
+    liste = list(tours(ouverture, maintenant))
+    depuis_ouverture = sum(n for _, n, _ in liste) / 1e6
+    recents = [(n, r) for t, n, r in liste if t >= maintenant - RECENT_S]
+    if pct >= 5:
+        taille, origine = depuis_ouverture * 100 / pct, "étalonnée"
+    elif a.taille:
+        taille, origine = a.taille, "donnée"
+    else:
+        print(f"trop tôt pour étalonner ({pct:.0f} %, {depuis_ouverture:.2f} M) : relance avec --taille <M>, le dernier chiffre de orchestrateur/couts.md")
+        return
+    print(f"taille   ≈ {taille:.1f} M de jetons neufs ({origine}), dont {depuis_ouverture:.2f} M dépensés")
+
+    # Le rythme retenu est celui de la dernière demi-heure : c'est la flotte d'à présent qui videra la fenêtre, et la moyenne
+    # depuis l'ouverture garde le poids d'un lot déjà rendu, ou ignore celui qu'on vient de lancer.
+    moyenne = pct / (ecoule / 60) if ecoule > 0 else 0.0
+    fenetre_recente = min(RECENT_S, ecoule)
+    recent_mh = sum(n for n, _ in recents) / 1e6 * 3600 / fenetre_recente if fenetre_recente > 0 else 0.0
+    recent = recent_mh / taille * 100 / 60
+    rythme = recent if ecoule >= RECENT_S else max(moyenne, recent)
+    print(f"rythme   {moyenne:.2f} %/min depuis l'ouverture, {recent:.2f} %/min sur la dernière demi-heure ({recent_mh:.1f} M/h)")
+
+    if rythme <= 0:
+        print("verdict  TIENT : rien ne dépense")
+        return
+    a_sec = maintenant + (100 - pct) / rythme * 60
+    if a_sec >= remise:
+        print(f"verdict  TIENT : {pct + rythme * reste_s / 60:.0f} % à la remise, à ce rythme")
+    else:
+        print(f"verdict  À SEC vers {heure(a_sec)}, {duree(remise - a_sec)} avant la remise")
+
+    tenable_mh = (100 - pct) / 100 * taille / (reste_s / 3600)
+    courant_mh = recent_mh
+    par_agent = {}
+    for n, r in recents:
+        if r[0] != "session":
+            par_agent[r] = par_agent.get(r, 0) + n
+    if not par_agent:
+        print(f"marge    {tenable_mh - courant_mh:+.1f} M/h — aucun agent actif sur la demi-heure pour en déduire le coût d'un ouvrier")
+        return
+    unitaire = sum(par_agent.values()) / 1e6 * 3600 / fenetre_recente / len(par_agent)
+    marge = tenable_mh - courant_mh
+    print(f"marge    {marge:+.1f} M/h — tenable {tenable_mh:.1f}, dépensé {courant_mh:.1f} ; un agent actif coûte ici {unitaire:.1f} M/h en moyenne")
+    if marge >= 0:
+        print(f"lancer   {math.floor(marge / unitaire)} agent(s) de plus tient jusqu'à la remise")
+    else:
+        print(f"lancer   aucun ; {math.ceil(-marge / unitaire)} agent(s) en trop pour tenir jusqu'à la remise")
+    for (role, nom), n in sorted(par_agent.items(), key=lambda x: -x[1])[:6]:
+        print(f"  {n / 1e6 * 3600 / fenetre_recente:5.1f} M/h  {role} — {nom}")
+
+
+if __name__ == "__main__":
+    main()
