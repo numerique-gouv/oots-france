@@ -153,6 +153,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Étant donné les deux exigences de la démarche affichées
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la seconde carte
     Alors la seconde carte nomme le pays "Finlande (FI)"
+    Et la seconde carte annonce "Keha v. 2.0"
     Et la première carte nomme le pays "France (FR)"
     Et la page des justificatifs n'a pas été rechargée
     Quand l'usager clique sur le bouton de la seconde carte
@@ -171,6 +172,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et la liste des pays de la carte affiche "France (FR)"
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
     Alors la carte nomme le pays "Finlande (FI)"
+    Et la page affiche "Keha v. 2.0"
     Et la page n'affiche pas "Le pays n'a pas pu être changé"
     Et la page des justificatifs n'a pas été rechargée
     Quand le choix suivant du pays est coupé devant le navigateur
@@ -181,6 +183,15 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Quand l'usager clique sur "Demander le document"
     Alors la page n'affiche pas "Le pays n'a pas pu être changé"
     Et la liste des pays de la carte est désactivée
+
+  Scénario: un choix de pays fait avant la réponse au précédent, resté sans réponse, ramène la liste sur le pays de cette réponse
+    Étant donné le choix du pays retenu, puis le suivant coupé, devant le navigateur
+    Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
+    Et que l'usager choisit "Allemagne (DE)" dans la liste des pays de la carte
+    Et que le choix retenu du pays est libéré
+    Alors la carte affiche "Le pays n'a pas pu être changé : cette page n'a pas pu joindre le service."
+    Et la liste des pays de la carte affiche "Finlande (FI)"
+    Et la page affiche "Keha v. 2.0"
 
   Scénario: un choix de pays refusé par la page la recharge, et une session finie mène à la page de connexion
     Étant donné le choix du pays répondu en "422" sans l'en-tête "Deferred-Fragment" devant le navigateur
@@ -220,6 +231,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la carte "(TEST) Test Requirement 2" se tient sous celles de la démarche, avec le bouton "Retirer ce document"
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte "(TEST) Test Requirement 2"
     Alors la carte "(TEST) Test Requirement 2" nomme le pays "Finlande (FI)"
+    Et la carte "(TEST) Test Requirement 2" annonce "Keha v. 2.0"
     Et la page des justificatifs n'a pas été rechargée
     Quand l'usager clique sur le bouton de la carte "(TEST) Test Requirement 2"
     Alors le contrat a reçu la demande pour le pays "FI"
@@ -294,6 +306,15 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la carte affiche "Le document n'a pas pu être changé : cette page n'a pas pu joindre le service."
     Et la liste des combinaisons de la carte affiche "Test Evidence Austria (AT)"
     Et la carte nomme le type "Test Evidence Austria (AT)" et le fournisseur "Test Evidence Provider Austria (AT)"
+
+  Scénario: un choix de type fait avant la réponse au précédent, resté sans réponse, ramène la liste sur le type de cette réponse
+    Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte
+    Et le choix de la combinaison retenu, puis le suivant coupé, devant le navigateur
+    Quand l'usager choisit "Autriche (AT)" dans la liste des pays de la carte
+    Et que l'usager choisit "Test Evidence Austria (AT)" puis, sans attendre la réponse, "Austrian Test Evidence Type without Reauthentication" dans la liste des combinaisons de la carte
+    Et que le choix retenu de la combinaison est libéré
+    Alors la carte affiche "Le document n'a pas pu être changé : cette page n'a pas pu joindre le service."
+    Et la liste des combinaisons de la carte affiche "Test Evidence Austria (AT)"
 
   Scénario: un choix de type refusé par la page la recharge, et une session finie mène à la page de connexion
     Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte
