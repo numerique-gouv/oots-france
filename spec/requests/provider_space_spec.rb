@@ -36,6 +36,9 @@ RSpec.describe 'ProviderSpace' do
 
   before do
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
+    # Every name the form carries held public: the deployment runs over TLS, so
+    # its addresses are resolved (OOTS-401).
+    allow(PublicHost).to receive(:addresses).and_return(['93.184.215.14'])
     stub_code_list(procedures: { 'T1' => CodeListStubs::STUDY_FINANCING_LABEL, 'T2' => t2_label },
       procedure_names: { 'T1' => CodeListStubs::STUDY_FINANCING_NAME, 'T2' => t2_name })
   end
@@ -381,6 +384,35 @@ RSpec.describe 'ProviderSpace' do
       expect(page.at_css('#provider-space-jwks-url-refusal').text)
         .to eq("L'adresse de vos clés publiques doit être une adresse absolue en https://.")
       expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+    end
+
+    # CA1 of OOTS-401: the literal resolved as the connection would, where this
+    # deployment runs over TLS — which signing in stubbed otherwise.
+    it 'refuses a key set address on an internal host, under the field' do
+      allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
+      allow(PublicHost).to receive(:addresses).with('127.0.0.1').and_call_original
+
+      patch provider_space_path, params: form_values(jwks_url: 'https://127.0.0.1/cles')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.at_css('#provider-space-jwks-url-refusal').text).to eq(
+        "L'adresse de vos clés publiques doit désigner un hôte public : une adresse interne ou privée est refusée.",
+      )
+      expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+    end
+
+    # CA2 of OOTS-401.
+    it 'refuses a delivery address on the metadata address of a cloud, under the field' do
+      allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
+      allow(PublicHost).to receive(:addresses).with('169.254.169.254').and_call_original
+
+      patch provider_space_path, params: form_values(delivery_url: 'https://169.254.169.254/latest')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.at_css('#provider-space-delivery-url-refusal').text).to eq(
+        "L'adresse de réception doit désigner un hôte public : une adresse interne ou privée est refusée.",
+      )
+      expect(registration.reload.delivery_url).to eq("#{address}/oots/justificatifs")
     end
 
     # CA10

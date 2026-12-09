@@ -23,6 +23,13 @@
 # What proves the sender is the `Oots-Signature` header `DeliverySignature`
 # writes: the same two identifiers, the digest of the body and the service
 # provider's own reference, signed with a key this deployment publishes.
+#
+# The delivery address of a registration is called, where this deployment runs
+# over TLS, only if its host is public, and at an address verified
+# (`PublicHost`): the connection is built per address for that, and a retry
+# reuses its pinned address rather than resolving the name again. A name that
+# does not resolve is tried again as a connection that got no answer would be;
+# an internal host is final.
 class EvidenceForwarder
   TIMEOUT = 10
 
@@ -49,12 +56,12 @@ class EvidenceForwarder
     },
   }.freeze
 
-  def self.connection
+  def self.connection(address = nil)
     Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
       # Outside the retry, so that the retry sees the status itself.
       builder.response :raise_error
       builder.request :retry, RETRY
-      builder.adapter :net_http
+      builder.adapter(:net_http) { |http| http.ipaddr = address }
     end
   end
 
@@ -64,11 +71,14 @@ class EvidenceForwarder
   end
 
   def deliver(evidence, requester, exchange)
+    addresses = requester.public_hosts_only ? verified_addresses(requester, exchange) : [nil]
     headers = { 'Content-Type' => evidence.mime_type,
                 DeliverySignature::HEADER => signature.call(evidence.content, exchange) }
 
-    connection.post(requester.delivery_url, evidence.content, headers) do |request|
-      request.params.update(echange: exchange.exchange_id, conversation: exchange.conversation_id)
+    PublicHost.first_answering(addresses) do |address|
+      connection(address).post(requester.delivery_url, evidence.content, headers) do |request|
+        request.params.update(echange: exchange.exchange_id, conversation: exchange.conversation_id)
+      end
     end
   end
 
@@ -76,5 +86,20 @@ class EvidenceForwarder
 
   attr_reader :signature
 
-  def connection = @connection ||= self.class.connection
+  def connection(address) = @connection || self.class.connection(address)
+
+  def verified_addresses(requester, exchange, retries: 0)
+    PublicHost.new.verified_addresses(requester.delivery_url, refusal: 'clients.evidence_forwarder.internal_host')
+  rescue Faraday::ConnectionFailed => e
+    raise if retries == RETRY[:max]
+
+    wait_before_resolving(exchange, retries, e)
+    verified_addresses(requester, exchange, retries: retries + 1)
+  end
+
+  def wait_before_resolving(exchange, retries, error)
+    Rails.logger.warn(LogLine.t('clients.evidence_forwarder.retrying',
+      exchange_id: exchange.exchange_id, attempt: retries + 2, cause: error.message))
+    Kernel.sleep(RETRY[:interval] * (RETRY[:backoff_factor]**retries))
+  end
 end

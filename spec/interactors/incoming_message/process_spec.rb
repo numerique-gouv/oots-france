@@ -417,6 +417,42 @@ RSpec.describe IncomingMessage::Process do
       end
     end
 
+    # CA14 and CA15 of OOTS-401: a registration whose delivery host, public when
+    # it was registered, resolves to an internal address when the response
+    # arrives.
+    describe 'a delivery whose host has turned internal' do
+      let(:collaborators) do
+        super().merge(evidence_forwarder: EvidenceForwarder.new,
+          requesters: Directories::EvidenceRequesters.new({}, demo_ids: []))
+      end
+
+      before do
+        allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
+        allow(PublicHost).to receive(:addresses).with('mairie.example').and_return(['93.184.215.14'])
+        RequesterRegistration.register!(siret: exchange.evidence_requester_id, name: 'Mairie de test',
+          jwks_url: 'https://mairie.example/cles', delivery_url: 'https://mairie.example/reception?jeton=secret',
+          procedures: { '00' => nil })
+        allow(PublicHost).to receive(:addresses).with('mairie.example').and_return(['10.0.0.5'])
+        allow(Rails.logger).to receive(:error)
+      end
+
+      it 'posts nothing, holds the evidence and settles the exchange delivered' do
+        expect { process }.not_to raise_error
+        expect(a_request(:post, /mairie\.example/)).not_to have_been_made
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
+        expect(HeldEvidence.where(exchange:)).to exist
+      end
+
+      it 'logs the refusal under the exchange, naming the host and neither the path nor the query' do
+        process
+
+        expect(Rails.logger).to have_received(:error).with(
+          a_string_including(exchange.exchange_id, "l'hôte de l'adresse de réception, mairie.example, est interne")
+            .and(satisfy { |line| line.exclude?('/reception') && line.exclude?('jeton=') }),
+        )
+      end
+    end
+
     # `EbmsError` serves the synchronous path, where the controller turns it
     # into a 422 for the caller at fault. Nothing catches it in a job, so
     # unless this path settles the exchange itself it stays in `sent` for

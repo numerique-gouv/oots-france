@@ -31,6 +31,11 @@ Before('not @bout_en_bout') do
   # The captures the scenarios are served were taken on acceptance, and the
   # certificates an answer is verified against depend on the environment.
   ENV['ENVIRONNEMENT_SERVICES_COMMUNS'] = ENV['ENVIRONNEMENT_SERVICES_COMMUNS'].presence || 'acc'
+  # Read by every registration saved, which checks the host of its two
+  # addresses only where this deployment runs over TLS: the value
+  # `spec/support/test_environment.rb` gives RSpec, which the doubles of
+  # FranceConnect+ replace on `Settings` where a scenario mounts them.
+  ENV['URL_OOTS_FRANCE'] = ENV['URL_OOTS_FRANCE'].presence || 'http://localhost:3000'
 end
 
 # What the demonstration procedure reads on the way to the contract, and which

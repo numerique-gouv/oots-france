@@ -899,7 +899,8 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters, token: requester_token)
 
       expect(response).to have_http_status(:accepted)
-      expect(requester_key_fetcher).to have_received(:call).with('https://mairie.example/cles', force: anything)
+      expect(requester_key_fetcher).to have_received(:call)
+        .with('https://mairie.example/cles', force: anything, public_hosts_only: false)
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(
         requester: have_attributes(id: siret, delivery_url: 'https://mairie.example/reception'),
         beneficiary: have_attributes(family_name: 'Dupont'),
@@ -1069,6 +1070,39 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+    end
+
+    # OOTS-401: a registration recorded before its host was checked, or whose
+    # name has turned internal since, is refused at the call.
+    context 'when this deployment runs over TLS' do
+      before do
+        allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
+        allow(JwksFetcher).to receive(:new).and_call_original
+      end
+
+      # CA5: `2130706433` is `127.0.0.1` written otherwise, resolved as the
+      # connection would, without a resolution held.
+      it 'answers 502 under its own code when the host of the keys is internal, written as a number' do
+        RequesterRegistration.find_by!(siret:).update_column(:jwks_url, 'https://2130706433/cles')
+
+        demand(parameters, token: requester_token)
+
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+        expect(a_request(:any, /2130706433|127\.0\.0\.1/)).not_to have_been_made
+      end
+
+      # CA8: public when it was registered, the name now resolves to the loopback.
+      it 'answers 502 under its own code, saying the host is internal, when the name of the keys has turned internal' do
+        allow(PublicHost).to receive(:addresses).with('mairie.example').and_return(['127.0.0.1'])
+
+        demand(parameters, token: requester_token)
+
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+          'erreur' => a_string_including("l'adresse des clés que l'inscription déclare désigne un hôte interne"))
+        expect(a_request(:get, 'https://mairie.example/cles')).not_to have_been_made
+      end
     end
 
     it 'answers 502 under its own code when the keys of the requester cannot be read' do

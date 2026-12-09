@@ -24,7 +24,7 @@ class RequesterRegistration < ApplicationRecord
 
   validates :siret, format: { with: SIRET }, uniqueness: true
   validates :name, presence: true
-  validate :addresses_admitted, :origins_bare
+  validate :addresses_admitted, :hosts_public, :origins_bare
 
   # `procedures` maps each procedure code to the legal basis of its exemption
   # from the preview, or to nil where the procedure declares none.
@@ -70,6 +70,7 @@ class RequesterRegistration < ApplicationRecord
       id: siret, name:, jwks_url:, delivery_url:,
       procedure_codes: procedures.map(&:procedure_code),
       preview_exemptions: procedures.select(&:preview_exempted?).map(&:procedure_code),
+      public_hosts_only: public_hosts_required?,
     )
   end
 
@@ -83,6 +84,20 @@ class RequesterRegistration < ApplicationRecord
     errors.add(:jwks_url, :not_admitted) unless admitted_address?(jwks_url)
     errors.add(:delivery_url, :not_admitted) unless delivery_url.nil? || admitted_address?(delivery_url)
   end
+
+  # The server calls both addresses, and an agent the team named types them in
+  # itself. Skipped where this deployment runs without TLS, whose fake requester
+  # is a service of the stack; the same condition decides at the call
+  # (`public_hosts_only`).
+  def hosts_public
+    return unless public_hosts_required?
+
+    { jwks_url:, delivery_url: }.compact.each do |field, address|
+      errors.add(field, :internal_host) if errors[field].none? && PublicHost.new.internal?(address)
+    end
+  end
+
+  def public_hosts_required? = !Settings.without_tls?
 
   # An origin is what a browser sends in its `Origin` header: a scheme, a host,
   # a port, and nothing after them.

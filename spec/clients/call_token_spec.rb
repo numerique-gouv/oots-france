@@ -38,10 +38,19 @@ RSpec.describe CallToken do
   it 'reads the key set again for a key it does not hold yet' do
     stale = JWT::JWK::Set.new([JWT::JWK.new(OpenSSL::PKey::EC.generate('prime256v1')).export])
     fresh = JWT::JWK::Set.new([JWT::JWK.new(requester_signing_key).export])
-    allow(requester_key_fetcher).to receive(:call) { |_url, force:| force ? fresh : stale }
+    allow(requester_key_fetcher).to receive(:call) { |_url, force:, **| force ? fresh : stale }
 
     expect(opener.open(call_token).requester).to eq(requester)
-    expect(requester_key_fetcher).to have_received(:call).with(requester.jwks_url, force: true)
+    expect(requester_key_fetcher).to have_received(:call).with(requester.jwks_url, force: true, public_hosts_only: false)
+  end
+
+  # OOTS-401: a registration's requester has its keys read on a public host alone.
+  it 'has the keys read on a public host alone where the requester asks it' do
+    requester.public_hosts_only = true
+
+    opener.open(call_token)
+
+    expect(requester_key_fetcher).to have_received(:call).with(requester.jwks_url, force: anything, public_hosts_only: true)
   end
 
   # RG6 of OOTS-349: a reading spends nothing.

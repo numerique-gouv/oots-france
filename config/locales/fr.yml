@@ -26,8 +26,10 @@ fr:
           attributes:
             jwks_url:
               not_admitted: doit être une adresse absolue en https://
+              internal_host: doit désigner un hôte public
             delivery_url:
               not_admitted: doit être une adresse absolue en https://
+              internal_host: doit désigner un hôte public
             origins:
               not_bare: "doivent nommer un schéma, un hôte et au plus un port, sans chemin : %{origins}"
         exchange:
@@ -766,8 +768,10 @@ fr:
             not_bare: "Les origines doivent nommer un schéma, un hôte et au plus un port, sans chemin : %{origins}"
           jwks_url:
             not_admitted: L'adresse de vos clés publiques doit être une adresse absolue en https://.
+            internal_host: "L'adresse de vos clés publiques doit désigner un hôte public : une adresse interne ou privée est refusée."
           delivery_url:
             not_admitted: L'adresse de réception doit être une adresse absolue en https://.
+            internal_host: "L'adresse de réception doit désigner un hôte public : une adresse interne ou privée est refusée."
           preview_exemption_basis:
             blank: Une dispense de prévisualisation ne s'enregistre qu'avec sa base légale.
       update:
@@ -1420,6 +1424,15 @@ fr:
       # remise au fournisseur de service : la cause est le statut HTTP reçu,
       # ou le message de l'erreur de transport.
       retrying: "Remise de l'échange %{exchange_id} au fournisseur de service retentée (tentative %{attempt}) : %{cause}"
+      # Motif de la remise refusée que le journal applicatif consigne quand
+      # l'hôte de l'adresse de réception est interne : l'hôte seul, ni le
+      # chemin ni la requête de l'adresse.
+      internal_host: "l'hôte de l'adresse de réception, %{host}, est interne : aucune remise n'est tentée"
+    jwks_fetcher:
+      # Le champ `erreur` d'une demande refusée sous
+      # `cles_requeteur_injoignables` quand l'hôte de l'adresse des clés est
+      # interne.
+      internal_host: "l'adresse des clés que l'inscription déclare désigne un hôte interne (%{host})"
     domibus_parties_client:
       refused: "La passerelle refuse le Plugin User : %{error}"
       unreachable: "La passerelle n'a pas rendu la liste de ses parties : %{error}"

@@ -17,26 +17,40 @@
 # callers get their endpoint differently — one from the `jwks_url` a requester
 # declares, the other off a discovery document — and neither has to become an
 # object this class knows.
+#
+# `public_hosts_only` is set by the requester of a registration, where this
+# deployment runs over TLS: its host is then called only if public, and at the
+# address verified (`PublicHost`). The addresses the environment declares are not
+# checked.
 class JwksFetcher
   CACHE_DURATION = 5.minutes
   FORCED_REFRESH_INTERVAL = 1.minute
   TIMEOUT = 10
 
-  def call(url, force: false)
-    JWT::JWK::Set.new(JSON.parse(fetch(url, force:)))
+  def call(url, force: false, public_hosts_only: false)
+    JWT::JWK::Set.new(JSON.parse(fetch(url, force:, public_hosts_only:)))
   end
 
   private
 
-  def fetch(url, force:)
+  def fetch(url, force:, public_hosts_only:)
     force &&= claim_forced_refresh(url)
     Rails.cache.fetch("jwks/#{url}", expires_in: CACHE_DURATION, force:) do
-      connection.get(url).body
+      PublicHost.first_answering(addresses(url, public_hosts_only)) { |address| connection(address).get(url) }.body
     end
   end
 
-  def connection
-    Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) { |builder| builder.response :raise_error }
+  def addresses(url, public_hosts_only)
+    return [nil] unless public_hosts_only
+
+    PublicHost.new.verified_addresses(url, refusal: 'clients.jwks_fetcher.internal_host')
+  end
+
+  def connection(address)
+    Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
+      builder.response :raise_error
+      builder.adapter(:net_http) { |http| http.ipaddr = address }
+    end
   end
 
   # Read before written, rather than `unless_exist`: the production FileStore
