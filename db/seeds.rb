@@ -1192,7 +1192,7 @@ if Rails.env.development?
   # The address the demonstration declares, the one the worker reaches the
   # stack by; the deployment's own where it declares none.
   demo_address = begin
-    Settings.evidence_requesters_data.dig(Settings.demo_requester_id, 'url')
+    Settings.evidence_requesters_data.dig(Demo::Entrance::CONSOLE.requester_id, 'url')
   rescue ConfigurationError
     nil
   end || "#{Settings.oots_france_url}/demo"

@@ -655,8 +655,7 @@ fr:
         domestic:
           question: OOTS sert-il aux échanges entre administrations françaises ?
           answer: Non, il est réservé aux échanges entre États membres.
-        # La durée est celle que le déploiement applique au journal des
-        # échanges, `DUREE_RETENTION_JOURNAL_MOIS`.
+        # La durée est celle du journal des échanges, `AuditEvent::RETENTION`.
         data:
           question: Quelles données sont échangées ?
           answer:
@@ -928,8 +927,7 @@ fr:
             Votre démarche ne se bloque jamais sur OOTS : l'usager peut toujours fournir son
             justificatif par votre champ habituel, le téléversement le plus souvent. La carte OOTS,
             en préparation, le lui dira.
-        # La durée est celle que le déploiement applique au journal des
-        # échanges, `DUREE_RETENTION_JOURNAL_MOIS`.
+        # La durée est celle du journal des échanges, `AuditEvent::RETENTION`.
         data:
           question: Quelles données personnelles passent par OOTS-France ?
           answer:
@@ -1456,6 +1454,7 @@ fr:
       no_record: "Aucun enregistrement NAPTR pour « %{name} »."
       unreadable_record: "Enregistrement NAPTR illisible pour « %{name} » : %{record}."
       insecure_record: "Enregistrement NAPTR pour « %{name} » hors https : %{uri}."
+      unknown_environment: "Aucun truststore de la Commission pour l'environnement des annuaires « %{environment} » : ENVIRONNEMENT_SERVICES_COMMUNS vaut acc ou prod."
     common_services_query:
       unreachable: "Annuaire injoignable (%{url}) : %{error}."
       not_cached: "Réponse d'annuaire non mise en cache (%{url}) : %{error}"
@@ -1813,11 +1812,7 @@ fr:
       missing: "Variables d'environnement obligatoires absentes ou vides : %{names}."
       not_boolean: "%{name} vaut « %{value} » : cette variable commande un dispositif, elle ne peut valoir que true, false, ou rien du tout."
       lcm_authority_scheme: "%{name} vaut « %{value} » : le chapitre 3.6.3 §3.6 veut pour originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays, ou urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS."
-      not_whole: "Variables d'environnement devant être des nombres entiers positifs : %{names}."
-      not_whole_entry: "%{name} (« %{value} »)"
       required: La variable d'environnement %{name} est obligatoire et ne peut pas être vide.
-      retention_below_floor: "DUREE_RETENTION_JOURNAL_MOIS vaut %{months} : l'article 17(4) du règlement d'exécution (UE) 2022/1463 impose d'en conserver %{floor} au minimum."
-      timeouts_out_of_order: "%{longer} vaut %{longer_value} et %{shorter} %{shorter_value} : le chapitre 4.4 des TDD impose que le côté qui attend accorde plus que ce que l'autre s'accorde pour agir, transport compris."
   middleware:
     error_pages:
       not_rendered: "Page d'erreur de %{path} non rendue, la page statique servie à sa place : %{error}"

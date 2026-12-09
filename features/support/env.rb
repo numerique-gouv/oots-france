@@ -43,26 +43,16 @@ end
 # first of this profile to ask for a document, so they are the first to reach
 # `Demo::RequestEvidence` and `Demo::BeneficiaryTokenWriter` at all.
 #
-# These four and no more — the two SIRETs, the console's and the public
-# entrance's, and the two signing keys. Of everything `Settings::REQUIRED` names,
-# the rest is either forced on `Settings` by the doubles of FranceConnect+ (the issuer, the
-# credentials, the decryption key, and `URL_OOTS_FRANCE`, which every double of
-# the contract is mounted on), posted above, given to the job by `tests.yml`
-# because the framework reads it while booting (the three journal keys and the
-# retention), or on the Domibus path no scenario of this profile walks.
+# These two and no more — the two signing keys. Of everything `Settings::REQUIRED`
+# names, the rest is either forced on `Settings` by the doubles of FranceConnect+
+# (the issuer, the credentials, the decryption key, and `URL_OOTS_FRANCE`, which
+# every double of the contract is mounted on), posted above, given to the job by
+# `tests.yml` because the framework reads it while booting (the three journal
+# keys), or on the Domibus path no scenario of this profile walks.
 #
-# `presence` and not `||=`, as `features/support/directory_stubs.rb` already
-# has it: a variable declared empty is what `Settings` refuses, and an empty
-# string is not `nil`. A real value still wins.
+# `presence` and not `||=`: a variable declared empty is what `Settings`
+# refuses, and an empty string is not `nil`. A real value still wins.
 Before('not @bout_en_bout') do
-  # The SIRET the procedure is declared under in `DONNEES_REQUETEURS`, named in
-  # the `iss` of its tokens. The same test value `spec/support/test_environment.rb` gives
-  # RSpec and `scripts/ci/prepare_environment.sh` writes for the stack.
-  ENV['IDENTIFIANT_REQUETEUR_DEMARCHE'] =
-    ENV['IDENTIFIANT_REQUETEUR_DEMARCHE'].presence || '00000000000003'
-  ENV['IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE'] =
-    ENV['IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE'].presence || '00000000000004'
-
   # The keys the procedure signs its beneficiary token with and the delivery
   # is signed with. Drawn rather than pinned, and EC ones: both sign in ES256.
   # Drawn once — the assignment makes the next scenario find them already there.

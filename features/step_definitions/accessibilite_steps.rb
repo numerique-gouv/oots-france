@@ -44,11 +44,9 @@ end
 # and the choice to a browser that never identified, which no double of
 # FranceConnect+ then has to stand in for. The deployment is stated here, the
 # default profile reading no `.env`: the address the space is issued under is
-# rooted where the browser finds this application, and its delays are those
-# `spec/support/test_environment.rb` gives the unit suite.
+# rooted where the browser finds this application.
 Étantdonné('un espace de prévisualisation pour un type que la France montre sans nouvelle identification') do
-  allow(Settings).to receive_messages(oots_france_url: page.server.base_url,
-    preview_redirection_timeout: 16.minutes, preview_decision_timeout: 40.minutes)
+  allow(Settings).to receive_messages(oots_france_url: page.server.base_url)
   document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/reel/requete.xml').read)
   rewrite_body(document) { |body| asking_for_type(body, Fixtures::REAUTHENTICATION_WAIVED_TYPE) }
   @preview_session = create(:preview_session, first_request: document.to_xml)

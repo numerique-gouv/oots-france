@@ -32,12 +32,9 @@ RSpec.describe 'config/initializers/verify_settings.rb' do
       .to raise_error(ConfigurationError, /Le faux FranceConnect\+ est déclaré/)
   end
 
-  # The switch decides which set is mandatory, so reading it is how the contract
-  # composes one — and an unreadable switch stops the worker here rather than at
-  # the first sweep of the exchanges that have expired.
-  it 'refuses to start the worker on a timeout switch it cannot read' do
-    expect { boot(true, complete_environment.merge('AVEC_DELAI_EXPIRATION' => 'peut-être')) }
-      .to raise_error(ConfigurationError, /AVEC_DELAI_EXPIRATION/)
+  it 'refuses to start the worker on a switch it cannot read' do
+    expect { boot(true, complete_environment.merge('AVEC_REQUETE_PIECE_JUSTIFICATIVE' => 'peut-être')) }
+      .to raise_error(ConfigurationError, /AVEC_REQUETE_PIECE_JUSTIFICATIVE/)
   end
 
   # The guarantee that the Rake task rendering the messages for the Schematron

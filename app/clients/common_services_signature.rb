@@ -111,7 +111,7 @@ class CommonServicesSignature
   # misbehaving: without this it would surface as a bare OpenSSL error on the
   # first request rather than as something an operator can act on.
   def store
-    path = @trust_store_path || Settings.common_services_certificates
+    path = @trust_store_path || CommonServicesInstance.commission_certificates(Settings.common_services_environment)
 
     @store ||= OpenSSL::X509::Store.new.tap { |built| built.add_file(path) }
   rescue OpenSSL::X509::StoreError, SystemCallError => e

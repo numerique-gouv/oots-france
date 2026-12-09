@@ -27,8 +27,8 @@ end
 Alors('le journal des échanges contient le départ de la requête, envoyée par la démarche de démonstration publique') do
   depart = depart_de_la_requete
 
-  expect(depart.evidence_requester_id).to eq(ENV.fetch('IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE'))
-  expect(depart.evidence_requester_id).not_to eq(ENV.fetch('IDENTIFIANT_REQUETEUR_DEMARCHE'))
+  expect(depart.evidence_requester_id).to eq(Demo::Entrance::PUBLIC.requester_id)
+  expect(depart.evidence_requester_id).not_to eq(Demo::Entrance::CONSOLE.requester_id)
   expect(depart.procedure_code).to eq(@demarche)
 end
 

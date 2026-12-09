@@ -276,7 +276,7 @@ RSpec.describe CommonServicesQuery do
       query.search(asked, parser:)
 
       expect(CommonServicesSignature).to have_received(:new)
-        .with(trust_store_path: Settings.common_services_certificates, signer_unit: 'OOTS')
+        .with(trust_store_path: Rails.root.join('config/certificats/services_communs_acc.pem').to_s, signer_unit: 'OOTS')
       expect(CommonServicesSignature).to have_received(:new)
         .with(trust_store_path: Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s, signer_unit: nil)
     end

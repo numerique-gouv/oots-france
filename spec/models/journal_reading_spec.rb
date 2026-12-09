@@ -37,8 +37,8 @@ RSpec.describe JournalReading do
 
   it 'is past retention beyond the term of the journal, and not on it' do
     freeze_time do
-      old = create(:journal_reading, created_at: Settings.audit_trail_retention.ago - 1.second)
-      create(:journal_reading, created_at: Settings.audit_trail_retention.ago)
+      old = create(:journal_reading, created_at: AuditEvent::RETENTION.ago - 1.second)
+      create(:journal_reading, created_at: AuditEvent::RETENTION.ago)
 
       expect(described_class.past_retention).to contain_exactly(old)
     end

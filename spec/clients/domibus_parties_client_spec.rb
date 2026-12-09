@@ -9,14 +9,14 @@ RSpec.describe DomibusPartiesClient do
   before do
     allow(Settings).to receive_messages(
       domibus_base_url: base_url,
-      domibus_credentials: { login: 'oots', password: 'secret' },
+      domibus_password: 'secret',
     )
   end
 
   def answering(parties) = { body: parties.to_json, headers: { 'Content-Type' => 'application/json' } }
 
   it 'reads every party, with its identifier, its scheme and its MSH' do
-    stub_request(:get, listing).with(query: { pageStart: 0, pageSize: 100 }, basic_auth: %w[oots secret])
+    stub_request(:get, listing).with(query: { pageStart: 0, pageSize: 100 }, basic_auth: %w[oots_ci secret])
       .to_return(answering(gateway_parties))
 
     expect(client.parties.size).to eq(12)

@@ -231,10 +231,10 @@ class Exchange < ApplicationRecord
   # `IncomingMessage::Process` gives the message up and settles the exchange as
   # a failure in the same run.
   #
-  # And no exchange at all where the deployment provides no timeout handling,
-  # which chapter 4.4.3 lets it decide — `ResponseDeadline` is that reading, and
-  # holds the requester's own duration. `none` and not an impossible condition:
-  # a sweep that gave no exchange up is what an absent timeout means.
+  # And no exchange at all where no timeout is handled, which chapter 4.4.3
+  # lets the code decide — `ResponseDeadline::HANDLED`, beside the requester's
+  # own duration. `none` and not an impossible condition: a sweep that gave no
+  # exchange up is what an absent timeout means.
   #
   # Nor a received exchange whose answer a preview holds: chapter 4.9 §3
   # withholds it until the user decides, and T3 of `PreviewSession`, not T1,
@@ -326,7 +326,7 @@ class Exchange < ApplicationRecord
   # or the exchange settled since — and for T3 from the confirmation. A
   # submission the gateway refused leaves the row `failed` and so open too, on
   # an address nobody was ever handed.
-  def return_open? = preview_confirmed? && !pending? && preview_confirmed_at > Settings.requester_decision_timeout.ago
+  def return_open? = preview_confirmed? && !pending? && preview_confirmed_at > ResponseDeadline::REQUESTER_DECISION.ago
 
   # The *Return URL* of chapter 4.9 §5, as the second request carries it: an
   # address of this deployment that sends the user back to `resume_location`.
@@ -470,8 +470,8 @@ class Exchange < ApplicationRecord
   # behind a reservation nothing is holding.
   #
   # Its own duration, and not the interval `expired` applies: that one is the
-  # timeout of chapter 4.4.3, which a deployment may provide or not, where this
-  # is a guard on two workers that stands either way.
+  # timeout of chapter 4.4.3, where this is a guard on two workers that stands
+  # whether or not a timeout is handled.
   def claim_delivery!
     row = self.class.where(id:)
 

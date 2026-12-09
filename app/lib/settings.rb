@@ -2,8 +2,8 @@
 #
 # One door and not several, because a variable read at its point of use is a
 # variable nobody validates: an absent decryption key surfaces mid-request as a
-# deserialisation error, an absent delay makes every request time out at once,
-# and a URL captured when a file loads freezes for the life of the process.
+# deserialisation error, an absent password fails the first call to the
+# gateway, and a URL captured when a file loads freezes for the life of the process.
 # `verify!` fails at startup instead, on the whole of REQUIRED at once.
 module Settings
   # Absent or blank, these leave the application unable to answer anything.
@@ -12,62 +12,26 @@ module Settings
     TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS
     NOM_FOURNISSEUR_FRANCAIS
     URL_OOTS_FRANCE
-    IDENTIFIANT_REQUETEUR_DEMARCHE
-    IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE
     DONNEES_REQUETEURS
     CLE_PRIVEE_JWK_EN_BASE64
     CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64
     CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64
     CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64
     URL_BASE_DOMIBUS
-    LOGIN_API_REST
     MOT_DE_PASSE_API_REST
     IDENTIFIANT_EXPEDITEUR_DOMIBUS
-    TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS
-    LOGIN_NOTIFICATION_DOMIBUS
     MOT_DE_PASSE_NOTIFICATION_DOMIBUS
     ENVIRONNEMENT_SERVICES_COMMUNS
-    CERTIFICATS_SERVICES_COMMUNS
     CLE_CHIFFREMENT_JOURNAL
     CLE_CHIFFREMENT_DETERMINISTE_JOURNAL
     SEL_DERIVATION_CLES_JOURNAL
-    DUREE_RETENTION_JOURNAL_MOIS
-    DELAI_REDIRECTION_FOURNISSEUR_MINUTES
-    DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES
-    DELAI_REDIRECTION_REQUETEUR_MINUTES
-    DELAI_PREVISUALISATION_REQUETEUR_MINUTES
     URL_API_PARTICULIER
     JETON_API_PARTICULIER
-    SIRET_DESTINATAIRE_API_PARTICULIER
   ].freeze
-
-  # Those of REQUIRED that are read as numbers. Their format is verified at
-  # startup like their presence: a delay of « bientôt » would otherwise pass
-  # `verify!` and fail on the first request, which is the whole point of
-  # checking here rather than at the point of use.
-  NUMERIC = %w[
-    DUREE_RETENTION_JOURNAL_MOIS DELAI_REDIRECTION_FOURNISSEUR_MINUTES
-    DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES DELAI_REDIRECTION_REQUETEUR_MINUTES
-    DELAI_PREVISUALISATION_REQUETEUR_MINUTES
-  ].freeze
-
-  # The two columns of the timeout table of chapter 4.4.3, asked of a deployment
-  # that provides the dispositif and of no other: « The configuration shall
-  # control whether timeout handling is provided and, if yes, the maximum
-  # duration ». `Settings::Contract` composes them with REQUIRED and NUMERIC
-  # only when the switch below leaves the dispositif on.
-  TIMEOUTS = %w[DELAI_EXPIRATION_REQUETEUR_MINUTES DELAI_EXPIRATION_FOURNISSEUR_MINUTES].freeze
-
-  # The other half of that sentence: whether timeout handling is provided at
-  # all. Left empty the dispositif applies — a deployment saying nothing is one
-  # that wants the behaviour the chapter describes — and only `false` takes it
-  # away.
-  TIMEOUT_SWITCH = 'AVEC_DELAI_EXPIRATION'.freeze
 
   # What keeps the requesting side shut until the system is homologated — a
-  # decision of this deployment, which no chapter names. The default is the
-  # reverse of the switch above: left empty it stays shut, and only `true`
-  # opens it.
+  # decision of this deployment, which no chapter names: left empty it stays
+  # shut, and only `true` opens it.
   EVIDENCE_REQUEST_SWITCH = 'AVEC_REQUETE_PIECE_JUSTIFICATIVE'.freeze
 
   # The only two key management algorithms FranceConnect+ encrypts an ID Token
@@ -89,10 +53,6 @@ module Settings
   # delivery of the evidence to a service provider, and the beneficiary token
   # the demonstration procedure emits.
   SIGNING_KEYS = %w[CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64].freeze
-
-  # Article 17(4) of the implementing regulation, as a floor: a member state may
-  # keep the exchange log longer, never less.
-  LAWFUL_RETENTION_MONTHS = 12
 
   # The restricted role `web` and `worker` connect with. Optional, but paired.
   APPLICATION_DATABASE_ROLE = {
@@ -167,13 +127,6 @@ module Settings
 
     def evidence_request_enabled? = evidence_request_switch == 'true'
 
-    # Chapter 4.4.3 lets a deployment provide no timeout handling at all, and
-    # the two conditionals it writes — one per role — then have a false
-    # antecedent: the sweep gives no exchange up and France answers the evidence
-    # rather than `EDM:ERR:0005`. Which is the behaviour of an absent timeout,
-    # not of an infinite one.
-    def timeout_enabled? = timeout_switch != 'false'
-
     def french_provider_identity
       {
         id: required('IDENTIFIANT_FOURNISSEUR_FRANCAIS'), type_id: required('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS'),
@@ -182,14 +135,11 @@ module Settings
     end
 
     # API Particulier, which France reads the student status from: where it
-    # answers, the token — the staging's public one, or the one DataPass delivered
-    # for another address —, and the SIRET the habilitation
-    # names, which the endpoint verifies (`recipient`).
+    # answers, and the token — the staging's public one, or the one DataPass
+    # delivered for another address.
     def api_particulier_url = required('URL_API_PARTICULIER').delete_suffix('/')
 
     def api_particulier_token = required('JETON_API_PARTICULIER')
-
-    def api_particulier_recipient = required('SIRET_DESTINATAIRE_API_PARTICULIER')
 
     # Where this deployment answers, and the origin the three addresses declared
     # to FranceConnect+ are built on. Read here and never from the request: the
@@ -274,18 +224,6 @@ module Settings
     # key, `BeneficiaryToken` admitting ES256 and nothing else.
     def demo_signing_key_jwk = decode_jwk('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64')
 
-    # The SIRET the demonstration procedure is declared under in
-    # `DONNEES_REQUETEURS`, and which its tokens name in `iss`. Distinct from
-    # `IDENTIFIANT_FOURNISSEUR_FRANCAIS`: the procedure plays C1 where that one
-    # plays C4, and the demonstration looping France to France is a fact of the
-    # setup, not an identity the TDD give the two roles.
-    def demo_requester_id = required('IDENTIFIANT_REQUETEUR_DEMARCHE')
-
-    # The SIRET the public entrance of the demonstration asks under, declared
-    # in `DONNEES_REQUETEURS` beside the console's: the journal then tells a
-    # visitor's requests from an agent's by the requester alone.
-    def public_demo_requester_id = required('IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE')
-
     def evidence_requesters_data = JSON.parse(required(EVIDENCE_REQUESTERS))
 
     # Whether a production request may name this `Host`: the host of
@@ -299,8 +237,6 @@ module Settings
 
     # `acc` or `prod`: the segment of the NAPTR name chapter 3.4 publishes.
     def common_services_environment = required('ENVIRONNEMENT_SERVICES_COMMUNS')
-
-    def common_services_certificates = required('CERTIFICATS_SERVICES_COMMUNS')
 
     # Chapter 3.4 publishes the address of an instance as a NAPTR record, which
     # a deployment answering elsewhere — a caching proxy — has no way of being
@@ -320,37 +256,6 @@ module Settings
       }
     end
 
-    # Article 17(4) of the implementing regulation sets twelve months, and says
-    # so as a floor: a member state may keep them longer, hence a setting.
-    def audit_trail_retention = whole('DUREE_RETENTION_JOURNAL_MOIS').months
-
-    # The two columns of the timeout table of chapter 4.4.3, « ER side » and
-    # « EP side », in the unit the chapter asks for: « all timeout intervals
-    # within the system should be expressed in minutes ». The first must exceed
-    # the second, which `Settings::Contract` refuses to start without.
-    def requester_timeout = whole('DELAI_EXPIRATION_REQUETEUR_MINUTES').minutes
-
-    def provider_timeout = whole('DELAI_EXPIRATION_FOURNISSEUR_MINUTES').minutes
-
-    # T2 and T3 of chapter 4.4 §4.4.3, provider side: how long France waits for
-    # the user to reach its preview space and for the second request, then for
-    # the user to decide once that request has arrived. Outside `TIMEOUTS`:
-    # what the preview space keeps of a user cannot outlive them, so they apply
-    # whether or not the timeout dispositif does.
-    def preview_redirection_timeout = whole('DELAI_REDIRECTION_FOURNISSEUR_MINUTES').minutes
-
-    def preview_decision_timeout = whole('DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES').minutes
-
-    # T2 and T3 again, requester side: how long an exchange a correspondent
-    # sent to a preview waits for the portal to confirm, then for the second
-    # response once the second request is out. Required whatever the
-    # dispositif, like their provider counterparts: the return address of
-    # chapter 4.9 §5 is « time-limited » in its own right, and reads T3. Only
-    # the closing of exchanges by `Exchange.expired` obeys the switch.
-    def requester_redirection_timeout = whole('DELAI_REDIRECTION_REQUETEUR_MINUTES').minutes
-
-    def requester_decision_timeout = whole('DELAI_PREVISUALISATION_REQUETEUR_MINUTES').minutes
-
     # Both or neither. Left empty, the two say « this deployment does not want
     # the dispositif », and everything runs as the owner of the tables, under
     # `AuditEvent#readonly?` alone. One alone says nothing of the kind — it is a
@@ -365,23 +270,17 @@ module Settings
 
     def domibus_base_url = required('URL_BASE_DOMIBUS')
 
-    def domibus_credentials
-      { login: required('LOGIN_API_REST'), password: required('MOT_DE_PASSE_API_REST') }
-    end
+    # The password of `DomibusClient::LOGIN`, ours for calling the gateway.
+    def domibus_password = required('MOT_DE_PASSE_API_REST')
 
-    # The credentials Domibus puts on the calls it makes *to us*, configured on
-    # the gateway under `wsplugin.push.auth.*`. Distinct from the ones above,
-    # which are ours for calling it: the two directions authenticate separately.
-    def gateway_notification_credentials
-      {
-        login: required('LOGIN_NOTIFICATION_DOMIBUS'),
-        password: required('MOT_DE_PASSE_NOTIFICATION_DOMIBUS'),
-      }
-    end
+    # The password Domibus puts on the calls it makes *to us*, configured on the
+    # gateway under `wsplugin.push.auth.password` beside
+    # `DomibusNotificationsController::LOGIN`. Distinct from the one above: the
+    # two directions authenticate separately.
+    def gateway_notification_password = required('MOT_DE_PASSE_NOTIFICATION_DOMIBUS')
 
-    def domibus_sender
-      { id: required('IDENTIFIANT_EXPEDITEUR_DOMIBUS'), type_id: required('TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS') }
-    end
+    # The identifier of France's access point, named under `AccessPoint::SCHEME`.
+    def domibus_sender_id = required('IDENTIFIANT_EXPEDITEUR_DOMIBUS')
 
     # The Common Services LCM access point, as the PMode loaded writes it:
     # « CS-LCM-AP » in chapter 3.6.3 §3.6, and one party for the UAT and another
@@ -409,30 +308,14 @@ module Settings
       [*configured.filter_map { URI(it).host&.downcase }, GATEWAY_NOTIFICATION_HOST]
     end
 
-    def whole?(value) = Integer(value, exception: false)&.positive? || false
-
-    def whole(name)
-      value = required(name)
-      return Integer(value) if whole?(value)
-
-      raise ConfigurationError,
-        I18n.t('lib.settings.not_whole', names: I18n.t('lib.settings.not_whole_entry', name:, value:))
-    end
-
-    # `Settings::Contract` refuses the same value at startup, but only the web
-    # process and the worker read that contract, so anywhere else — the Rake
-    # task that renders the messages, a console — the sweep and the answer
-    # would both read a malformed switch that nothing had ever looked at.
-    def timeout_switch = boolean_switch(TIMEOUT_SWITCH)
-
     # `EvidenceRequestsController` is the only reader, so the `verify!` that
     # `config.ru` runs in the web process already covers every process this
     # switch reaches. The refusal stays on the reader all the same, which is
     # where the grammar is.
     def evidence_request_switch = boolean_switch(EVIDENCE_REQUEST_SWITCH)
 
-    # Like `whole`, and for its reason: a value this cannot read is refused
-    # where it is read rather than coalesced into one of the two answers.
+    # A value this cannot read is refused where it is read rather than
+    # coalesced into one of the two answers.
     #
     # The value is compared unstripped on purpose: a caller compares it to one
     # of the two words, so a padded value reads as the other answer, and

@@ -170,7 +170,7 @@ RSpec.describe 'The public demonstration' do
       get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
       post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
 
-      expect(demand_claims['iss']).to eq(Settings.public_demo_requester_id)
+      expect(demand_claims['iss']).to eq(Demo::Entrance::PUBLIC.requester_id)
       expect(Demo::Request.sole.journey_id).to eq(journey(public_entrance).id)
     end
 
@@ -317,7 +317,7 @@ RSpec.describe 'The public demonstration' do
       get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
       post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
 
-      expect(demand_claims['iss']).to eq(Settings.public_demo_requester_id)
+      expect(demand_claims['iss']).to eq(Demo::Entrance::PUBLIC.requester_id)
       expect(Demo::Request.sole.journey_id).to eq(journey(public_entrance).id)
     end
 

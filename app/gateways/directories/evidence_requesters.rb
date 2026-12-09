@@ -17,8 +17,8 @@ module Directories
     DEMO_KEYS_PATH = '/auth/cles_publiques'.freeze
     DEMO_DELIVERY_PATH = '/oots/document'.freeze
 
-    # The two settings read only when the database knows nobody: a request from
-    # a registered provider does not depend on the demonstration's variables.
+    # `DONNEES_REQUETEURS` read only when the database knows nobody: a request
+    # from a registered provider does not depend on the demonstration's variable.
     def initialize(data = nil, demo_ids: nil, registrations: RequesterRegistration)
       @data = data
       @demo_ids = demo_ids
@@ -38,7 +38,7 @@ module Directories
 
     def data = @data ||= Settings.evidence_requesters_data
 
-    def demo_ids = @demo_ids ||= [Settings.demo_requester_id, Settings.public_demo_requester_id]
+    def demo_ids = @demo_ids ||= Demo::Entrance::ALL.map(&:requester_id)
 
     def demo(id)
       return unless id.in?(demo_ids)

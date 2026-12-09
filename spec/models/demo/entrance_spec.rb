@@ -20,10 +20,11 @@ RSpec.describe Demo::Entrance do
     expect([console.journey_key, *console.cookies]).not_to include(public.journey_key, *public.cookies)
   end
 
-  it 'asks under the SIRET of each entrance' do
-    expect(described_class::CONSOLE.requester_id).to eq(Settings.demo_requester_id)
-    expect(described_class::PUBLIC.requester_id).to eq(Settings.public_demo_requester_id)
-    expect(Settings.public_demo_requester_id).not_to eq(Settings.demo_requester_id)
+  # CA8: the two fictitious SIRETs of the repository, which `DONNEES_REQUETEURS`
+  # declares, whatever the environment says.
+  it 'asks under the SIRET of each entrance, the two apart' do
+    expect([described_class::CONSOLE.requester_id, described_class::PUBLIC.requester_id])
+      .to eq(%w[00000000000003 00000000000004])
   end
 
   describe 'the public entrance' do

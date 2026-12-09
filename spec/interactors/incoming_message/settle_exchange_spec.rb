@@ -692,7 +692,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   # evidence from going over twice.
   context 'when the sweep had already given the exchange up' do
     before do
-      exchange.update_columns(created_at: Settings.requester_timeout.ago - 1.day)
+      exchange.update_columns(created_at: ResponseDeadline::REQUESTER.ago - 1.day)
       exchange.expire!
 
       arrivals = 0

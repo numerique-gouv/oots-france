@@ -215,20 +215,20 @@ RSpec.describe Exchange do
     # database — `Cucumber::Rails::World.use_transactional_tests` is false there.
     # An example may only speak for the rows it made.
     it 'takes an outgoing exchange nobody has settled' do
-      overdue = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 1.minute)
+      overdue = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 1.minute)
 
       expect(described_class.expired).to include(overdue)
     end
 
     it 'takes one still waiting to be submitted, which nobody will answer either' do
-      overdue = create(:exchange, created_at: Settings.requester_timeout.ago - 1.minute)
+      overdue = create(:exchange, created_at: ResponseDeadline::REQUESTER.ago - 1.minute)
 
       expect(described_class.expired).to include(overdue)
     end
 
     it 'leaves an exchange already settled, however old' do
       settled = %i[delivered failed preview_required].map do |outcome|
-        create(:exchange, outcome, created_at: Settings.requester_timeout.ago - 1.day)
+        create(:exchange, outcome, created_at: ResponseDeadline::REQUESTER.ago - 1.day)
       end
 
       expect(described_class.expired).not_to include(*settled)
@@ -238,7 +238,7 @@ RSpec.describe Exchange do
     # from our reception — see `Exchange` for why.
     it 'takes an exchange a correspondent addressed to France and nobody answered' do
       received = create(:exchange, :received, created_at: Time.current,
-        ebms_sent_at: Settings.requester_timeout.ago - 1.minute)
+        ebms_sent_at: ResponseDeadline::REQUESTER.ago - 1.minute)
 
       expect(described_class.expired).to include(received)
     end
@@ -247,7 +247,7 @@ RSpec.describe Exchange do
     # and T3 bounds that wait; the other exchanges still expire.
     it 'leaves a received exchange a preview holds, and only that one' do
       held, overdue = Array.new(2) do
-        create(:exchange, :received, ebms_sent_at: Settings.requester_timeout.ago - 1.minute)
+        create(:exchange, :received, ebms_sent_at: ResponseDeadline::REQUESTER.ago - 1.minute)
       end
       create(:preview_session, answering_exchange_id: held.exchange_id)
 
@@ -259,7 +259,7 @@ RSpec.describe Exchange do
     # still to be sent, and the row stays out of the sweep until it is.
     it 'leaves a received exchange whose failed preview still owes its answer' do
       held, overdue = Array.new(2) do
-        create(:exchange, :received, ebms_sent_at: Settings.requester_timeout.ago - 1.minute)
+        create(:exchange, :received, ebms_sent_at: ResponseDeadline::REQUESTER.ago - 1.minute)
       end
       preview = create(:preview_session, answering_exchange_id: held.exchange_id, second_request: '<second/>')
       preview.fail_identification!(PreviewSession::MISMATCHED)
@@ -270,14 +270,14 @@ RSpec.describe Exchange do
 
     it 'leaves a received exchange the correspondent stamped a moment ago' do
       recent = create(:exchange, :received, ebms_sent_at: 1.minute.ago,
-        created_at: Settings.requester_timeout.ago - 1.day)
+        created_at: ResponseDeadline::REQUESTER.ago - 1.day)
 
       expect(described_class.expired).not_to include(recent)
     end
 
     it 'leaves a received exchange an answer has settled' do
       answered = create(:exchange, :received, :delivered,
-        ebms_sent_at: Settings.requester_timeout.ago - 1.day)
+        ebms_sent_at: ResponseDeadline::REQUESTER.ago - 1.day)
 
       expect(described_class.expired).not_to include(answered)
     end
@@ -295,14 +295,14 @@ RSpec.describe Exchange do
     # asks, the opening *is* its emission, and nothing writes a stamp there.
     it 'counts an outgoing exchange from its opening whatever stamp it bears' do
       stamped = create(:exchange, :sent, created_at: 1.minute.ago,
-        ebms_sent_at: Settings.requester_timeout.ago - 1.day)
+        ebms_sent_at: ResponseDeadline::REQUESTER.ago - 1.day)
 
       expect(described_class.expired).not_to include(stamped)
     end
 
     it 'leaves one sitting exactly on the cutoff' do
       freeze_time do
-        borderline = create(:exchange, :sent, created_at: Settings.requester_timeout.ago)
+        borderline = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago)
 
         expect(described_class.expired).not_to include(borderline)
       end
@@ -310,7 +310,7 @@ RSpec.describe Exchange do
 
     it 'leaves a received one stamped exactly on the cutoff' do
       freeze_time do
-        borderline = create(:exchange, :received, ebms_sent_at: Settings.requester_timeout.ago)
+        borderline = create(:exchange, :received, ebms_sent_at: ResponseDeadline::REQUESTER.ago)
 
         expect(described_class.expired).not_to include(borderline)
       end
@@ -322,7 +322,7 @@ RSpec.describe Exchange do
     # exchanges wait, as they would with no timeout configured, rather than
     # failing at a term set infinitely far away.
     context 'when the deployment provides no timeout handling' do
-      before { allow(Settings).to receive(:timeout_enabled?).and_return(false) }
+      before { allow(ResponseDeadline).to receive(:handled?).and_return(false) }
 
       it 'takes no exchange, however long nobody has answered' do
         overdue = create(:exchange, :sent, created_at: 1.year.ago)
@@ -334,14 +334,6 @@ RSpec.describe Exchange do
         overdue = create(:exchange, :received, ebms_sent_at: 1.year.ago)
 
         expect(described_class.expired).not_to include(overdue)
-      end
-
-      # `none` and not an impossible condition, which would still read an
-      # interval such a deployment has no reason to configure.
-      it 'reads no interval to say so' do
-        allow(Settings).to receive(:requester_timeout).and_raise(ConfigurationError, 'DELAI_EXPIRATION_REQUETEUR_MINUTES')
-
-        expect { described_class.expired.load }.not_to raise_error
       end
     end
 
@@ -570,7 +562,7 @@ RSpec.describe Exchange do
     # handover: the reservation is the whole of what keeps the evidence from
     # going over twice, and giving up on the exchange must not release it.
     it 'holds a fresh reservation on an exchange the sweep gave up on' do
-      exchange.update_columns(created_at: Settings.requester_timeout.ago - 1.day)
+      exchange.update_columns(created_at: ResponseDeadline::REQUESTER.ago - 1.day)
       exchange.expire!
       exchange.claim_delivery!
 
@@ -585,16 +577,6 @@ RSpec.describe Exchange do
 
         expect(described_class.find(exchange.id).claim_delivery!).to be(false)
       end
-    end
-
-    # The lease is a guard on two workers and not a timeout of chapter 4.4.3, so
-    # it holds whether or not the deployment provides the dispositif — and this
-    # is what says so: reading the requester interval at all would break a
-    # deployment that configures none.
-    it 'reserves without reading the interval it used to borrow' do
-      allow(Settings).to receive(:requester_timeout).and_raise(ConfigurationError, 'DELAI_EXPIRATION_REQUETEUR_MINUTES')
-
-      expect(exchange.claim_delivery!).to be(true)
     end
   end
 
@@ -687,7 +669,7 @@ RSpec.describe Exchange do
 
       it 'is open once it has, and stays so for T3' do
         expect(create(:exchange, :preview_confirmed,
-          preview_confirmed_at: Settings.requester_decision_timeout.ago + 1.minute)).to be_return_open
+          preview_confirmed_at: ResponseDeadline::REQUESTER_DECISION.ago + 1.minute)).to be_return_open
       end
 
       it 'stays open once the exchange has settled' do
@@ -696,19 +678,19 @@ RSpec.describe Exchange do
 
       it 'closes past T3' do
         expect(create(:exchange, :preview_confirmed,
-          preview_confirmed_at: Settings.requester_decision_timeout.ago - 1.minute)).not_to be_return_open
+          preview_confirmed_at: ResponseDeadline::REQUESTER_DECISION.ago - 1.minute)).not_to be_return_open
       end
     end
 
     describe 'expiring' do
       it 'takes an exchange the portal has not confirmed within T2' do
-        overdue = create(:exchange, :preview_required, settled_at: Settings.requester_redirection_timeout.ago - 1.minute)
+        overdue = create(:exchange, :preview_required, settled_at: ResponseDeadline::REQUESTER_REDIRECTION.ago - 1.minute)
 
         expect(described_class.expired).to include(overdue)
       end
 
       it 'leaves one T2 still covers' do
-        recent = create(:exchange, :preview_required, settled_at: Settings.requester_redirection_timeout.ago + 1.minute,
+        recent = create(:exchange, :preview_required, settled_at: ResponseDeadline::REQUESTER_REDIRECTION.ago + 1.minute,
           created_at: 1.day.ago)
 
         expect(described_class.expired).not_to include(recent)
@@ -726,21 +708,21 @@ RSpec.describe Exchange do
       # confirmation rather than from the opening.
       it 'waits T3 for the second response, however old the first request' do
         waiting = create(:exchange, :preview_confirmed, created_at: 1.day.ago,
-          preview_confirmed_at: Settings.requester_decision_timeout.ago + 1.minute)
+          preview_confirmed_at: ResponseDeadline::REQUESTER_DECISION.ago + 1.minute)
 
         expect(described_class.expired).not_to include(waiting)
       end
 
       it 'takes a second request unanswered past T3' do
         overdue = create(:exchange, :preview_confirmed,
-          preview_confirmed_at: Settings.requester_decision_timeout.ago - 1.minute)
+          preview_confirmed_at: ResponseDeadline::REQUESTER_DECISION.ago - 1.minute)
 
         expect(described_class.expired).to include(overdue)
       end
 
       # CA14 of OOTS-67: T2 and T3 close exchanges under the dispositif only.
       it 'takes neither where the deployment provides no timeout handling' do
-        allow(Settings).to receive(:timeout_enabled?).and_return(false)
+        allow(ResponseDeadline).to receive(:handled?).and_return(false)
         unconfirmed = create(:exchange, :preview_required, settled_at: 1.year.ago)
         unanswered = create(:exchange, :preview_confirmed, preview_confirmed_at: 1.year.ago)
 
@@ -759,7 +741,7 @@ RSpec.describe Exchange do
     # RG1 of OOTS-369. The sweep reads its batch without a lock: what reached
     # the row since is read again under the lock, against the same scope.
     describe '#expire_if_due!' do
-      let(:overdue) { create(:exchange, :preview_required, settled_at: Settings.requester_redirection_timeout.ago - 1.minute) }
+      let(:overdue) { create(:exchange, :preview_required, settled_at: ResponseDeadline::REQUESTER_REDIRECTION.ago - 1.minute) }
 
       it 'presumes the timeout of an exchange still overdue' do
         overdue.expire_if_due!
@@ -779,7 +761,7 @@ RSpec.describe Exchange do
       end
 
       it 'leaves an exchange an answer settled since it was read' do
-        stale = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 1.minute)
+        stale = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 1.minute)
         read_by_the_sweep = described_class.find(stale.id)
         stale.delivered!
 

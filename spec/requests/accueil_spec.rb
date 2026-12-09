@@ -259,15 +259,14 @@ RSpec.describe 'Accueil' do
   describe 'the retention of the exchange log' do
     def answer = section('faq').at_css('#faq-data').text.squish
 
-    it 'states the duration the deployment applies' do
-      allow(Settings).to receive(:audit_trail_retention).and_return(18.months)
+    it 'states the duration the code applies, whatever it is' do
+      stub_const('AuditEvent::RETENTION', 18.months)
       get '/'
 
       expect(answer).to end_with('conservé 18 mois.')
     end
 
-    it 'states twelve months on the installation of the repository' do
-      allow(Settings).to receive(:audit_trail_retention).and_return(12.months)
+    it 'states twelve months' do
       get '/'
 
       expect(answer).to end_with('conservé 12 mois.')

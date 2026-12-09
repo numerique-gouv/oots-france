@@ -27,7 +27,7 @@ module GatewayStubs
   # what its transport raised.
   def fail_submissions(gateway)
     allow(Settings).to receive_messages(domibus_base_url: 'http://domibus:8080/domibus',
-      domibus_credentials: { login: 'oots', password: 'secret' })
+      domibus_password: 'secret')
     yield stub_request(:post, 'http://domibus:8080/domibus/services/wsplugin/submitMessage')
     client = DomibusClient.new(connection: DomibusClient.connection)
     allow(gateway).to receive(:submit) { |envelope| client.submit(envelope) }

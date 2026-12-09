@@ -22,7 +22,7 @@ RSpec.describe PurgeAuditEventsJob do
   # range that swallowed its own boundary would put the deployment under it.
   it 'keeps what sits exactly on the cutoff' do
     freeze_time do
-      borderline = create(:audit_event, occurred_at: Settings.audit_trail_retention.ago)
+      borderline = create(:audit_event, occurred_at: AuditEvent::RETENTION.ago)
 
       described_class.perform_now
 

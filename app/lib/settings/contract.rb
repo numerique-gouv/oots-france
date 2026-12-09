@@ -11,10 +11,7 @@ module Settings
     def verify!
       reject_unless_evidence_request_switch_readable
       reject_unless_present
-      reject_unless_whole
       reject_unless_french_provider_scheme
-      reject_unless_lawful_retention
-      reject_unless_timeouts_ordered
       reject_unless_france_connect_whole
       reject_unless_a_france_connect_declared
       reject_fake_france_connect_in_production
@@ -29,23 +26,15 @@ module Settings
 
     # A rule with no assertion of its own: `evidence_request_enabled?` raises on
     # a value that is neither `true` nor `false`, and reading it here lets that
-    # refusal through rather than restating it — the form `with_timeouts` gives
-    # the other switch. First, so a mistyped control over requesting refuses the
-    # start before any of the sets is judged.
+    # refusal through rather than restating it. First, so a mistyped control
+    # over requesting refuses the start before anything else is judged.
     def reject_unless_evidence_request_switch_readable = Settings.evidence_request_enabled?
 
     def reject_unless_present
-      missing = with_timeouts(REQUIRED).reject { |name| filled?(name) }
+      missing = REQUIRED.reject { |name| filled?(name) }
       return if missing.empty?
 
       refuse(I18n.t('lib.settings.missing', names: missing.join(', ')))
-    end
-
-    def reject_unless_whole
-      wrong = with_timeouts(NUMERIC).reject { |name| whole(name)&.positive? }
-      return if wrong.empty?
-
-      refuse(I18n.t('lib.settings.not_whole', names: wrong.map { |name| offender(name) }.join(', ')))
     end
 
     # The scheme France announces itself under, on the error response and as the
@@ -59,64 +48,6 @@ module Settings
       return if !filled?(name) || IdentifierScheme.agent_scheme?(scheme)
 
       refuse(I18n.t('lib.settings.french_provider_scheme', name:, value: scheme))
-    end
-
-    # Keeping the log less than twelve months breaks the obligation as surely as
-    # not keeping it, and the nightly purge would carry that out without a word.
-    #
-    # Runs after `reject_unless_whole`, which has already refused anything that
-    # does not parse: `nil` here can only mean a variable dropped from NUMERIC —
-    # which is why the guard tolerates it rather than comparing to it.
-    def reject_unless_lawful_retention
-      months = whole('DUREE_RETENTION_JOURNAL_MOIS')
-      return if months.nil? || months >= LAWFUL_RETENTION_MONTHS
-
-      refuse(I18n.t('lib.settings.retention_below_floor', months:, floor: LAWFUL_RETENTION_MONTHS))
-    end
-
-    # Chapter 4.4: « The timeout interval used by Online Procedure Portals shall
-    # be configured to a value that exceeds the timeout interval of the Data
-    # Service and also takes into account the time needed for transmission and
-    # processing of the response including eDelivery. » Set the other way round,
-    # the side that waits gives up while the other may still act, and then
-    # receives what it no longer expects.
-    #
-    # Three lines of the table of §4.4.3, and the waiting side is not always the
-    # same: the requester waits for the response (T1) and for the second one
-    # (T3), where it is the provider that waits for the second request (T2,
-    # « EP Side: 16 minutes », one more than the requester's 15). Each pair is
-    # ordered so that the side waiting has its minute of buffer.
-    #
-    # After `reject_unless_whole` and for its reason: a `nil` here can only mean
-    # a variable dropped from NUMERIC. T1 is skipped where the dispositif is off
-    # — the order of two intervals nothing reads settles nothing, and residual
-    # values a deployment stopped using would refuse to start on it — where T2
-    # and T3 are read either way, and ordered either way.
-    def reject_unless_timeouts_ordered
-      wrong = ordered_timeouts.reject { |longer, shorter| longer_than?(longer, shorter) }
-      return if wrong.empty?
-
-      refuse(wrong.map { |longer, shorter| out_of_order(longer, shorter) }.join(' '))
-    end
-
-    def ordered_timeouts
-      [
-        (%w[DELAI_EXPIRATION_REQUETEUR_MINUTES DELAI_EXPIRATION_FOURNISSEUR_MINUTES] if Settings.timeout_enabled?),
-        %w[DELAI_REDIRECTION_FOURNISSEUR_MINUTES DELAI_REDIRECTION_REQUETEUR_MINUTES],
-        %w[DELAI_PREVISUALISATION_REQUETEUR_MINUTES DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES],
-      ].compact
-    end
-
-    def longer_than?(longer, shorter)
-      waiting = whole(longer)
-      acting = whole(shorter)
-
-      waiting.nil? || acting.nil? || waiting > acting
-    end
-
-    def out_of_order(longer, shorter)
-      I18n.t('lib.settings.timeouts_out_of_order',
-        longer:, longer_value: whole(longer), shorter:, shorter_value: whole(shorter))
     end
 
     # The real FranceConnect+ is declared by its three variables, or not at all
@@ -308,18 +239,6 @@ module Settings
     rescue JSON::ParserError
       nil
     end
-
-    # Which set is mandatory is a question of the dispositif, as `TIMEOUTS` says.
-    # Asking it is also what refuses an unreadable switch here: `timeout_enabled?`
-    # raises on a value that is neither `true` nor `false`, so the first rule to
-    # compose a set carries that refusal and `verify!` needs no rule of its own
-    # — the reader defends itself in every process, which the contract cannot,
-    # nothing running `verify!` outside the web process and the worker.
-    def with_timeouts(names) = Settings.timeout_enabled? ? names + TIMEOUTS : names
-
-    def offender(name) = I18n.t('lib.settings.not_whole_entry', name:, value: ENV.fetch(name, nil))
-
-    def whole(name) = Integer(ENV.fetch(name, nil), exception: false)
 
     def refuse(message) = raise(ConfigurationError, message)
   end

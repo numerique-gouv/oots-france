@@ -169,6 +169,7 @@ RSpec.describe CommonServicesInstance do
   # Chapter 3.4 §5: each instance comes with its own signing certificates.
   describe '#certificates' do
     let(:italian) { Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s }
+    let(:commission_acceptance) { Rails.root.join('config/certificats/services_communs_acc.pem').to_s }
 
     def certificates(country, **)
       described_class.new(described_class::DATA_SERVICE_DIRECTORY, country:, **).certificates
@@ -179,11 +180,29 @@ RSpec.describe CommonServicesInstance do
     end
 
     it "are the Commission's for a country that declares none" do
-      expect(certificates('FR')).to eq(Settings.common_services_certificates)
+      expect(certificates('FR')).to eq(commission_acceptance)
     end
 
     it "are the Commission's for a query naming no country" do
-      expect(certificates(nil)).to eq(Settings.common_services_certificates)
+      expect(certificates(nil)).to eq(commission_acceptance)
+    end
+
+    # CA5: the trust store follows the environment of the directories, and a
+    # `CERTIFICATS_SERVICES_COMMUNS` left over in a `.env.oots` is
+    # read by nothing.
+    it "are the Commission's of the environment configured, whatever a stale variable names" do
+      with_environment('CERTIFICATS_SERVICES_COMMUNS' => '/tmp/autre.pem') do
+        expect(certificates('FR')).to eq(commission_acceptance)
+
+        allow(Settings).to receive(:common_services_environment).and_return('prod')
+        expect(certificates('FR')).to eq(Rails.root.join('config/certificats/services_communs_prod.pem').to_s)
+      end
+    end
+
+    it 'refuses an environment chapter 3.4 does not name, naming the variable' do
+      allow(Settings).to receive(:common_services_environment).and_return('uat')
+
+      expect { certificates('FR') }.to raise_error(ConfigurationError, /ENVIRONNEMENT_SERVICES_COMMUNS/)
     end
 
     it 'are those declared for Italy in production, the deployment exchanging there' do
@@ -206,7 +225,7 @@ RSpec.describe CommonServicesInstance do
     it "are the Commission's when a proxy URL is configured" do
       allow(Settings).to receive(:common_services_base_url).and_return('http://web:4001/dsd')
 
-      expect(certificates('IT')).to eq(Settings.common_services_certificates)
+      expect(certificates('IT')).to eq(commission_acceptance)
     end
   end
 

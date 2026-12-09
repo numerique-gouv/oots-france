@@ -246,7 +246,7 @@ RSpec.describe EvidenceRequest::SendToGateway do
     it 'leaves the expiry sweep nothing to requalify' do
       send_to_gateway
 
-      travel_to(Settings.requester_timeout.from_now + 1.second) do
+      travel_to(ResponseDeadline::REQUESTER.from_now + 1.second) do
         expect(Exchange.expired).not_to include(exchange)
 
         ExpireExchangesJob.perform_now

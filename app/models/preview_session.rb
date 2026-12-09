@@ -61,20 +61,20 @@ class PreviewSession < ApplicationRecord
   # answered at once (chapter 4.9 §2, step 14). A decided address was reached,
   # deciding taking it open.
   scope :past_redirection, lambda {
-    where(issued_at: ...Settings.preview_redirection_timeout.ago)
+    where(issued_at: ...ResponseDeadline::PROVIDER_REDIRECTION.ago)
       .and(where(status: HOLDING, second_request_sent_at: nil).or(where(status: 'pending', first_visited_at: nil)))
   }
 
   # T3, counted from the ebMS stamp of the second request as T1 is from the
   # first (chapter 4.10 §6.1), with the user still to decide.
-  scope :past_decision, -> { where(status: 'pending', second_request_sent_at: ...Settings.preview_decision_timeout.ago) }
+  scope :past_decision, -> { where(status: 'pending', second_request_sent_at: ...ResponseDeadline::PROVIDER_DECISION.ago) }
 
   scope :past_retention, -> { where(issued_at: ...retention.ago) }
 
   # The row an answer is held on, which the expiry sweep of T1 must leave be.
   scope :holding, -> { where(status: ANSWER_DUE).where.not(answering_exchange_id: nil) }
 
-  def self.retention = Settings.preview_redirection_timeout + Settings.preview_decision_timeout
+  def self.retention = ResponseDeadline::PROVIDER_REDIRECTION + ResponseDeadline::PROVIDER_DECISION
 
   # Under the segment of the line of the request it settles, which a reader of
   # the address sees; the UUID stays the key. Chapter 4.9 §4 leaves the path
@@ -157,9 +157,9 @@ class PreviewSession < ApplicationRecord
   # until the second request comes to a visited address, T3 from its stamp
   # after.
   def decision_deadline
-    return second_request_sent_at + Settings.preview_decision_timeout if second_request_sent_at && first_visited_at
+    return second_request_sent_at + ResponseDeadline::PROVIDER_DECISION if second_request_sent_at && first_visited_at
 
-    issued_at + Settings.preview_redirection_timeout
+    issued_at + ResponseDeadline::PROVIDER_REDIRECTION
   end
 
   # Chapter 4.9 §4: a first visit within T2, a revisit until expiry, and no
@@ -281,12 +281,12 @@ class PreviewSession < ApplicationRecord
 
   private
 
-  def past_redirection? = issued_at < Settings.preview_redirection_timeout.ago
+  def past_redirection? = issued_at < ResponseDeadline::PROVIDER_REDIRECTION.ago
 
   def redirection_missing? = second_request_sent_at.nil? || (pending? && first_visited_at.nil?)
 
   def past_decision?
-    pending? && second_request_sent_at.present? && second_request_sent_at < Settings.preview_decision_timeout.ago
+    pending? && second_request_sent_at.present? && second_request_sent_at < ResponseDeadline::PROVIDER_DECISION.ago
   end
 
   def conclude_failed!(**concluded)

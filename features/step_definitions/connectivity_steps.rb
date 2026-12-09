@@ -13,7 +13,7 @@ end
 # that says it: `AP_EL_01` is Greek.
 def passerelle_doublee(*parties)
   base = 'http://domibus:8080/domibus'
-  allow(Settings).to receive_messages(domibus_base_url: base, domibus_credentials: { login: 'oots', password: 'secret' })
+  allow(Settings).to receive_messages(domibus_base_url: base, domibus_password: 'secret')
   stub_code_list(countries: { 'AT' => 'Autriche (l’)', 'EL' => 'Grèce (la)', 'IT' => 'Italie (l’)' })
 
   parties_du_pmode = parties.map do |partie|

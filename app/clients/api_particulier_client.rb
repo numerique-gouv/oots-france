@@ -22,6 +22,11 @@ class ApiParticulierClient
 
   NOBODY_FOUND = '25003'.freeze
 
+  # The SIRET of the organisation the habilitation names, the DINUM, which the
+  # endpoint verifies as `recipient`. Not `IDENTIFIANT_FOURNISSEUR_FRANCAIS`:
+  # that one's development value is no valid SIRET.
+  RECIPIENT = '13002526500013'.freeze
+
   # Chapter 4.7 §5: « The size of each evidence, prior to the GZIP compression
   # applied by AS4, does not exceed 25 MB » — read as the stricter of MB and MiB.
   MAX_ATTESTATION_SIZE = 25_000_000
@@ -41,7 +46,7 @@ class ApiParticulierClient
   end
 
   def student_status(identity, attestation: false)
-    response = connection.get(PATH, identity.to_query(Settings.api_particulier_recipient), attestation ? PROOF : {})
+    response = connection.get(PATH, identity.to_query(RECIPIENT), attestation ? PROOF : {})
     outcome = outcome_of(response)
     return outcome unless attestation && outcome.is_a?(Found)
 

@@ -398,7 +398,7 @@ RSpec.describe EvidenceProvision::Answer do
     # Chapter 4.4 wants an exceeded interval answered « instead of a successful
     # response »: a correspondent that has given up has no use for a date.
     it 'answers the timeout instead once the request is past its interval' do
-      travel_to(Time.zone.parse(CAPTURED_AT) + Settings.provider_timeout + 1.second)
+      travel_to(Time.zone.parse(CAPTURED_AT) + ResponseDeadline::PROVIDER + 1.second)
 
       answer
 
@@ -824,7 +824,7 @@ RSpec.describe EvidenceProvision::Answer do
   # exception response … instead of a successful response when the process of
   # processing the request exceeds a configured timeout value ».
   describe 'a request older than the interval France gives itself' do
-    before { travel_to(message.sent_at + Settings.provider_timeout + 1.second) }
+    before { travel_to(message.sent_at + ResponseDeadline::PROVIDER + 1.second) }
 
     it 'answers the timeout exception rather than the evidence' do
       answer
@@ -874,7 +874,7 @@ RSpec.describe EvidenceProvision::Answer do
     # none. The antecedent is false, so the evidence goes back however old the
     # request — the behaviour of an absent timeout, not of an infinite one.
     context 'when the deployment provides no timeout handling' do
-      before { allow(Settings).to receive(:timeout_enabled?).and_return(false) }
+      before { allow(ResponseDeadline).to receive(:handled?).and_return(false) }
 
       it 'serves the evidence rather than the timeout exception' do
         answer
@@ -893,14 +893,6 @@ RSpec.describe EvidenceProvision::Answer do
 
         expect(exchange.reload).to have_attributes(status: 'delivered', edm_error_code: nil)
         expect(AuditEvent.last.event_type).to eq('response_sent')
-      end
-
-      # The interval is not configured on that side, so reading it would raise
-      # rather than let the request through.
-      it 'reads no interval to decide it' do
-        allow(Settings).to receive(:provider_timeout).and_raise(ConfigurationError, 'DELAI_EXPIRATION_FOURNISSEUR_MINUTES')
-
-        expect { answer }.not_to raise_error
       end
     end
   end
@@ -1095,7 +1087,7 @@ RSpec.describe EvidenceProvision::Answer do
 
   # A strict inequality: the instant the interval runs out is still inside it.
   describe 'a request sitting exactly on the interval France gives itself' do
-    before { travel_to(message.sent_at + Settings.provider_timeout) }
+    before { travel_to(message.sent_at + ResponseDeadline::PROVIDER) }
 
     it 'still serves the evidence' do
       answer

@@ -1131,6 +1131,7 @@ en:
       no_record: "No NAPTR record for \"%{name}\"."
       unreadable_record: "Unreadable NAPTR record for \"%{name}\": %{record}."
       insecure_record: "NAPTR record for \"%{name}\" is not https: %{uri}."
+      unknown_environment: "No Commission trust store for the directories environment \"%{environment}\": ENVIRONNEMENT_SERVICES_COMMUNS is acc or prod."
     common_services_query:
       unreachable: "Directory unreachable (%{url}): %{error}."
       not_cached: "Directory response not cached (%{url}): %{error}"
@@ -1378,11 +1379,7 @@ en:
       missing: "Mandatory environment variables absent or empty: %{names}."
       not_boolean: "%{name} is \"%{value}\": this variable controls a feature, it can only be true, false, or nothing at all."
       lcm_authority_scheme: "%{name} is « %{value} »: chapter 3.6.3 §3.6 wants for originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: followed by a country code, or urn:cef.eu:names:identifier:EAS: followed by a code of the EAS list."
-      not_whole: "Environment variables that must be positive whole numbers: %{names}."
-      not_whole_entry: "%{name} (\"%{value}\")"
       required: The environment variable %{name} is mandatory and cannot be empty.
-      retention_below_floor: "DUREE_RETENTION_JOURNAL_MOIS is %{months}: article 17(4) of implementing regulation (EU) 2022/1463 requires keeping at least %{floor}."
-      timeouts_out_of_order: "%{longer} is %{longer_value} and %{shorter} is %{shorter_value}: TDD chapter 4.4 requires the waiting side to allow more than the other side allows itself to act, transport included."
   middleware:
     error_pages:
       not_rendered: "Error page of %{path} not rendered, the static page served in its place: %{error}"
