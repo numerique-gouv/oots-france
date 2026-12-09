@@ -205,7 +205,7 @@ paths:
           description: |
             Rien de la requête n'est à corriger : la panne est en amont.
 
-            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas ;
+            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas, ou son adresse désigne un hôte interne, qu'OOTS-France n'appelle pas ;
             - `annuaires_injoignables` — un annuaire de la Commission n'a pas répondu, ou a refusé ;
             - `annuaire_incoherent` — un annuaire a répondu une entrée qu'OOTS-France ne peut pas lire ;
             - `classification_requise` — le Data Service Directory attend, pour désigner le fournisseur, des réponses que la demande ne porte pas ou qu'il n'accepte pas : la résolution rend ses questions, et `classificationFournisseur` porte les réponses ;
@@ -421,7 +421,7 @@ paths:
           $ref: '#/components/responses/ServiceFerme'
         '502':
           description: |
-            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas ;
+            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas, ou son adresse désigne un hôte interne, qu'OOTS-France n'appelle pas ;
             - `passerelle_refusee` — la passerelle eDelivery n'a pas accepté la seconde requête.
           content:
             application/json:
@@ -499,7 +499,7 @@ webhooks:
           description: La remise est acceptée, et l'échange est `delivered`.
         default:
           description: >-
-            Une réponse `4XX` ou `5XX` autre que `502`, `503` et `504` vaut refus ; une adresse injoignable ou l'un de ces trois statuts aussi, à la troisième tentative. Un refus n'est pas repris plus tard : OOTS-France garde le justificatif, l'échange est `delivered`, et le fournisseur de service le retire à `GET /api/v1/demandes/{echange}/document` dans les vingt-quatre heures. Un fournisseur de service qui ne reconnaît pas l'échange refuse la remise. Une redirection n'est pas suivie.
+            Une réponse `4XX` ou `5XX` autre que `502`, `503` et `504` vaut refus ; une adresse injoignable ou l'un de ces trois statuts aussi, à la troisième tentative. Un refus n'est pas repris plus tard : OOTS-France garde le justificatif, l'échange est `delivered`, et le fournisseur de service le retire à `GET /api/v1/demandes/{echange}/document` dans les vingt-quatre heures. Un fournisseur de service qui ne reconnaît pas l'échange refuse la remise. Une redirection n'est pas suivie. Une adresse de réception dont l'hôte est interne — une adresse IP que les registres des adresses à usage spécial de l'IANA disent non joignable globalement (privée, de boucle locale, de lien local, d'espace partagé…) ou de multidiffusion, ou un nom qui résout vers au moins l'une d'elles — n'est pas appelée : la remise vaut refusée, sans tentative.
 components:
   securitySchemes:
     jetonBeneficiaire:
@@ -592,7 +592,7 @@ components:
                   code:
                     const: requeteur_inconnu
     ClesRequeteurInjoignables:
-      description: '`cles_requeteur_injoignables` — le jeu de clés publiques que l''inscription déclare ne se lit pas.'
+      description: '`cles_requeteur_injoignables` — le jeu de clés publiques que l''inscription déclare ne se lit pas, ou son adresse désigne un hôte interne, qu''OOTS-France n''appelle pas.'
       content:
         application/json:
           schema:
