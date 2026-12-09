@@ -14,7 +14,7 @@ module EvidenceRequest
     rescue InvalidTokenError => e
       fail_with_error(:invalid_token, errors: [e.message])
     # The requester's own server, and not its token: upstream of this call.
-    rescue Faraday::Error => e
+    rescue Faraday::Error, UnusableKeySetError => e
       fail_with_error(:requester_keys_unreachable, errors: [e.message])
     end
 

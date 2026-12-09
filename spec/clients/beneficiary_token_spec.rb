@@ -170,6 +170,14 @@ RSpec.describe BeneficiaryToken do
       .to raise_error(InvalidTokenError, /en-tête/)
   end
 
+  # OOTS-404, RG11: a key set that is not JSON is the requester's server, not
+  # its token.
+  it 'tells a key set that is not JSON apart from a bad token' do
+    allow(fetcher).to receive(:call).and_raise(JSON::ParserError, "unexpected token at '<html>'")
+
+    expect { opener.open(token) }.to raise_error(UnusableKeySetError)
+  end
+
   it 'refuses something that is not a token' do
     expect { opener.open('pas un jeton') }.to raise_error(InvalidTokenError)
   end

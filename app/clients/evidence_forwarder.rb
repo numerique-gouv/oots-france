@@ -60,6 +60,8 @@ class EvidenceForwarder
     Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
       # Outside the retry, so that the retry sees the status itself.
       builder.response :raise_error
+      # Outside the retry too: a redirection is final.
+      builder.use RefuseRedirection
       builder.request :retry, RETRY
       builder.adapter(:net_http) { |http| http.ipaddr = address }
     end
