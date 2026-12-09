@@ -8,7 +8,7 @@ RSpec.describe DomibusClient do
   before do
     allow(Settings).to receive_messages(
       domibus_base_url: base_url,
-      domibus_credentials: { login: 'oots', password: 'secret' },
+      domibus_password: 'secret',
     )
   end
 
@@ -24,7 +24,7 @@ RSpec.describe DomibusClient do
 
     it 'authenticates with the plugin credentials' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/submitMessage")
-        .with(basic_auth: %w[oots secret])
+        .with(basic_auth: %w[oots_ci secret])
         .to_return(body: real_envelope('soumissionMessage'))
 
       client.submit('<soap:Envelope/>')

@@ -84,8 +84,8 @@ RSpec.describe 'scripts/check_environment.sh' do
   end
 
   it 'les signale partout ailleurs' do
-    _output, warnings, _status = verdict_with(appended: { '.env.domibus' => "RAILS_ENV=production\nSECRET_KEY_BASE=abc\n" })
+    _output, warnings, _status = verdict_with(appended: { '.env' => "RAILS_ENV=production\nSECRET_KEY_BASE=abc\n" })
 
-    expect(warnings).to include('Variables que .env.domibus porte et que .env.domibus.template ne déclare pas : RAILS_ENV SECRET_KEY_BASE')
+    expect(warnings).to include('Variables que .env porte et que .env.template ne déclare pas : RAILS_ENV SECRET_KEY_BASE')
   end
 end

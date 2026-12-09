@@ -42,7 +42,7 @@ Version utilisée ici : **5.2.2-JEE10** (images Docker officielles déclarées d
 
 ## Comment OOTS-France utilise Domibus
 
-Tout passe par `DomibusClient` — la liste des parties du PMode par `DomibusPartiesClient` —, en HTTP Basic avec les identifiants du Plugin User (`LOGIN_API_REST` / `MOT_DE_PASSE_API_REST`).
+Tout passe par `DomibusClient` — la liste des parties du PMode par `DomibusPartiesClient` —, en HTTP Basic avec les identifiants du Plugin User (`oots_ci`, `DomibusClient::LOGIN`, et `MOT_DE_PASSE_API_REST`).
 
 | Canal | Opération | Usage |
 | --- | --- | --- |

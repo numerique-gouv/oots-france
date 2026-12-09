@@ -24,7 +24,7 @@ RSpec.describe 'POST /domibus/notifications' do
 
   let(:soap) { { 'soap' => 'http://www.w3.org/2003/05/soap-envelope' } }
 
-  before { allow(Settings).to receive(:gateway_notification_credentials).and_return(credentials) }
+  before { allow(Settings).to receive(:gateway_notification_password).and_return(credentials[:password]) }
 
   def answered_node(path) = Nokogiri::XML(response.body).at_xpath(path, soap)
 

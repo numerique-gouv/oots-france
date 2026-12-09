@@ -76,7 +76,7 @@ RSpec.describe 'GET /retour/:token' do
   end
 
   it 'is gone past T3' do
-    expired = create(:exchange, :preview_confirmed, preview_confirmed_at: Settings.requester_decision_timeout.ago - 1.minute)
+    expired = create(:exchange, :preview_confirmed, preview_confirmed_at: ResponseDeadline::REQUESTER_DECISION.ago - 1.minute)
 
     get "/retour/#{expired.return_token}"
 

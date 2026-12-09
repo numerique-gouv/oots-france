@@ -26,7 +26,7 @@ RSpec.describe 'Admin::CommonServices::AccessPoints' do
   before do
     allow(Settings).to receive_messages(
       domibus_base_url: 'http://domibus:8080/domibus',
-      domibus_credentials: { login: 'oots', password: 'secret' },
+      domibus_password: 'secret',
     )
     stub_code_list(countries: { 'BE' => 'Belgique (la)', 'EL' => 'Grèce (la)', 'FR' => 'France (la)', 'NL' => 'Pays-Bas (les)' })
   end

@@ -10,11 +10,18 @@ module Demo
   # Read by more than the walk's own controllers: the return from
   # FranceConnect+ and France's preview space each serve both, and must read an
   # entrance that is not the address they answer on.
-  class Entrance < Data.define(:name, :journey_key, :identity_cookie, :id_token_cookie, :route_prefix)
+  #
+  # `requester_id` is the SIRET the requests of an entrance go out under, which
+  # `DONNEES_REQUETEURS` maps to the name the request carries and its tokens
+  # name in `iss` — two fictitious ones, so that the journal tells a visitor's
+  # requests from an agent's by the requester alone. Distinct from
+  # `IDENTIFIANT_FOURNISSEUR_FRANCAIS`: the procedure plays C1 where that one
+  # plays C4, two roles the TDD separate.
+  class Entrance < Data.define(:name, :journey_key, :identity_cookie, :id_token_cookie, :route_prefix, :requester_id)
     CONSOLE = new(name: 'console', journey_key: :demo_journey, identity_cookie: :demo_identity,
-      id_token_cookie: :demo_id_token, route_prefix: 'admin_demo')
+      id_token_cookie: :demo_id_token, route_prefix: 'admin_demo', requester_id: '00000000000003')
     PUBLIC = new(name: 'public', journey_key: :public_demo_journey, identity_cookie: :public_demo_identity,
-      id_token_cookie: :public_demo_id_token, route_prefix: 'demonstration')
+      id_token_cookie: :public_demo_id_token, route_prefix: 'demonstration', requester_id: '00000000000004')
     ALL = [CONSOLE, PUBLIC].freeze
 
     # The console wherever a departure kept no entrance it could be told by.
@@ -23,10 +30,6 @@ module Demo
     def cookies = [identity_cookie, id_token_cookie]
 
     def public? = name == PUBLIC.name
-
-    # The SIRET the requests of this entrance go out under, which
-    # `DONNEES_REQUETEURS` maps to the name the request carries.
-    def requester_id = public? ? Settings.public_demo_requester_id : Settings.demo_requester_id
 
     # Without a FranceConnect+, a visitor would have no way to identify, and the
     # public entrance does not exist.

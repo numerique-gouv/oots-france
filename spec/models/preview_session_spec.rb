@@ -216,7 +216,7 @@ RSpec.describe PreviewSession do
 
     # CA23: T2 and T3 apply whether or not the timeout dispositif does.
     it 'applies with the timeout dispositif off' do
-      stub_const('ENV', ENV.to_h.merge(Settings::TIMEOUT_SWITCH => 'false'))
+      allow(ResponseDeadline).to receive(:handled?).and_return(false)
 
       travel(17.minutes) { expect(session).to be_expired }
     end

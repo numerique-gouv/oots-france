@@ -16,9 +16,9 @@ module AccueilHelper
 
   def directive_links = DIRECTIVES.keys.index_with { directive_link(it) }
 
-  # How long the deployment keeps its exchange log, which the page states
-  # rather than a figure of its own.
-  def audit_trail_retention_months = Settings.audit_trail_retention.in_months.round
+  # How long the exchange log is kept, which the page states rather than a
+  # figure of its own.
+  def audit_trail_retention_months = AuditEvent::RETENTION.in_months.round
 
   private
 

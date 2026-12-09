@@ -2,21 +2,14 @@
 # in one spec because two of them ask something to start on it: the contract
 # itself, and the initializer that makes the worker read it.
 module SettingsEnvironment
-  # Those read as numbers need one, the others take anything non-blank. The two
-  # timeouts are added rather than indexed — they leave REQUIRED to a deployment
-  # that provides the dispositif — and all six intervals take the values of the
-  # table of chapter 4.4.3: the contract refuses each pair equal, which one value
-  # for every number would make them.
+  # Every variable REQUIRED names, filled with a value that passes for it.
   def complete_environment
     Settings::REQUIRED
-      .index_with { |name| name.in?(Settings::NUMERIC) ? '1000' : 'valeur' }
+      .index_with { 'valeur' }
       .merge(france_connect_environment)
       .merge(outside_production)
       .merge(Settings::AGENT_DOMAINS => 'numerique.gouv.fr',
         'TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'urn:cef.eu:names:identifier:EAS:0009')
-      .merge('DELAI_EXPIRATION_REQUETEUR_MINUTES' => '6', 'DELAI_EXPIRATION_FOURNISSEUR_MINUTES' => '5',
-        'DELAI_REDIRECTION_REQUETEUR_MINUTES' => '15', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '16',
-        'DELAI_PREVISUALISATION_REQUETEUR_MINUTES' => '41', 'DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES' => '40')
       .merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key)
       .merge(Settings::SIGNING_KEYS.index_with { demo_signing_key })
       .merge(Settings::EVIDENCE_REQUESTERS => evidence_requesters)

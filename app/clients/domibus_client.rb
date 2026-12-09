@@ -6,6 +6,10 @@
 class DomibusClient
   WS_PLUGIN_PATH = 'services/wsplugin'.freeze
 
+  # The Plugin User `scripts/configure_domibus.sh` creates on the gateway, the
+  # same on every deployment: only its password is a secret.
+  LOGIN = 'oots_ci'.freeze
+
   # What a request fails on before a byte of it has left — never an error an
   # established socket can also raise, such as `EHOSTUNREACH` after the request
   # was written. Only these let a `POST` be sent again: a `submitMessage` the
@@ -93,8 +97,7 @@ class DomibusClient
   # which reads the same gateway through its REST interface.
   def self.connection
     Faraday.new(url: Settings.domibus_base_url, request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
-      credentials = Settings.domibus_credentials
-      builder.request :authorization, :basic, credentials[:login], credentials[:password]
+      builder.request :authorization, :basic, LOGIN, Settings.domibus_password
       builder.request :retry, RETRY
       builder.response :raise_error
       builder.adapter :net_http

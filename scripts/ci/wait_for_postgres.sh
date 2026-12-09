@@ -5,26 +5,15 @@
 
 set -e
 
-RACINE=$(cd "$(dirname "$0")/../.." && pwd)
-
-[ -n "$POSTGRES_USER" ] || [ ! -f "$RACINE/.env.postgres" ] || \
-  POSTGRES_USER=$(sed -n 's/^POSTGRES_USER=//p' "$RACINE/.env.postgres" | head -n 1)
-
-# Required rather than defaulted: `pg_isready` would answer just as well with a
-# role that does not exist, so a default would only mask an incomplete
-# .env.postgres until the application itself failed to connect.
-if [ -z "$POSTGRES_USER" ]; then
-  echo "❌ POSTGRES_USER introuvable, ni dans l'environnement ni dans $RACINE/.env.postgres." >&2
-  exit 1
-fi
-
 DELAI_MAX="${1:-120}"
 
 echo "Attente de PostgreSQL (au plus ${DELAI_MAX} s)…"
 
 DEBUT=$(date +%s)
 while true; do
-  if docker compose exec -T postgres pg_isready -U "$POSTGRES_USER" >/dev/null 2>&1; then
+  # The owner as the container knows it, `POSTGRES_USER` being read where the
+  # image reads it rather than written a second time here.
+  if docker compose exec -T postgres sh -c 'pg_isready -U "$POSTGRES_USER"' >/dev/null 2>&1; then
     echo "PostgreSQL répond après $(($(date +%s) - DEBUT)) s."
     exit 0
   fi

@@ -113,9 +113,8 @@ module ServerScriptSandbox
     write('bin/docker', FAKE_DOCKER)
     write('bin/curl', "#!/bin/sh\necho 200\n")
     FileUtils.chmod(0o755, [path('bin', 'docker'), path('bin', 'curl')])
-    write('.env', "PORT_OOTS_FRANCE=3000 # port\nMYSQL_ROOT_PASSWORD=root_ci\nSAUVEGARDES_GARDEES=7 # nombre\n")
-    write('.env.oots', "NOM_BASE_DE_DONNEES=oots_france\n")
-    write('.env.postgres', "POSTGRES_USER=oots_france\n")
+    write('.env', "PORT_OOTS_FRANCE=3000 # port\nMYSQL_ROOT_PASSWORD=root_ci\n")
+    write('.env.oots', "URL_OOTS_FRANCE=http://localhost:3000\n")
     write('domibus/.configured', '')
     write('domibus/keystores/gateway_keystore.p12', 'clé')
   end

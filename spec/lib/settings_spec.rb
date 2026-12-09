@@ -5,10 +5,6 @@ RSpec.describe Settings do
   # against the same one; the short name is what the examples below read.
   def filled = complete_environment
 
-  # 1000 satisfies the numeric check for every other duration; retention is read
-  # in months, and twelve is its floor rather than its value.
-  def lawful = filled.merge('DUREE_RETENTION_JOURNAL_MOIS' => '12')
-
   describe '.verify!' do
     it 'passes when every required variable is filled in' do
       with_environment(filled) do
@@ -16,49 +12,18 @@ RSpec.describe Settings do
       end
     end
 
-    # Checked at startup like presence: read at the point of use instead, a
-    # delay of « bientôt » would only fail on the first request. Both are named
-    # here rather than derived from NUMERIC, so dropping one from it shows.
-    %w[DUREE_RETENTION_JOURNAL_MOIS DELAI_REDIRECTION_FOURNISSEUR_MINUTES].each do |name|
-      it "refuses #{name} when it is not a whole number" do
-        with_environment(filled.merge(name => 'bientôt')) do
-          expect { described_class.verify! }
-            .to raise_error(ConfigurationError, /#{name} \(« bientôt »\)/)
-        end
-      end
-    end
-
-    # A delay of minus one passes `Integer()` and would be applied as it is.
-    it 'refuses a duration that is a number but not a positive one' do
-      with_environment(filled.merge('DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '-1')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /entiers positifs/)
-      end
-    end
-
-    # Named at once, like the absent ones: correcting one to discover the next
-    # on the following deployment is the cycle this check exists to spare.
-    it 'names every malformed number at once, rather than the first' do
-      wrong = { 'DUREE_RETENTION_JOURNAL_MOIS' => 'bientôt', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => 'longtemps' }
-
-      with_environment(filled.merge(wrong)) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError) do |erreur|
-          expect(erreur.message).to include('DUREE_RETENTION_JOURNAL_MOIS', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES')
-        end
-      end
-    end
-
     it 'names every missing variable at once, rather than the first one' do
-      with_environment(filled.merge('URL_OOTS_FRANCE' => nil, 'LOGIN_API_REST' => nil)) do
+      with_environment(filled.merge('URL_OOTS_FRANCE' => nil, 'MOT_DE_PASSE_API_REST' => nil)) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /URL_OOTS_FRANCE, LOGIN_API_REST/)
+          .to raise_error(ConfigurationError, /URL_OOTS_FRANCE, MOT_DE_PASSE_API_REST/)
       end
     end
 
     # A variable set to spaces is the failure mode a hand-edited `.env` really
     # produces, and it reaches much further than an absent one before failing.
     it 'treats a blank variable as missing' do
-      with_environment(filled.merge('LOGIN_API_REST' => '   ')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /LOGIN_API_REST/)
+      with_environment(filled.merge('MOT_DE_PASSE_API_REST' => '   ')) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /MOT_DE_PASSE_API_REST/)
       end
     end
 
@@ -73,6 +38,45 @@ RSpec.describe Settings do
         expect(CommonServicesInstance.new('eb').name).to start_with('fr.eb.')
       end
     end
+
+    # CA2: none of the variables that became constants of the code is asked
+    # for any more.
+    it 'starts on an environment that carries none of the variables that became constants' do
+      removed = %w[
+        DELAI_EXPIRATION_REQUETEUR_MINUTES DELAI_EXPIRATION_FOURNISSEUR_MINUTES DELAI_REDIRECTION_REQUETEUR_MINUTES
+        DELAI_REDIRECTION_FOURNISSEUR_MINUTES DELAI_PREVISUALISATION_REQUETEUR_MINUTES
+        DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES AVEC_DELAI_EXPIRATION DUREE_RETENTION_JOURNAL_MOIS
+        TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS SIRET_DESTINATAIRE_API_PARTICULIER IDENTIFIANT_REQUETEUR_DEMARCHE
+        IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE LOGIN_API_REST LOGIN_NOTIFICATION_DOMIBUS
+        CERTIFICATS_SERVICES_COMMUNS UTILISATEUR_BASE_DE_DONNEES NOM_BASE_DE_DONNEES
+      ]
+
+      with_environment(filled.merge(removed.index_with { nil })) do
+        expect { described_class.verify! }.not_to raise_error
+      end
+    end
+
+    # CA3: a timeout, its switch and the retention left over in a `.env.oots`
+    # are read by nothing — neither the start, nor the sweep
+    # of the exchanges, nor the purge of the log.
+    it 'applies the constants whatever a stale timeout, switch or retention says' do
+      stale = { 'DELAI_EXPIRATION_REQUETEUR_MINUTES' => '1', 'AVEC_DELAI_EXPIRATION' => 'false',
+                'DUREE_RETENTION_JOURNAL_MOIS' => '1' }
+      waiting = create(:exchange, :sent, created_at: 5.minutes.ago)
+      overdue = create(:exchange, :sent, created_at: 7.minutes.ago)
+      kept = create(:audit_event, occurred_at: 11.months.ago)
+      erased = create(:audit_event, occurred_at: 13.months.ago)
+
+      with_environment(filled.merge(stale)) do
+        expect { described_class.verify! }.not_to raise_error
+
+        ExpireExchangesJob.perform_now
+        PurgeAuditEventsJob.perform_now
+      end
+
+      expect([waiting.reload.status, overdue.reload.status]).to eq(%w[sent failed])
+      expect(AuditEvent.where(id: [kept.id, erased.id]).pluck(:id)).to eq([kept.id])
+    end
   end
 
   # The scheme France announces itself under is judged by the rules on an
@@ -80,48 +84,19 @@ RSpec.describe Settings do
   describe 'the scheme of the French provider' do
     %w[urn:cef.eu:names:identifier:EAS:0009 urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR].each do |scheme|
       it "starts under #{scheme}" do
-        with_environment(lawful.merge('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => scheme)) do
+        with_environment(filled.merge('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => scheme)) do
           expect { described_class.verify! }.not_to raise_error
         end
       end
     end
 
     it 'refuses to start under a scheme the rules do not admit for an agent' do
-      with_environment(lawful.merge('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'SIRET')) do
+      with_environment(filled.merge('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'SIRET')) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS/)
       end
     end
   end
 
-  describe 'the retention of the exchange log' do
-    # Keeping it less than twelve months breaks article 17(4) as surely as not
-    # keeping it, and the nightly purge would carry that out silently.
-    it 'refuses a retention shorter than the twelve months the regulation imposes' do
-      with_environment(lawful.merge('DUREE_RETENTION_JOURNAL_MOIS' => '6')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /article 17\(4\)/)
-      end
-    end
-
-    # The one condition a stray `>` in place of `>=` would flip.
-    it 'accepts exactly the floor' do
-      with_environment(lawful) do
-        expect { described_class.verify! }.not_to raise_error
-        expect(described_class.audit_trail_retention).to eq(Settings::LAWFUL_RETENTION_MONTHS.months)
-      end
-    end
-
-    it 'accepts a longer one, the twelve months being a floor' do
-      with_environment(lawful.merge('DUREE_RETENTION_JOURNAL_MOIS' => '24')) do
-        expect { described_class.verify! }.not_to raise_error
-        expect(described_class.audit_trail_retention).to eq(24.months)
-      end
-    end
-  end
-
-  # Chapter 4.4: the interval an Online Procedure Portal waits « shall be
-  # configured to a value that exceeds the timeout interval of the Data
-  # Service ». Set the other way round, this side gives up while the
-  # correspondent may still answer.
   # The real FranceConnect+ is declared by its three variables, the fake by its
   # address alone, and the demonstration needs one declared to offer anything at all. Neither is in REQUIRED: a
   # deployment declares the fake, the real one, or both.
@@ -459,216 +434,6 @@ RSpec.describe Settings do
     end
   end
 
-  describe 'the two expiry intervals' do
-    # The switch is posed rather than left absent: the two answer the same, and a
-    # rule that only ever meets the absent one proves half of what it says.
-    it 'refuses a requester interval shorter than the provider one' do
-      inverted = { Settings::TIMEOUT_SWITCH => 'true',
-                   'DELAI_EXPIRATION_REQUETEUR_MINUTES' => '2',
-                   'DELAI_EXPIRATION_FOURNISSEUR_MINUTES' => '10' }
-
-      with_environment(filled.merge(inverted)) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /chapitre 4\.4/)
-      end
-    end
-
-    # The condition a stray `>=` in place of `>` would flip: equal leaves the
-    # buffer the table spends on transport at zero.
-    it 'refuses them equal' do
-      with_environment(filled.merge('DELAI_EXPIRATION_FOURNISSEUR_MINUTES' => '6')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /chapitre 4\.4/)
-      end
-    end
-
-    it 'reads both in minutes' do
-      intervals = { 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '16', 'DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES' => '40' }
-
-      with_environment(filled.merge(intervals)) do
-        expect(described_class.requester_timeout).to eq(6.minutes)
-        expect(described_class.provider_timeout).to eq(5.minutes)
-      end
-    end
-
-    it 'asks for both while the dispositif applies' do
-      with_environment(filled.merge('DELAI_EXPIRATION_REQUETEUR_MINUTES' => nil)) do
-        expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /DELAI_EXPIRATION_REQUETEUR_MINUTES/)
-      end
-    end
-
-    # The other half of what the dispositif composes: presence is asked above,
-    # format here, and a different rule carries each.
-    it 'refuses one that is not a number while the dispositif applies' do
-      with_environment(filled.merge('DELAI_EXPIRATION_REQUETEUR_MINUTES' => 'bientôt')) do
-        expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /DELAI_EXPIRATION_REQUETEUR_MINUTES \(« bientôt »\)/)
-      end
-    end
-  end
-
-  # Chapter 4.4.3 asks the configuration two questions, and this is the first:
-  # « The configuration shall control whether timeout handling is provided and,
-  # if yes, the maximum duration ».
-  describe 'whether timeout handling is provided at all' do
-    # A deployment that says nothing is one that wants the behaviour the chapter
-    # describes; the switch exists for the deployment that says otherwise.
-    it 'is provided when the switch is not set' do
-      with_environment(Settings::TIMEOUT_SWITCH => nil) do
-        expect(described_class).to be_timeout_enabled
-      end
-    end
-
-    it 'is provided when the switch says so' do
-      with_environment(Settings::TIMEOUT_SWITCH => 'true') do
-        expect(described_class).to be_timeout_enabled
-      end
-    end
-
-    # The shape a deployment actually produces: `.env.oots.template` and the CI
-    # script both write the name with nothing after the `=`, where a spec is
-    # tempted to test the absent key instead.
-    it 'is provided when the switch is posed and left empty' do
-      with_environment(Settings::TIMEOUT_SWITCH => '') do
-        expect(described_class).to be_timeout_enabled
-      end
-    end
-
-    it 'is taken away by an explicit false' do
-      with_environment(Settings::TIMEOUT_SWITCH => 'false') do
-        expect(described_class).not_to be_timeout_enabled
-      end
-    end
-
-    # Refused where it is written rather than read as a silent yes: France would
-    # answer `EDM:ERR:0005` to a correspondent while the deployment believed the
-    # dispositif off, which is the opposite of what a control commands.
-    it 'refuses a switch that is neither true nor false, naming it' do
-      with_environment(filled.merge(Settings::TIMEOUT_SWITCH => '0')) do
-        expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /AVEC_DELAI_EXPIRATION vaut « 0 »/)
-      end
-    end
-
-    # The value is compared unstripped, and the padding is what makes the
-    # difference: `timeout_enabled?` reads « ` false` » as anything but `false`,
-    # so tolerating it here would apply the opposite of what was written.
-    it 'refuses a switch padded with a space, which reads as the wrong answer' do
-      with_environment(filled.merge(Settings::TIMEOUT_SWITCH => ' false')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /AVEC_DELAI_EXPIRATION/)
-      end
-    end
-
-    # The refusal belongs to the reader and not to the contract alone: only the
-    # web process runs `verify!` (`config.ru`), where the sweep and the answer
-    # both read the switch from the worker.
-    it 'refuses it at the point of use too, without any contract having run' do
-      with_environment(Settings::TIMEOUT_SWITCH => '0') do
-        expect { described_class.timeout_enabled? }
-          .to raise_error(ConfigurationError, /AVEC_DELAI_EXPIRATION vaut « 0 »/)
-      end
-    end
-
-    # « and, if yes, the maximum duration »: no dispositif, no duration to ask
-    # for, which is what keeps the two intervals out of REQUIRED.
-    it 'starts with neither interval configured once the dispositif is off' do
-      off = Settings::TIMEOUTS.index_with { nil }.merge(Settings::TIMEOUT_SWITCH => 'false')
-
-      with_environment(filled.merge(off)) do
-        expect { described_class.verify! }.not_to raise_error
-      end
-    end
-
-    # Values a deployment stopped using rather than deleted: refusing to start
-    # on two intervals nothing reads would make taking the dispositif away a
-    # two-step edit, and the second step easy to forget. Both checks are named
-    # — the order and the format — since a different rule carries each.
-    it 'ignores residual intervals left in the wrong order' do
-      residual = { Settings::TIMEOUT_SWITCH => 'false',
-                   'DELAI_EXPIRATION_REQUETEUR_MINUTES' => '2',
-                   'DELAI_EXPIRATION_FOURNISSEUR_MINUTES' => '10' }
-
-      with_environment(filled.merge(residual)) do
-        expect { described_class.verify! }.not_to raise_error
-      end
-    end
-
-    it 'ignores a residual interval that is not even a number' do
-      residual = { Settings::TIMEOUT_SWITCH => 'false',
-                   'DELAI_EXPIRATION_REQUETEUR_MINUTES' => 'bientôt' }
-
-      with_environment(filled.merge(residual)) do
-        expect { described_class.verify! }.not_to raise_error
-      end
-    end
-  end
-
-  # T2 and T3 of chapter 4.4.3, which the preview space applies whether or not
-  # the timeout dispositif is on: what it keeps of a user cannot outlive them.
-  describe 'the two intervals of the preview space' do
-    it 'reads both in minutes' do
-      intervals = { 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '16', 'DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES' => '40' }
-
-      with_environment(filled.merge(intervals)) do
-        expect([described_class.preview_redirection_timeout, described_class.preview_decision_timeout])
-          .to eq([16.minutes, 40.minutes])
-      end
-    end
-
-    it 'asks for them even with the dispositif off' do
-      off = { Settings::TIMEOUT_SWITCH => 'false', 'DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES' => nil }
-
-      with_environment(filled.merge(off)) do
-        expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES/)
-      end
-    end
-  end
-
-  # T2 and T3 of chapter 4.4.3 on the requester side: the return address of
-  # chapter 4.9 §5 reads T3 whatever the dispositif, so both are asked for, and
-  # ordered, either way.
-  describe 'the two intervals of a preview France asked for' do
-    it 'reads both in minutes' do
-      with_environment(filled) do
-        expect([described_class.requester_redirection_timeout, described_class.requester_decision_timeout])
-          .to eq([15.minutes, 41.minutes])
-      end
-    end
-
-    it 'asks for them even with the dispositif off' do
-      off = { Settings::TIMEOUT_SWITCH => 'false', 'DELAI_REDIRECTION_REQUETEUR_MINUTES' => nil }
-
-      with_environment(filled.merge(off)) do
-        expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /DELAI_REDIRECTION_REQUETEUR_MINUTES/)
-      end
-    end
-
-    # T3 is the requester's to outlast: it waits for the second response.
-    it 'refuses a requester T3 no longer than the provider one, naming both' do
-      with_environment(filled.merge('DELAI_PREVISUALISATION_REQUETEUR_MINUTES' => '40')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError,
-          /DELAI_PREVISUALISATION_REQUETEUR_MINUTES vaut 40 et DELAI_PREVISUALISATION_FOURNISSEUR_MINUTES 40/)
-      end
-    end
-
-    # T2 the other way round: the provider waits for the second request.
-    it 'refuses a provider T2 no longer than the requester one, naming both' do
-      with_environment(filled.merge('DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '15')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError,
-          /DELAI_REDIRECTION_FOURNISSEUR_MINUTES vaut 15 et DELAI_REDIRECTION_REQUETEUR_MINUTES 15/)
-      end
-    end
-
-    it 'orders them even with the dispositif off' do
-      off = { Settings::TIMEOUT_SWITCH => 'false', 'DELAI_REDIRECTION_FOURNISSEUR_MINUTES' => '10' }
-
-      with_environment(filled.merge(off)) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /DELAI_REDIRECTION_FOURNISSEUR_MINUTES/)
-      end
-    end
-  end
-
   describe '.audit_trail_encryption' do
     # Read while the framework boots, so it cannot raise: `rails db:test:prepare`
     # and the task that renders the specimen messages both load the application
@@ -691,9 +456,8 @@ RSpec.describe Settings do
     end
   end
 
-  # The reserve of homologation, as a switch: no chapter names it, and the
-  # default is the reverse of the timeout one — nothing said keeps the door
-  # shut.
+  # The reserve of homologation, as a switch: no chapter names it, and nothing
+  # said keeps the door shut.
   describe 'whether requesting is open at all' do
     it 'is open when the switch says so' do
       with_environment(Settings::EVIDENCE_REQUEST_SWITCH => 'true') do
@@ -754,7 +518,7 @@ RSpec.describe Settings do
     # What says the rule is the first of `verify!`, rather than leaving it to
     # the position of a line: with the rest of REQUIRED absent, the refusal
     # that comes out still names the switch and not the missing variables.
-    it 'names the switch before any of the sets is judged' do
+    it 'names the switch before anything else is judged' do
       alone = Settings::REQUIRED.index_with { nil }.merge(Settings::EVIDENCE_REQUEST_SWITCH => 'vrai')
 
       with_environment(alone) do
@@ -805,7 +569,7 @@ RSpec.describe Settings do
 
     # CA5 of OOTS-346: refused at startup, by name, like every key.
     it 'is guarded by REQUIRED rather than at the point of use' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => nil)) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => nil)) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64/)
       end
     end
@@ -835,14 +599,14 @@ RSpec.describe Settings do
     # an authentication.
     it 'starts on either algorithm FranceConnect+ accepts' do
       Settings::FRANCE_CONNECT_KEY_ALGORITHMS.each do |algorithm|
-        with_environment(lawful.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key(algorithm))) do
+        with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key(algorithm))) do
           expect { described_class.verify! }.not_to raise_error
         end
       end
     end
 
     it 'refuses to start on an algorithm FranceConnect+ does not accept' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key('RSA1_5'))) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key('RSA1_5'))) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /RSA1_5/)
       end
@@ -853,13 +617,13 @@ RSpec.describe Settings do
     # type is refused where it can still be corrected, rather than at the first
     # signature with a user midway through a request.
     it 'starts on the curve the beneficiary token is signed on' do
-      with_environment(lawful) do
+      with_environment(filled) do
         expect { described_class.verify! }.not_to raise_error
       end
     end
 
     it 'refuses to start on a key that is not on that curve' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key(crv: 'P-384'))) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key(crv: 'P-384'))) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /P-384/)
       end
     end
@@ -868,14 +632,14 @@ RSpec.describe Settings do
     # nommer un membre à ajouter plutôt qu'une valeur à récrire, et les deux se
     # corrigent différemment.
     it 'refuses to start on a signing key that declares no curve at all' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key(crv: nil))) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key(crv: nil))) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /sans valeur/)
       end
     end
 
     # The delivery of the evidence is signed in ES256 too, with a key of its own.
     it 'refuses to start on a delivery signing key that is not on that curve, naming it' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(crv: 'P-384'))) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(crv: 'P-384'))) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*P-384/)
       end
@@ -884,7 +648,7 @@ RSpec.describe Settings do
     # A public key passes the curve and signs nothing: refused here rather than
     # at the first delivery.
     it 'refuses to start on a signing key that carries no private scalar' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(private: false))) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(private: false))) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*clé privée EC/)
       end
@@ -893,7 +657,7 @@ RSpec.describe Settings do
     it 'refuses to start on a signing key whose point is not on the curve' do
       off_curve = JSON.parse(Base64.decode64(demo_signing_key)).merge('y' => Base64.urlsafe_encode64("\x02" * 32, padding: false))
 
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => Base64.strict_encode64(off_curve.to_json))) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => Base64.strict_encode64(off_curve.to_json))) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*clé privée EC/)
       end
     end
@@ -901,7 +665,7 @@ RSpec.describe Settings do
     it 'names both signing keys at once when both are off the curve' do
       off = demo_signing_key(crv: 'P-384')
 
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => off,
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => off,
         'CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => off)) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64.*CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64/)
@@ -909,7 +673,7 @@ RSpec.describe Settings do
     end
 
     it 'refuses to start on a signing key that is not a key at all' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => 'pas du base64 de JSON')) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => 'pas du base64 de JSON')) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64/)
       end
@@ -921,7 +685,7 @@ RSpec.describe Settings do
     it 'refuses to start on a key that declares no algorithm at all' do
       key = Base64.strict_encode64({ kty: 'RSA', use: 'enc' }.to_json)
 
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => key)) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => key)) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /ne déclare aucun algorithme/)
       end
     end
@@ -929,7 +693,7 @@ RSpec.describe Settings do
     # Filled but meaningless passes the presence check, and would only fail when
     # FranceConnect+ comes to read the key set.
     it 'refuses to start on a value that decodes to no key at all' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => 'pas une clé')) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => 'pas une clé')) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64/)
       end
@@ -939,7 +703,7 @@ RSpec.describe Settings do
     # never reaches the `JSON::ParserError` the rescue catches, and is refused
     # by the guard on the parsed value instead.
     it 'refuses to start on a value that decodes to JSON but not to an object' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => Base64.strict_encode64('[1,2,3]'))) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => Base64.strict_encode64('[1,2,3]'))) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64/)
       end
@@ -948,7 +712,7 @@ RSpec.describe Settings do
     # The rule above runs after `reject_unless_present`, so an absent variable
     # must come back named by that one rather than as an unreadable key.
     it 'names the variable when it is absent altogether' do
-      with_environment(lawful.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => nil)) do
+      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => nil)) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /obligatoires absentes ou vides.*CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64/)
       end

@@ -18,6 +18,16 @@ RSpec.describe ApiParticulierClient do
     )).with(headers: { 'Authorization' => "Bearer #{Settings.api_particulier_token}" })).to have_been_made.once
   end
 
+  # CA7: the SIRET of the DINUM, the organisation the habilitation names,
+  # whatever a leftover line of `.env.oots` says.
+  it 'presents the DINUM as recipient, whatever the environment says' do
+    stub_student_status
+
+    with_environment('SIRET_DESTINATAIRE_API_PARTICULIER' => '00000000000001') { outcome }
+
+    expect(a_request(:get, /recipient=13002526500013/)).to have_been_made.once
+  end
+
   it 'returns the object data as API Particulier wrote it' do
     stub_student_status
 

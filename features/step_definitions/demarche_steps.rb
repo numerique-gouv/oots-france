@@ -222,7 +222,7 @@ end
 Alors('le journal des échanges contient le départ de la requête, envoyée par la démarche de démonstration') do
   depart = depart_de_la_requete
 
-  expect(depart.evidence_requester_id).to eq(ENV.fetch('IDENTIFIANT_REQUETEUR_DEMARCHE'))
+  expect(depart.evidence_requester_id).to eq(Demo::Entrance::CONSOLE.requester_id)
   expect(depart.procedure_code).to eq(@demarche)
   expect(depart.country_code).to eq('FR')
 end
@@ -485,9 +485,7 @@ end
 # a visitor of the public site.
 def racine_de_la_demarche = @racine || '/admin/demo'
 
-def requeteur_de_la_demarche
-  ENV.fetch(@racine ? 'IDENTIFIANT_REQUETEUR_DEMONSTRATION_PUBLIQUE' : 'IDENTIFIANT_REQUETEUR_DEMARCHE')
-end
+def requeteur_de_la_demarche = (@racine ? Demo::Entrance::PUBLIC : Demo::Entrance::CONSOLE).requester_id
 
 # The departure this scenario opened, found by the requester it was sent under
 # rather than by an identifier read off a screen: the procedure keeps its

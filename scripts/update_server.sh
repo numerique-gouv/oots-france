@@ -62,6 +62,15 @@ ecritEtat() {
   mv "$ETAT_MISE_A_JOUR.tmp" "$ETAT_MISE_A_JOUR"
 }
 
+# Before anything is built, and before the image of the version that runs is
+# kept: a variable a template gained since the last update would otherwise be
+# found by `web` refusing to boot, with the old container already gone — and
+# one docker-compose.yml interpolates under `:?` empties the name read below,
+# which would record a rollback with no image to lead to.
+echo "→ Fichiers d'environnement"
+scripts/check_environment.sh
+scripts/check_secrets.sh
+
 IMAGE=$(docker compose config --images | grep '^oots-france-app-' | head -n 1)
 
 . scripts/postgres_versions.sh
@@ -89,13 +98,6 @@ if [ "$(etatMiseAJour ETAT)" != en_cours ] && [ -n "$DEPART" ] && [ "$DEPART" !=
     echo "⚠️  Aucune image $IMAGE à garder : make rollback la réclamera." >&2
   fi
 fi
-
-# Before anything is built: a variable a template gained since the last update
-# would otherwise be found by `web` refusing to boot, with the old container
-# already gone.
-echo "→ Fichiers d'environnement"
-scripts/check_environment.sh
-scripts/check_secrets.sh
 
 POSTGRES_ARBRE=$(versionArbre)
 POSTGRES_CLUSTER=$(versionCluster)

@@ -11,6 +11,11 @@
 class DomibusNotificationsController < ActionController::API
   include ActionController::HttpAuthentication::Basic::ControllerMethods
 
+  # The login the gateway puts on its notifications, which
+  # `scripts/configure_domibus.sh` writes into `wsplugin.push.auth.username`:
+  # the same on every deployment, only its password being a secret.
+  LOGIN = 'domibus_push'.freeze
+
   before_action :authenticate
 
   def create
@@ -42,10 +47,8 @@ class DomibusNotificationsController < ActionController::API
 
   def authenticate
     authenticate_or_request_with_http_basic('OOTS-France') do |login, password|
-      expected = Settings.gateway_notification_credentials
-
-      ActiveSupport::SecurityUtils.secure_compare(login, expected[:login]) &
-        ActiveSupport::SecurityUtils.secure_compare(password, expected[:password])
+      ActiveSupport::SecurityUtils.secure_compare(login, LOGIN) &
+        ActiveSupport::SecurityUtils.secure_compare(password, Settings.gateway_notification_password)
     end
   end
 end

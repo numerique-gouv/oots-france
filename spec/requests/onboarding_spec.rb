@@ -149,11 +149,11 @@ RSpec.describe 'Onboarding' do
   # CA15
   describe 'the retention of the exchange log' do
     before do
-      allow(Settings).to receive(:audit_trail_retention).and_return(18.months)
+      stub_const('AuditEvent::RETENTION', 18.months)
       get onboarding_path
     end
 
-    it 'states the duration the deployment applies, and the floor the law sets' do
+    it 'states the duration the code applies, and the floor the law sets' do
       expect(section('faq').at_css('#faq-data').text.squish).to end_with('la conserve chiffrée 18 mois.')
       expect(section('partage').text.squish).to include('au moins douze mois')
       expect(page.at_css('main').text).not_to include('article 17')

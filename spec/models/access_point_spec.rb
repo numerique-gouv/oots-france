@@ -58,6 +58,19 @@ RSpec.describe AccessPoint do
     end
   end
 
+  # CA6: France's access point is named under the unregistered scheme of
+  # France on every deployment, whatever a leftover line of `.env.oots` says.
+  describe '.sender' do
+    it 'names the identifier the environment declares, under the scheme of the code' do
+      with_environment('TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS' => 'urn:autre') do
+        expect(described_class.sender).to have_attributes(
+          id: ENV.fetch('IDENTIFIANT_EXPEDITEUR_DOMIBUS'),
+          type_id: 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR',
+        )
+      end
+    end
+  end
+
   describe '#speaks?' do
     it 'answers from what the access point announces' do
       legacy = build(:access_point, :legacy_line)

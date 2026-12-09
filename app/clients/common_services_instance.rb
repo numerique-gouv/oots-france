@@ -43,7 +43,11 @@ class CommonServicesInstance
     %w[IT prod] => 'config/certificats/services_communs_it_prod.pem',
   }.freeze
 
-  COMMISSION_PRODUCTION_CERTIFICATES = 'config/certificats/services_communs_prod.pem'.freeze
+  # The Commission's trust store, one per environment of the directories.
+  COMMISSION_CERTIFICATES = {
+    ACCEPTANCE => 'config/certificats/services_communs_acc.pem',
+    PRODUCTION => 'config/certificats/services_communs_prod.pem',
+  }.freeze
 
   # The unit the « CS Sealing QCert » profile of chapter 3.6.2 §2.7 gives the
   # Commission's sealing certificate, `organizationalUnitName` « OOTS ». The
@@ -57,6 +61,17 @@ class CommonServicesInstance
   # `Settings.common_services_base_url` stand in for the deployment's own
   # environment, and are not consulted.
   def self.production(service) = new(service, environment: PRODUCTION)
+
+  # Case ignored, as the DNS name built on the same segment ignores it. An
+  # environment chapter 3.4 does not name has no trust store, which is the
+  # deployment's fault to name rather than a `KeyError` to propagate.
+  def self.commission_certificates(environment)
+    path = COMMISSION_CERTIFICATES.fetch(environment.to_s.downcase) do
+      raise ConfigurationError, I18n.t('clients.common_services_instance.unknown_environment', environment:)
+    end
+
+    Rails.root.join(path).to_s
+  end
 
   # `country` is the `country-code` of the query, which chapter 3.4 §3 has
   # instantiate the template as it is sent — `EL` for Greece, never an ISO code
@@ -90,9 +105,8 @@ class CommonServicesInstance
   # so its answers are the Commission's.
   def certificates
     return Rails.root.join(declared_certificates).to_s if declared_certificates
-    return Rails.root.join(COMMISSION_PRODUCTION_CERTIFICATES).to_s if @environment == PRODUCTION
 
-    Settings.common_services_certificates
+    self.class.commission_certificates(environment)
   end
 
   # The unit the leaf certificate of an answer must carry, or none where the
@@ -123,7 +137,7 @@ class CommonServicesInstance
 
   def configured_base_url = (Settings.common_services_base_url(@service) unless @environment)
 
-  def declared_certificates = (DECLARED_CERTIFICATES[[@country.upcase, environment]] unless configured_base_url)
+  def declared_certificates = (DECLARED_CERTIFICATES[[@country.upcase, environment.to_s.downcase]] unless configured_base_url)
 
   # The record is the country's: a plain-http one would send the parameters of
   # the query in clear to a correspondent's server.

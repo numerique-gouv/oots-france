@@ -13,6 +13,13 @@ class AccessPoint
   # Fixed by the TDD, and the same on every party of every message.
   ROLE = 'http://sdg.europa.eu/edelivery/gateway'.freeze
 
+  # The scheme France's access point is named under, on every deployment.
+  # Chapter 4.7 §6 lists « Party ID and ID type of the Access Point » among the
+  # parameters « specific to each Access Point deployment », and §2.1 admits
+  # « the unregistered option urn:oasis:names:tc:ebcore:partyid-type:unregistered:[Code] »:
+  # a constant a commit changes, no French deployment declaring another.
+  SCHEME = 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR'.freeze
+
   attribute :id, :string
   attribute :type_id, :string
 
@@ -47,5 +54,5 @@ class AccessPoint
   def speaks?(specification) = conforms_to.empty? || conforms_to.include?(specification.identifier)
 
   # Ours, as the gateway knows it.
-  def self.sender = new(**Settings.domibus_sender)
+  def self.sender = new(id: Settings.domibus_sender_id, type_id: SCHEME)
 end

@@ -372,7 +372,7 @@ RSpec.describe 'The student status France serves from API Particulier' do
   # Chapter 4.4: T1 keeps its priority, over a request without the sex too.
   it 'answers a request past its deadline with the timeout, without asking API Particulier' do
     [student_status_request(flag: 'true'), student_status_request(gender: nil, flag: 'true')].each_with_index do |message, i|
-      travel_to(message.sent_at + Settings.provider_timeout + 1.second) { deliver(message, "m00#{i + 1}") }
+      travel_to(message.sent_at + ResponseDeadline::PROVIDER + 1.second) { deliver(message, "m00#{i + 1}") }
 
       expect(code).to eq('EDM:ERR:0005')
     end

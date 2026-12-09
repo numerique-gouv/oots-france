@@ -25,8 +25,8 @@ class JournalReading < ApplicationRecord
   validates :results_count, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, if: :subject_search?
   validates :subject_kind, :results_count, absence: true, unless: :subject_search?
 
-  # The same term as the journal's, and like it the deployment's choice.
-  scope :past_retention, -> { where(created_at: ...Settings.audit_trail_retention.ago) }
+  # The same term as the journal's.
+  scope :past_retention, -> { where(created_at: ...AuditEvent::RETENTION.ago) }
 
   def readonly? = persisted?
 end

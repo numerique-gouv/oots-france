@@ -1,24 +1,36 @@
-# Configuration comes from the environment alone, as everywhere else in this
-# repository: no configuration file to keep in step, and the same variables hold
-# locally, in the Docker compose stack and in continuous integration. The
-# defaults describe the `postgres` service of `docker-compose.yml`.
+# Configuration comes from the environment, as everywhere else in this
+# repository — except the names of the owner and of the databases, the same on
+# every deployment. The `postgres` service of `docker-compose.yml` creates them
+# under these names, and spec/ci/fixed_names_spec.rb refuses the two
+# writings drifting apart.
+#
+# `web` and `worker` connect with the restricted application role, which the
+# engine refuses `UPDATE` on the exchange log: `bin/database_role`, which they
+# alone source, raises `CONNEXION_APPLICATIVE_BASE_DE_DONNEES` when the role is
+# declared. Everything else — the schema tasks above all — connects as the
+# owner, the only role that can do DDL.
 default: &default
   adapter: postgresql
   encoding: unicode
   max_connections: <%= ENV.fetch('RAILS_MAX_THREADS', 5) %>
   host: <%= ENV.fetch('HOTE_BASE_DE_DONNEES', 'localhost') %>
   port: <%= ENV.fetch('PORT_BASE_DE_DONNEES', 5432) %>
-  username: <%= ENV.fetch('UTILISATEUR_BASE_DE_DONNEES', 'oots_france') %>
+<% if ENV['CONNEXION_APPLICATIVE_BASE_DE_DONNEES'] %>
+  username: <%= ENV.fetch('UTILISATEUR_APPLICATIF_BASE_DE_DONNEES') %>
+  password: <%= ENV.fetch('MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES') %>
+<% else %>
+  username: oots_france
   password: <%= ENV.fetch('MOT_DE_PASSE_BASE_DE_DONNEES', 'oots_france') %>
+<% end %>
 
 development:
   <<: *default
-  database: <%= ENV.fetch('NOM_BASE_DE_DONNEES', 'oots_france_development') %>
+  database: oots_france
 
 test:
   <<: *default
-  database: <%= ENV.fetch('NOM_BASE_DE_DONNEES', 'oots_france') %>_test
+  database: oots_france_test
 
 production:
   <<: *default
-  database: <%= ENV.fetch('NOM_BASE_DE_DONNEES', 'oots_france_production') %>
+  database: oots_france

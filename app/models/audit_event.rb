@@ -276,13 +276,14 @@ class AuditEvent < ApplicationRecord
 
   scope :about_subject, ->(key) { where(evidence_subject_key: key).order(occurred_at: :desc) }
 
-  # The term this deployment gives the log, `DUREE_RETENTION_JOURNAL_MOIS`:
-  # article 17(4) of the implementing regulation keeps it twelve months without
-  # prejudice to a longer national term, and requires no erasure — erasing past
-  # it is a choice, not the article's. Here, where the column is, and not in
-  # the sweep that deletes: `ExpireExchangesJob` reads `Exchange.expired` the
-  # same way.
-  scope :past_retention, -> { where(occurred_at: ...Settings.audit_trail_retention.ago) }
+  # Article 17(4) of the implementing regulation keeps the log twelve months
+  # without prejudice to a longer national term, which would be a commit here,
+  # and requires no erasure — erasing past it is a choice, not the article's.
+  RETENTION = 12.months
+
+  # Here, where the column is, and not in the sweep that deletes:
+  # `ExpireExchangesJob` reads `Exchange.expired` the same way.
+  scope :past_retention, -> { where(occurred_at: ...RETENTION.ago) }
 
   # Chapter 4.4: « A Data Service MUST reject requests that use identifiers that
   # were used in previously processed requests. »

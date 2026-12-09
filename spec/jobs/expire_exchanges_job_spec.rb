@@ -9,7 +9,7 @@ RSpec.describe ExpireExchangesJob do
   # spec walks that matrix; what only this level shows is that the sweep hands
   # them to `expire!`, and that one bad row does not carry away the rest.
   it 'closes an exchange no answer settled in time' do
-    overdue = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 1.minute)
+    overdue = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 1.minute)
 
     described_class.perform_now
 
@@ -21,22 +21,12 @@ RSpec.describe ExpireExchangesJob do
   # to decide it. The scope's own spec walks the matrix; what this shows is that
   # the sweep goes through it rather than round it.
   it 'closes nothing where the deployment provides no timeout handling' do
-    allow(Settings).to receive(:timeout_enabled?).and_return(false)
+    allow(ResponseDeadline).to receive(:handled?).and_return(false)
     waiting = create(:exchange, :sent, created_at: 1.year.ago)
 
     described_class.perform_now
 
     expect(waiting.reload.status).to eq('sent')
-  end
-
-  # The scope is evaluated before `find_each`, so a switch the deployment
-  # malformed fails the sweep whole rather than being caught by the per-row net
-  # below and filed away as one more bad row. Which is what a configuration
-  # error deserves — the cron replays every minute, so it is seen at once.
-  it 'fails the sweep whole on a switch it cannot read' do
-    allow(Settings).to receive(:timeout_enabled?).and_raise(ConfigurationError, 'AVEC_DELAI_EXPIRATION')
-
-    expect { described_class.perform_now }.to raise_error(ConfigurationError, /AVEC_DELAI_EXPIRATION/)
   end
 
   # `find_each` walks in primary-key order, so an exception left to propagate
@@ -47,9 +37,9 @@ RSpec.describe ExpireExchangesJob do
   # production too: not by a write the validations saw, but by data drifting
   # under them.
   it 'expires the exchanges behind one the validations refuse' do
-    doomed = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 2.minutes)
+    doomed = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 2.minutes)
     doomed.update_column(:country_code, nil)
-    next_in_line = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 1.minute)
+    next_in_line = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 1.minute)
 
     described_class.perform_now
 
@@ -62,8 +52,8 @@ RSpec.describe ExpireExchangesJob do
   # been corrupted raises `ArgumentError`. Such a value cannot be stored to
   # provoke it for real — PostgreSQL refuses it — so the raise stands in for it.
   it 'expires the exchanges behind one that fails outside Active Record' do
-    doomed = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 2.minutes)
-    next_in_line = create(:exchange, :sent, created_at: Settings.requester_timeout.ago - 1.minute)
+    doomed = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 2.minutes)
+    next_in_line = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 1.minute)
     allow(doomed).to receive(:expire!).and_raise(ArgumentError, 'input string invalid')
     sweep = Exchange.where(id: [doomed.id, next_in_line.id])
     allow(Exchange).to receive(:expired).and_return(sweep)
@@ -80,7 +70,7 @@ RSpec.describe ExpireExchangesJob do
   # request is on its way.
   it 'leaves an exchange the portal confirmed after the batch was read' do
     unconfirmed = create(:exchange, :preview_required,
-      settled_at: Settings.requester_redirection_timeout.ago - 1.minute)
+      settled_at: ResponseDeadline::REQUESTER_REDIRECTION.ago - 1.minute)
     allow(Exchange).to receive(:expired).and_wrap_original do |original|
       sweep = original.call
       allow(sweep).to receive(:find_each) do |&walk|
