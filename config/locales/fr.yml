@@ -921,6 +921,8 @@ fr:
             donnée structurée —, déposé sur l'adresse de réception (webhook) que l'équipe inscrit pour votre
             démarche, ou, sans adresse de réception, retiré par votre serveur dans les
             vingt-quatre heures. Vous le rangez dans le dossier comme une pièce téléversée.
+            OOTS-France le garde chiffré vingt-quatre heures dans tous les cas, et l'usager peut
+            l'ouvrir depuis la carte OOTS, en préparation.
         failure:
           question: Et si l'autre pays ne répond pas, ou refuse ?
           answer: >-

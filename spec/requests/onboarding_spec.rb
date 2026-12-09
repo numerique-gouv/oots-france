@@ -124,7 +124,14 @@ RSpec.describe 'Onboarding' do
       received = section('faq').at_css('#faq-received').text.squish
 
       expect(received).to include('sans adresse de réception, retiré par votre serveur dans les vingt-quatre heures')
-      expect(received).not_to include('en préparation')
+      expect(sentences_naming(/retiré par votre serveur/).sole).not_to include('en préparation')
+    end
+
+    # CA15 of OOTS-394.
+    it 'says the evidence kept encrypted twenty-four hours, which the user opens from the card' do
+      expect(section('faq').at_css('#faq-received').text.squish)
+        .to include("OOTS-France le garde chiffré vingt-quatre heures dans tous les cas, et l'usager peut " \
+                    "l'ouvrir depuis la carte OOTS")
     end
 
     it 'offers no form, and reads nothing over the network to render' do
@@ -165,6 +172,13 @@ RSpec.describe 'Onboarding' do
     before do
       get onboarding_path(locale: 'en')
       follow_redirect!
+    end
+
+    # CA15 of OOTS-394.
+    it 'says the evidence kept encrypted twenty-four hours, which the user opens from the card' do
+      expect(section('faq').at_css('#faq-received').text.squish)
+        .to include('OOTS-France keeps it encrypted for twenty-four hours in every case, and the user can open it ' \
+                    'from the OOTS card')
     end
 
     it 'says it all in English' do
