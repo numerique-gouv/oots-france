@@ -2604,7 +2604,7 @@ en:
             of the European Commission.
           waiting: >-
             The publication has left for the Common Services of the European Commission. This page waits for their
-            answer and refreshes itself.
+            answer.
           back: Back to the list of requirements
     home:
       show:
