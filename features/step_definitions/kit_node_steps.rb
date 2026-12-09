@@ -106,22 +106,29 @@ Alors('le portail a retiré le justificatif pour le dossier de l\'usager') do
   expect(JSON.parse(@submission.body)).to include(include('echange' => @exchange_id, 'format' => 'application/pdf'))
 end
 
-Alors('l\'état de l\'échange, lu par le portail, ne contient plus d\'instant avant lequel retirer le justificatif') do
+# The withdrawal erases nothing: the term is the one the evidence arrived with.
+Alors('l\'état de l\'échange, lu par le portail, contient encore l\'instant avant lequel retirer le justificatif') do
   state = JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)
 
-  expect(state).to include('statut' => 'delivered')
-  expect(state).not_to have_key('documentARetirerAvant')
+  expect(state).to include('statut' => 'delivered', 'documentARetirerAvant' => be_present)
+end
+
+# Delivered to the reception address, the evidence is not withdrawn a second
+# time, though France still holds it.
+Alors('le dossier de l\'usager contient le justificatif une seule fois') do
+  expect(@submission.status).to eq(200)
+  expect(JSON.parse(@submission.body).count { |received| received['echange'] == @exchange_id }).to eq(1)
 end
 
 # The token a card presents in the user's browser names its exchange, and
-# withdraws nothing.
-Alors('la France refuse de rendre le justificatif sous le jeton que le portail scelle pour cet échange, de code {string}') do |code|
+# opens that exchange's evidence.
+Alors('la France répond le justificatif à qui présente le jeton que le portail scelle pour cet échange') do
   narrowed = kit_seal({ echange: @exchange_id }, @kit_session)
   answer = Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}/document", nil,
     'Authorization' => "Bearer #{narrowed}")
 
-  expect(answer.status).to eq(404)
-  expect(JSON.parse(answer.body)['code']).to eq(code)
+  expect(answer.status).to eq(200)
+  expect(answer.headers['Content-Type']).to start_with('application/pdf')
 end
 
 Alors('ce jeton contient l\'échange, et la France répond l\'état de cet échange à qui le présente') do

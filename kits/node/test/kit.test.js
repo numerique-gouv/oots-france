@@ -348,11 +348,18 @@ describe('le kit, contre OOTS-France', () => {
       assert.equal('echange' in faux.jetonsDAppel[0], false)
     })
 
-    it('lève une ErreurOots document_efface au second retrait', async () => {
+    it('rend le justificatif à un second retrait avant le terme', async () => {
       faux.gardes.set('ech-8', { format: 'application/pdf', contenu: Buffer.from('%PDF') })
       await oots.retirer('ech-8')
 
-      await assert.rejects(oots.retirer('ech-8'), (erreur) => erreur instanceof ErreurOots &&
+      assert.deepEqual((await oots.retirer('ech-8')).contenu, Buffer.from('%PDF'))
+    })
+
+    it('lève une ErreurOots document_efface passé le terme', async () => {
+      faux.gardes.set('ech-10', { format: 'application/pdf', contenu: Buffer.from('%PDF') })
+      faux.effaces.add('ech-10')
+
+      await assert.rejects(oots.retirer('ech-10'), (erreur) => erreur instanceof ErreurOots &&
         erreur.statut === 410 && erreur.code === 'document_efface')
     })
 

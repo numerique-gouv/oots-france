@@ -3,8 +3,9 @@
 Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
 
   Le kit serveur Node publie la clé d'un portail de démarche français, scelle
-  ses jetons, reçoit le justificatif, ou le retire quand la France le garde
-  faute d'adresse de réception, ou parce que celle-ci l'a refusé ; l'exemple « sans le kit » fait la même
+  ses jetons, reçoit le justificatif, ou le retire de la France, qui le garde
+  vingt-quatre heures dans tous les cas, quand il ne l'a pas reçu faute
+  d'adresse de réception, ou parce que celle-ci l'a refusé ; l'exemple « sans le kit » fait la même
   chose avec la seule bibliothèque jose. Ces scénarios jouent les deux serveurs
   d'exemple, chacun inscrit comme fournisseur de service, à travers une vraie
   passerelle Domibus, et tiennent la place du navigateur de l'usager, qui
@@ -21,6 +22,8 @@ Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
     Et le journal des échanges contient l'usager tel que FranceConnect+ l'a nommé
     Et le portail reçoit le justificatif pour le dossier de l'usager
     Et le portail lit l'état de l'échange, qui contient la référence "DOSSIER-A"
+    Quand l'usager envoie son dossier au portail
+    Alors le dossier de l'usager contient le justificatif une seule fois
 
     Exemples:
       | serveur     |
@@ -46,10 +49,10 @@ Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
     Et un usager connecté sur ce portail sous une identité FranceConnect+ de niveau "eidas2", pour le dossier "DOSSIER-C"
     Et un jeton de l'usager présenté à la France pour la démarche "00"
     Alors l'état de l'échange, lu par le portail, contient l'instant avant lequel retirer le justificatif
-    Et la France refuse de rendre le justificatif sous le jeton que le portail scelle pour cet échange, de code "demande_inconnue"
+    Et la France répond le justificatif à qui présente le jeton que le portail scelle pour cet échange
     Quand l'usager envoie son dossier au portail
     Alors le portail a retiré le justificatif pour le dossier de l'usager
-    Et l'état de l'échange, lu par le portail, ne contient plus d'instant avant lequel retirer le justificatif
+    Et l'état de l'échange, lu par le portail, contient encore l'instant avant lequel retirer le justificatif
 
     Exemples:
       | serveur     | inscription                                              |

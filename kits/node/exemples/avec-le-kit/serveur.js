@@ -17,6 +17,7 @@ const sessions = new Map()
 const dossiers = new Map()
 
 const joindre = (reference, piece) => dossiers.set(reference, [...(dossiers.get(reference) ?? []), piece])
+const recu = (reference, echange) => (dossiers.get(reference) ?? []).some((piece) => piece.echange === echange)
 const empreinteDe = (contenu) => createHash('sha256').update(contenu).digest('hex')
 
 const session = (req) => sessions.get(req.headers.cookie?.match(/(?:^|;\s*)session=([^;]+)/)?.[1])
@@ -49,10 +50,11 @@ app.post('/oots/document', limiteDeRemises, oots.reception(async ({ reference, e
 }))
 
 // 4. La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
-// justificatif demandé. Sans adresse de réception inscrite, ou quand la remise a
-// échoué, OOTS-France garde le justificatif vingt-quatre heures : le serveur
-// relit l'état, vérifie que l'échange est celui du dossier de la session, et
-// retire le justificatif quand l'état dit qu'il attend.
+// justificatif demandé. OOTS-France garde chaque justificatif vingt-quatre
+// heures, remis ou non : le serveur relit l'état, vérifie que l'échange est
+// celui du dossier de la session, et retire le justificatif quand l'état porte
+// `documentARetirerAvant` et que la route de remise ne l'a pas reçu — sans
+// adresse de réception inscrite, ou quand la remise a échoué.
 app.post('/dossier', express.json(), async (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)
@@ -61,7 +63,7 @@ app.post('/dossier', express.json(), async (req, res) => {
     try {
       const etat = await oots.etat(echange)
       if (etat.reference !== courante.reference) return res.sendStatus(403)
-      if (!etat.documentARetirerAvant) continue
+      if (!etat.documentARetirerAvant || recu(courante.reference, echange)) continue
 
       const { format, contenu } = await oots.retirer(echange)
       joindre(courante.reference, { echange, conversation: etat.conversation, format, empreinte: empreinteDe(contenu) })

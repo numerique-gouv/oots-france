@@ -104,8 +104,9 @@ async function etat(echange) {
   return { statut: reponse.status, corps: await reponse.json().catch(() => null) }
 }
 
-// Le justificatif qu'OOTS-France garde, rendu une fois puis effacé : sous un
-// jeton d'appel sans `echange`, jamais sous celui du navigateur.
+// Le justificatif qu'OOTS-France garde vingt-quatre heures, remis ou non, et
+// rend à chaque appel jusque-là : sous un jeton d'appel sans `echange`, celui du
+// serveur.
 async function retirer(echange) {
   const reponse = await fetch(`${OOTS}/api/v1/demandes/${encodeURIComponent(echange)}/document`, {
     headers: { Authorization: `Bearer ${await jetonDAppel()}` },
@@ -141,6 +142,7 @@ const sessions = new Map()
 const dossiers = new Map()
 
 const joindre = (reference, piece) => dossiers.set(reference, [...(dossiers.get(reference) ?? []), piece])
+const recu = (reference, echange) => (dossiers.get(reference) ?? []).some((piece) => piece.echange === echange)
 const empreinteDe = (contenu) => createHash('sha256').update(contenu).digest('hex')
 
 const session = (req) => sessions.get(req.headers.cookie?.match(/(?:^|;\s*)session=([^;]+)/)?.[1])
@@ -233,7 +235,8 @@ app.post('/oots/document', limiteDeRemises, verifierSignature, express.raw({ typ
 
 // La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
 // justificatif demandé : pour chacun, l'état relu et la référence comparée, puis
-// le retrait du justificatif quand l'état porte `documentARetirerAvant`.
+// le retrait du justificatif quand l'état porte `documentARetirerAvant` et que la
+// route de remise ne l'a pas reçu.
 app.post('/dossier', express.json(), async (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)
@@ -241,7 +244,7 @@ app.post('/dossier', express.json(), async (req, res) => {
   for (const echange of [req.body?.oots_echange].flat().filter(texte)) {
     const { refus, etat: lu } = await echangeDuDossier(echange, courante.reference)
     if (refus) return res.sendStatus(refus)
-    if (!lu.documentARetirerAvant) continue
+    if (!lu.documentARetirerAvant || recu(courante.reference, echange)) continue
 
     try {
       const { format, contenu } = await retirer(echange)

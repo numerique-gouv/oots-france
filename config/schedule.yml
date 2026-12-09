@@ -42,7 +42,7 @@ default: &commun
   effacement_justificatifs_gardes:
     cron: '* * * * *'
     class: EraseHeldEvidencesJob
-    description: Efface les justificatifs gardés pour un retrait que vingt-quatre heures n'ont pas vu venir
+    description: Efface les justificatifs gardés vingt-quatre heures après leur arrivée
   verdicts_tests_de_connectivite:
     cron: '* * * * *'
     class: ReadConnectivityVerdictsJob

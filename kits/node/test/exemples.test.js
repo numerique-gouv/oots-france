@@ -113,8 +113,26 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal(statut, 200)
       assert.deepEqual(corps.map(({ echange, conversation, format }) => ({ echange, conversation, format })),
         [{ echange: 'ech-6', conversation: 'conv-6', format: 'application/pdf' }])
-      assert.equal(faux.gardes.has('ech-6'), false)
+      assert.equal(faux.retraits.filter((echange) => echange === 'ech-6').length, 1)
       assert.equal((await poster(`${adresse}/dossier`, {}, {})).statut, 401)
+    })
+
+    it("ne retire pas le justificatif que la route de remise a reçu, bien que l'état porte documentARetirerAvant", async () => {
+      const contenu = Buffer.from('%PDF-1.7 remis')
+      const signature = await faux.remise({ contenu, echange: 'ech-11', conversation: 'conv-11', reference: 'DOSSIER-11' })
+      const remise = await fetch(`${adresse}/oots/document?echange=ech-11&conversation=conv-11`, {
+        method: 'POST', headers: { 'Content-Type': 'application/pdf', 'Oots-Signature': signature }, body: contenu,
+      })
+      assert.equal(remise.status, 204)
+      faux.etats.set('ech-11', { echange: 'ech-11', conversation: 'conv-11', statut: 'delivered', reference: 'DOSSIER-11',
+                                documentARetirerAvant: '2026-12-05T10:00:00Z' })
+      faux.gardes.set('ech-11', { format: 'application/pdf', contenu })
+
+      const { statut, corps } = await poster(`${adresse}/dossier`, { oots_echange: ['ech-11'] }, await connecter('DOSSIER-11'))
+
+      assert.equal(statut, 200)
+      assert.deepEqual(corps.map(({ echange }) => echange), ['ech-11'])
+      assert.equal(faux.retraits.includes('ech-11'), false)
     })
 
     it('reçoit la remise signée, et refuse celle dont le corps a changé', async () => {
