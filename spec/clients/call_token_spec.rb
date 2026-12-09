@@ -96,4 +96,19 @@ RSpec.describe CallToken do
 
     expect { opener.open(call_token) }.to raise_error(Faraday::ConnectionFailed)
   end
+
+  # OOTS-404, RG11: a key set that is not JSON is the requester's server too.
+  it 'tells a key set that is not JSON apart from a bad token' do
+    allow(requester_key_fetcher).to receive(:call).and_raise(JSON::ParserError, "unexpected token at '<html>'")
+
+    expect { opener.open(call_token) }.to raise_error(UnusableKeySetError)
+  end
+
+  # RG12.
+  it 'refuses a token whose payload is not JSON as invalid' do
+    header = Base64.urlsafe_encode64({ alg: 'ES256' }.to_json, padding: false)
+
+    expect { opener.open("#{header}.#{Base64.urlsafe_encode64('pas du json', padding: false)}.x") }
+      .to raise_error(InvalidTokenError)
+  end
 end

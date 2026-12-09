@@ -28,15 +28,17 @@ class JwksFetcher
   TIMEOUT = 10
 
   def call(url, force: false, public_hosts_only: false)
-    JWT::JWK::Set.new(JSON.parse(fetch(url, force:, public_hosts_only:)))
+    JWT::JWK::Set.new(fetch(url, force:, public_hosts_only:))
   end
 
   private
 
+  # Parsed inside the block, so that a body that is not JSON raises before
+  # anything is cached rather than being served for five minutes.
   def fetch(url, force:, public_hosts_only:)
     force &&= claim_forced_refresh(url)
     Rails.cache.fetch("jwks/#{url}", expires_in: CACHE_DURATION, force:) do
-      PublicHost.first_answering(addresses(url, public_hosts_only)) { |address| connection(address).get(url) }.body
+      JSON.parse(PublicHost.first_answering(addresses(url, public_hosts_only)) { |address| connection(address).get(url) }.body)
     end
   end
 
@@ -49,6 +51,7 @@ class JwksFetcher
   def connection(address)
     Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
       builder.response :raise_error
+      builder.use RefuseRedirection
       builder.adapter(:net_http) { |http| http.ipaddr = address }
     end
   end

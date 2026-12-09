@@ -702,6 +702,17 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
     end
 
+    # CA9 of OOTS-404.
+    it 'answers 502 when the address of the keys answers a redirection' do
+      allow(JwksFetcher).to receive(:new).and_call_original
+      stub_request(:get, 'https://mairie.example/cles').to_return(status: 302, headers: { 'Location' => 'https://ailleurs.example/' })
+
+      read_state(exchange)
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+    end
+
     # CA10 of OOTS-349: a token narrowed to one exchange reads that one alone.
     it 'reads the exchange a narrowed token names, and no other' do
       other = create(:exchange)
@@ -1070,6 +1081,68 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+    end
+
+    # OOTS-404: only the body of a `2XX` is a key set, and what is not one is
+    # never held — read here through a cache that holds, as production's does.
+    context 'when the address of the keys answers something that is not a key set' do
+      let(:keys) { 'https://mairie.example/cles' }
+      let(:key_set) { { keys: [JWT::JWK.new(requester_signing_key).export] }.to_json }
+
+      before do
+        allow(JwksFetcher).to receive(:new).and_call_original
+        allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      end
+
+      # CA8.
+      it 'answers 502 under its own code on a redirection, opening nothing' do
+        stub_request(:get, keys).to_return(status: 302, headers: { 'Location' => 'https://ailleurs.example/cles' })
+
+        demand(parameters, token: requester_token)
+
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+        expect(EvidenceRequest::Fetch).not_to have_received(:call)
+        expect(a_request(:any, /ailleurs\.example/)).not_to have_been_made
+      end
+
+      # CA10, CA11.
+      it 'reads no key set off a redirection, and checks the next token against the set answered 200' do
+        stub_request(:get, keys).to_return({ status: 302, body: key_set }, { status: 200, body: key_set })
+
+        demand(parameters, token: requester_token)
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+
+        demand(parameters, token: requester_token)
+        expect(response).to have_http_status(:accepted)
+      end
+
+      # CA13, CA14.
+      it 'answers 502 under its own code on a body that is not JSON, and checks the next token against the set answered 200' do
+        stub_request(:get, keys).to_return({ status: 200, body: '<html>Maintenance</html>' }, { status: 200, body: key_set })
+
+        demand(parameters, token: requester_token)
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+          'erreur' => a_string_including("n'est pas un document JSON"))
+
+        demand(parameters, token: requester_token)
+        expect(response).to have_http_status(:accepted)
+      end
+
+      # CA15: the token's own JSON is still the token's fault.
+      it 'refuses a token whose payload is not JSON as jeton_invalide' do
+        stub_request(:get, keys).to_return(status: 200, body: key_set)
+        header = Base64.urlsafe_encode64({ alg: 'ES256', kid: JWT::JWK.new(requester_signing_key).kid }.to_json, padding: false)
+        signed = [header, Base64.urlsafe_encode64('pas du json', padding: false), 'signature'].join('.')
+        token = JWE.encrypt(signed, our_decryption_key.public_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
+
+        demand(parameters, token:)
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body['code']).to eq('jeton_invalide')
+      end
     end
 
     # OOTS-401: a registration recorded before its host was checked, or whose

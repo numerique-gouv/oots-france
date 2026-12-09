@@ -1445,6 +1445,15 @@ fr:
       # `cles_requeteur_injoignables` quand l'hôte de l'adresse des clés est
       # interne.
       internal_host: "l'adresse des clés que l'inscription déclare désigne un hôte interne (%{host})"
+    # Le champ `erreur` d'une demande refusée sous `cles_requeteur_injoignables`
+    # quand l'adresse des clés rend un corps qui n'est pas du JSON. Partagé par
+    # le jeton du bénéficiaire et le jeton d'appel.
+    key_set_unreadable: "le jeu de clés que l'inscription déclare n'est pas un document JSON"
+    refuse_redirection:
+      # Motif d'une remise refusée, au journal applicatif, et champ `erreur`
+      # d'une demande refusée sous `cles_requeteur_injoignables`, quand l'adresse
+      # appelée répond une redirection : le statut seul, ni l'adresse ni le corps.
+      redirected: "l'adresse a répondu %{status}, une redirection qu'OOTS-France ne suit pas"
     domibus_parties_client:
       refused: "La passerelle refuse le Plugin User : %{error}"
       unreachable: "La passerelle n'a pas rendu la liste de ses parties : %{error}"

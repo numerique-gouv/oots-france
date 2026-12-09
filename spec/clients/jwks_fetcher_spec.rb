@@ -31,6 +31,24 @@ RSpec.describe JwksFetcher do
     expect(fetcher.send(:connection, nil).options.to_h).to include(open_timeout: 10, timeout: 10)
   end
 
+  # OOTS-404, RG7, RG9: only the body of a `2XX` is a key set, and nothing
+  # unreadable is held.
+  it 'refuses a redirection, even one whose body is a key set, and holds nothing' do
+    stub_request(:get, url).to_return({ status: 302, body: { keys: [old_key.export] }.to_json },
+      { status: 200, body: { keys: [new_key.export] }.to_json })
+
+    expect { fetcher.call(url) }.to raise_error(RedirectionError)
+    expect(kids(fetcher.call(url))).to eq([new_key.kid])
+  end
+
+  it 'raises on a body that is not JSON, and holds nothing' do
+    stub_request(:get, url).to_return({ status: 200, body: '<html>Maintenance</html>' },
+      { status: 200, body: { keys: [old_key.export] }.to_json })
+
+    expect { fetcher.call(url) }.to raise_error(JSON::ParserError)
+    expect(kids(fetcher.call(url))).to eq([old_key.kid])
+  end
+
   it 'raises on an address that does not answer, and holds nothing' do
     stub_request(:get, url).to_timeout
 
@@ -150,7 +168,7 @@ RSpec.describe JwksFetcher do
       allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return([public_address])
       stub_request(:get, url).to_return(status: 302, headers: { 'Location' => 'https://127.0.0.1/' })
 
-      expect { read }.to raise_error(JSON::ParserError)
+      expect { read }.to raise_error(RedirectionError)
       expect(a_request(:get, 'https://127.0.0.1/')).not_to have_been_made
     end
 

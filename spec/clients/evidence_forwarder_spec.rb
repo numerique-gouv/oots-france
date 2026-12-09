@@ -295,13 +295,15 @@ RSpec.describe EvidenceForwarder do
       expect(a_request(:post, address)).not_to have_been_made
     end
 
-    # CA13: a redirection is not followed, whatever its target.
-    it 'does not call the address a redirection names' do
+    # CA13: a redirection is not followed, whatever its target; OOTS-404, it is
+    # a refusal, and not tried again.
+    it 'refuses a redirection, without calling the address it names' do
       allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return([public_address])
       stub_request(:post, address).to_return(status: 302, headers: { 'Location' => 'https://127.0.0.1/' })
 
-      forwarder.deliver(evidence, requester, exchange)
-
+      expect { forwarder.deliver(evidence, requester, exchange) }
+        .to raise_error(RedirectionError) { |error| expect(error.response_status).to eq(302) }
+      expect(a_request(:post, address)).to have_been_made.once
       expect(a_request(:any, /127\.0\.0\.1/)).not_to have_been_made
     end
 

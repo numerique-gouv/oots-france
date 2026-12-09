@@ -1120,6 +1120,9 @@ en:
       internal_host: "the host of the delivery address, %{host}, is internal: no delivery is attempted"
     jwks_fetcher:
       internal_host: "the key set address the registration declares names an internal host (%{host})"
+    key_set_unreadable: "the key set the registration declares is not a JSON document"
+    refuse_redirection:
+      redirected: "the address answered %{status}, a redirection OOTS-France does not follow"
     domibus_parties_client:
       refused: "The gateway refuses the Plugin User: %{error}"
       unreachable: "The gateway did not return its list of parties: %{error}"

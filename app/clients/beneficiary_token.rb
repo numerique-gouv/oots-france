@@ -145,9 +145,14 @@ class BeneficiaryToken
   # A callback and not a resolved set: the verifier asks again with
   # `invalidate` when the `kid` is absent, which is what lets a requester
   # rotate its keys without waiting for our cache to expire.
+  #
+  # A key set that is not JSON is told apart here, where it is known to come
+  # from the requester's server and not from its token.
   def key_set(requester)
     lambda do |options|
       key_fetcher.call(requester.jwks_url, force: options[:invalidate], public_hosts_only: requester.public_hosts_only)
+    rescue JSON::ParserError
+      raise UnusableKeySetError, I18n.t('clients.key_set_unreadable')
     end
   end
 

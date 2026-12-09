@@ -685,6 +685,54 @@ RSpec.describe IncomingMessage::SettleExchange do
         end
       end
     end
+
+    # OOTS-404: the forwarder itself, against an address that answers, so that
+    # what a status is worth is read where it is decided.
+    context 'when the delivery address answers through the forwarder' do
+      let(:evidence_forwarder) { EvidenceForwarder.new }
+      let(:delivery) { %r{\Ahttp://localhost:4000} }
+
+      # CA1, CA2, CA4, CA5.
+      it 'holds the evidence of a delivery answered 302, without trying again or following' do
+        stub_request(:post, delivery).to_return(status: 302, headers: { 'Location' => 'https://ailleurs.example/' })
+        allow(Rails.logger).to receive(:error)
+
+        settle
+
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
+        expect(HeldEvidence.sole.part).to eq(evidence)
+        expect(a_request(:post, delivery)).to have_been_made.once
+        expect(a_request(:any, /ailleurs\.example/)).not_to have_been_made
+        expect(AuditEvent.where(event_type: 'evidence_delivered')).not_to exist
+        expect(Rails.logger).to have_received(:error)
+          .with(start_with("Remise du justificatif de l'échange").and(include(exchange.exchange_id, '302')))
+      end
+
+      # CA3.
+      [301, 303, 304, 307, 308].each do |status|
+        it "holds the evidence of a delivery answered #{status}" do
+          stub_request(:post, delivery).to_return(status:)
+
+          settle
+
+          expect(exchange.reload.evidence_held_until).to be_present
+          expect(HeldEvidence.sole.part).to eq(evidence)
+          expect(a_request(:post, delivery)).to have_been_made.once
+          expect(AuditEvent.where(event_type: 'evidence_delivered')).not_to exist
+        end
+      end
+
+      # CA6.
+      it 'holds nothing of a delivery answered 204, and journals it delivered' do
+        stub_request(:post, delivery).to_return(status: 204)
+
+        settle
+
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: nil)
+        expect(HeldEvidence.count).to eq(0)
+        expect(AuditEvent.where(event_type: 'evidence_delivered').count).to eq(1)
+      end
+    end
   end
 
   # `processable?` lets a presumed exchange through, so two late responses both
