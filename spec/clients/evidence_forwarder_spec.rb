@@ -82,6 +82,18 @@ RSpec.describe EvidenceForwarder do
       expect(a_request(:post, address)).to have_been_made.times(3)
     end
 
+    # OOTS-403: the address is the service provider's own, and may carry a
+    # secret in its path or its query.
+    it 'says a refusal by the host and the status, under the class Faraday gave it' do
+      stub_request(:post, address).to_return(status: 404)
+
+      expect { forwarder.deliver(evidence, requester, exchange) }.to raise_error(
+        an_instance_of(Faraday::ResourceNotFound)
+          .and(having_attributes(message: "l'adresse de réception, sur fournisseur.example, a répondu 404", response_status: 404,
+            cause: nil)),
+      )
+    end
+
     # CA4: any other refusal is the service provider's answer, not a failure.
     it 'does not try again a service provider answering 404' do
       stub_request(:post, address).to_return(status: 404)

@@ -74,19 +74,36 @@ class EvidenceForwarder
 
   def deliver(evidence, requester, exchange)
     addresses = requester.public_hosts_only ? verified_addresses(requester, exchange) : [nil]
-    headers = { 'Content-Type' => evidence.mime_type,
-                DeliverySignature::HEADER => signature.call(evidence.content, exchange) }
 
-    PublicHost.first_answering(addresses) do |address|
-      connection(address).post(requester.delivery_url, evidence.content, headers) do |request|
-        request.params.update(echange: exchange.exchange_id, conversation: exchange.conversation_id)
-      end
-    end
+    PublicHost.first_answering(addresses) { |address| post(address, evidence, requester, exchange) }
+  rescue Faraday::ClientError, Faraday::ServerError => e
+    raise unless e.response_status
+
+    raise_refusal(e, requester)
   end
 
   private
 
   attr_reader :signature
+
+  def post(address, evidence, requester, exchange)
+    headers = { 'Content-Type' => evidence.mime_type, DeliverySignature::HEADER => signature.call(evidence.content, exchange) }
+
+    connection(address).post(requester.delivery_url, evidence.content, headers) do |request|
+      request.params.update(echange: exchange.exchange_id, conversation: exchange.conversation_id)
+    end
+  end
+
+  # Said by the host and the status alone: Faraday writes the whole address into
+  # the message of a status, and the path or query the service provider declared
+  # may carry a secret the log must not receive — nor the cause, which keeps
+  # Faraday's message. Under the same class, which the log line names.
+  def raise_refusal(error, requester)
+    status = error.response_status
+    raise error.class.new(
+      I18n.t('clients.evidence_forwarder.refused', host: URI.parse(requester.delivery_url).hostname, status:), { status: }
+    ), cause: nil
+  end
 
   def connection(address) = @connection || self.class.connection(address)
 

@@ -1118,6 +1118,7 @@ en:
     evidence_forwarder:
       retrying: "Delivery of exchange %{exchange_id} to the service provider retried (attempt %{attempt}): %{cause}"
       internal_host: "the host of the delivery address, %{host}, is internal: no delivery is attempted"
+      refused: "the delivery address, on %{host}, answered %{status}"
     jwks_fetcher:
       internal_host: "the key set address the registration declares names an internal host (%{host})"
     key_set_unreadable: "the key set the registration declares is not a JSON document"
