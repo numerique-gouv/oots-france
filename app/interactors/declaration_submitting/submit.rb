@@ -4,6 +4,9 @@ module DeclarationSubmitting
   # submission (chapter 3.6.3 §3.1: a submission replaces everything a member
   # state publishes) — or the declaration a step before revised from that
   # reading.
+  #
+  # A submission the console opened beforehand, still preparing, receives the
+  # message; the command opens its own.
   class Submit < ApplicationInteractor
     def call
       declaration = context.declaration || reading.read
@@ -42,10 +45,18 @@ module DeclarationSubmitting
     end
 
     def open_submission(request_id, header, message)
+      return prepared(request_id, header, message) if submission&.preparing?
+
       opened = LcmSubmission.open(timeout: LcmSubmission::RESPONSE_TIMEOUT, now: clock.now, request_id:, header:, message:)
       fail_with_error(:lcm_submission_waiting) if opened.nil?
 
       opened
+    end
+
+    def prepared(request_id, header, message)
+      fail_with_error(:lcm_submission_expired) unless submission.prepared!(request_id:, header:, message:, sent_at: clock.now)
+
+      submission
     end
 
     def hand_over(envelope)

@@ -1153,7 +1153,7 @@ if Rails.env.development?
   depart = Time.zone.parse('2026-12-01 09:30')
 
   LcmSubmission.find_or_initialize_by(request_id: requete.request_id).update!(
-    state: LcmSubmission::PENDING, sent_at: depart, message: requete.render,
+    state: LcmSubmission::PENDING, opened_at: depart, sent_at: depart, message: requete.render,
     message_id: '00000000-0000-4000-8000-000000000999@domibus.eu',
     header: LcmHeaderBuilder.new(payload_id: OutgoingEnvelopeBuilder.payload_reference(requete.request_uuid),
       conversation_id: requete.request_id, recipient: 'CS-LCM-AP',

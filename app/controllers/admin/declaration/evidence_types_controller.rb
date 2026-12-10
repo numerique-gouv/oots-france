@@ -2,12 +2,12 @@ module Admin
   module Declaration
     # The form of one French evidence type: added to a requirement France does
     # not declare `NoMatch` for, or changed where it is published under one data
-    # service. Saving submits at once everything France publishes with this one
-    # change (chapter 3.6.3 §3.1), then sends the administrator to wait for the
-    # answer.
+    # service. Saving opens a submission and sends the administrator to its
+    # page; a job submits everything France publishes with this one change
+    # (chapter 3.6.3 §3.1).
     #
     # The form is filled from what the directories publish, read through the
-    # cache; the submission reads them again past it.
+    # cache; the job reads them again past it.
     class EvidenceTypesController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
 
@@ -78,20 +78,13 @@ module Admin
         draft && EvidenceTypeForm.new(published:, **draft.attributes.symbolize_keys)
       end
 
-      def publish(template, **target, &)
+      def publish(template, **target)
         return render(template, status: :unprocessable_content) unless @form.valid?
 
-        outcome = DeclarationSubmitting::PublishEvidenceType.call(wording: @form.wording, **target)
+        outcome = DeclarationSubmitting::OpenPublication.call(wording: @form.wording, target:)
         return refuse(template, :"interactors.failures.#{outcome.error[:key]}", outcome.error[:errors]) if outcome.failure?
 
-        await(template, outcome.submission, &)
-      end
-
-      # When the gateway refuses the message, nothing was sent, so there is no
-      # answer to wait for.
-      def await(template, submission)
-        return refuse(template, :'admin.declaration.evidence_types.not_sent', [submission.refusal]) if submission.not_sent?
-
+        submission = outcome.submission
         EvidenceTypeDraft.keep(submission, path: yield(submission), attributes: @form.attributes)
         redirect_to admin_declaration_submission_path(submission), status: :see_other
       end

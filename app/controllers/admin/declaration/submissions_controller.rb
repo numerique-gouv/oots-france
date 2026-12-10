@@ -1,9 +1,10 @@
 module Admin
   module Declaration
-    # Where the administrator waits for the answer to the evidence type the
-    # form submitted, and whence the outcome sends them on: back to the form on
-    # a refusal, to the list of requirements, read again past the cache,
-    # otherwise. Chapter 3.6.3 promises no delay; the deployment's deadline
+    # Where the submission of the evidence type the form saved stands while it
+    # prepares or waits for its answer, and whence the outcome sends the
+    # administrator on: back to the form on a refusal, to the list of
+    # requirements, read again past the cache, otherwise. Leaving it stops
+    # nothing. Chapter 3.6.3 promises no delay; the deployment's deadline
     # bounds the wait.
     class SubmissionsController < Admin::BaseController
       before_action :require_named_administrator

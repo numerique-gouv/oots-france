@@ -84,7 +84,7 @@ RSpec.describe 'declaration:submit' do
     end
     allow(DeclarationSubmitting::Submit).to receive(:call).and_return(refused)
 
-    expect { run }.to raise_error(SystemExit).and output(/\AUne soumission LCM attend sa réponse/).to_stderr
+    expect { run }.to raise_error(SystemExit).and output(/\AUne publication aux annuaires est en cours/).to_stderr
   end
 
   it 'ends on what the gateway said of a submission that never left' do

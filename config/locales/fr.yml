@@ -2661,17 +2661,28 @@ fr:
         female: Femme
         unspecified: Non précisé
     # Où en est la dernière publication aux annuaires : sur la liste des
-    # exigences, et à la sortie de la page d'attente. Ce que les Common Services
-    # ont répondu se lit sous le titre, chaque ligne coupée à 400 caractères.
+    # exigences, et à la sortie de la page d'une publication en cours. Sous le
+    # titre se lisent la réponse des Common Services, ce que la passerelle a dit
+    # ou ce qui a empêché le message de partir, chaque ligne coupée à 400
+    # caractères.
     lcm_submission_status:
+      preparing: "Une publication aux annuaires se prépare : les annuaires sont relus avant l'envoi."
       pending: Une publication aux annuaires attend la réponse des Common Services.
       succeeded: La publication aux annuaires a réussi.
+      # `%{delay}` est le terme de `LcmSubmission::RESPONSE_TIMEOUT`, dit par `delay`.
       unanswered: >-
-        Les Common Services n'ont pas répondu à la publication dans le délai : elle n'est ni confirmée ni refusée.
-        La liste dit ce que les annuaires publient.
+        Aucune réponse des Common Services %{delay} après l'enregistrement : on ne sait pas si la publication a été acceptée.
+        La liste des exigences montre ce que les annuaires publient vraiment : vérifiez-y si votre changement
+        apparaît.
+      # Restée en préparation jusqu'au terme : la tâche n'est pas allée jusqu'à l'envoi.
+      unprepared: "La publication ne s'est pas préparée en %{delay} : rien n'est parti."
+      delay:
+        one: une heure
+        other: "%{count} heures"
       unattributed: >-
-        Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : celle-ci
-        n'est ni confirmée ni refusée. La liste dit ce que les annuaires publient.
+        Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : on ne sait
+        pas si celle-ci a été acceptée. La liste des exigences montre ce que les annuaires publient vraiment :
+        vérifiez-y si votre changement apparaît.
       failed: Les Common Services ont refusé la publication.
       unreadable: La réponse des Common Services à la publication est illisible.
       not_sent: La passerelle a refusé la publication, rien n'est parti.
@@ -2968,7 +2979,9 @@ fr:
       invalid_configuration: Cette installation ne peut pas construire le message
       invalid_directory_entry: L'annuaire a publié une entrée qu'un message ne peut pas porter
       invalid_token: Jeton bénéficiaire invalide
-      lcm_submission_waiting: Une soumission LCM attend sa réponse, aucune autre ne part avant son issue ou son terme
+      lcm_submission_expired: La publication n'a pas pu être préparée avant son terme, rien n'est parti
+      lcm_submission_interrupted: La préparation de la publication s'est interrompue sur une erreur imprévue, rien n'est parti
+      lcm_submission_waiting: Une publication aux annuaires est en cours, aucune autre ne part avant son issue ou son terme
       # Les refus de la console avant toute soumission d'un justificatif : les
       # annuaires, relus, ne publient plus ce que le formulaire modifiait, ne
       # disent pas à qui rattacher un justificatif nouveau, déclarent `NoMatch`
@@ -3573,9 +3586,9 @@ fr:
             undeclared: Sans justificatif déclaré par la France
           none_declared: Aucun justificatif français n'est déclaré pour cette exigence.
           add: Ajouter un justificatif français
-      # Le formulaire d'un justificatif français, dont l'enregistrement publie
-      # aussitôt aux annuaires tout ce que la France publie, avec ce seul
-      # changement.
+      # Le formulaire d'un justificatif français, dont l'enregistrement ouvre une
+      # publication aux annuaires de tout ce que la France publie, avec ce seul
+      # changement, préparée et envoyée en tâche de fond.
       evidence_types:
         new:
           title: Ajouter un justificatif français
@@ -3595,15 +3608,22 @@ fr:
             High: Élevé
           save: Enregistrer et publier
           cancel: Annuler
-        # La passerelle a refusé l'envoi : rien n'est parti, aucune attente.
-        not_sent: La passerelle a refusé la publication, rien n'est parti
-      # La page d'attente : aucune action, l'issue seule en fait sortir.
+      # L'alerte au-dessus de la liste et du formulaire ; le lien n'est offert
+      # qu'à un administrateur, tant que la publication est en cours.
+      submission_status:
+        follow: Suivre la publication
+      # La page d'une publication en cours : elle se rafraîchit, l'issue en fait
+      # sortir, et l'administrateur peut la quitter avant.
       submissions:
         show:
           title: Publication aux annuaires en cours
+          preparing: >-
+            Les annuaires sont relus pour composer la publication, qui partira ensuite vers les Common Services de la
+            Commission européenne.
           waiting: >-
             La publication est partie vers les Common Services de la Commission européenne. Cette page attend leur
-            réponse et se met à jour d'elle-même.
+            réponse.
+          back: Retour à la liste des exigences
     home:
       show:
         heading: Administration

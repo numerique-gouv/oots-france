@@ -23,13 +23,37 @@ RSpec.describe 'Admin::Declaration::Submissions' do
     response.parsed_body.at_css('#etat-soumission')
   end
 
-  it 'waits, with nothing to press, while the answer has not come within the deadline' do
+  # RG4 and RG5 of OOTS-397: the page says where the sending stands, and holds
+  # the administrator back no longer.
+  it 'waits for the answer while it has not come within the deadline, with a way back to the list' do
     get admin_declaration_submission_path(submission)
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.at_css('meta[http-equiv="refresh"]')['content']).to eq('5')
-    expect(response.parsed_body.css('main a, main button, main form')).to be_empty
     expect(response.parsed_body.css('h1').text).to include('Publication aux annuaires en cours')
+    expect(response.parsed_body.at_css('[role="status"]').text).to include('attend leur')
+    expect(response.parsed_body.css('main a').pluck('href')).to eq([admin_declaration_requirements_path])
+    expect(response.parsed_body.css('main button, main form')).to be_empty
+  end
+
+  it 'says that it prepares while the job reads the directories' do
+    preparing = create(:lcm_submission, :preparing)
+
+    get admin_declaration_submission_path(preparing)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.at_css('[role="status"]').text).to include('Les annuaires sont relus')
+    expect(response.parsed_body.css('main a').pluck('href')).to eq([admin_declaration_requirements_path])
+  end
+
+  it 'goes back to the form typed once a submission still preparing is past its deadline, nothing having left' do
+    preparing = create(:lcm_submission, :preparing, opened_at: 61.minutes.ago)
+    EvidenceTypeDraft.keep(preparing, path: form_path, attributes: {})
+
+    get admin_declaration_submission_path(preparing)
+
+    expect(response).to redirect_to(form_path)
+    expect(flash.to_h).to eq('submission' => preparing.id)
   end
 
   it 'waits likewise when the gateway neither confirmed nor refused it' do
@@ -88,13 +112,13 @@ RSpec.describe 'Admin::Declaration::Submissions' do
   end
 
   it 'goes back to the list with a warning once the deadline is past, with what the gateway said' do
-    submission.update!(sent_at: 61.minutes.ago, refusal: 'execution expired')
+    submission.update!(opened_at: 61.minutes.ago, sent_at: 61.minutes.ago, refusal: 'execution expired')
 
     get admin_declaration_submission_path(submission)
 
     expect(response).to redirect_to(admin_declaration_requirements_path(relue: 1))
     expect(landed_status['class']).to include('fr-alert--warning')
-    expect(response.parsed_body.at_css('#etat-soumission').text).to include('ni confirmée ni refusée', 'execution expired')
+    expect(response.parsed_body.at_css('#etat-soumission').text).to include("Aucune réponse des Common Services une heure après l'enregistrement", 'execution expired')
   end
 
   it 'goes back to the list at once on an answer naming no submission' do

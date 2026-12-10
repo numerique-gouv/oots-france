@@ -1,19 +1,24 @@
 # One submission of what France publishes to the Lifecycle Management interface
-# of chapter 3.6.3, and its outcome: the instant it was opened, just before the
-# gateway is handed it, the message sent, its state and the answer received.
-# Nothing else of what France publishes is kept here — the directories are the
-# source, read again at each submission.
+# of chapter 3.6.3, and its outcome: the instant it was opened, the instant the
+# gateway was handed its message, the message sent, its state and the answer
+# received. Nothing else of what France publishes is kept here — the
+# directories are the source, read again at each submission.
 #
-# `unanswered?` is derived from that instant and never written: an answer
+# Opened from the console, it first prepares: a job reads the directories and
+# composes the message, or records under `failure` why none could leave.
+#
+# `unanswered?` is derived from the opening and never written: an answer
 # arriving after the deadline still settles it, with nothing to undo.
 class LcmSubmission < ApplicationRecord
+  PREPARING = 'preparing'.freeze
   PENDING = 'pending'.freeze
   SUCCEEDED = 'succeeded'.freeze
   FAILED = 'failed'.freeze
   UNREADABLE = 'unreadable'.freeze
   NOT_SENT = 'not_sent'.freeze
 
-  STATES = [PENDING, SUCCEEDED, FAILED, UNREADABLE, NOT_SENT].freeze
+  STATES = [PREPARING, PENDING, SUCCEEDED, FAILED, UNREADABLE, NOT_SENT].freeze
+  UNSETTLED = [PREPARING, PENDING].freeze
 
   # How long a submission waits for its answer before another may leave:
   # chapter 3.6.3 promises no delay.
@@ -21,29 +26,64 @@ class LcmSubmission < ApplicationRecord
 
   has_many :responses, class_name: 'LcmResponse', dependent: :restrict_with_exception
 
-  validates :request_id, :sent_at, :header, :message, presence: true
+  validates :opened_at, presence: true
+  validates :request_id, :sent_at, :header, :message, presence: true, if: :composed?
   validates :state, inclusion: { in: STATES }
 
   scope :pending, -> { where(state: PENDING) }
 
-  def self.latest = order(:sent_at).last
+  def self.latest = order(:opened_at).last
 
-  # A new submission, refused (`nil`) while another still waits for its answer:
-  # each one replaces everything France publishes (§3.1), so two crossing ones
-  # could no longer be read. The table lock holds a concurrent command back
-  # until this one is written.
+  # A new submission, handed to the gateway at once, refused (`nil`) while
+  # another still prepares or waits for its answer: each one replaces
+  # everything France publishes (§3.1), so two crossing ones could no longer
+  # be read.
   def self.open(timeout:, now:, **attributes)
+    exclusively(timeout:, now:) { create!(**attributes, state: PENDING, opened_at: now, sent_at: now) }
+  end
+
+  # A new submission whose message a job composes, refused (`nil`) likewise.
+  def self.prepare(timeout:, now:)
+    exclusively(timeout:, now:) { create!(state: PREPARING, opened_at: now) }
+  end
+
+  # The table lock holds a concurrent opening back until this one is written.
+  def self.exclusively(timeout:, now:)
     transaction do
       connection.execute("LOCK TABLE #{quoted_table_name} IN EXCLUSIVE MODE")
-      next if pending.exists?(['sent_at > ?', now - timeout])
+      next if where(state: UNSETTLED).exists?(['opened_at > ?', now - timeout])
 
-      create!(**attributes, state: PENDING, sent_at: now)
+      yield
     end
   end
+  private_class_method :exclusively
 
   STATES.each { |state| define_method(:"#{state}?") { self.state == state } }
 
-  def unanswered?(timeout:, now:) = pending? && sent_at <= now - timeout
+  # Whether a message was composed: not while preparing, nor when the job
+  # could compose none.
+  def composed? = !preparing? && failure.nil?
+
+  def unsettled? = state.in?(UNSETTLED)
+
+  def unanswered?(timeout:, now:) = unsettled? && opened_at <= now - timeout
+
+  # The message composed, just before the gateway is handed it — refused
+  # (`false`) past the deadline, when another submission may already have
+  # opened and two would cross.
+  def prepared!(request_id:, header:, message:, sent_at:)
+    with_lock do
+      next false unless preparing? && !unanswered?(timeout: RESPONSE_TIMEOUT, now: sent_at)
+
+      update!(state: PENDING, request_id:, header:, message:, sent_at:)
+    end
+  end
+
+  # Why the job could send nothing: a key under `interactors.failures`, and
+  # what it names.
+  def abandon!(key, details)
+    update!(state: NOT_SENT, failure: key.to_s, failure_details: Array(details).map(&:to_s))
+  end
 
   def sent!(message_id) = update!(message_id:)
 
@@ -64,11 +104,15 @@ class LcmSubmission < ApplicationRecord
   # `:unanswered` otherwise. A response naming no request ends the wait; one
   # naming another request is reported only at the deadline, the answer awaited
   # being able to follow it.
+  #
+  # A submission still preparing at its deadline sent nothing: it is
+  # `:unprepared`, never unanswered.
   def outcome(timeout:, now:)
     reload
-    return state.to_sym unless pending?
-    return :unattributed if strays(named: false).exists?
+    return state.to_sym unless unsettled?
+    return :unattributed if pending? && strays(named: false).exists?
     return unless unanswered?(timeout:, now:)
+    return :unprepared if preparing?
 
     strays.exists? ? :unattributed : :unanswered
   end

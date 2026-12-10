@@ -118,10 +118,8 @@ ignore_unused:
   - builders.evidence_document_builder.fields.*
   - interactors.failures.*
   # Composé de l'issue d'une soumission LCM, que `LcmSubmissionStatus` lit sur
-  # la soumission ; et le refus de la passerelle, que le formulaire d'un
-  # justificatif passe en flash comme une clé.
-  - presenters.lcm_submission_status.{pending,succeeded,unanswered,unattributed,failed,unreadable,not_sent}
-  - admin.declaration.evidence_types.not_sent
+  # la soumission.
+  - presenters.lcm_submission_status.{preparing,pending,succeeded,unanswered,unprepared,unattributed,failed,unreadable,not_sent}
   # Composé du code que FranceConnect+ publie pour le sexe d'un usager européen.
   - presenters.identity.genders.*
   # Composé du nom sous lequel `Settings::FRANCE_CONNECT` déclare chacun des

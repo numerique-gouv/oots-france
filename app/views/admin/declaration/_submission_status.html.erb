@@ -1,6 +1,9 @@
-<%# Where one submission stands, and what the Common Services or the gateway
-    said of it. %>
+<%# Where one submission stands, and what the Common Services, the gateway or
+    the reading of the directories said of it. %>
 <% alert = status.alert %>
-<%= dsfr_alert(type: alert.type, title: t(alert.title), html_attributes: { class: 'fr-mb-4w', id: 'etat-soumission' }) do %>
+<%= dsfr_alert(type: alert.type, title: t(alert.title, **alert.variables), html_attributes: { class: 'fr-mb-4w', id: 'etat-soumission' }) do %>
   <%= safe_join(alert.details, tag.br) %>
+  <% if status.waiting? && named_administrator? %>
+    <%= link_to t('admin.declaration.submission_status.follow'), admin_declaration_submission_path(status.submission), class: 'fr-link' %>
+  <% end %>
 <% end %>

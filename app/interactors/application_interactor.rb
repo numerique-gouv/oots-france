@@ -28,7 +28,7 @@ class ApplicationInteractor
                 demo_preview_unconfirmed demo_unplaceable demo_unreachable evidence_erased evidence_not_arrived evidence_not_held evidence_type_services evidence_type_unchosen evidence_type_unpublished
                 exemption_not_declared format_not_published french_parties modelled_format_withdrawn
                 gateway_refused identification_refused invalid_configuration
-                invalid_directory_entry invalid_token lcm_submission_waiting no_evidence_type no_provider preview_not_awaited procedure_not_registered requester_keys_unreachable
+                invalid_directory_entry invalid_token lcm_submission_expired lcm_submission_interrupted lcm_submission_waiting no_evidence_type no_provider preview_not_awaited procedure_not_registered requester_keys_unreachable
                 requirement_no_match provider_classification_required sign_in_failed unknown_country
                 unknown_evidence_type unknown_procedure unknown_requester unknown_requirement unannounced_specification
                 unsupported_specification].freeze
