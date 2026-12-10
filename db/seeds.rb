@@ -372,7 +372,7 @@ if Rails.env.development?
     # `HeldEvidence::RETENTION`, et la ligne `evidence_erased` tient la place de
     # la remise. L'échange reste `delivered`, et garde le terme qu'il portait.
     { status: 'delivered', country_code: 'FI', procedure_code: ProcedureCode::SYSTEM_CHECK,
-      specification: EdmSpecification::V2_0, held: true,
+      specification: EdmSpecification::V2_0,
       events: %w[request_sent response_received evidence_erased] },
     # La France refuse en `EDM:ERR:0004` un justificatif qu'elle ne détient
     # pas, et la passerelle ne répond pas à temps : la requête est partie, rien
@@ -638,11 +638,11 @@ if Rails.env.development?
   # étranger : ni le moyen français, qui dirait que la France l'a fabriqué, ni un
   # fichier du dépôt, qui donnerait la même à tous. Des octets composés ici, donc,
   # que rien ne conserve — le journal ne garde jamais que l'empreinte.
-  foreign_digest = lambda do |exchange, evidence_id|
-    Digest::SHA256.hexdigest(
-      format("%%PDF-1.4\n%% Justificatif remis par %s pour l'échange %s\n", exchange.country_code, evidence_id),
-    )
+  foreign_document = lambda do |exchange, evidence_id|
+    format("%%PDF-1.4\n%% Justificatif remis par %s pour l'échange %s\n", exchange.country_code, evidence_id)
   end
+
+  foreign_digest = ->(exchange, evidence_id) { Digest::SHA256.hexdigest(foreign_document.call(exchange, evidence_id)) }
 
   # The `cid:` of the part that carried the document, which chapter 4.8 has the
   # response flow log beside its type: it is what ties the attachment to the
@@ -796,7 +796,7 @@ if Rails.env.development?
     exchange.update!(
       scenario.except(:events, :incoming, :conversation, :error_detail, :response_detail,
         :request_id, :request_id_as_sent, :message_error_code, :subject,
-        :confirmed_without, :presumed, :decision, :previewed, :student_status, :arrival_corners, :held).merge(
+        :confirmed_without, :presumed, :decision, :previewed, :student_status, :arrival_corners).merge(
           conversation_id:,
           # `SendToGateway` l'écrit au moment de soumettre, et
           # `IncomingMessage::OpenExchange` à l'ouverture : un échange que rien
@@ -830,9 +830,10 @@ if Rails.env.development?
           # qu'un correspondant a dit. Au même instant que le règlement, comme
           # le fait la transition.
           presumed_at: (opened if scenario[:presumed]),
-          # Ce que `Exchange#hold_evidence!` écrit à l'arrivée d'un justificatif
-          # gardé, et qui survit à son effacement.
-          evidence_held_until: (opened + HeldEvidence::RETENTION if scenario[:held]),
+          # Ce que `Exchange#hold_evidence!` écrit à l'arrivée de tout
+          # justificatif qu'un correspondant envoie à la France, poussé ou non,
+          # et qui survit à son effacement.
+          evidence_held_until: (opened + HeldEvidence::RETENTION if !incoming && scenario[:status] == 'delivered'),
         ),
     )
 
@@ -909,6 +910,16 @@ if Rails.env.development?
         **evidence_identifier.call(event_type, exchange, evidence_id),
         **header,
       )
+    end
+
+    # Le justificatif que la France garde encore, son terme à venir : les
+    # octets dont le journal porte l'empreinte, parvenu au requêteur là où le
+    # journal dit `evidence_delivered`. Écrit une fois, comme le journal : un
+    # rejeu tirerait un autre `evidence_id`, que l'empreinte déjà écrite démentirait.
+    if exchange.evidence_held_until&.future? && exchange.held_evidence.nil?
+      HeldEvidence.hold!(exchange,
+        MimePart.new(mime_type: EvidenceType::PDF, content_id:, content: foreign_document.call(exchange, evidence_id)),
+        reached_requester_at: (opened if events.include?('evidence_delivered')))
     end
 
     # Ce que la passerelle a appelé la dernière requête émise, que

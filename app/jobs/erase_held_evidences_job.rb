@@ -1,5 +1,5 @@
-# The term of `HeldEvidence::RETENTION`: nothing arrives to trigger it — a
-# requester that never withdraws is exactly that —, hence the sweep. The
+# The term of `HeldEvidence::RETENTION`, which every evidence held reaches,
+# pushed, withdrawn or neither: nothing arrives to trigger it, hence the sweep. The
 # withdrawal refuses evidence past its term on its own, so the sweep decides
 # nothing a requester sees; it is what keeps the document from outliving it.
 class EraseHeldEvidencesJob < ApplicationJob

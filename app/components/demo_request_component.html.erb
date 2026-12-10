@@ -27,9 +27,17 @@
     <%# Chapter 1 §4.2: the evidence is « made available to the specific
         procedure end-user that issued the query », and the user « cannot modify
         its content in any way » — so it is offered exactly as it arrived. %>
-    <% if evidence_path %>
+    <% if evidence_download_name %>
+      <div class="demo-request__actions">
+        <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
+              class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: evidence_link_data %>
+        <%= link_to t('components.card_request.download'), evidence_path, download: evidence_download_name,
+              class: 'fr-btn fr-btn--tertiary fr-btn--icon-left fr-icon-download-line',
+              data: { action: 'demo-request#download' } %>
+      </div>
+    <% elsif evidence_path %>
       <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
-            class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line' %>
+            class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: evidence_link_data %>
     <% end %>
 
     <p class="fr-mb-0 demo-request__state">

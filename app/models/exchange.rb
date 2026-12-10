@@ -24,7 +24,7 @@
 # again when it confirms a preview, and `request_basis` keeps everything else
 # the second request repeats. Two records keep some, encrypted and not here: a
 # preview France answers, whose `PreviewSession` keeps what chapter 4.9 asks
-# for, and evidence France holds for a requester to withdraw (`HeldEvidence`).
+# for, and evidence France holds for a requester (`HeldEvidence`).
 class Exchange < ApplicationRecord
   include NormalisesCountryCode
 
@@ -342,15 +342,15 @@ class Exchange < ApplicationRecord
 
   def delivered! = answered(:deliver)
 
-  # Delivered all the same: the evidence has reached France for the requester,
-  # which withdraws it before `evidence_held_until`. The term is kept on the
-  # exchange, which outlives the evidence, so that a withdrawal tells evidence
-  # erased from evidence never held. Says whether it was held: nothing is held
-  # where the exchange no longer takes a delivery.
-  def hold_evidence!(part)
+  # Delivered, the evidence kept until `evidence_held_until` whether or not it
+  # was `pushed` to the requester. The term is kept on the exchange, which
+  # outlives the evidence, so that a withdrawal tells evidence erased from
+  # evidence never held. Says whether it was held: nothing is held where the
+  # exchange no longer takes a delivery.
+  def hold_evidence!(part, pushed: false)
     transaction do
       held = answered?(:deliver, evidence_held_until: HeldEvidence::RETENTION.from_now)
-      HeldEvidence.hold!(self, part) if held
+      HeldEvidence.hold!(self, part, reached_requester_at: (Time.current if pushed)) if held
       held
     end
   end
@@ -359,7 +359,7 @@ class Exchange < ApplicationRecord
 
   # Read by the state a requester reads: past the term, the evidence is no
   # longer handed over, whether or not the sweep has erased it yet.
-  def evidence_awaiting_withdrawal?
+  def evidence_held?
     evidence_held_until.present? && evidence_held_until.future? && HeldEvidence.exists?(exchange_id: id)
   end
 

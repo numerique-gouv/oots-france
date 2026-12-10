@@ -1,7 +1,10 @@
-# The evidence France keeps for a French service provider that does not take it
-# pushed — it declared no delivery address, or the one it declared refused the
-# delivery — until the provider withdraws it from
-# `GET /api/v1/demandes/:exchange_id/document`, and for `RETENTION` at most.
+# The evidence France keeps for a French service provider for `RETENTION`
+# after it arrived, whether it was pushed to the provider's delivery address or
+# not: `GET /api/v1/demandes/:exchange_id/document` hands it over until then, to
+# the provider's server as often as it asks, and to the user's request card.
+# `reached_requester_at` says when it reached the provider — pushed, or first
+# withdrawn by its server —, which decides whether a withdrawal
+# journals the delivery and whether the sweep journals the erasure.
 #
 # Outside the journal, the only record of the requesting side that keeps
 # personal data: the evidence is the user's document. It is encrypted like
@@ -29,22 +32,30 @@ class HeldEvidence < ApplicationRecord
   # The term the exchange carries, and no other: the withdrawal refuses by it.
   scope :past_retention, -> { joins(:exchange).where(exchanges: { evidence_held_until: ..Time.current }) }
 
-  def self.hold!(exchange, part)
+  def self.hold!(exchange, part, reached_requester_at: nil)
     create!(exchange:, content: Base64.strict_encode64(part.content), mime_type: part.mime_type,
-      content_id: part.content_id)
+      content_id: part.content_id, reached_requester_at:)
   end
 
-  # Locked, destroyed and yielded in one transaction: of a withdrawal and the
-  # sweep racing for one row, the second finds nothing and is not yielded.
-  def self.consume(**where)
+  # Locked and yielded in one transaction: a withdrawal and the sweep are
+  # serialised on the row, and the one that comes second finds it as the first
+  # left it — or finds nothing, and is not yielded.
+  def self.locked(**where)
     transaction do
       held = lock.find_by(**where)
-      next if held.nil?
+      yield held unless held.nil?
+    end
+  end
 
+  # The same, the row destroyed before it is yielded.
+  def self.consume(**where)
+    locked(**where) do |held|
       held.destroy!
       yield held
     end
   end
+
+  def reached_requester? = reached_requester_at.present?
 
   def part = MimePart.new(mime_type:, content_id:, content: Base64.strict_decode64(content))
 

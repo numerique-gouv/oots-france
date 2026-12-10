@@ -600,18 +600,22 @@ RSpec.describe IncomingMessage::SettleExchange do
     expect(exchange.reload.delivering_at).to be_present
   end
 
-  # OOTS-357: evidence France holds for the requester to withdraw.
+  # OOTS-357: evidence France holds for the requester to withdraw; OOTS-394:
+  # and for twenty-four hours in every case.
   describe 'the evidence held' do
     let(:evidence) { message.evidence(exchange.requested_format) }
 
-    # CA2.
+    # CA7 and CA11 of OOTS-394.
     context 'when the requester declares a delivery address' do
-      it 'pushes the evidence and keeps no copy' do
-        settle
+      it 'pushes the evidence, holds it encrypted as reached, and journals the delivery' do
+        freeze_time do
+          settle
 
-        expect(evidence_forwarder).to have_received(:deliver)
-        expect(HeldEvidence.count).to eq(0)
-        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: nil)
+          expect(evidence_forwarder).to have_received(:deliver)
+          expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: 24.hours.from_now)
+          expect(HeldEvidence.sole).to have_attributes(part: evidence, reached_requester_at: Time.current)
+        end
+        expect(AuditEvent.where(event_type: 'evidence_delivered').count).to eq(1)
       end
     end
 
@@ -667,11 +671,11 @@ RSpec.describe IncomingMessage::SettleExchange do
       context "when the delivery address #{what}" do
         before { allow(evidence_forwarder).to receive(:deliver).and_raise(error) }
 
-        it 'holds the evidence and settles the exchange delivered' do
+        it 'holds the evidence, not reached, and settles the exchange delivered' do
           settle
 
           expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
-          expect(HeldEvidence.sole.part).to eq(evidence)
+          expect(HeldEvidence.sole).to have_attributes(part: evidence, reached_requester_at: nil)
           expect(evidence_forwarder).to have_received(:deliver).once
         end
 
@@ -722,14 +726,14 @@ RSpec.describe IncomingMessage::SettleExchange do
         end
       end
 
-      # CA6.
-      it 'holds nothing of a delivery answered 204, and journals it delivered' do
+      # OOTS-394 CA7: the evidence pushed is held too.
+      it 'holds the evidence of a delivery answered 204 as reached, and journals it delivered' do
         stub_request(:post, delivery).to_return(status: 204)
 
         settle
 
-        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: nil)
-        expect(HeldEvidence.count).to eq(0)
+        expect(exchange.reload).to have_attributes(status: 'delivered', evidence_held_until: be_present)
+        expect(HeldEvidence.sole.reached_requester_at).to be_present
         expect(AuditEvent.where(event_type: 'evidence_delivered').count).to eq(1)
       end
 

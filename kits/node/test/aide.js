@@ -33,10 +33,11 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
   const faux = {
     requetes: [],
     etats: new Map(),
-    // What OOTS-France holds for withdrawal, by exchange: `{ format, contenu }`,
-    // handed over once.
+    // What OOTS-France holds, by exchange: `{ format, contenu }`, handed over at
+    // every withdrawal until `effaces` names the exchange, its term passed.
     gardes: new Map(),
-    retires: new Set(),
+    effaces: new Set(),
+    retraits: [],
     jetonsDAppel: [],
     statutDuJeuDeCles: 200,
     refus: null,
@@ -105,15 +106,14 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
   faux.fermer = serveur.fermer
 
   function retirer(res, echange) {
+    if (faux.effaces.has(echange)) return repondre(res, 410, { code: 'document_efface', erreur: 'effacé' })
     const garde = faux.gardes.get(echange)
     if (garde) {
-      faux.gardes.delete(echange)
-      faux.retires.add(echange)
+      faux.retraits.push(echange)
       res.statusCode = 200
       res.setHeader('Content-Type', garde.format)
       return res.end(garde.contenu)
     }
-    if (faux.retires.has(echange)) return repondre(res, 410, { code: 'document_efface', erreur: 'effacé' })
     if (faux.etats.has(echange)) return repondre(res, 404, { code: 'document_non_garde', erreur: 'non gardé' })
     return repondre(res, 404, { code: 'demande_inconnue', erreur: 'inconnue' })
   }

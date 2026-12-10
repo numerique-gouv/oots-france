@@ -921,6 +921,8 @@ fr:
             donnée structurée —, déposé sur l'adresse de réception (webhook) que l'équipe inscrit pour votre
             démarche, ou, sans adresse de réception, retiré par votre serveur dans les
             vingt-quatre heures. Vous le rangez dans le dossier comme une pièce téléversée.
+            OOTS-France le garde chiffré vingt-quatre heures dans tous les cas, et l'usager peut
+            l'ouvrir depuis la carte OOTS, en préparation.
         failure:
           question: Et si l'autre pays ne répond pas, ou refuse ?
           answer: >-
@@ -1031,6 +1033,9 @@ fr:
     # La carte de demande, dans la page d'un portail de démarche : ce qui n'est
     # pas dit comme dans la démarche de démonstration.
     card_request:
+      # Le justificatif enregistré sous l'intitulé de son type : un visionneur
+      # ouvert sur une adresse blob: le nomme d'après l'adresse.
+      download: Télécharger
       # Le refus du correspondant, sans renvoyer l'usager ailleurs : le portail
       # réaffiche lui-même son champ de fichier sous la carte.
       refused_body: L'administration n'a pas pu envoyer le document.
@@ -2967,10 +2972,10 @@ fr:
       # Les trois refus du retrait d'un justificatif gardé, rendus au
       # fournisseur de service dans le champ `erreur`.
       evidence_erased: >-
-        Le justificatif a déjà été retiré, ou vingt-quatre heures ont passé depuis son arrivée : il
-        est effacé.
+        Le justificatif est effacé : vingt-quatre heures ont passé depuis son arrivée, ou il ne se
+        déchiffrait plus.
       evidence_not_arrived: Le justificatif de cet échange n'est pas encore arrivé.
-      evidence_not_held: Aucun justificatif n'est gardé pour cet échange — il a été remis à l'adresse de réception, ou l'échange s'est réglé sans justificatif.
+      evidence_not_held: Aucun justificatif n'est gardé pour cet échange — il s'est réglé sans justificatif.
       # Refus que l'inscription du requêteur oppose, avant tout annuaire.
       exemption_not_declared: Dispense de prévisualisation non déclarée
       format_not_published: Format non publié pour ce justificatif
@@ -3132,7 +3137,7 @@ fr:
         unidentified: L'entête ne porte pas les deux identifiants de corrélation exigés.
     evidence_request:
       erase_held:
-        erased: "Justificatif gardé effacé sans avoir été retiré, échange %{id}"
+        erased: "Justificatif gardé effacé au terme de sa garde, échange %{id}"
       check_registration:
         procedure_not_registered: "La démarche %{procedure_code} n'est pas inscrite pour ce requêteur."
         exemption_not_declared: >-

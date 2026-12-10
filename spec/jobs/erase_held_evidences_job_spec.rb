@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-# RG6 of OOTS-357, and the line `evidence_erased`.
+# RG6 of OOTS-357, and the line `evidence_erased`; RG12 of OOTS-394.
 RSpec.describe EraseHeldEvidencesJob do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -22,6 +22,35 @@ RSpec.describe EraseHeldEvidencesJob do
       event_type: 'evidence_erased', exchange_id: exchange.exchange_id,
       evidence_digest: Digest::SHA256.hexdigest('%PDF'), evidence_mime_type: 'application/pdf',
     )
+  end
+
+  # CA12 of OOTS-394: nothing was lost of evidence that reached the requester.
+  it 'journals nothing for evidence pushed, and erases it' do
+    pushed = create(:exchange, :sent).tap { it.hold_evidence!(part, pushed: true) }
+
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(pushed.reload.held_evidence).to be_nil
+    expect(AuditEvent.where(exchange_id: pushed.exchange_id)).not_to exist
+  end
+
+  it 'journals nothing for evidence its server withdrew' do
+    EvidenceRequest::Withdraw.call(exchange:, by_requester: true)
+    AuditEvent.delete_all
+
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(HeldEvidence.count).to eq(0)
+    expect(AuditEvent.count).to eq(0)
+  end
+
+  # CA12: the user opening it from the card does not make it reach the requester.
+  it 'journals the erasure of evidence only the card opened' do
+    EvidenceRequest::Withdraw.call(exchange:, by_requester: false)
+
+    travel(24.hours + 1.minute) { described_class.perform_now }
+
+    expect(AuditEvent.sole.event_type).to eq('evidence_erased')
   end
 
   it 'says the exchange to the application log' do

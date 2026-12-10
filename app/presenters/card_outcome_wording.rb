@@ -2,8 +2,9 @@
 # demonstration says, on the state the contract answers and on what the card's
 # memory keeps of the request (`Card::Request`).
 #
-# One difference: the evidence never reaches the card — it is handed to the
-# service provider's server —, so `delivered` is read off the state itself.
+# One difference: the evidence does not travel with the state — it is handed to
+# the service provider's server, and the card opens it from the document route
+# while France holds it —, so `delivered` is read off the state itself.
 class CardOutcomeWording < DemoOutcomeWording
   DELIVERED = 'delivered'.freeze
 
@@ -20,6 +21,10 @@ class CardOutcomeWording < DemoOutcomeWording
   delegate :exchange_status, to: :answer
 
   def format = answer.payload['format']
+
+  # Until when France holds the evidence, and the card offers to open it: absent
+  # once the term has passed.
+  def document_term = answer.payload['documentARetirerAvant']
 
   # Read off the state: the card's memory keeps no conversation.
   delegate :conversation_id, to: :answer

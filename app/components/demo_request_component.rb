@@ -61,6 +61,12 @@ class DemoRequestComponent < ViewComponent::Base
   # meant.
   def evidence_path = helpers.demo_path(:justificatif, exigence: requirement_uuid, type: evidence_type.uuid)
 
+  # What the link to the document carries beside its address: nothing here, the
+  # browser following it as it is.
+  def evidence_link_data = {}
+
+  def evidence_download_name = nil
+
   # Where a zone that lost the service sends the user to start again.
   def reload_path = helpers.demo_path(:documents)
 

@@ -44,9 +44,10 @@ export function ootsFrance({ adresse, siret, cleSignature }) {
     return corps
   }
 
-  // The evidence OOTS-France holds for a provider without a delivery address,
-  // or whose address refused the delivery: handed over once, then erased. The
-  // state says it waits by `documentARetirerAvant`.
+  // The evidence OOTS-France holds for twenty-four hours after it arrived,
+  // delivered or not: handed over at every call until then, which the state
+  // says by `documentARetirerAvant`. A provider the evidence was delivered to
+  // has no need to call this.
   async function retirer(echange) {
     const reponse = await lire(`/api/v1/demandes/${encodeURIComponent(echange)}/document`)
 

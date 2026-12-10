@@ -1,13 +1,16 @@
 # One block of the zone of the request card: the block of the demonstration,
 # rendered by its own template, with what the card does differently — the
-# evidence is the service provider's and the card offers no link to it
-# (OOTS-351 RG28), the correspondent's refusal is said in a sentence of the card's own
-# (OOTS-351 RG33), and every refusal of a click is OOTS unavailable (OOTS-351 RG8, RG23).
+# evidence opens from the document route of the contract, while France holds it
+# (OOTS-394 RG1, RG2, RG4), the correspondent's refusal is said in a sentence of
+# the card's own (OOTS-351 RG33), and every refusal of a click is OOTS
+# unavailable (OOTS-351 RG8, RG23).
 #
 # `exchange_id` is the exchange the block follows, which the card's frame asks
 # a call token for; `lines` what the button carries of the combination, for
 # the request to name what the user saw (OOTS-351 RG16).
 class CardRequestComponent < DemoRequestComponent
+  UNSAFE_IN_FILE_NAME = %r{[/\\:*?"<>|[:cntrl:]]}
+
   # `offered`: false for a block said by its status alone, whose type the card
   # can no longer name, and which asks for nothing.
   def initialize(carried:, lines: [], exchange_id: nil, offered: true, **)
@@ -22,7 +25,25 @@ class CardRequestComponent < DemoRequestComponent
 
   def button_path = helpers.card_request_path
 
-  def evidence_path = nil
+  # The address the link names, for a reader to see where it leads; the
+  # browser does not follow it, the route asking a call token a link cannot
+  # carry, and `demo-request#open` fetches it under one instead.
+  def evidence_path
+    helpers.api_held_evidence_path(exchange_id) if exchange_id && delivered? && wording.document_term.present?
+  end
+
+  def evidence_link_data = { action: 'demo-request#open' }
+
+  # The name the document is saved under: the title the card shows of its type,
+  # and the extension of the format the state names — that of the evidence
+  # delivered, which the contract guarantees. Stripped of what a file system
+  # refuses in a name.
+  def evidence_download_name
+    extension = OotsMediaType::EXTENSIONS[wording.format]
+    return unless evidence_path && extension
+
+    "#{evidence_type.name.gsub(UNSAFE_IN_FILE_NAME, ' ').squish}.#{extension}"
+  end
 
   # The frame reloaded on the exchanges the zone follows, as the portal's page
   # reloads it: a reload resumes them, and never offers to ask a second time.

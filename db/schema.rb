@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -320,6 +320,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.string "mime_type", null: false
     t.string "content_id"
     t.datetime "created_at", null: false
+    t.datetime "reached_requester_at"
     t.index ["exchange_id"], name: "index_held_evidences_on_exchange_id", unique: true
   end
 
