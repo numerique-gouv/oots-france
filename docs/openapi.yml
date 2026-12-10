@@ -209,7 +209,7 @@ paths:
           description: |
             Rien de la requête n'est à corriger : la panne est en amont.
 
-            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas — son adresse répond une redirection, qu'OOTS-France ne suit pas, ou un corps qui n'est pas du JSON —, ou son adresse désigne un hôte interne, qu'OOTS-France n'appelle pas ;
+            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
             - `annuaires_injoignables` — un annuaire de la Commission n'a pas répondu, ou a refusé ;
             - `annuaire_incoherent` — un annuaire a répondu une entrée qu'OOTS-France ne peut pas lire ;
             - `classification_requise` — le Data Service Directory attend, pour désigner le fournisseur, des réponses que la demande ne porte pas ou qu'il n'accepte pas : la résolution rend ses questions, et `classificationFournisseur` porte les réponses ;
@@ -425,7 +425,7 @@ paths:
           $ref: '#/components/responses/ServiceFerme'
         '502':
           description: |
-            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas — son adresse répond une redirection, qu'OOTS-France ne suit pas, ou un corps qui n'est pas du JSON —, ou son adresse désigne un hôte interne, qu'OOTS-France n'appelle pas ;
+            - `cles_requeteur_injoignables` — le jeu de clés publiques que l'inscription déclare ne se lit pas : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
             - `passerelle_refusee` — la passerelle eDelivery n'a pas accepté la seconde requête.
           content:
             application/json:
@@ -596,7 +596,7 @@ components:
                   code:
                     const: requeteur_inconnu
     ClesRequeteurInjoignables:
-      description: '`cles_requeteur_injoignables` — le jeu de clés publiques que l''inscription déclare ne se lit pas — son adresse répond une redirection, qu''OOTS-France ne suit pas, ou un corps qui n''est pas du JSON —, ou son adresse désigne un hôte interne, qu''OOTS-France n''appelle pas.'
+      description: '`cles_requeteur_injoignables` — le jeu de clés publiques que l''inscription déclare ne se lit pas : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d''erreur, par une redirection qu''OOTS-France ne suit pas ou par un corps qui n''est pas du JSON, ou désigne un hôte interne qu''OOTS-France n''appelle pas.'
       content:
         application/json:
           schema:
