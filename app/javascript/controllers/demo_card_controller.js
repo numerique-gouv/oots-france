@@ -157,10 +157,11 @@ export default class extends Controller {
 
     const names = REPLACED[choice]
     const arriving = names.map((name) => card?.querySelector(`[data-demo-card-target~="${name}"]`))
+    const offered = card?.querySelector(`[data-demo-card-target~="${OFFERED[choice]}"]`)
 
     // A card that no longer offers the choice follows a request made meanwhile,
     // in another tab: the page says that better than a list left dangling.
-    if (!card?.querySelector(`[data-demo-card-target~="${OFFERED[choice]}"]`) || arriving.includes(null)) {
+    if (!offered || arriving.includes(null)) {
       return window.location.reload()
     }
 
@@ -171,7 +172,9 @@ export default class extends Controller {
     // not replaced: it goes here, the server rendering the list without it.
     if (choice === 'combination') this.combinationSelectTarget.querySelector('option[value=""]')?.remove()
 
-    this.chosen = { ...this.chosen, [choice]: this.select(choice).value }
+    // What the arriving card names, not what the list shows: a choice made
+    // while this answer travelled is not answered by it.
+    this.chosen = { ...this.chosen, [choice]: offered.value }
     this.announce(names.flatMap((name) => [...this.part(name).querySelectorAll(ANNOUNCED)]))
   }
 

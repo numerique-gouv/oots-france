@@ -154,6 +154,16 @@ Quand('le choix suivant de la combinaison est coupé devant le navigateur') do
   combination_requests.cut
 end
 
+# The first choice's answer held while the next choice is made, then the next
+# one cut: the answer arrives after the list has already moved on.
+Étantdonné('le choix de la combinaison retenu, puis le suivant coupé, devant le navigateur') do
+  combination_requests.hold.cut
+end
+
+Quand('le choix retenu de la combinaison est libéré') do
+  combination_requests.release
+end
+
 Étantdonné('le choix de la combinaison répondu en {string} sans l\'en-tête "Deferred-Fragment" devant le navigateur') do |status|
   combination_requests.answer(status: status.to_i, body: '')
 end
@@ -186,6 +196,14 @@ end
 # Planned after the choices already made: the double treats requests in order.
 Quand('le choix suivant du pays est coupé devant le navigateur') do
   country_requests.cut
+end
+
+Étantdonné('le choix du pays retenu, puis le suivant coupé, devant le navigateur') do
+  country_requests.hold.cut
+end
+
+Quand('le choix retenu du pays est libéré') do
+  country_requests.release
 end
 
 Étantdonné('le choix du pays répondu en {string} sans l\'en-tête "Deferred-Fragment" devant le navigateur') do |status|
@@ -249,6 +267,14 @@ end
 
 Quand("l'usager choisit {string} dans la liste des combinaisons de la carte") do |title|
   awaiting_the_card_answer(find_field(combination_label)) { |field| field.find('option', exact_text: title).select_option }
+end
+
+# The second choice is made while the first is still out, so nothing is waited
+# on: the step that waits would wait on the held request.
+Quand("l'usager choisit {string} puis, sans attendre la réponse, {string} dans la liste des combinaisons de la carte") do |first, second|
+  field = find_field(combination_label)
+  field.find('option', exact_text: first).select_option
+  field.find('option', exact_text: second).select_option
 end
 
 Quand('la soumission retenue est libérée') do
@@ -476,6 +502,14 @@ end
 # assistive technologies read it, hidden or not.
 Alors('la carte annonce {string}') do |sentence|
   expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+end
+
+Alors('la {word} carte annonce {string}') do |rank, sentence|
+  expect(card(rank)).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+end
+
+Alors('la carte {string} annonce {string}') do |name, sentence|
+  expect(find(added_card_selector(name))).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
 end
 
 Alors('le contrat a reçu la demande pour le pays {string}') do |code|
