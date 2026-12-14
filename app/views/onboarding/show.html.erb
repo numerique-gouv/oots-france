@@ -109,6 +109,12 @@
                       space: link_to(t('onboarding.show.journey.steps.access.space'), provider_space_root_path),
                       withdrawal: tag.code('GET /api/v1/demandes/{echange}/document')) %>
               </p>
+            <% elsif step == :integrate %>
+              <p class="fr-mb-0">
+                <%= t('onboarding.show.journey.steps.integrate.body_html',
+                      quick_start: link_to(t('onboarding.show.journey.steps.integrate.quick_start'),
+                        developers_path(anchor: 'demarrage'))) %>
+              </p>
             <% else %>
               <p class="fr-mb-0"><%= t("onboarding.show.journey.steps.#{step}.body") %></p>
             <% end %>
@@ -124,6 +130,9 @@
       <% if Demo::Entrance::PUBLIC.open? %>
         <li><%= link_to t('onboarding.show.journey.demo'), demonstration_root_path, class: 'fr-btn fr-btn--secondary' %></li>
       <% end %>
+      <li>
+        <%= link_to t('onboarding.show.journey.developer'), developers_path, class: 'fr-btn fr-btn--tertiary' %>
+      </li>
     </ul>
   </div>
 </section>

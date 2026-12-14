@@ -747,14 +747,14 @@ en:
           items:
             - Add the eIDAS button of FranceConnect+ to your sign-in page;
             - >-
-              at the supporting documents step, place the OOTS card, in preparation, around your
-              usual file field: a few lines of HTML, without JavaScript;
+              at the supporting documents step, place the OOTS card around your usual file field:
+              a few lines of HTML, without JavaScript;
             - >-
               add to your server, in the language it already uses, two routes that sign your
               requests, and what it takes to receive the evidence;
             - >-
               display on your procedure the sentence that explains OOTS to the user, which the
-              integration guide, in preparation, will give you.
+              integration guide gives you.
         ours:
           title: On ours
           items:
@@ -778,8 +778,7 @@ en:
             - a server you operate, reachable over HTTPS from OOTS-France;
             - >-
               a developer: the integration comes down to one component to place and two server
-              routes, whatever your language; a kit, in preparation, will write them for you if
-              your server runs Node.
+              routes, whatever your language; a kit writes them for you if your server runs Node.
       journey:
         title: The connection journey, in five steps
         steps:
@@ -798,9 +797,10 @@ en:
             space: service provider space
           integrate:
             title: Integrate and receive your first test evidence
-            body: >-
-              Your developer follows the quick start, in preparation: France answers itself in
-              acceptance, with test identities, without waiting for any other country.
+            body_html: >-
+              Your developer follows the %{quick_start}: France answers itself in acceptance,
+              with test identities, without waiting for any other country.
+            quick_start: quick start
           exchange:
             title: Exchange with another country
             body: >-
@@ -813,6 +813,7 @@ en:
               one address, nothing else.
         request_access: Request access to acceptance
         demo: See the user go through the procedure (demo)
+        developer: Pass on to my developer
       user:
         title: What your user sees
         body: >-
@@ -828,12 +829,12 @@ en:
             data —, delivered to the reception address (webhook) the team registers for your procedure or,
             without a reception address, retrieved by your server within twenty-four hours. You
             file it like an uploaded document. OOTS-France keeps it encrypted for twenty-four hours
-            in every case, and the user can open it from the OOTS card, in preparation.
+            in every case, and the user can open it from the OOTS card.
         failure:
           question: What if the other country does not answer, or refuses?
           answer: >-
             Your procedure never blocks on OOTS: the user can always provide the evidence through
-            your usual field, most often an upload. The OOTS card, in preparation, will tell them.
+            your usual field, most often an upload. The OOTS card tells them so.
         data:
           question: What personal data goes through OOTS-France?
           answer:

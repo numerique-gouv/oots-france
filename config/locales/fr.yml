@@ -777,9 +777,8 @@ fr:
       update:
         saved: Raccordement enregistré. Il vaut dès votre prochaine demande.
   # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
-  # Elle ne présente comme disponible que ce qui l'est. Y sont dits en
-  # préparation : la carte (OOTS-351), le kit Node (OOTS-352), et le guide
-  # d'intégration avec son démarrage rapide (OOTS-353).
+  # Elle ne présente comme disponible que ce qui l'est, et transmet le reste au
+  # développeur, sur `/developpeurs`.
   onboarding:
     show:
       title: Raccorder une démarche
@@ -833,14 +832,14 @@ fr:
           items:
             - Ajouter le bouton eIDAS de FranceConnect+ à votre page de connexion ;
             - >-
-              à l'étape des pièces justificatives, poser la carte OOTS, en préparation, autour de
-              votre champ de fichier habituel : quelques lignes de HTML, sans JavaScript ;
+              à l'étape des pièces justificatives, poser la carte OOTS autour de votre champ de
+              fichier habituel : quelques lignes de HTML, sans JavaScript ;
             - >-
               ajouter à votre serveur, dans le langage qu'il emploie déjà, deux routes qui signent
               vos demandes, et de quoi recevoir les justificatifs ;
             - >-
               afficher sur votre démarche la phrase qui explique OOTS à l'usager, que le guide
-              d'intégration, en préparation, vous donnera.
+              d'intégration vous donne.
         # Le journal des échanges : douze mois sont un plancher, que
         # `docs/journal_des_echanges.md` explique.
         ours:
@@ -868,8 +867,8 @@ fr:
             - un serveur que vous opérez, joignable en HTTPS depuis OOTS-France ;
             - >-
               un développeur : l'intégration tient en un composant à poser et deux routes serveur,
-              quel que soit votre langage ; un kit, en préparation, les écrira pour vous si votre
-              serveur est en Node.
+              quel que soit votre langage ; un kit les écrit pour vous si votre serveur est en
+              Node.
       # L'inscription est faite par l'équipe : l'étape 2 dit le courriel, pas un
       # formulaire.
       journey:
@@ -891,9 +890,10 @@ fr:
             space: espace du fournisseur de service
           integrate:
             title: Intégrer et recevoir votre premier justificatif de test
-            body: >-
-              Votre développeur suit le démarrage rapide, en préparation : la France se répond à
-              elle-même en acceptation, avec des identités de test, sans attendre aucun autre pays.
+            body_html: >-
+              Votre développeur suit le %{quick_start} : la France se répond à elle-même en
+              acceptation, avec des identités de test, sans attendre aucun autre pays.
+            quick_start: démarrage rapide
           exchange:
             title: Échanger avec un autre pays
             body: >-
@@ -906,6 +906,7 @@ fr:
               une adresse, rien d'autre.
         request_access: Demander l'accès à l'acceptation
         demo: Voir l'usager faire la démarche (démo)
+        developer: Transmettre à mon développeur
       user:
         title: Ce que voit votre usager
         body: >-
@@ -922,13 +923,13 @@ fr:
             démarche, ou, sans adresse de réception, retiré par votre serveur dans les
             vingt-quatre heures. Vous le rangez dans le dossier comme une pièce téléversée.
             OOTS-France le garde chiffré vingt-quatre heures dans tous les cas, et l'usager peut
-            l'ouvrir depuis la carte OOTS, en préparation.
+            l'ouvrir depuis la carte OOTS.
         failure:
           question: Et si l'autre pays ne répond pas, ou refuse ?
           answer: >-
             Votre démarche ne se bloque jamais sur OOTS : l'usager peut toujours fournir son
-            justificatif par votre champ habituel, le téléversement le plus souvent. La carte OOTS,
-            en préparation, le lui dira.
+            justificatif par votre champ habituel, le téléversement le plus souvent. La carte OOTS
+            le lui dit.
         # La durée est celle du journal des échanges, `AuditEvent::RETENTION`.
         data:
           question: Quelles données personnelles passent par OOTS-France ?

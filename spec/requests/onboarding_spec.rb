@@ -7,13 +7,6 @@ RSpec.describe 'Onboarding' do
 
   def main_text = page.at_css('main').text.squish
 
-  # The sentences of the page that name something not delivered yet.
-  def sentences_naming(pattern)
-    page.css('main li, main p').map { it.text.squish }
-      .flat_map { it.split(/(?<=[.;])\s+/) }
-      .grep(pattern)
-  end
-
   describe 'GET /raccorder' do
     before { get onboarding_path }
 
@@ -98,20 +91,17 @@ RSpec.describe 'Onboarding' do
         .to include(["Voir l'usager faire la démarche (démo)", '/demonstration'])
     end
 
-    # CA9
-    it 'offers no link to what does not exist yet' do
-      expect(main_text).not_to include('Transmettre à mon développeur', 'Voir la carte dans un portail de démarche')
-      expect(main_text).to include('démarrage rapide')
-      expect(page.css('main a').map(&:text).join).not_to include('démarrage rapide')
+    # CA7 of OOTS-353
+    it 'leads the developer to the developer page, from its button and from the quick start of the third step' do
+      expect(section('parcours').css('a').map { [it.text.squish, it['href']] })
+        .to include(['Transmettre à mon développeur', developers_path])
+      expect(section('parcours').css('ol > li')[2].css('a').map { [it.text.squish, it['href']] })
+        .to eq([['démarrage rapide', developers_path(anchor: 'demarrage')]])
     end
 
-    # CA14
-    it 'says in preparation whatever is not delivered yet, and the evidence delivered where the team registers' do
-      sentences = sentences_naming(/carte|kit|retrait|guide d'intégration|démarrage rapide/i)
-
-      expect(sentences.size).to be >= 5
-      expect(sentences).to all(include('en préparation'))
-      expect(main_text).not_to include('retirer', 'formulaire')
+    # CA8 of OOTS-353
+    it 'says nothing in preparation, and the evidence delivered where the team registers' do
+      expect(main_text).not_to include('en préparation', 'formulaire')
       expect(section('parcours').css('ol > li')[1].text.squish)
         .to include("Le justificatif est déposé sur l'adresse de réception (webhook) qu'elle inscrit si vous en " \
                     'déclarez une, facultative : sans elle, votre serveur le retire par ' \
@@ -124,7 +114,6 @@ RSpec.describe 'Onboarding' do
       received = section('faq').at_css('#faq-received').text.squish
 
       expect(received).to include('sans adresse de réception, retiré par votre serveur dans les vingt-quatre heures')
-      expect(sentences_naming(/retiré par votre serveur/).sole).not_to include('en préparation')
     end
 
     # CA15 of OOTS-394.
@@ -188,6 +177,7 @@ RSpec.describe 'Onboarding' do
       expect(main_text).not_to include(
         'démarche', 'justificatif', 'acceptation', 'Questions fréquentes', 'en préparation', 'usager'
       )
+      expect(main_text).not_to include('in preparation')
       expect(page.css('main a[href^="https://eur-lex"]').pluck('href')).to all(include('/EN/'))
     end
   end
