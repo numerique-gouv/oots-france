@@ -912,6 +912,7 @@ en:
     card_request:
       download: Download
       refused_body: The administration could not send the document.
+      unloaded: The document could not be loaded. You can try again.
     site_header:
       search: Search
       menu: Menu

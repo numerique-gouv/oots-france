@@ -1,9 +1,10 @@
 # One block of the zone of the request card: the block of the demonstration,
 # rendered by its own template, with what the card does differently — the
 # evidence opens from the document route of the contract, while France holds it
-# (OOTS-394 RG1, RG2, RG4), the correspondent's refusal is said in a sentence of
-# the card's own (OOTS-351 RG33), and every refusal of a click is OOTS
-# unavailable (OOTS-351 RG8, RG23).
+# (OOTS-394 RG1, RG2, RG4), a click that could not load it is said in the
+# block, its links left in place (OOTS-407), the correspondent's refusal is
+# said in a sentence of the card's own (OOTS-351 RG33), and every refusal of a
+# click is OOTS unavailable (OOTS-351 RG8, RG23).
 #
 # `exchange_id` is the exchange the block follows, which the card's frame asks
 # a call token for; `lines` what the button carries of the combination, for
@@ -33,6 +34,8 @@ class CardRequestComponent < DemoRequestComponent
   end
 
   def evidence_link_data = { action: 'demo-request#open' }
+
+  def fetched_evidence? = evidence_path.present?
 
   # The name the document is saved under: the title the card shows of its type,
   # and the extension of the format the state names — that of the evidence

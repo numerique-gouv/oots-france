@@ -1039,6 +1039,8 @@ fr:
       # Le refus du correspondant, sans renvoyer l'usager ailleurs : le portail
       # réaffiche lui-même son champ de fichier sous la carte.
       refused_body: L'administration n'a pas pu envoyer le document.
+      # Dit au clic sur le document reçu, quand il n'arrive pas.
+      unloaded: Le document n'a pas pu être chargé. Vous pouvez réessayer.
     # Les libellés que la gem DSFR écrit en dur, en français, dans ses
     # gabarits, et que les sous-classes de ses composants traduisent.
     site_header:

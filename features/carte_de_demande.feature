@@ -70,3 +70,57 @@ Fonctionnalité: Demander un justificatif depuis la carte de demande posée dans
     Quand l'usager demande le document depuis la carte
     Alors la carte de demande affiche "OOTS n'est pas disponible"
     Et le contrat ne reçoit aucune demande
+
+  Plan du scénario: un document que la carte n'a pas pu charger est dit dans son bloc, ses liens laissés pour réessayer
+    Étant donné l'échange ouvert par la carte réglé par un document que la France garde
+    Et le document reçu sur la carte de la page du portail de test
+    Et la demande du document <issue>
+    Quand l'usager <geste> le document depuis la carte sans l'obtenir
+    Alors la carte de demande affiche "Le document n'a pas pu être chargé. Vous pouvez réessayer."
+    Et la carte de demande offre encore d'ouvrir et d'enregistrer le document
+    Et la carte de demande annonce le message sans ôter le focus du lien choisi
+    Et aucune nouvelle fenêtre ne reste ouverte
+
+    Exemples:
+      | issue                      | geste      |
+      | refusée par le statut 503  | ouvre      |
+      | refusée par le statut 503  | enregistre |
+      | refusée par le statut 404  | ouvre      |
+      | coupée avant toute réponse | ouvre      |
+
+  Scénario: sans jeton du portail, le document reçu reste offert et le portail n'apprend rien de plus
+    Étant donné l'échange ouvert par la carte réglé par un document que la France garde
+    Et le document reçu sur la carte de la page du portail de test
+    Et la session du portail de test expirée
+    Quand l'usager ouvre le document depuis la carte sans l'obtenir
+    Alors la carte de demande affiche "Le document n'a pas pu être chargé. Vous pouvez réessayer."
+    Et la carte de demande offre encore d'ouvrir et d'enregistrer le document
+    Et la page du portail de test n'affiche pas son champ de fichier
+    Et la page du portail de test ne reçoit pas l'événement "oots:sans-document"
+    Et le formulaire du portail de test contient l'échange ouvert dans "oots_echange"
+
+  Scénario: un nouvel essai qui obtient le document l'ouvre et efface le message
+    Étant donné l'échange ouvert par la carte réglé par un document que la France garde
+    Et le document reçu sur la carte de la page du portail de test
+    Et la demande du document refusée par le statut 503
+    Quand l'usager ouvre le document depuis la carte sans l'obtenir
+    Et l'usager ouvre le document depuis la carte
+    Alors la nouvelle fenêtre affiche le document que la France garde
+    Et la carte de demande n'affiche pas "Le document n'a pas pu être chargé"
+
+  Scénario: un document effacé depuis ne s'offre plus, sans autre message
+    Étant donné l'échange ouvert par la carte réglé par un document que la France garde
+    Et le document reçu sur la carte de la page du portail de test
+    Et le document que la France garde effacé depuis
+    Quand l'usager ouvre le document depuis la carte sans l'obtenir
+    Alors la carte de demande n'offre plus d'ouvrir ni d'enregistrer le document
+    Et la carte de demande affiche "Document récupéré avec succès"
+    Et la carte de demande n'affiche pas "Le document n'a pas pu être chargé"
+    Et aucune nouvelle fenêtre ne reste ouverte
+
+  Scénario: la carte en anglais dit en anglais le document qu'elle n'a pas pu charger
+    Étant donné l'échange ouvert par la carte réglé par un document que la France garde
+    Et le document reçu sur la carte de la page anglaise du portail de test
+    Et la demande du document refusée par le statut 503
+    Quand l'usager ouvre le document depuis la carte sans l'obtenir
+    Alors la carte de demande affiche "The document could not be loaded. You can try again."

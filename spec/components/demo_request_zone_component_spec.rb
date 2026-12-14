@@ -522,6 +522,7 @@ RSpec.describe DemoRequestZoneComponent, type: :component do
       render_inline(described_class.new(requirement_uuid:, blocks: blocks([delivered, nil], queued: [false, false])))
 
       expect(block('bbbb')).to have_text('Document récupéré avec succès')
+      expect(block('bbbb')).to have_no_css('[data-demo-request-target="unloaded"]', visible: :all)
       expect(block('cccc')).to have_button('Demander le document')
       expect(page).to have_css('.demo-request__body[data-outcome="delivered idle"]')
       expect(page).to have_no_text('Les documents demandés ont tous été récupérés')
