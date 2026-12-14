@@ -10,7 +10,8 @@ module Demo
   # Never the `sub`, which is a pseudonym of the portal's own, per service
   # provider, and names no person outside it. Beside them, the four that make
   # the token usable once: who issues it, for whom, until when, and under which
-  # name.
+  # name; and, where the token route sets one, the `reference` the contract
+  # hands back with the state of the exchange.
   class BeneficiaryTokenWriter
     # The only signature `BeneficiaryToken::SIGNATURE` admits, hence a P-256 key
     # and not one of the RSA keys this deployment decrypts with.

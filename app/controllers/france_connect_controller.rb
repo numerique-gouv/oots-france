@@ -100,8 +100,7 @@ class FranceConnectController < ApplicationController
     previous = Demo::Journey.from_session(session[entrance.journey_key])
     Demo::Card.forget(previous.id) if previous
 
-    session[entrance.journey_key] = Demo::Journey.opened(specification:,
-      procedure_code:).to_session
+    session[entrance.journey_key] = Demo::Journey.opened(specification:, procedure_code:).to_session
     keep_demo_identity(identity, entrance)
   end
 

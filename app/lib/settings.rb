@@ -221,8 +221,8 @@ module Settings
 
     # Whether a production request may name this `Host`: the host of
     # URL_OOTS_FRANCE, or the docker service name the gateway notifies under
-    # (`URL_NOTIFICATION` of scripts/configure_domibus.sh) and the worker
-    # delivers the demonstration's evidence to. Any other is refused by
+    # (`URL_NOTIFICATION` of scripts/configure_domibus.sh) and, without TLS, the
+    # worker delivers the demonstration's evidence to. Any other is refused by
     # `ActionDispatch::HostAuthorization`.
     def permitted_host?(host)
       permitted_hosts.include?(host.to_s.sub(/:\d+\z/, '').downcase)

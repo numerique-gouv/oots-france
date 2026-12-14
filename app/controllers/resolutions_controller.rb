@@ -73,7 +73,7 @@ class ResolutionsController < ActionController::API
   def provider_classification_answers = params[:classificationFournisseur]&.to_unsafe_h || {}
 
   # The two parameters the screens of the demonstration set, and that
-  # `docs/openapi.yml` describes no more here than on the request: the line the
+  # `docs/openapi.yml` describes neither here nor on the request: the line the
   # journey plays, and a requirement the Evidence Broker does not tie to the
   # procedure. Present, a query string carries the second as any value.
   def outside_procedure? = params.key?(:exigenceHorsDemarche)

@@ -19,7 +19,7 @@ class ReduceDemoRegistersToTheCard < ActiveRecord::Migration[8.1]
     evidence_types: [:jsonb, { default: [], null: false }], requirement_name: :string, requirement_language: :string
   }.freeze
 
-  # Nothing is in service: no running process caches these columns.
+  # `safety_assured`: no code of this release reads these columns any more.
   def change
     safety_assured do
       remove_all(:demo_requests, REQUEST_COLUMNS)

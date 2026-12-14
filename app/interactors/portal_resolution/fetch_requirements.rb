@@ -3,7 +3,7 @@ module PortalResolution
   # through, and only the one `requirement_id` names when it names one.
   #
   # `outside_procedure` reads the requirement named by the second query of the
-  # Evidence Broker alone, as a request asked so does — chapter 3.2.4 §4.3.
+  # Evidence Broker alone, as a request asking so does — chapter 3.2.4 §4.3.
   class FetchRequirements < ApplicationInteractor
     def call
       context.requirements = context.outside_procedure ? [outside_procedure] : of_procedure
