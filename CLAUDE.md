@@ -3,7 +3,7 @@
 ## Read this first
 
 - [docs/oots_context.md](docs/oots_context.md) — what OOTS is, what this app does, code map, project status. **Read it before touching any code**: OOTS is a spec-driven system and most design decisions come from the EU Technical Design Documents (TDD), not from local preference.
-- [docs/glossaire.md](docs/glossaire.md) — every acronym and domain term in one sentence each (DSD, EDM, ebMS3, *requêteur*, *bouchon*…), with the class that carries it. **Look a word up here rather than guessing from context**, and define no term anywhere else.
+- [docs/glossaire.md](docs/glossaire.md) — every acronym and domain term in one sentence each (DSD, EDM, ebMS3, *requêteur*, *bouchon*…), with the class that represents it. **Look a word up here rather than guessing from context**, and define no term anywhere else.
 - [docs/domibus_context.md](docs/domibus_context.md) — the eDelivery gateway (Domibus) this app talks to, and how the app drives it.
 - [README.md](README.md) — step-by-step local environment setup.
 - [docs/test_e2e.md](docs/test_e2e.md) — the end-to-end scenario through Domibus: run it after any change to the ebMS payloads or the Domibus plumbing, since the RSpec suite mocks the transport away entirely.
@@ -31,8 +31,8 @@ Each piece of information has a single owning document; everything else links to
 | --- | --- |
 | OOTS ecosystem, specs (TDD), four-corner model, code map | `docs/oots_context.md` |
 | The requester contract a French service provider programs against: routes, parameters, answers, refusals, the two tokens and the delivery — an OpenAPI 3.1 description in French, served at `/api/v1/openapi.json` and rendered at `/api/docs`. `docs/oots_context.md` keeps how the requests are processed, and the chapters behind it | `docs/openapi.yml` |
-| Vocabulary: what an acronym or a domain term means, and the class that carries it | `docs/glossaire.md` |
-| Macro state of TDD conformance: the chapter-by-chapter inventory, and the Linear project carrying each gap. Tasks, their order and their dependencies live in Linear, not here | `docs/reste_à_faire.md` |
+| Vocabulary: what an acronym or a domain term means, and the class that represents it | `docs/glossaire.md` |
+| Macro state of TDD conformance: the chapter-by-chapter inventory, and the Linear project tracking each gap. Tasks, their order and their dependencies live in Linear, not here | `docs/reste_à_faire.md` |
 | TDD versioning, version negotiation, v1.x → v2.0 migration, which version to target | `docs/versions_tdd.md` |
 | Where to find what in the TDD: chapter map with links, where the machine-readable artefacts live, the fixed values (query IDs, DNS template, ebMS constants) | `docs/carte_des_tdd.md` |
 | OOTS code published elsewhere: the Commission's own implementations, other Member States' repositories, reusable third-party components, and what each is worth | `docs/implementations_europeennes.md` |
@@ -75,7 +75,7 @@ Keep them rare enough to stay meaningful, and put the actionable consequence in 
 
 The domain loses nothing by this — it gains. The vocabulary of the TDD *is* English: `EvidenceRequester`, `NaturalPerson`, `ProcedureCode` are not translations of French names, they are the terms the specifications and the EDM elements themselves use. The ubiquitous language stops being a French layer laid over an English vocabulary and becomes that of the source.
 
-The glossary in [docs/glossaire.md](docs/glossaire.md) maps each TDD term to the class that carries it. Read it before naming anything new, and add the entry there when a change introduces a term — nowhere else defines vocabulary. A term the glossary carries is written in full everywhere — code, docs, PR, tickets, scripts: *Technical Support Dashboard*, never « le dashboard », which is a synonym the glossary does not know.
+The glossary in [docs/glossaire.md](docs/glossaire.md) maps each TDD term to the class that represents it. Read it before naming anything new, and add the entry there when a change introduces a term — nowhere else defines vocabulary. A term the glossary defines is written in full everywhere — code, docs, PR, tickets, scripts: *Technical Support Dashboard*, never « le dashboard », which is a synonym the glossary does not know.
 
 `kits/node/` is the one exception: the Node kit's API and identifiers take the French names of the requester contract, whose fields a French developer already writes, and its example servers are commented in French, for that developer; the kit's own source is commented in English.
 
@@ -93,19 +93,19 @@ Cucumber scenarios stay in French (`# language: fr`), like those of `data_pass`:
 
 Not one sentence remains in `app/` — the operator console, the landing page, the flash messages and the exception messages alike, since the last of those reach a screen through `error_description` and the alerts of the directory pages. A literal in a template is therefore a regression, not a shortcut.
 
-**The two files carry the same keys**, one per language: every page a browser reads is rendered in the language its header's selector chose — French unless the reader chose English, except on the preview space, which without a choice follows the browser's `Accept-Language` and falls back on English (`PreviewSpaceLanguage`) — through `ChosenLanguage`. `fr.yml` is the reference and alone carries the comments; `en.yml` carries the English of each key and nothing else. A key is added to both in the same commit. What reaches a machine or the log does not follow the reader: the messages, the requester's contract and the application log stay in the default locale — `LogLine.t` writes a log line, and `ErrorResponseBuilder` reads the two variants of its preview description, each already in its own language, under `I18n.default_locale`.
+**The two files have the same keys**, one per language: every page a browser reads is rendered in the language its header's selector chose — French unless the reader chose English, except on the preview space, which without a choice follows the browser's `Accept-Language` and falls back on English (`PreviewSpaceLanguage`) — through `ChosenLanguage`. `fr.yml` is the reference and alone has the comments; `en.yml` has the English of each key and nothing else. A key is added to both in the same commit. What reaches a machine or the log does not follow the reader: the messages, the requester's contract and the application log stay in the default locale — `LogLine.t` writes a log line, and `ErrorResponseBuilder` reads the two variants of its preview description, each already in its own language, under `I18n.default_locale`.
 
 **A key is the path, under `app/`, of the thing that says the string** — `views/` and the extension dropped, the `_` of a partial and the `concerns/` segment dropped — followed by the name of what the string *is*: `admin.journal.exchanges.index.empty`, `components.pagination.previous`, `parsers.slot_reading.missing`, `clients.beneficiary_token.invalid`. From the key one finds the file, and from the file one derives the prefix. A string several templates share sits one level above them, where `count` and `statuses` already do. Keys are absolute, `Rails/I18nLazyLookup` being off.
 
-Three rules carry the cases that bite:
+Three rules cover the cases that bite:
 
-- **Prose that carries markup takes a key suffixed `_html`**, and the markup lives in the translation — the emphasis belongs to the sentence, and whoever rewrites it must be able to move it. What varies is interpolated: `t('…lead_html', country: link_to(…))` renders the link and escapes everything else. Never `.html_safe`, never `raw`, and never the address of a link — an URL is not a word.
+- **Prose that contains markup takes a key suffixed `_html`**, and the markup lives in the translation — the emphasis belongs to the sentence, and whoever rewrites it must be able to move it. What varies is interpolated: `t('…lead_html', country: link_to(…))` renders the link and escapes everything else. Never `.html_safe`, never `raw`, and never the address of a link — an URL is not a word.
 - **A translated fragment is never concatenated.** The glue — a space, a comma, an agreement — belongs inside the key, or the sentence cannot be read anywhere.
-- **Where an object cannot know what it is called, the caller passes a symbol and the callee translates it**: `validate!(:requester)`, `require_content(value, 'parsers.…')`, `abandon_exchange(error, :unreadable)`, and the flash, which carries a key so that the login page translates it — GoodJob's dashboard renders under `:en` whatever language the reader chose.
+- **Where an object cannot know what it is called, the caller passes a symbol and the callee translates it**: `validate!(:requester)`, `require_content(value, 'parsers.…')`, `abandon_exchange(error, :unreadable)`, and the flash, which holds a key so that the login page translates it — GoodJob's dashboard renders under `:en` whatever language the reader chose.
 
 What legitimately stays in the code: the values the TDD fixes word for word (`EdmException#message`, the `EDM:ERR:*` codes, the query IDs, the directory parameter names), the fields of the JSON answer French procedures parse, the description of that contract in `docs/openapi.yml`, written in French and rendered as it is whatever language the reader chose, and the French grammar `CountryWording` applies to what the code lists publish — a preposition table is not a sentence.
 
-`make i18n` answers the questions that matter: no key the code asks for is missing, no key `fr.yml` carries is missing from `en.yml`, and no key the files carry is unused. CI runs them.
+`make i18n` answers the questions that matter: no key the code asks for is missing, no key of `fr.yml` is missing from `en.yml`, and no key of the files is unused. CI runs them.
 
 > [!WARNING]
 > **Never run `i18n-tasks normalize`, nor `health` which chains it.** It rewrites the YAML through Psych and takes the comments with it — and those comments are half of what `config/locales/fr.yml` teaches. That is also why `config/i18n-tasks.yml` declares no `data.write`.
@@ -123,7 +123,7 @@ Four things survive that default, because no identifier can hold them:
 
 Everything else goes: no restating the code in prose, no walking the reader through a method line by line, no explaining a name that should have been better in the first place. Two sentences is the usual size of what remains.
 
-**Generated files keep what their generator wrote.** `config/`, `spec/spec_helper.rb`, `spec/rails_helper.rb` and their like carry the comments Rails and RSpec put there; leave them. They are not ours to curate, and stripping them turns every framework upgrade into a diff to arbitrate. The rule above governs the code we write.
+**Generated files keep what their generator wrote.** `config/`, `spec/spec_helper.rb`, `spec/rails_helper.rb` and their like keep the comments Rails and RSpec put there; leave them. They are not ours to curate, and stripping them turns every framework upgrade into a diff to arbitrate. The rule above governs the code we write.
 
 **And never the past.** A comment says what the code does and why it is so, never what it used to be — no "the application it replaces did…", no "this used to happen in the constructor", no "hard-coded, as it was before". The reader has the current code in front of them and no access to what preceded it, so the contrast spends their attention for nothing, and it outlives the thing it contrasts with. The reason is always statable on its own; where the history genuinely carries weight, it belongs to the commit message that made the change, or to `docs/`, which is dated prose written to be read as such.
 
@@ -139,8 +139,8 @@ make e2e           # Cucumber against a real Domibus (needs the stack up)
 make schematron    # messages against the TDD rules
 make security      # Brakeman, bundler-audit and the importmap audit
 make setup         # install from a fresh clone: env files, databases, gateway
-make check-env     # what the .env* templates declare, against what the .env* carry
-make check-secrets # a deployment's secrets, against the development values the templates carry
+make check-env     # what the .env* templates declare, against what the .env* contain
+make check-secrets # a deployment's secrets, against the development values the templates contain
 make up            # run the app — web and worker, both of them
 
 bundle exec rspec spec/builders/evidence_request_builder_spec.rb   # a single file
@@ -166,7 +166,7 @@ CI (GitHub Actions) runs three jobs side by side in `tests.yml` — every migrat
 
 - **Orchestration lives in interactors.** One step per `app/interactors/`, one sequence per `app/organizers/`. A failure is structured — `fail_with_error(key, errors:)` — never a bare string, because these failures become `rs:Exception` elements in a response or an HTTP status handed back to the caller.
 - **Side effects live at the edges**: `app/clients/` for HTTP (Domibus, the requester's key set), `Clock` and `UuidGenerator` for what would otherwise be unrepeatable. Everything else stays pure and takes them as arguments, so a spec can freeze them.
-- **Environment through `Settings` alone.** Never read `ENV` elsewhere: a value read in place is a value with no default and no check, and it fails under traffic rather than at boot. `config.ru` verifies the mandatory ones at startup. **The environment carries three kinds of value and no other**: a secret, what designates the outside (an address, an identifier a third party delivered, an environment of the directories), and what two deployments must be able to set differently (a switch one opens and another keeps shut, the domains whose agents a console admits). Everything else is a constant of the class that uses it, never read by `Settings` — **a timeout the TDD call configurable, a retention and a switch included**: a constant is configurable by a commit, the TDD saying neither where nor how a value is set, and it enters the environment only when two deployments must set it differently (the user's decision of 2026-12-08).
+- **Environment through `Settings` alone.** Never read `ENV` elsewhere: a value read in place is a value with no default and no check, and it fails under traffic rather than at boot. `config.ru` verifies the mandatory ones at startup. **The environment holds three kinds of value and no other**: a secret, what designates the outside (an address, an identifier a third party delivered, an environment of the directories), and what two deployments must be able to set differently (a switch one opens and another keeps shut, the domains whose agents a console admits). Everything else is a constant of the class that uses it, never read by `Settings` — **a timeout the TDD call configurable, a retention and a switch included**: a constant is configurable by a commit, the TDD saying neither where nor how a value is set, and it enters the environment only when two deployments must set it differently (the user's decision of 2026-12-08).
 - **XML out, XPath in.** Outgoing messages are ERB templates under `app/templates/`, rendered by builders that expose in methods what the template interpolates — the XML stays literally readable, and so comparable by eye to the examples published with the TDD. Incoming messages are read with Nokogiri in `app/parsers/`, **binding namespaces by URI and never by prefix**: one Domibus response binds the same prefix to two different namespaces.
 - **Everything interpolated goes through `escape`.** ERB renders outside ActionView, so nothing is escaped for us. Part of what is interpolated comes from a foreign correspondent.
 - **Specs mirror `app/`** (`spec/**/*_spec.rb`), with FactoryBot factories and the reference messages of `spec/fixtures/` — see its README for what each directory is worth as evidence. New behaviour comes with specs.
