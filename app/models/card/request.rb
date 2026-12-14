@@ -5,7 +5,9 @@ module Card
   # gave, and a card reloaded on the portal's page has to say them again.
   #
   # Neither the identity of the user nor the evidence: the beneficiary token is
-  # spent on the request, and the evidence is the service provider's.
+  # spent on the request, and the evidence is the service provider's. The
+  # answers may describe the user, and are encrypted like `HeldEvidence#content`
+  # — this deployment's decision, which `docs/journal_des_echanges.md` records.
   #
   # Read only once the contract has accepted the call token of this very
   # exchange — `BuildsRequestCards#follow` —, written only by a request and a
@@ -20,6 +22,11 @@ module Card
 
     # What an exchange identifier looks like, to whatever names one to the card.
     EXCHANGE_ID = /\A[\w-]+\z/
+
+    # Declared before it is encrypted: `encrypts` decorates the type already
+    # there. `type: Hash` reads a request with no answers as `{}`.
+    serialize :provider_classifications, coder: JSON, type: Hash
+    encrypts :provider_classifications
 
     validates :exchange_id, presence: true, uniqueness: true
     validates :procedure_code, :country_code, :evidence_type_id, presence: true
