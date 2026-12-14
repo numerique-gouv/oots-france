@@ -8,13 +8,6 @@ RSpec.describe 'The fake procedure portal' do
       Card::LoaderEndpoint.integrity('v1.0.6', 'css'), '<noscript>')
   end
 
-  it 'holds the loader back on demand, for the placeholder to be looked at' do
-    get fake_portal_path(attente: 5)
-
-    expect(response.body).to include('<template id="chargeur-retenu">', '5000')
-    expect(response.body).not_to include(' defer')
-  end
-
   it 'answers no token without its session cookie' do
     post fake_portal_token_path, params: '{}', headers: { 'Content-Type' => 'application/json' }
 

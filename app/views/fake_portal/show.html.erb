@@ -3,8 +3,7 @@
     loader and its stylesheet pinned by their digests, the card around the
     portal's own file field, the same field in a `<noscript>` beside it for a
     browser without JavaScript, and nothing else of OOTS — no line of JavaScript of its own but the list of
-    the events the card sends, which a portal need not listen to, and, under `?attente`, the delay that holds
-    the loader back. %>
+    the events the card sends, which a portal need not listen to. %>
 <html lang="<%= @language || 'fr' %>" data-fr-scheme="system">
   <head>
     <meta charset="utf-8">
@@ -15,23 +14,8 @@
     <%= stylesheet_link_tag 'dsfr.min' %>
     <link rel="stylesheet" href="<%= Settings.oots_france_url %><%= card_loader_path(version: 'v1.0.6', extension: 'css') %>"
           integrity="<%= Card::LoaderEndpoint.integrity('v1.0.6', 'css') %>" crossorigin="anonymous">
-    <% loader = { src: "#{Settings.oots_france_url}#{card_loader_path(version: 'v1.0.6', extension: 'js')}",
-                  integrity: Card::LoaderEndpoint.integrity('v1.0.6'), crossorigin: 'anonymous' } %>
-    <%# `?attente=<secondes>` holds the loader back that long, for the
-        placeholder to be looked at: a real portal writes the tag alone. %>
-    <% if waiting %>
-      <template id="chargeur-retenu"><%= tag.script(**loader) %></template>
-      <%= javascript_tag nonce: true do %>
-        setTimeout(function () {
-          var held = document.getElementById('chargeur-retenu').content.firstElementChild
-          var loader = document.createElement('script')
-          Array.from(held.attributes).forEach(function (attribute) { loader.setAttribute(attribute.name, attribute.value) })
-          document.head.appendChild(loader)
-        }, <%= waiting * 1000 %>)
-      <% end %>
-    <% else %>
-      <%= tag.script(**loader, defer: true) %>
-    <% end %>
+    <%= tag.script src: "#{Settings.oots_france_url}#{card_loader_path(version: 'v1.0.6', extension: 'js')}",
+          integrity: Card::LoaderEndpoint.integrity('v1.0.6'), crossorigin: 'anonymous', defer: true %>
   </head>
   <body>
     <main class="fr-container fr-my-4w">
