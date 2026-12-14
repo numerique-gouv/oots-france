@@ -1,0 +1,33 @@
+.developers-code pre {
+  background-color: var(--background-alt-grey);
+  border: 1px solid var(--border-default-grey);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0;
+  overflow-x: auto;
+  padding: 1rem;
+}
+
+.developers-kit {
+  border-left: 4px solid var(--border-default-blue-ecume);
+  padding-left: 1rem;
+}
+
+.developers-routes dt {
+  margin-top: 0.75rem;
+}
+
+.developers-routes dd {
+  margin-left: 0;
+}
+
+.developers-explanation {
+  border-left: 4px solid var(--border-default-blue-france);
+  margin-left: 0;
+  padding: 0.5rem 1rem;
+}
+
+/* The guide's column: a long excerpt scrolls in its block, never the page. */
+.developers-guide {
+  min-width: 0;
+}

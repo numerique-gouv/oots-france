@@ -1,0 +1,6 @@
+<dl class="developers-routes fr-mb-3w">
+  <% DeveloperGuide::ROUTES.each do |route, call| %>
+    <dt><code><%= call %></code></dt>
+    <dd><%= t("developers.routes.#{route}") %></dd>
+  <% end %>
+</dl>

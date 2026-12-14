@@ -154,7 +154,8 @@ app/controllers/     Requête, état d'un échange, retrait du justificatif gard
                      d'administration et provider_space/ pour l'espace du
                      fournisseur de service
 app/views/           Les pages HTML : le site public (accueil, justificatifs
-                     disponibles, /raccorder, espace du fournisseur de service,
+                     disponibles, /raccorder, /developpeurs et son guide
+                     d'intégration, espace du fournisseur de service,
                      démonstration), la prévisualisation, la carte de demande
                      qu'encadre un portail, et l'espace d'administration
 app/components/      ViewComponent, pour ce que le DSFR ne fournit pas

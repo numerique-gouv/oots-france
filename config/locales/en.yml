@@ -852,6 +852,416 @@ en:
           answer: >-
             No: OOTS is cross-border. For French evidence, API Particulier or API Entreprise are the
             right tools.
+  developers:
+    title: Developers
+    home: Home
+    kit:
+      badge: With the Node kit
+    routes:
+      resolution: What the directories publish for a procedure in a country, before any request.
+      request: The user's request.
+      state: The state of an exchange.
+      preview: Confirms the preview a Member State asks for.
+      document: The evidence, kept for 24 hours by OOTS-France.
+      keys: The public keys of OOTS-France.
+    show:
+      hero:
+        title: Integrate OOTS into your procedure
+        lead: >-
+          A card to add to your form and a few routes on your server, in the language you already
+          use. Enough to receive a first test evidence in acceptance.
+      tiles:
+        quick_start:
+          title: Quick start
+          description: Four steps to your first test evidence.
+        reference:
+          title: API reference
+          description: The OpenAPI 3.1 specification, to browse and try out.
+        guide:
+          title: Integration guide
+          description: The card, the server, the preview, the errors.
+      pieces:
+        title: Overview
+        lead: >-
+          OOTS-France serves the card in an iframe, which the loader inserts into your page. Your
+          server keeps its signing key and the identity returned by FranceConnect+: when the card
+          needs to act for the user, it asks your server for a token. The evidence itself goes from
+          server to server.
+        steps:
+          - >-
+            The card asks your server for a token, with the user's session cookie. Your server puts
+            the user's identity in it, signs it with your key and encrypts it for OOTS-France.
+          - The card sends the request to OOTS-France, with the token in a header.
+          - OOTS-France queries the other Member State over eDelivery.
+          - >-
+            If the administration issuing the evidence requires it, the user previews it on their
+            side, then comes back to your page.
+          - >-
+            OOTS-France sends the signed evidence to your reception address, if you declared one;
+            otherwise, your server fetches it. Either way, OOTS-France keeps it encrypted for 24
+            hours.
+      quick_start:
+        title: Quick start
+        register:
+          title: Request access to acceptance
+          body_html: >-
+            %{team}: they register your procedure with the address of your public key and send you
+            the address of acceptance. The test procedure <code>00</code> is registered for every
+            service provider by default. Without a registration, your requests are refused with
+            <code>403 requeteur_inconnu</code>. You can then change your settings, such as the
+            reception address (optional), in the %{space}, open to the agents the team appoints.
+          team: Write to the OOTS-France team
+          space: service provider space
+        key:
+          title: Generate your key
+          body_html: >-
+            A P-256 key, whose public part your server publishes with its RFC 7638 thumbprint as
+            <code>kid</code>. Any JOSE library can generate it.
+          kit_html: >-
+            The kit is not published on npm yet and its name may change: install it from the
+            %{directory} folder of the repository.
+        integrate:
+          title: Add the routes and the card
+          body_html: >-
+            Server side: publish your public key, generate the tokens, receive or fetch the
+            evidence. Page side: the card around your file field, with no JavaScript to write. The
+            %{guide} shows all of this without the kit, for any language, then with the Node kit.
+          guide: integration guide
+        first_evidence:
+          title: Receive your first test evidence
+          without_france_connect_html: >-
+            Start without FranceConnect+: your server generates the beneficiary token itself with a
+            test identity, as the two example servers do with their <code>/connexion</code> route,
+            which replaces the return from FranceConnect+. Send the request to France, for the
+            procedure <code>00</code> and the requirement “(TEST) Test Requirement”: in acceptance,
+            France answers itself.
+          card_html: >-
+            With the card, choose the type “FR - Test with preview, without reauthentication”: the
+            preview opens without the user having to sign in again.
+          api_html: >-
+            With the API alone, request a test evidence with <code>previsualisation</code> set to
+            <code>false</code>. You first need to declare, in your space, a preview exemption for
+            <code>00</code>, with testing the system as its legal basis.
+          sandbox_html: >-
+            Then connect your portal's sign-in to the %{sandbox} of your authorisation, and send the
+            request again with a test identity from that sandbox.
+          sandbox: FranceConnect+ sandbox
+      reference:
+        title: API reference
+        body: >-
+          The OpenAPI 3.1 specification is the reference: routes, parameters, responses and errors.
+          With the card, your server calls only two routes: the state of an exchange and fetching the
+          evidence. The others are for building your own interface; the card calls them for you.
+        routes: The routes of OOTS-France
+        delivery_html: >-
+          Receiving the evidence goes through a route you expose, which is optional: declare its
+          address in your space, and OOTS-France sends each evidence there, signed in the
+          <code>Oots-Signature</code> header. A delivery left unanswered is retried: the same
+          evidence may arrive more than once.
+        token_route_html: >-
+          You expose your token route too, but it is not a webhook: the loader calls it from your
+          page, with the session cookie. OOTS-France never calls it. The %{guide} covers it.
+        guide: integration guide
+        documentation: Open the reference (Swagger UI)
+        description: Download openapi.json
+      environments:
+        title: Environments
+        caption: The environments of OOTS-France
+        headers:
+          environment: Environment
+          address: Address
+          identities: Identities
+          correspondents: Correspondents
+        acceptance:
+          name: Acceptance
+          identities: >-
+            First a test identity generated by your server, then the FranceConnect+ sandbox of your
+            authorisation.
+          correspondents: >-
+            France itself, the Commission's testing services, the other Member States in
+            acceptance.
+        production:
+          name: Production
+          address: After accreditation
+          identities: FranceConnect+ and its eIDAS gateway.
+          correspondents: The other Member States.
+      kit:
+        title: What the Node kit does
+        items:
+          - publishes your public key;
+          - generates the beneficiary token and the call token of an exchange of the session;
+          - checks the signature of the evidence it receives;
+          - reads the state of an exchange and fetches the evidence kept by OOTS-France.
+      yours:
+        title: What is left to you
+        items:
+          - the FranceConnect+ sign-in and its eIDAS gateway;
+          - telling your server, or the kit, where to find the identity and the case reference in the session;
+          - choosing, in your space, between a reception address and fetching;
+          - attaching the evidence to the case;
+          - leaving your file field inside the card, which shows it again when no document arrives;
+          - displaying the text that explains OOTS to the user, provided by the integration guide.
+      languages:
+        title: Whatever your language
+        body_html: >-
+          The kit does nothing more than what the %{guide} shows: a public key, two tokens, receiving
+          or fetching the evidence. All you need is a JOSE library that supports ES256, RSA-OAEP-256
+          and A256GCM; there are some for Java, PHP, Python, .NET, Go and Ruby.
+        guide: integration guide without the kit
+    integrations:
+      show:
+        title: Integration guide
+        lead: >-
+          Page side, a few lines of HTML and no JavaScript. Server side, a public key, a token
+          route, and receiving or fetching the evidence.
+        menu: In this guide
+        sections:
+          flow: The flow
+          page: 1. In your page
+          server: 2. On your server, in your language
+          kit: 3. With the Node kit
+          api: "4. Without the card: the API"
+          preview: The preview
+          errors: Errors
+          custody: Who holds what
+        flow:
+          signed_in_html: >-
+            The user, signed in with FranceConnect+, reaches the supporting documents step. Your
+            page contains the card, <code>&lt;oots-justificatif&gt;</code>, around your file field.
+          loader_html: >-
+            The loader replaces it with an iframe served by OOTS-France, which displays the card,
+            and asks your token route for tokens with the session cookie.
+          token_html: >-
+            Your server generates the beneficiary token: the identity returned by FranceConnect+,
+            signed with your key, encrypted for OOTS-France, single use.
+          choice_html: >-
+            In the card, the user chooses the country and the document, sees which administration
+            issues it, then sends the request. OOTS-France sends the query.
+          preview_html: >-
+            If the foreign administration wants the user to see the document first, the card
+            redirects them there; they accept or decline, then come back to your page, where the
+            card picks up.
+          received_html: >-
+            Once the evidence has arrived, the card offers the user “%{open}” and “%{download}”.
+            OOTS-France sends it, signed, to your reception address if you have one; otherwise, or if
+            the delivery fails, your server fetches it when the form is submitted, after checking
+            the state of the exchange.
+          fallback_html: >-
+            When no document arrives, the card shows your file field again, and the user carries on
+            as usual.
+        page:
+          intro_html: >-
+            <code>&lt;oots-justificatif&gt;</code> is an HTML element defined by the loader, served by
+            OOTS-France. It inserts an iframe in its place that displays the card, and forwards its
+            events to you. No code of the card runs in your page.
+          example: Your page
+          no_script: "Your page needs nothing else: not a single line of JavaScript to write."
+          loader_html: >-
+            The loader and its stylesheet are served at a fixed address, that of their version
+            (<code>%{version}</code> today), and each is pinned by its hash in
+            <code>integrity</code>. Put the stylesheet in the <code>&lt;head&gt;</code>: it hides
+            your field from the first render. The field only reappears, under the card, if no
+            document arrives, or if the card is not ready after ten seconds. Without JavaScript, the
+            element is never defined: the same field, placed in a <code>&lt;noscript&gt;</code> next
+            to it, takes over.
+          exchanges_html: >-
+            The card adds a hidden field <code>oots_echange</code> to the form, containing the
+            identifiers of the ongoing exchanges, separated by a space. Your server reads it on
+            submission.
+          attributes:
+            caption: The attributes of the card
+            headers:
+              name: Attribute
+              required: Required
+              meaning: Description
+            "yes": "yes"
+            "no": "no"
+            demarche_html: The procedure code, among those of your registration.
+            jeton_html: The address of your token route, called by the loader with the session cookie.
+            exigence_html: >-
+              The requirement to prove, as published by the Evidence Broker. Defaults to the first
+              one of the procedure. One card per requirement.
+            lang_html: <code>fr</code> or <code>en</code>. Defaults to the language of the page.
+            echange_html: >-
+              The value of <code>oots_echange</code>, to pass back to the card so it restores the
+              state of its requests.
+          policy_html: >-
+            If your page sets a content security policy (CSP), allow the origin of OOTS-France in
+            <code>script-src</code>, <code>style-src</code> and <code>frame-src</code>. For its part,
+            the card only accepts being embedded by the origins declared in your registration
+            (<code>frame-ancestors</code>), and after the preview only sends the user back to the page
+            they came from.
+          events:
+            title: "Optional: listening to events"
+            body: >-
+              Nothing above depends on them. The card fires three events on the element, useful to
+              track progress or offer something other than the file field.
+            example: Your script (optional)
+          explanation:
+            title: The text that explains OOTS to the user
+            body_html: >-
+              The %{chapter} requires your procedure to explain to the user that they can use OOTS.
+              Display this text, or your own, where you offer them that choice:
+            chapter: chapter 1 of the TDD, requirement 25
+            fr: >-
+              Vous pouvez faire venir ce justificatif directement de l'administration européenne qui
+              le détient, grâce au système « Once-Only » (OOTS) de l'Union européenne. Avant toute
+              demande, vous verrez qui le délivre ; selon la démarche, vous pourrez le consulter
+              avant qu'il nous soit transmis. Vous pouvez aussi le déposer vous-même.
+            en: >-
+              You can have this document sent to us directly by the European administration that
+              holds it, through the European Union's Once-Only Technical System (OOTS). Before
+              anything is requested, you will see who issues it; depending on the procedure, you can
+              preview it before it reaches us. You can also upload it yourself.
+        server:
+          intro_html: >-
+            Your server has three jobs: publish its public key, generate the tokens of the current
+            session, and receive or fetch the evidence. No language is imposed: all you need is a
+            JOSE library that supports ES256, RSA-OAEP-256 and A256GCM. The excerpts below come from
+            the %{example}, written in JavaScript with the %{jose} library alone, and tested by the
+            continuous integration of OOTS-France.
+          example: example server without the kit
+          tokens:
+            title: The two tokens
+            body_html: >-
+              The beneficiary token contains the user's identity, signed with your key and
+              encrypted with the key OOTS-France publishes under <code>use: enc</code>. It is single
+              use, for a request or a preview confirmation. The call token is signed but not
+              encrypted, and contains no identity: your server uses it to read the state of an
+              exchange and fetch the evidence.
+          token_route:
+            title: The token route
+            body_html: >-
+              The loader calls it with the session cookie: <code>{}</code> for a beneficiary token,
+              <code>{ "echange": "…" }</code> for a call token limited to that exchange.
+              <strong>That call token gives access to the document</strong>: the card uses it to show
+              it to the user. Your route must therefore only generate it for an exchange of the
+              current case: it reads the state of the exchange again and checks that its
+              <code>reference</code> is the session's.
+            warning: >-
+              Protect this route with your portal's session: that is what prevents anyone from
+              getting a token on behalf of another user.
+          delivery:
+            title: With a reception address
+            body_html: >-
+              OOTS-France signs each delivery: the <code>Oots-Signature</code> header contains a
+              compact JWS, signed with the key published under <code>use: sig</code>. Check the
+              signature, then that the signed exchange and conversation match those of the URL, and
+              finally that the hash matches the body received. A delivery left unanswered is
+              retried: accept it every time.
+          withdrawal:
+            title: Without a reception address
+            body_html: >-
+              OOTS-France keeps the evidence encrypted for 24 hours after it arrives, whether it was
+              sent to you or not, and returns it on every call until then; the state of the exchange
+              shows this in <code>documentARetirerAvant</code>. Without a reception address, or if the
+              delivery failed, your server fetches it when the form is submitted, never from the
+              page: for each exchange in <code>oots_echange</code>, it reads the state again, checks
+              that the exchange belongs to the case of the session, then fetches the evidence.
+        kit:
+          badge: Option
+          body_html: >-
+            If your server runs Node, the kit does all of this for you. It is not published on npm
+            yet and its name may change: install it from the %{directory} folder of the repository,
+            whose README documents each method. The excerpts below come from the example server
+            with the kit, also tested by the continuous integration.
+        api:
+          body_html: >-
+            For building your own interface. The card uses only these routes; the %{description}
+            details their parameters, responses and errors.
+          description: OpenAPI specification
+          tokens_html: >-
+            The beneficiary token goes in the <code>Authorization</code> header, never in the URL,
+            and is single use. Poll the state with a call token until the exchange is settled; in
+            <code>preview_required</code>, confirming the preview needs a new beneficiary token.
+        preview:
+          default_html: >-
+            <strong>By default, the user can preview their evidence.</strong> The request says so
+            with <code>PossibilityForPreview</code>, mandatory under %{request}; the contract sets
+            it to true when <code>previsualisation</code> is absent. The administration holding the
+            evidence must then go through its preview space before sending it (%{flow}).
+          request: chapter 4.5.1 §2.6
+          flow: chapter 4.9 §2
+          exemption:
+            title: Procedures exempted from the preview
+            body_html: >-
+              %{request} only allows this flag to be false “<em>when such an exemption is required
+              for the execution of the specific procedure</em>”. Such a procedure declares its
+              exemption, with its legal basis, in the service provider space; it can then send
+              <code>previsualisation</code> set to <code>false</code>. Without a declared exemption,
+              the request is refused with <code>422 dispense_non_declaree</code>. Even when exempted,
+              the foreign administration still requires the preview if the identity does not match a
+              single person (%{flow}): the card then shows it as usual.
+          reauthentication_html: >-
+            <strong>Re-authentication is not something you ask for.</strong> The administration
+            holding the document decides whether the user must sign in again: “<em>the requirement
+            for re-authentication is defined by the Data Service</em>” (%{matching}); “<em>This is an
+            implementation and/or policy decision</em>” (%{preview}).
+          matching: chapter 2.1 §3.2
+          preview: chapter 4.9 §1
+        errors:
+          caption: Error codes and what to do
+          headers:
+            status: HTTP
+            code: Code
+            meaning: Meaning
+            action: What to do
+          rows:
+            jeton_invalide:
+              meaning: Token expired, already used, badly signed or encrypted with another key.
+              action: Generate a new one; check that your public key is reachable at the registered address.
+            requeteur_inconnu:
+              meaning: The SIRET of the token matches no registered service provider.
+              action: Write to the team to have your procedure registered.
+            demarche_non_inscrite:
+              meaning: The requested procedure is not part of your registration.
+              action: Write to the team to have it added.
+            dispense_non_declaree:
+              meaning: Preview set to false for a procedure with no declared exemption.
+              action: Declare the exemption in your space, or keep the preview.
+            justificatif_inconnu:
+              meaning: This evidence type is not published by the Evidence Broker for this requirement in this country.
+              action: Check what GET /api/v1/resolution returns.
+            document_efface:
+              meaning: The evidence arrived more than 24 hours ago.
+              action: Offer the user your usual file field.
+            annuaires_injoignables:
+              meaning: "The European directories do not answer: the failure is not on your side."
+              action: Offer the user your usual file field; try again later.
+          body_html: >-
+            Each error contains a stable <code>code</code>, to base your handling on, and an
+            <code>erreur</code> message meant for your logs. The %{description} lists them all, route
+            by route. An exchange can also end without a document: its state is then
+            <code>declined</code>, <code>unmatched</code>, <code>deferred</code> or
+            <code>failed</code>.
+          description: OpenAPI specification
+        custody:
+          caption: Who holds what
+          headers:
+            where: Where
+            holds: What it holds
+            never: What it never sees
+          browser:
+            where: The user's browser
+            holds: >-
+              Your page; the card's iframe; short-lived tokens, including the beneficiary's,
+              encrypted for OOTS-France; the evidence, which the user opens from the card.
+            never: Any key.
+          server:
+            where: Your server
+            holds: >-
+              Your private signing key; the identity returned by FranceConnect+; the evidence,
+              received at your reception address or fetched.
+            never: The private keys of OOTS-France.
+          oots:
+            where: OOTS-France
+            holds: >-
+              Its decryption and signing keys; the exchange log; the evidence, encrypted, for 24
+              hours after it arrives, whether it was sent to you or not.
+            never: Your private key; your session.
+          user: >-
+            Until then, OOTS-France returns the evidence on every call, and the user can open it from
+            the card with “%{open}” or “%{download}”.
   france_connect:
     retour_deconnexion:
       title: You are signed out
@@ -886,6 +1296,7 @@ en:
         concerned: Are you concerned?
         available_evidence: Available evidence
         connecting: Connecting
+        developers: Developers
         faq: FAQ
         demo: Demo
       provider_space: Provider space

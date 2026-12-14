@@ -11,7 +11,8 @@
     <% anchor_base = current_page?(root_path) ? '' : root_path %>
     <% { in_brief: "#{anchor_base}#comprendre", how_it_works: "#{anchor_base}#fonctionnement",
          concerned: "#{anchor_base}#concerne", available_evidence: available_evidence_index_path,
-         connecting: onboarding_path, faq: "#{anchor_base}#faq" }.each do |section, path| %>
+         connecting: onboarding_path, developers: developers_path,
+         faq: "#{anchor_base}#faq" }.each do |section, path| %>
       <% header.with_direct_link_simple(title: t("layouts.entete.navigation.#{section}"), path:) %>
     <% end %>
     <% if Demo::Entrance::PUBLIC.open? %>

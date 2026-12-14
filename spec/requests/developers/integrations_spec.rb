@@ -1,0 +1,138 @@
+require 'rails_helper'
+
+RSpec.describe 'Developers::Integrations' do
+  def page = response.parsed_body
+
+  def section(id) = page.at_css("main section##{id}")
+
+  def main_text = page.at_css('main').text.squish
+
+  def page_example = Nokogiri::HTML(section('page').at_css('pre').text)
+
+  describe 'GET /developpeurs/integration' do
+    before { get developers_integration_path }
+
+    # CA1
+    it 'renders without a session, under the menu of the public site' do
+      expect(response).to have_http_status(:ok)
+      expect(page.css('nav.fr-nav a').pluck('href')).to include(developers_path)
+      expect(page.css('main .fr-breadcrumb a').pluck('href').compact).to eq([root_path, developers_path])
+    end
+
+    # CA3
+    it 'lists the eight entries of the mock-up, the server in its language before the Node kit' do
+      entries = page.css('.fr-sidemenu__link').map { [it['href'], it.text.squish] }
+
+      expect(entries).to eq([
+        ['#deroule', 'Le parcours'], ['#page', '1. Dans votre page'], ['#serveur', '2. Sur votre serveur, dans votre langage'],
+        ['#kit', '3. Avec le kit Node'], ['#api', "4. Sans la carte : l'API"], ['#previsualisation', 'La prévisualisation'],
+        %w[#erreurs Erreurs], ['#detention', 'Qui détient quoi'],
+      ])
+      expect(entries.reject { |href, _| section(href.delete_prefix('#')) }).to be_empty
+      expect(section('kit').at_css('.fr-badge').text).to eq('Option')
+    end
+
+    # CA3, CA11
+    it 'shows a page that carries the loader and nothing else of a script' do
+      example = page_example
+      loader = example.css('script').sole
+      stylesheet = example.at_css('head link[rel="stylesheet"]')
+
+      expect(loader['src']).to end_with("/carte/#{Card::LoaderEndpoint::VERSIONS.last}/chargeur.js")
+      expect(loader['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last))
+      expect(stylesheet['href']).to end_with("/carte/#{Card::LoaderEndpoint::VERSIONS.last}/chargeur.css")
+      expect(stylesheet['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last, 'css'))
+      expect(example.at_css('oots-justificatif').attributes.keys).to eq(%w[demarche jeton])
+      expect(example.at_css('oots-justificatif input[type="file"]')).to be_present
+      expect(section('page').at_css('pre').text).to include('<noscript>')
+    end
+
+    # CA11
+    it 'names no attribute of the element but its five, and says the field and the policy' do
+      expect(section('page').css('table tbody th code').map(&:text)).to eq(%w[demarche jeton exigence lang echange])
+      expect(main_text).not_to include('pays=')
+      expect(section('page').css('table code').map(&:text)).not_to include('pays')
+      expect(section('page').text.squish).to include(
+        'dix secondes', 'script-src', 'style-src', 'frame-src', 'frame-ancestors', 'oots_echange'
+      )
+    end
+
+    # CA3
+    it 'gives the three events as optional' do
+      expect(section('page').text.squish).to include('Facultatif : écouter les événements')
+      expect(section('page').css('pre').last.text).to include('oots:etat', 'oots:recu', 'oots:sans-document')
+    end
+
+    # CA4
+    it 'leads to the description of the contract rather than listing its fields' do
+      expect(section('api').css('a').pluck('href')).to include(api_documentation_path)
+      expect(section('api').text).not_to include('codeDemarche', 'idExigence', 'idTypeJustificatif')
+    end
+
+    # CA8
+    it 'gives the sentence that explains OOTS, in French and in English' do
+      sentences = section('page').css('blockquote').map { [it['lang'], it.text.squish] }
+
+      expect(sentences.map(&:first)).to eq(%w[fr en])
+      expect(sentences.first.last).to include('« Once-Only » (OOTS)')
+      expect(sentences.last.last).to include('Once-Only Technical System (OOTS)')
+    end
+
+    # CA9
+    it 'names the links of the received card, and the evidence kept twenty-four hours, pushed or not' do
+      custody = section('detention').text.squish
+
+      expect(section('deroule').text).to include('« Ouvrir le document » et « Télécharger »')
+      expect(custody).to include('24 heures', 'chiffré', "qu'il vous ait été envoyé ou non",
+        "que l'usager ouvre depuis la carte")
+      expect(main_text).not_to include('une seule fois', 'efface au premier', 'effacé au premier', 'retiré une fois')
+    end
+
+    # CA10
+    it 'seals a call token only for an exchange of the session, and says why' do
+      server = section('serveur')
+
+      expect(server.text.squish).to include("Ce jeton d'appel donne accès au document")
+      expect(server.css('pre').map(&:text).join).to include(
+        "app.post('/oots/jeton'", 'echangeDuDossier(req.body.echange, courante.reference)',
+        'if (lu.corps.reference !== reference) return { refus: 403 }'
+      )
+      expect(server.text.squish).to include('jamais depuis la page', 'documentARetirerAvant')
+    end
+
+    # CA14
+    it 'names only refusals the description of the contract carries' do
+      described = Rails.root.join('docs/openapi.yml').read
+      named = section('erreurs').css('tbody code').map(&:text)
+
+      expect(named).to eq(DeveloperGuide.new.refusals.map(&:first))
+      expect(named.reject { described.include?(it) }).to be_empty
+    end
+
+    # CA14
+    it 'says nothing the repository does not establish' do
+      expect(main_text).not_to include(
+        "formulaire d'accès", 'ne réessaie pas', 'passerelle_injoignable', 'exigence_hors_demarche',
+        'type_non_publie', 'faux FranceConnect+', 'npm install', 'rattaché par'
+      )
+      expect(main_text).not_to match(/oots-france verifier(?! --cles)/)
+    end
+  end
+
+  # CA1
+  describe 'GET /developpeurs/integration in English' do
+    before do
+      get developers_integration_path(locale: 'en')
+      follow_redirect!
+    end
+
+    it 'says it all in English, but in its examples of code and the French sentence' do
+      main = page.at_css('main').dup
+      main.css('pre, code, [lang="fr"]').each(&:remove)
+
+      expect(page.at_css('html')['lang']).to eq('en')
+      expect(main.text.squish).not_to include('démarche', 'justificatif', 'usager', 'Accueil', 'Dans ce guide')
+      expect(section('deroule').text).to include('“Open the document” and “Download”')
+    end
+  end
+end

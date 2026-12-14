@@ -30,6 +30,24 @@ Alors('la page du raccordement s\'affiche') do
   expect(page).to have_css('main h1', text: I18n.t('onboarding.show.hero.title'))
 end
 
+Quand('un visiteur ouvre la page des développeurs') do
+  visit developers_path
+end
+
+Alors('la page des développeurs s\'affiche') do
+  expect(page).to have_current_path(developers_path)
+  expect(page).to have_css('main h1', text: I18n.t('developers.show.hero.title'))
+end
+
+Quand("un visiteur ouvre le guide d'intégration") do
+  visit developers_integration_path
+end
+
+Alors("le guide d'intégration s'affiche") do
+  expect(page).to have_current_path(developers_integration_path)
+  expect(page).to have_css('main h1', text: I18n.t('developers.integrations.show.title'))
+end
+
 Quand('un visiteur ouvre la version publique de la démarche de démonstration') do
   visit '/demonstration'
 end

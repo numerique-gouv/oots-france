@@ -8,7 +8,9 @@ module ApplicationHelper
 
   def abbreviated_identifier(identifier) = "…#{identifier.to_s.last(ABBREVIATED_IDENTIFIER_LENGTH)}"
 
-  def repository_address = 'https://github.com/numerique-gouv/oots-france'
+  REPOSITORY_ADDRESS = 'https://github.com/numerique-gouv/oots-france'.freeze
+
+  def repository_address = REPOSITORY_ADDRESS
 
   # The one way to reach the team: an address, and no form.
   TEAM_MAIL_ADDRESS = 'mailto:oots@numerique.gouv.fr'.freeze
