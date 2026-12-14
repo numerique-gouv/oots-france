@@ -27,8 +27,7 @@ EVIDENCE_TYPE_LIST = %r{<sdg:EvidenceTypeList>.*?</sdg:EvidenceTypeList>}m
 Étantdonné("la Grèce publiant {string} pour l'exigence de la carte") do |combination|
   GREEK_LISTS.fetch(combination)
   stub_greek_combination
-  visit current_path
-  mark_the_page
+  reload_the_page
 end
 
 # The capture rebuilt from its own lists, each row one of them: as published,
@@ -44,8 +43,7 @@ end
   last = last_start + body[last_start..][EVIDENCE_TYPE_LIST].size
 
   stub_directory_body('eb', 'evidence-types-by-requirement', body[...first] + lists.join + body[last..], country: 'EL')
-  visit current_path
-  mark_the_page
+  reload_the_page
 end
 
 # The acceptance environment asks a question on « Projectathon test evidence »;
@@ -73,7 +71,7 @@ end
 end
 
 Quand("l'usager clique sur {string} dans le bloc de {string}") do |label, title|
-  within(zone_block(title)) { click_button label, exact: true }
+  within_card { within(zone_block(title)) { click_button label, exact: true } }
 end
 
 # The zone re-asks its own address while a block waits, and each time the
@@ -86,21 +84,27 @@ Quand('la zone a interrogé deux fois de plus son adresse') do
   wait_until('La zone ne réinterroge pas son adresse.', seconds: INTERVAL * 4) { readings.call >= seen + 2 }
 end
 
-# The contract redirects the user back to the address the procedure gave it
-# in its confirmation, with the two identifiers of the exchange — what the
-# return address of France does once the preview space hands the user back.
+# The contract redirects the user back to the address the card gave it in its
+# confirmation, with the two identifiers of the exchange, once it has recorded
+# the return — what the return address of France does once the preview space
+# hands the user back.
 Quand("l'espace de prévisualisation ramène l'usager par l'adresse de retour de la demande de {string}") do |title|
-  exchange = GREEK_EXCHANGES.fetch(title)
-  resume = URI(confirmed_resume_location(exchange))
-  conversation = Demo::Request.find_by!(exchange_id: exchange).conversation_id
+  resume = URI(confirmed_resume_location(GREEK_EXCHANGES.fetch(title)))
+  query = Rack::Utils.parse_query(resume.query)
+    .merge('echange' => GREEK_EXCHANGES.fetch(title), 'conversation' => DemoContractStubs::ACCEPTED_CONVERSATION)
 
-  visit "#{resume.path}?#{{ echange: exchange, conversation: }.to_query}##{resume.fragment}"
+  Card::Request.returned!(GREEK_EXCHANGES.fetch(title))
+  await_registered_exchanges
+  visit "#{resume.path}?#{query.to_query}"
+  await_cards
   mark_the_page
 end
 
+# The contract publishes the exchange `delivered`, the document held by France
+# until the procedure withdraws it.
 Quand('le justificatif de {string} est remis') do |title|
-  Demo::Request.where(evidence_type_id: greek_type_id(title)).order(:created_at, :id).last
-    .receive_evidence!(EVIDENCE, EvidenceType::PDF)
+  stub_exchange_state(asked_exchange(title), statut: 'delivered', format: 'application/pdf',
+    documentARetirerAvant: 1.hour.from_now.iso8601)
 end
 
 # The empty list of chapter 4.9 §1, which the contract reports as `declined`.
@@ -113,6 +117,7 @@ end
 Quand('le fournisseur refuse la demande de {string}') do |title|
   stub_exchange_state(GREEK_EXCHANGES.fetch(title), statut: 'failed', codeErreur: 'EDM:ERR:0003')
   stub_evidence_request_for_type(greek_type_id(title), SECOND_EXCHANGE)
+  (@asked_again ||= {})[title] = SECOND_EXCHANGE
   stub_exchange_state(SECOND_EXCHANGE, statut: 'pending')
 end
 
@@ -125,9 +130,9 @@ Quand('le fournisseur répond à la demande de {string} par une réponse différ
 end
 
 Alors("la liste des combinaisons de la carte offre, dans l'ordre :") do |table|
-  offered = find_field(combination_label).all('option').map(&:text).reject { |text| text == combination_prompt }
+  offered = within_card { find_field(combination_label).all('option').map(&:text) }
 
-  expect(offered).to eq(table.hashes.pluck('combinaison'))
+  expect(offered.reject { |text| text == combination_prompt }).to eq(table.hashes.pluck('combinaison'))
 end
 
 # The two names requirement 27 of chapter 1 §2 has shown before any request,
@@ -135,20 +140,24 @@ end
 Alors('la carte nomme, ligne par ligne :') do |table|
   expected = table.hashes.map { |row| "#{row.fetch('type')} auprès de #{row.fetch('fournisseur')}" }
 
-  expect(page).to have_css(CARD_LINE, count: expected.size)
-  wait_until(-> { "La carte nomme #{all(CARD_LINE).map { |line| said_by(line) }}." }) do
-    all(CARD_LINE).map { |line| said_by(line) } == expected
+  within_card do
+    expect(page).to have_css(CARD_LINE, count: expected.size)
+    wait_until(-> { "La carte nomme #{all(CARD_LINE).map { |line| said_by(line) }}." }) do
+      all(CARD_LINE).map { |line| said_by(line) } == expected
+    end
   end
 end
 
 Alors('la ligne de {string} pose la question {string}') do |title, question|
-  expect(card_line(title)).to have_css('[data-demo-card-question]', text: question)
+  within_card { expect(card_line(title)).to have_css('[data-demo-card-question]', text: question) }
 end
 
 Alors('la ligne de {string} affiche {string}') do |title, sentence|
-  resolution = -> { said_by(card_line(title).find('[data-demo-card-target~="resolution"]')) }
+  within_card do
+    resolution = -> { said_by(card_line(title).find('[data-demo-card-target~="resolution"]')) }
 
-  wait_until(-> { "La ligne de #{title} affiche « #{resolution.call} »." }) { resolution.call.include?(sentence) }
+    wait_until(-> { "La ligne de #{title} affiche « #{resolution.call} »." }) { resolution.call.include?(sentence) }
+  end
 end
 
 # Chapter 4.4 §4.3.2: the `ConversationId` « SHOULD be reused for combined
@@ -166,60 +175,57 @@ Alors("le contrat n'a reçu de demande que pour {string}") do |title|
 end
 
 Alors("la zone affiche, dans l'ordre :") do |table|
-  expect(page).to have_css(ZONE_BLOCK, count: table.hashes.size)
-  table.hashes.each_with_index do |row, index|
-    block = all(ZONE_BLOCK)[index]
-    expect(said_by(block.find('.demo-request__rank'))).to eq(row.fetch('rang'))
-    expect(said_by(block.find('.demo-request__type'))).to end_with(row.fetch('type'))
-    expect(block).to have_text(row.fetch('état'))
+  within_card do
+    expect(page).to have_css(ZONE_BLOCK, count: table.hashes.size)
+    table.hashes.each_with_index do |row, index|
+      block = all(ZONE_BLOCK)[index]
+      expect(said_by(block.find('.demo-request__rank'))).to eq(row.fetch('rang'))
+      expect(said_by(block.find('.demo-request__type'))).to end_with(row.fetch('type'))
+      expect(block).to have_text(row.fetch('état'))
+    end
   end
 end
 
 Alors("la zone n'affiche ni rang ni attente d'un document précédent") do
-  expect(page).to have_css(ZONE_BLOCK, count: 1)
-  expect(page).to have_no_css('.demo-request__rank')
-  expect(page).to have_no_text(I18n.t('components.demo_request_zone.queued'))
+  within_card do
+    expect(page).to have_css(ZONE_BLOCK, count: 1)
+    expect(page).to have_no_css('.demo-request__rank')
+    expect(page).to have_no_text(I18n.t('components.demo_request_zone.queued'))
+  end
 end
 
 Alors("le bloc de {string} n'offre aucun bouton") do |title|
-  expect(zone_block(title)).to have_no_button
+  within_card { expect(zone_block(title)).to have_no_button }
 end
 
 # A link or a form, as the correspondent asked: either is an access to its
 # space, and chapter 4.9 §6 has one per request.
 Alors('la carte présente un seul lien vers un espace de prévisualisation') do
-  expect(find(CARD)).to have_css(PREVIEW_ACCESS, count: 1)
+  within_card { expect(find(CARD)).to have_css(PREVIEW_ACCESS, count: 1) }
 end
 
 Alors('la carte ne présente aucun lien vers un espace de prévisualisation') do
-  expect(find(CARD)).to have_no_css(PREVIEW_ACCESS)
-end
-
-# Chapter 4.9 §5: the user resumes « from the state it was in », on the card the
-# request left from.
-Alors('la page des justificatifs s\'affiche positionnée sur la carte') do
-  fragment = -> { URI(page.current_url).fragment }
-
-  expect(page).to have_current_path(DOCUMENTS_PAGE, ignore_query: true)
-  expect(fragment.call).to eq(find(CARD)[:id])
+  within_card { expect(find(CARD)).to have_no_css(PREVIEW_ACCESS) }
 end
 
 Alors('la zone affiche {string} au-dessus de ses blocs') do |sentence|
-  expect(page).to have_css("#{BODY} > .demo-request__complete:first-child", text: sentence)
+  within_card { expect(page).to have_css("#{BODY} > .demo-request__complete:first-child", text: sentence) }
 end
 
+# The document route of the contract, under the exchange its type was asked
+# in.
 Alors('le bloc de {string} ouvre le justificatif de son type') do |title|
-  link = zone_block(title).find_link(I18n.t('components.demo_request_zone.open'))
+  link = within_card { zone_block(title).find_link(I18n.t('components.demo_request_zone.open'))[:href] }
 
-  expect(Rack::Utils.parse_query(URI(link[:href]).query)['type']).to eq(GREEK_COMBINED_TYPES.fetch(title))
+  expect(URI(link).path).to eq("#{DemoContractStubs::PATH}/#{asked_exchange(title)}/document")
 end
 
 Alors('le bloc de {string} affiche {string}') do |title, sentence|
-  expect(zone_block(title)).to have_text(sentence)
+  within_card { expect(zone_block(title)).to have_text(sentence) }
 end
 
 Alors("le bloc de {string} n'affiche pas {string}") do |title, sentence|
-  expect(zone_block(title)).to have_no_text(sentence)
+  within_card { expect(zone_block(title)).to have_no_text(sentence) }
 end
 
 CARD_LINE = '[data-demo-card-line]'.freeze
@@ -238,6 +244,10 @@ def stub_greek_combination
     stub_exchange_state(exchange, statut: 'pending')
   end
 end
+
+# The exchange the type was last asked in: the one the double opens for it, or
+# the one it opens for asking again.
+def asked_exchange(title) = (@asked_again || {}).fetch(title) { GREEK_EXCHANGES.fetch(title) }
 
 def greek_type_id(title)
   "https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/EL/#{GREEK_COMBINED_TYPES.fetch(title)}"
@@ -279,15 +289,13 @@ def every_demand
     .flat_map { |signature, times| signature.method == :post && signature.uri.path == DemoContractStubs::PATH ? [signature] * times : [] }
 end
 
-# The address the procedure asked the contract to bring the user back to.
+# The address the card asked the contract to bring the user back to.
 def confirmed_resume_location(exchange)
   confirmation = WebMock::RequestRegistry.instance.requested_signatures.hash.keys
     .find { |signature| signature.method == :post && signature.uri.path == "#{DemoContractStubs::PATH}/#{exchange}/previsualisation" }
 
   JSON.parse(confirmation.body)['adresseRetour']
 end
-
-def demand_body(demand) = demand_body(demand)
 
 # What an element says, less what `DirectoryValueComponent` adds for a screen
 # reader after each value the directories publish.

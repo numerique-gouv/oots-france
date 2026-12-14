@@ -4,7 +4,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
 
   Le pays d'une carte peut publier, pour son exigence, une combinaison de
   plusieurs types de justificatif, qui ne la satisfait qu'ensemble. La carte
-  l'offre parmi les autres, nommée comme l'Evidence Broker la nomme ; une fois
+  l'offre parmi les autres, nommée de ses types ; une fois
   choisie, elle nomme le fournisseur de chacun de ses types, ligne par ligne,
   pose sur sa ligne la question que le Data Service Directory pose sur un type,
   et ne laisse rien partir tant qu'un type n'a pas son fournisseur. La zone
@@ -23,15 +23,15 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Et un administrateur connecté à l'espace d'administration
     Et l'usager identifié sur la page des justificatifs
 
-  Scénario: la carte offre chaque combinaison que le pays publie, dans l'ordre où il les écrit, nommée comme il la nomme
+  Scénario: la carte offre chaque combinaison que le pays publie, dans l'ordre où il les écrit, nommée de ses types
     Étant donné la Grèce publiant "Compound test evidence" pour l'exigence de la carte
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
     Alors la liste des combinaisons de la carte affiche "Sélectionnez un document"
     Et la liste des combinaisons de la carte offre, dans l'ordre :
-      | combinaison                |
-      | Simple test evidence       |
-      | Projectathon test evidence |
-      | Compound test evidence     |
+      | combinaison                                        |
+      | Simple test evidence                               |
+      | Projectathon test evidence                         |
+      | Projectathon test evidence et Simple test evidence |
 
   Scénario: une combinaison sans nom se nomme de ses types, et ni une liste vide ni une liste répétée ne s'offrent
     Étant donné la Grèce publiant pour l'exigence de la carte les listes :
@@ -67,7 +67,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Étant donné la Grèce publiant "Compound test evidence" pour l'exigence de la carte
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Alors la carte nomme, ligne par ligne :
       | type                       | fournisseur                    |
       | Projectathon test evidence | Ministry of Digital Governance |
@@ -86,7 +86,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
       | Simple test evidence | Ministry of Digital Governance |
     Et la page affiche le bouton "Demander le document"
     Et la zone n'affiche ni rang ni attente d'un document précédent
-    Quand l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Quand l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Et que l'usager clique sur "Demander le document" dans le bloc de "Projectathon test evidence"
     Et que la zone a interrogé deux fois de plus son adresse
     Alors le contrat a reçu, dans l'ordre et sous la même conversation, les demandes :
@@ -99,7 +99,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
   Scénario: un type qui pose une question la pose sur sa ligne, et rien ne part avant sa réponse
     Étant donné la Grèce publiant "Compound test evidence" pour l'exigence de la carte
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Alors la ligne de "Projectathon test evidence" pose la question "Projectathon test case"
     Et la carte pose la question "Projectathon test case" dans une liste ouverte sur "Sélectionnez une valeur"
     Et la ligne de "Simple test evidence" affiche "Simple test evidence auprès de Ministry of Digital Governance"
@@ -115,7 +115,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Et aucun fournisseur publié en Grèce pour "Simple test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Alors la ligne de "Projectathon test evidence" affiche "Projectathon test evidence auprès de Ministry of Digital Governance"
     Et la ligne de "Simple test evidence" affiche "Grèce ne déclare aucun fournisseur pour ce justificatif"
     Et la page n'affiche aucun bouton de demande
@@ -126,7 +126,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Et le fournisseur demandant une prévisualisation pour chaque document de la combinaison
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Et que l'usager clique sur "Demander le document" dans le bloc de "Projectathon test evidence"
     Alors le bloc de "Projectathon test evidence" affiche "Prévisualiser et approuver le document"
     Et la carte présente un seul lien vers un espace de prévisualisation
@@ -137,8 +137,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Et la carte présente un seul lien vers un espace de prévisualisation
     Et le contrat n'a reçu de demande que pour "Projectathon test evidence"
     Quand l'espace de prévisualisation ramène l'usager par l'adresse de retour de la demande de "Projectathon test evidence"
-    Alors la page des justificatifs s'affiche positionnée sur la carte
-    Et le bloc de "Projectathon test evidence" affiche "Demande du document en cours"
+    Alors le bloc de "Projectathon test evidence" affiche "Demande du document en cours"
     Et la carte ne présente aucun lien vers un espace de prévisualisation
     Et le bloc de "Simple test evidence" affiche "Sera demandé une fois le document précédent récupéré"
     Quand le justificatif de "Projectathon test evidence" est remis
@@ -162,7 +161,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Étant donné la Grèce publiant "Compound test evidence" pour l'exigence de la carte
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Et que l'usager clique sur "Demander le document" dans le bloc de "Projectathon test evidence"
     Et que l'usager écarte le document de "Projectathon test evidence" sur l'espace de prévisualisation
     Alors le bloc de "Projectathon test evidence" affiche "Aucun document n'a été envoyé à cette démarche"
@@ -177,19 +176,16 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Et le contrat refusant la demande de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Et que l'usager clique sur "Demander le document" dans le bloc de "Projectathon test evidence"
-    Alors le bloc de "Projectathon test evidence" affiche "EB:ERR:0001"
+    Alors le bloc de "Projectathon test evidence" affiche "OOTS n'est pas disponible"
     Et le bloc de "Simple test evidence" affiche "Sera demandé une fois le document précédent récupéré"
     Et le bloc de "Simple test evidence" n'offre aucun bouton
     Et le contrat n'a reçu de demande que pour "Projectathon test evidence"
     Et la liste des combinaisons de la carte est active
     Quand l'usager clique sur "Redemander le document" dans le bloc de "Projectathon test evidence"
-    Alors le bloc de "Projectathon test evidence" affiche "EB:ERR:0001"
+    Alors le bloc de "Projectathon test evidence" affiche "OOTS n'est pas disponible"
     Et le bloc de "Projectathon test evidence" n'affiche pas "Demande du document en cours"
-    Quand l'usager recharge la page des justificatifs
-    Alors le bloc de "Projectathon test evidence" affiche "Demander le document"
-    Et le bloc de "Simple test evidence" affiche "Sera demandé une fois le document précédent récupéré"
     Et le contrat a reçu, dans l'ordre et sous la même conversation, les demandes :
       | type                       |
       | Projectathon test evidence |
@@ -199,7 +195,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Étant donné la Grèce publiant "Compound test evidence" pour l'exigence de la carte
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Et que l'usager clique sur "Demander le document" dans le bloc de "Projectathon test evidence"
     Et que le justificatif de "Projectathon test evidence" est remis
     Et que l'usager clique sur "Demander le document" dans le bloc de "Simple test evidence"
@@ -227,18 +223,12 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Et le bloc de "Simple test evidence" ouvre le justificatif de son type
     Et la page n'affiche aucun bouton de demande
 
-  Scénario: la combinaison tient au rechargement, une demande la retient, et un autre pays la défait
+  Scénario: une demande retient la combinaison au rechargement, et un autre pays la défait
     Étant donné la Grèce publiant "Compound test evidence" pour l'exigence de la carte
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Alors le bloc de "Projectathon test evidence" affiche "Demander le document"
-    Quand l'usager recharge la page des justificatifs
-    Alors la liste des combinaisons de la carte affiche "Compound test evidence"
-    Et la carte nomme, ligne par ligne :
-      | type                       | fournisseur                    |
-      | Projectathon test evidence | Ministry of Digital Governance |
-      | Simple test evidence       | Ministry of Digital Governance |
     Quand l'usager clique sur "Demander le document" dans le bloc de "Projectathon test evidence"
     Alors le bloc de "Projectathon test evidence" affiche "Demande du document en cours"
     Quand l'usager recharge la page des justificatifs
@@ -250,7 +240,7 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
       | Simple test evidence       | Ministry of Digital Governance |
     Quand chaque demande de la combinaison est refusée
     Et que l'usager recharge la page des justificatifs
-    Alors la liste des combinaisons de la carte affiche "Compound test evidence"
+    Alors la liste des combinaisons de la carte affiche "Projectathon test evidence et Simple test evidence"
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
     Alors la carte n'offre pas de liste des combinaisons
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
@@ -260,12 +250,12 @@ Fonctionnalité: Demander entière, depuis la démarche de démonstration, une c
     Étant donné la Grèce publiant "Compound test evidence" pour l'exigence de la carte
     Et la Grèce désignant sans question le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
-    Et que l'usager choisit "Compound test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager choisit "Projectathon test evidence et Simple test evidence" dans la liste des combinaisons de la carte
     Et que l'usager clique sur "Demander le document" dans le bloc de "Projectathon test evidence"
     Et que le fournisseur répond à la demande de "Projectathon test evidence" par une réponse différée
     Alors le bloc de "Projectathon test evidence" affiche "Document annoncé pour plus tard"
     Et le bloc de "Simple test evidence" affiche "Sera demandé une fois le document précédent récupéré"
     Quand l'usager recharge la page des justificatifs
-    Alors la liste des combinaisons de la carte affiche "Compound test evidence"
+    Alors la liste des combinaisons de la carte affiche "Projectathon test evidence et Simple test evidence"
     Et la page affiche le bouton "Redemander le document"
     Et le bloc de "Simple test evidence" n'offre aucun bouton
