@@ -1,9 +1,14 @@
 module PortalResolution
   # The requirements of the procedure, through the façade a request goes
   # through, and only the one `requirement_id` names when it names one.
+  #
+  # `outside_procedure` reads the requirement named by the second query of the
+  # Evidence Broker alone, as a request asked so does — chapter 3.2.4 §4.3.
   class FetchRequirements < ApplicationInteractor
     def call
-      context.requirements = restricted(common_services.procedure_requirements(context.procedure_code))
+      context.requirements = context.outside_procedure ? [outside_procedure] : of_procedure
+    rescue RequirementNotFound => e
+      fail_with_error(:unknown_requirement, errors: [e.message])
     rescue ProcedureCodeNotFound => e
       fail_with_error(:unknown_procedure, errors: [e.message])
     rescue InvalidDirectoryEntry => e
@@ -13,6 +18,10 @@ module PortalResolution
     end
 
     private
+
+    def outside_procedure = common_services.requirement(context.requirement_id)
+
+    def of_procedure = restricted(common_services.procedure_requirements(context.procedure_code))
 
     def restricted(requirements)
       asked = context.requirement_id

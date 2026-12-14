@@ -136,6 +136,17 @@ module Directories
         evidence_types: answer.evidence_types)
     end
 
+    # A requirement the caller already knows, as the second query asked without
+    # a country answers it: the catalogue's own, whoever declares it, vetted
+    # like those of the first query.
+    def requirement(requirement_id)
+      answer = unknown_requirement_refusing(requirement_id) do
+        @evidence_broker.requirement_evidence(requirement_id:, country_code: nil)
+      end
+
+      vetted(answer.requirement, :announced_requirement)
+    end
+
     # One service and not the providers it publishes: chapter 4.5.1 has a
     # request adopt this record into its `DataServiceEvidenceType`, identifier
     # and distribution included — things a provider on its own does not carry.

@@ -11,17 +11,18 @@ class ResolutionsController < ActionController::API
   include RendersContractRefusals
   include CountsResolutions
 
-  TEXTS = %w[codeDemarche codePays idExigence].freeze
+  TEXTS = %w[codeDemarche codePays idExigence specification exigenceHorsDemarche].freeze
 
   before_action :check_open
   before_action :check_types
   before_action :check_required
   before_action :check_country
+  before_action :check_specification
+  before_action :check_outside_procedure
   before_action :check_provider_classifications
 
   def show
-    result = PortalResolution::Resolve.call(procedure_code:, country_code:,
-      requirement_id: params[:idExigence].presence, provider_classification_answers:)
+    result = PortalResolution::Resolve.call(procedure_code:, country_code:, **asked)
     return render_refusal(result.error[:key], result.error[:errors].join(' ; ')) unless result.success?
 
     render json: answer(result)
@@ -53,6 +54,11 @@ class ResolutionsController < ActionController::API
 
   def procedure_code = params.expect(:codeDemarche)
 
+  def asked
+    { requirement_id: params[:idExigence].presence, provider_classification_answers:,
+      requested_specification: EdmSpecification.find(params.fetch(:specification, nil)), outside_procedure: outside_procedure? }
+  end
+
   def country_code = params.expect(:codePays).upcase
 
   def answer(result)
@@ -65,6 +71,12 @@ class ResolutionsController < ActionController::API
   # query asked again with « a new query parameter for every
   # EvidenceProviderClassification element ».
   def provider_classification_answers = params[:classificationFournisseur]&.to_unsafe_h || {}
+
+  # The two parameters the screens of the demonstration set, and that
+  # `docs/openapi.yml` describes no more here than on the request: the line the
+  # journey plays, and a requirement the Evidence Broker does not tie to the
+  # procedure. Present, a query string carries the second as any value.
+  def outside_procedure? = params.key?(:exigenceHorsDemarche)
 
   def check_open
     return if Settings.evidence_request_enabled?
@@ -91,6 +103,20 @@ class ResolutionsController < ActionController::API
     return if CountryIdentificationCode.valid?(country_code)
 
     render_refusal(:unknown_country, I18n.t('evidence_requests.country_unknown', code: params[:codePays]))
+  end
+
+  def check_specification
+    supplied = params[:specification]
+    return if supplied.nil? || EdmSpecification.find(supplied)
+
+    render_refusal(:specification_invalid,
+      I18n.t('evidence_requests.specification_invalid', spoken: EdmSpecification.identifiers.join(', ')))
+  end
+
+  def check_outside_procedure
+    return unless outside_procedure? && params[:idExigence].blank?
+
+    render_refusal(:parameter_missing, I18n.t('evidence_requests.outside_procedure.requirement_required'))
   end
 
   # By evidence type, then by question: the shape of the answers the

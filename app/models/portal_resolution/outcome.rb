@@ -10,6 +10,10 @@ module PortalResolution
 
     def self.line_not_spoken(provider, formats) = new(status: :line_not_spoken, provider:, formats:)
 
+    def self.unannounced_specification(provider, formats)
+      new(status: :unannounced_specification, provider:, formats:)
+    end
+
     def self.classification_required(questions, values) = new(status: :classification_required, questions:, values:)
 
     def self.no_provider = new(status: :no_provider)
@@ -21,6 +25,8 @@ module PortalResolution
     end
 
     def line_not_spoken? = status == :line_not_spoken
+
+    def unannounced_specification? = status == :unannounced_specification
 
     def classification_required? = status == :classification_required
   end

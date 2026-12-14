@@ -169,6 +169,24 @@ RSpec.describe Directories::CommonServices do
     end
   end
 
+  describe '#requirement' do
+    let(:answer) { instance_double(EvidenceTypesResponseParser, requirement:) }
+
+    before { allow(broker).to receive(:requirement_evidence).and_return(answer) }
+
+    it 'reads the requirement from the second query, asked without a country' do
+      expect(directory.requirement(requirement.id)).to eq(requirement)
+
+      expect(broker).to have_received(:requirement_evidence).with(requirement_id: requirement.id, country_code: nil)
+    end
+
+    it 'turns EB:ERR:0002 into a requirement nobody knows' do
+      allow(broker).to receive(:requirement_evidence).and_raise(CommonServicesError.new('inconnue', code: 'EB:ERR:0002'))
+
+      expect { directory.requirement(requirement.id) }.to raise_error(RequirementNotFound)
+    end
+  end
+
   # Chapter 3.2.4 §4.3: the second query « is based on a requirement that is
   # known to the Procedure Portal or that is determined via the Evidence
   # Broker's first query ». Asked alone, it carries the requirement itself.
