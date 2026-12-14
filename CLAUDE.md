@@ -81,9 +81,13 @@ The glossary in [docs/glossaire.md](docs/glossaire.md) maps each TDD term to the
 
 Cucumber scenarios stay in French (`# language: fr`), like those of `data_pass`: they address the business and belong to the documentation. Their step definitions are code, and are English.
 
+### A text a human reads sounds like a human wrote it
+
+**Before writing a sentence a person reads — a locale, a doc, a page, a mockup, a PR, an issue, a report — read [`.claude/rules/textes.md`](.claude/rules/textes.md)**: the common word, never the literary one (« Générez votre clé », not « Engendrez »).
+
 ### A scenario is read by someone who will not read the code
 
-**Before writing, renaming or reviewing a scenario or a step, read [`.claude/rules/scenarios.md`](.claude/rules/scenarios.md)** — who the actors are called, which verbs, what a `Quand` and an `Alors` may say. Claude Code loads it on its own when a file of `features/` is opened by Read, Write, Edit, `cat`, `head`, `sed -n` or a one-file `grep`, never through `sed -i`, a recursive `grep` or a diff: a reviewer and an agent editing in place read it by hand.
+**Before writing or reviewing a scenario or a step, read [`.claude/rules/scenarios.md`](.claude/rules/scenarios.md).** Claude Code loads both rules on its own only when a file they cover is opened, never through `sed -i` nor a diff; a PR, an issue or a report opens none.
 
 ### Every word a human reads lives in `config/locales/fr.yml` and `config/locales/en.yml`
 
