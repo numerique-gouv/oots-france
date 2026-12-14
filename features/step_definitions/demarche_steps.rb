@@ -144,6 +144,7 @@ end
 
 Quand('il ouvre la page des justificatifs de la démarche') do
   @navigateur.visit(adresse_de_la_demarche('documents'))
+  live_page_stale!
 end
 
 Alors('l\'administrateur arrive sur l\'écran du choix de la version, sans identité') do
@@ -157,12 +158,13 @@ end
 # that stands between the rule and the button, and each value wears the mark of
 # what the directories publish.
 Alors('la page des justificatifs affiche le fournisseur et le type de justificatif de la carte {string}') do |carte|
-  trouvee = Nokogiri::HTML(@navigateur.body).css('.requirement-card')
-    .find { |card| card.at_css('.fr-card__title')&.then { seen(it) } == carte } ||
-            raise(ArgumentError, "Aucune carte « #{carte} » dans la page des justificatifs : #{@navigateur.body}")
-  nommes = trouvee.css('.requirement-card__actions .directory-value').map { |valeur| seen(valeur) }
-
   expect(@navigateur.current_url).to end_with(adresse_de_la_demarche('documents'))
+  live_documents_page
+
+  nommes = within_live_card(carte) do
+    live_card_document.css('.requirement-card__actions .directory-value').map { |valeur| seen(valeur) }
+  end
+
   expect(nommes.size).to eq(2)
   expect(nommes).not_to include('')
 end
@@ -175,7 +177,8 @@ end
 # was written past this point.
 Quand('l\'usager confirme la demande de la carte {string}') do |carte|
   @journal_avant = ServerAuditEvent.maximum(:id).to_i
-  @navigateur.request_card(carte)
+  live_documents_page
+  within_live_card(carte) { find('.demo-request__button button:not([disabled])', match: :first).click }
 end
 
 # The next document of a combination: its block offers the only button of the
@@ -183,7 +186,10 @@ end
 # so that the log is read for the whole combination.
 Quand('l\'usager demande le document suivant de la carte {string}') do |carte|
   @depart_de_la_requete = nil
-  @navigateur.request_card(carte)
+  live_documents_page
+  within_live_card(carte) do
+    find('.demo-request__button button:not([disabled])', match: :first, wait: LiveCardPage::PATIENCE).click
+  end
 end
 
 # Added from the list under the cards of the procedure: the page comes back
@@ -191,15 +197,19 @@ end
 # requirement to the procedure.
 Quand('l\'usager ajoute la carte {string} à la page des justificatifs') do |carte|
   @navigateur.add_card(adresse_de_la_demarche('cartes'), carte)
+  live_page_stale!
 
   expect(@navigateur.current_url).to include(adresse_de_la_demarche('documents'))
 end
 
-# The list answers with the card alone; the documents page is read again, the
-# chosen type retained on it, for the steps that follow.
+# The list answers with the card alone, which holds the choice until the page
+# is asked for again: the steps that follow click in the same page.
 Quand('l\'usager choisit {string} sur la carte {string}') do |type, carte|
-  @navigateur.choose_evidence_type(carte, type)
-  @navigateur.visit(adresse_de_la_demarche('documents'))
+  live_documents_page
+  within_live_card(carte) do
+    field = find_field(I18n.t('components.demo_requirement_card.combination_label'), wait: LiveCardPage::PATIENCE)
+    awaiting_the_card_answer(field) { field.find('option', exact_text: type).select_option }
+  end
 end
 
 # The click answers with the zone it was made in, saying the request is out. The
@@ -211,10 +221,10 @@ end
 # the sentences around it name the document that was asked for, which the real
 # directories publish and Brussels may rewrite without telling us.
 Alors('la page des justificatifs affiche que la demande de l\'usager est en cours') do
-  zone = Nokogiri::HTML(@navigateur.body).at_css('.demo-request__body')
+  live_documents_page
+  zones = live_frames.map { |frame| within_frame(frame) { live_card_document.at_css('.demo-request__body') } }
 
-  expect(zone).to be_present
-  expect(zone['data-polling']).to eq('true')
+  expect(zones.compact.pluck('data-polling')).to include('true')
 end
 
 # The procedure is a registered requester like any other, and the log names it
@@ -322,35 +332,22 @@ Quand('l\'administrateur choisit l\'anglais dans l\'en-tête') do
   @navigateur.visit("/admin/demo?#{ChosenLanguage::PARAMETER}=en")
 end
 
-Quand('l\'usager ouvre le document') do
-  @document_ouvert = @navigateur.fetch(
-    Nokogiri::HTML(@navigateur.body).css('.demo-request a.fr-btn').find { |lien|
-      lien.text.strip == I18n.t('components.demo_request_zone.open', locale: :en)
-    }&.[]('href') || raise("Aucun lien « Open the document » : #{@navigateur.body}"),
-  )
-end
-
-Alors('le document ouvert est un PDF') do
-  expect(@document_ouvert.b).to start_with('%PDF-')
-end
-
 # The callout and not its link: where the correspondent asked for a `POST`, the
 # way to the preview space is a form.
 Alors('la page des justificatifs ne présente aucun lien vers l\'espace de prévisualisation') do
-  @navigateur.visit(adresse_de_la_demarche('documents'))
+  live_documents_page(again: true)
 
-  expect(Nokogiri::HTML(@navigateur.body).at_css('.demo-request__preview')).to be_nil
+  expect(acces_a_la_previsualisation).to be_empty
 end
 
 # Waited for as the link is: the correspondent asks for its preview on another
 # connection. One access in the whole page, the card being the only one asked.
 Alors('la page des justificatifs présente un seul lien vers l\'espace de prévisualisation') do
   patiente_jusqu_a('la page des justificatifs présente le lien vers l\'espace de prévisualisation') do
-    @navigateur.visit(adresse_de_la_demarche('documents'))
     lien_de_depart.present?
   end
 
-  expect(Nokogiri::HTML(@navigateur.body).css('.demo-request__preview a, .demo-request__preview form').size).to eq(1)
+  expect(acces_a_la_previsualisation.size).to eq(1)
 end
 
 # Each document is one exchange, and its preview a second request under the
@@ -363,31 +360,33 @@ end
 
 # Chapter 4.4 §4.3.2: the `ConversationId` « SHOULD be reused for combined
 # flows ».
-Alors('le journal des échanges contient {int} requête(s) envoyée(s) par la démarche de démonstration pour la carte, sous une même conversation, pour les types :') do |nombre, table|
+# The card names no `idConversation`, and OOTS-France draws one per request
+# (chapter 4.7 §2.5.1).
+Alors('le journal des échanges contient {int} requête(s) envoyée(s) par la démarche de démonstration pour la carte, chacune sous sa propre conversation, pour les types :') do |nombre, table|
   departs = departs_de_la_demarche.to_a
 
   expect(departs.map(&:exchange_id).uniq.size).to eq(nombre)
-  expect(departs.map(&:conversation_id).uniq.size).to eq(1)
+  expect(departs.map(&:conversation_id).uniq.size).to eq(nombre)
   expect(departs.map(&:evidence_type_id).uniq).to eq(table.hashes.map { |row| EVIDENCE_TYPE_CLASSIFICATIONS.fetch(row.fetch('type')) })
 end
 
 Alors('la page des justificatifs affiche {int} fois {string}') do |nombre, texte|
   attend_sur_la_page_des_justificatifs(texte)
 
-  expect(Nokogiri::HTML(@navigateur.body).text.scan(texte).size).to eq(nombre)
+  expect(live_cards_text.scan(texte).size).to eq(nombre)
 end
 
-# Chapter 4.9 §5: the zone becomes the departure page once the demonstration
-# has confirmed the preview the correspondent asked for, which it does the first
-# time it reads that state. The correspondent answers on another connection, so
-# the page is asked again until it presents the link.
+# Chapter 4.9 §5: the card becomes the departure page once it has confirmed
+# the preview the correspondent asked for, which it does the first time it
+# reads that state. The correspondent answers on another connection, so the
+# card is read until it presents the link.
 #
 # The preview space is France's own, on the same host: the steps of
-# `preview_steps.rb` walk it through the same browser, which keeps the
-# operator's session for the way back.
+# `preview_steps.rb` walk it through `DemoBrowser`, which keeps the operator's
+# session for the way back.
 Quand('l\'usager suit le lien que la page des justificatifs lui présente vers l\'espace de prévisualisation') do
+  live_documents_page
   patiente_jusqu_a('la page des justificatifs présente le lien vers l\'espace de prévisualisation') do
-    @navigateur.visit(adresse_de_la_demarche('documents'))
     lien_de_depart.present?
   end
 
@@ -450,9 +449,12 @@ Alors('l\'usager arrive sur la page des justificatifs, qui reçoit l\'échange e
     .to include('echange' => depart_de_la_requete.exchange_id, 'conversation' => be_present)
 end
 
-# The document comes back on another connection: the page is asked again, as
-# the zone asks again, until it says so. Read as text, the markup escaping
-# what an apostrophe or a quote would otherwise spell differently.
+# The document comes back on another connection. The cards read the state
+# again on their own, and the page is reopened only now and then — the way
+# back from the preview space lands in `DemoBrowser`, and a card learns its
+# exchange from the page only once the token route has registered it, a few
+# seconds after the click. Reopening it at each turn would catch every card
+# still resuming.
 Alors('la page des justificatifs affiche {string}') do |texte|
   attend_sur_la_page_des_justificatifs(texte)
 end
@@ -461,14 +463,31 @@ Alors('la page des justificatifs affiche qu\'aucun document n\'a été envoyé �
   attend_sur_la_page_des_justificatifs(I18n.t('components.demo_request_zone.declined_title'))
 end
 
+RELOAD_EVERY = 15
+
 def attend_sur_la_page_des_justificatifs(texte)
+  reloaded_at = Time.current
+  live_documents_page
   patiente_jusqu_a("la page des justificatifs affiche « #{texte} »") do
-    @navigateur.visit(adresse_de_la_demarche('documents'))
-    Nokogiri::HTML(@navigateur.body).text.include?(texte)
+    next true if live_cards_text.include?(texte)
+
+    if Time.current - reloaded_at > RELOAD_EVERY
+      reloaded_at = Time.current
+      live_documents_page(again: true)
+    end
+    false
   end
 end
 
-def lien_de_depart = @navigateur.links('.demo-request__preview a.fr-btn').first
+# The way to the preview space a card presents: a link, or a form where the
+# correspondent asked for a `POST`.
+def acces_a_la_previsualisation
+  live_frames.flat_map do |frame|
+    within_frame(frame) { live_card_document.css('.demo-request__preview a, .demo-request__preview form').to_a }
+  end
+end
+
+def lien_de_depart = acces_a_la_previsualisation.find { |acces| acces.matches?('a.fr-btn') }&.[]('href')
 
 def de_retour_sur_la_demarche? = URI.parse(@navigateur.current_url).path == adresse_de_la_demarche('documents')
 

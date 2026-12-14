@@ -906,7 +906,7 @@ RSpec.describe 'The preview space' do
     def journey_id = Demo::Journey.from_session(request.session[:demo_journey]).id
 
     def requested_in_this_journey(address = session.location, journey: journey_id)
-      previewed_request(address, journey_id: journey)
+      card_previewed_at(address, journey_id: journey)
     end
 
     def sent_to_the_real_france_connect?
@@ -1120,7 +1120,7 @@ RSpec.describe 'The preview space' do
         identify_demo_user(userinfo: FranceConnectStubs::REQUESTED_USERINFO, entrance:)
         stub_real_france_connect
         journey = Demo::Journey.from_session(request.session[entrance.journey_key])
-        previewed_request(session.location, journey_id: journey.id)
+        card_previewed_at(session.location, journey_id: journey.id)
         visit_space
 
         expect(response).to have_http_status(:ok)

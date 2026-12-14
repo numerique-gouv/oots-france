@@ -22,7 +22,7 @@ RSpec.describe PreviewDispensation do
   end
 
   # The card's request, on an exchange the register of the journey holds.
-  before { previewed_request(preview_session.location, journey_id: journey.id) }
+  before { card_previewed_at(preview_session.location, journey_id: journey.id) }
 
   it 'is granted to the subject of a request of this journey, identified by the fake' do
     expect(dispensation).to be_granted

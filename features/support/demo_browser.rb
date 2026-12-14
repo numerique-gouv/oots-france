@@ -5,8 +5,9 @@ require Rails.root.join('spec/support/rendered_text')
 # the identified form, across the two hosts the journey crosses: this
 # application and FranceConnect+.
 #
-# An HTTP client and not a browser proper: these scenarios carry no
-# `@javascript`, nothing of the journey waiting on a script. What it does do is
+# An HTTP client and not a browser proper: nothing of the walk waits on a
+# script. The request cards do, and Chromium plays them on the session this
+# client opened (`LiveCardPage`). What it does do is
 # what a browser does — it keeps the cookies this application writes, follows
 # redirections one at a time, including the ones that leave for the portal and
 # come back, and **submits the forms it is shown**, hidden fields included.
@@ -80,26 +81,6 @@ class DemoBrowser
     visit(link['href'])
   end
 
-  # The button of one card of the documents page, the card named by its title
-  # as the operator reads it: several cards submit to the same address, each
-  # naming its own requirement.
-  def request_card(title)
-    form = card_titled(title).at_css('.demo-request form')
-    raise ArgumentError, "Aucun bouton sur la carte « #{title} » : #{body}" if form.nil?
-
-    send_form(form)
-  end
-
-  # A refused choice stops here, where it happened, rather than resurfacing as
-  # a card without a button.
-  def choose_evidence_type(title, option_title)
-    form = card_titled(title).at_css('form.requirement-card__evidence-type') ||
-           raise(ArgumentError, "Aucune liste de types sur la carte « #{title} » : #{body}")
-    send_option(form, option_title) ||
-      raise(ArgumentError, "Aucun type « #{option_title} » sur la carte « #{title} » : #{body}")
-    raise "Le choix « #{option_title} » sur la carte « #{title} » est refusé (#{page.status}) : #{body}" unless page.success?
-  end
-
   # A card added from the list the documents page offers, its entry named as
   # the list shows it.
   def add_card(path, name)
@@ -136,6 +117,10 @@ class DemoBrowser
 
   def badges = document.css('.fr-badge').map { |badge| badge.text.strip }
 
+  # What this application set, for the browser that plays the request cards to
+  # carry on the same session (`LiveCardPage`).
+  def cookies = @cookies.dup
+
   private
 
   attr_reader :procedure_url, :connection
@@ -158,11 +143,6 @@ class DemoBrowser
 
   def only_form
     document.at_css('form') || raise("Aucun formulaire dans la page « #{title} » : #{body}")
-  end
-
-  def card_titled(title)
-    document.css('.requirement-card').find { |card| card.at_css('.fr-card__title')&.then { seen(it) } == title } ||
-      raise(ArgumentError, "Aucune carte « #{title} » dans la page « #{self.title} » : #{body}")
   end
 
   def card_of(france_connect)

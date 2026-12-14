@@ -147,7 +147,7 @@ module DemoContractStubs
 
   # A request a card of the journey opened, its preview link leading to
   # `location`: the card keeps the link, the register keeps the exchange.
-  def previewed_request(location, journey_id:)
+  def card_previewed_at(location, journey_id:)
     exchange_id = SecureRandom.uuid
     card_request(exchange_id, preview_address: location)
     registered_request(exchange_id, journey_id:)
