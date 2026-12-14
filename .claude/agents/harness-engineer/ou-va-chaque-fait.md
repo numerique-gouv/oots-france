@@ -24,7 +24,7 @@ Deux tests qui départagent vite :
 
 ## Le rapatriement d'une mémoire se fait en deux temps
 
-Parce que la PR n'est pas mergée quand tu finis. Dans la passe, le fait entre dans le fichier versionné, et la mémoire **garde son contenu** — une session ouverte demain lirait sinon un renvoi vers un skill que `main` n'a pas encore — mais reçoit en tête la ligne que certaines portent déjà :
+Parce que la PR n'est pas mergée quand tu finis. Dans la passe, le fait entre dans le fichier versionné, et la mémoire **garde son contenu** — une session ouverte demain lirait sinon un renvoi vers un skill que `main` n'a pas encore — mais reçoit en tête la ligne que certaines ont déjà :
 
 ```md
 > **Version canonique** : `.claude/skills/ship-plan/SKILL.md`, versionné dans le dépôt. Si les deux divergent, le skill fait foi.

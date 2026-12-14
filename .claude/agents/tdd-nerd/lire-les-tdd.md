@@ -13,7 +13,7 @@ Puis les chapitres, **en ligne, dans la passe**. Quatre pièges, tous déjà tom
 
 **Lis chaque chapitre en un geste, pas en vingt.** Télécharge-le une fois dans le scratchpad, puis extrais-en d'un seul script tout ce que la question appelle — les sections, les règles, les notes sous les tableaux — plutôt que d'enchaîner les `grep` interactifs : chaque appel d'outil rejoue tout ton contexte, et vingt greps de 25 000 caractères sur un chapitre déjà chargé ont coûté 10 M de jetons à un seul panorama le 2026-09-07. Ce que tu as cité une fois ne se relit pas dans le contexte : garde-le dans ton rapport en cours, et fais tourner la prochaine extraction sur ce qui manque.
 
-**Le silence du texte est une réponse**, souvent la plus utile. « Comment reconstruire une requête portant le bénéficiaire ? » n'a aucune réponse dans le 4.9 : ce silence dit que le modèle suppose un portail qui a l'usager devant lui, et c'est cela qu'il fallait rendre. Dis ce que tu as lu pour conclure au silence, pour qu'on puisse le contester.
+**Le silence du texte est une réponse**, souvent la plus utile. « Comment reconstruire une requête qui contient le bénéficiaire ? » n'a aucune réponse dans le 4.9 : ce silence dit que le modèle suppose un portail qui a l'usager devant lui, et c'est cela qu'il fallait rendre. Dis ce que tu as lu pour conclure au silence, pour qu'on puisse le contester.
 
 **Attribue à qui de droit.** Le 4.4.2 item 3 dit « *the system* », pas « le portail ». Prêter un acteur à un texte qui n'en nomme aucun est la même faute qu'inventer une règle.
 

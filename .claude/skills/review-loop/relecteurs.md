@@ -33,7 +33,7 @@ Lancer en parallèle, chacun avec `model: "sonnet"` explicitement (jamais omis n
 - `type-design-analyzer` — si de nouveaux types ont été introduits ;
 - `code-simplifier` — **toujours**, aux mêmes conditions que `code-reviewer`, et en parallèle des autres plutôt qu'en passe séquentielle finale (review-loop trie déjà bloquant/non-bloquant à l'étape 4, pas besoin de séquencer).
 
-**Sur une PR dont le ticket porte le label `small-task`** (`get_issue` sur l'identifiant du titre de la PR), le lot se réduit aux deux permanents, sans aucun conditionnel : l'utilisateur a dit le ticket petit et que la revue ne s'imposait pas (« no review needed », OOTS-320, 2026-11-24), et ses trois conditionnels y ont pesé plus que planification et implémentation réunies, pour deux non-bloquants.
+**Sur une PR dont le ticket a le label `small-task`** (`get_issue` sur l'identifiant du titre de la PR), le lot se réduit aux deux permanents, sans aucun conditionnel : l'utilisateur a dit le ticket petit et que la revue ne s'imposait pas (« no review needed », OOTS-320, 2026-11-24), et ses trois conditionnels y ont pesé plus que planification et implémentation réunies, pour deux non-bloquants.
 
 
 ## Le budget
@@ -49,7 +49,7 @@ Il cherche ce qu'aucun agent de `pr-review-toolkit` ne cherche : les dépendance
 
 Ses findings sont **non bloquants par défaut** — voir `bloquant.md`. Sans cette règle, la boucle repartirait sur des désaccords de conception.
 
-Si un plugin manque (`enabledPlugins` du settings.json utilisateur), le signaler et continuer avec les agents disponibles — sauf `pr-review-toolkit` absent en entier, qui reste un arrêt : il porte la revue de correctness, dont dépend la notion même de finding bloquant.
+Si un plugin manque (`enabledPlugins` du settings.json utilisateur), le signaler et continuer avec les agents disponibles — sauf `pr-review-toolkit` absent en entier, qui reste un arrêt : il fait la revue de correctness, dont dépend la notion même de finding bloquant.
 
 ## Ce que chaque prompt dit
 

@@ -61,7 +61,7 @@ Le skill [`mesurer-les-jetons`](../../skills/mesurer-les-jetons/SKILL.md) rend l
 
 ## M1 à M7 — l'impact d'une découpe
 
-Les sept mesures du plan du 2026-09-14, à rejouer aux dates que les tâches `impact-*` de `.claude/local_tasks/` portent. Toutes partent de `P=~/.claude/projects/<slug>` et d'une fenêtre `DEPUIS`.
+Les sept mesures du plan du 2026-09-14, à rejouer aux dates indiquées par les tâches `impact-*` de `.claude/local_tasks/`. Toutes partent de `P=~/.claude/projects/<slug>` et d'une fenêtre `DEPUIS`.
 
 ```sh
 # M1 — jetons du premier tour de chaque sous-agent, médiane par agentType et par modèle ; et descriptions chargées à chaque tour (forme.py, dernière ligne).

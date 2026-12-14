@@ -24,12 +24,12 @@ La fenêtre se lit sur la **dernière écriture** du transcript : une session ou
 
 ## Les transcripts
 
-Un transcript de session est `$P/<session>.jsonl` ; ses sous-agents sont dans `$P/<session>/subagents/agent-<id>.jsonl`, chacun avec un `.meta.json` qui porte `agentType`, `description` et, pour les relecteurs lancés par un ouvrier, `parentAgentId`. Quatre choses s'y lisent, et chacune est une preuve d'une nature différente :
+Un transcript de session est `$P/<session>.jsonl` ; ses sous-agents sont dans `$P/<session>/subagents/agent-<id>.jsonl`, chacun avec un `.meta.json` qui donne `agentType`, `description` et, pour les relecteurs lancés par un ouvrier, `parentAgentId`. Quatre choses s'y lisent, et chacune est une preuve d'une nature différente :
 
 ```sh
 F=$P/<session>.jsonl
 
-# Ce que l'utilisateur a tapé : les corrections sont là, et rien d'autre ne les porte
+# Ce que l'utilisateur a tapé : les corrections sont là, et nulle part ailleurs
 jq -r 'select(.type=="user" and (.message.content|type)=="string")
        | "\(.timestamp[0:16]) \(.message.content|gsub("\n";" ")|.[0:120])"' "$F"
 

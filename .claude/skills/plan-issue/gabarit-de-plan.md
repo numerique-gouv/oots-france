@@ -4,7 +4,7 @@ Lu en phase 4, quand le fichier se complète. Une ligne « Décision du AAAA-MM-
 
 Le fichier se complète (il existe depuis la phase 1). C'est un **document de décision**, pas un tutoriel : assez court pour se parcourir, assez précis pour s'exécuter. **Seule l'approche retenue y figure** — ce qu'on a écarté tient en une ligne dans « ce que j'ai tranché seul », pas en section.
 
-| Rubrique | Ce qu'elle porte |
+| Rubrique | Ce qu'elle contient |
 | --- | --- |
 | **Contexte** | en tête, avant tout le reste : le besoin ou le défaut traité, ce qui l'a déclenché, ce qu'on veut obtenir |
 | **Ce que ça change** | deux phrases, lisibles sans ouvrir le ticket |

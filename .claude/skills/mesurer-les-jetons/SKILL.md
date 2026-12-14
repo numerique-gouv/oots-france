@@ -9,7 +9,7 @@ Le CPU dit combien d'ouvriers travaillent **en même temps** ; les jetons disent
 
 ## 1. Le coût d'un arbre d'agents
 
-**Mesure à la source, roule l'arbre, et groupe par `message.id`.** Chaque tour du transcript porte son `usage` — seule quantité absolue, insensible au forfait. Deux pièges avant de sommer. Le transcript d'un ouvrier **ne porte pas ce qu'il coûte** : les relecteurs que `review-loop` lance sont des agents à part entière, déposés à plat dans le même répertoire, et seul leur `.meta.json` les rattache à lui par `parentAgentId`. Et **une réponse d'API occupe une ligne par bloc de contenu**, toutes portant le même `usage` : un tour qui pense, parle et appelle quinze outils s'écrit en dix-sept lignes qui déclarent chacune le coût du tour entier.
+**Mesure à la source, roule l'arbre, et groupe par `message.id`.** Chaque tour du transcript a son `usage` — seule quantité absolue, insensible au forfait. Deux pièges avant de sommer. Le transcript d'un ouvrier **ne contient pas ce qu'il coûte** : les relecteurs que `review-loop` lance sont des agents à part entière, déposés à plat dans le même répertoire, et seul leur `.meta.json` les rattache à lui par `parentAgentId`. Et **une réponse d'API occupe une ligne par bloc de contenu**, toutes avec le même `usage` : un tour qui pense, parle et appelle quinze outils s'écrit en dix-sept lignes qui déclarent chacune le coût du tour entier.
 
 ```sh
 T=$(jq -r .transcript_path ~/.claude/.statusline-derniere-entree.json); D="${T%.jsonl}/subagents"
@@ -59,7 +59,7 @@ Ce `xargs` tourne sans `-P` : deux `jq` qui écrivent dans le même tube entrela
 
 ```sh
 jq -r --argjson m <taille> '.rate_limits.seven_day as $f | (($f.resets_at - now) / 3600) as $h |
-  "fenêtre reste \(100 - .rate_limits.five_hour.used_percentage)%, remise à \(.rate_limits.five_hour.resets_at | localtime | strftime("%H:%M"))",
+  "fenêtre reste \(100 - .rate_limits.five_hour.used_percentage)%, réinitialisée à \(.rate_limits.five_hour.resets_at | localtime | strftime("%H:%M"))",
   "reste   \(100 - $f.used_percentage)% ≈ \((($m * (100 - $f.used_percentage) / 100) * 10 | floor) / 10) M jetons",
   "recharge \($f.resets_at | localtime | strftime("%a %H:%M")), dans \($h / 24 | floor) j \($h | floor % 24) h",
   "rythme  \($f.used_percentage)% dépensés pour \((604800 - ($f.resets_at - now)) / 6048 | floor)% de la semaine écoulée"' \
@@ -76,7 +76,7 @@ Le reste ne dit pas si la fenêtre tiendra : 40 % restants durent quatre heures 
 python3 "$(dirname "$(git rev-parse --git-common-dir)")/.claude/skills/mesurer-les-jetons/prevision.py"
 ```
 
-Il lit `rate_limits.five_hour` dans le payload, étalonne la taille de la fenêtre comme le § 2, mesure le rythme de la **dernière demi-heure** sur les transcripts de tout le compte — toutes sessions, tout orchestrateur —, et rend le verdict `TIENT` ou `À SEC vers HH:MM`, la marge en M/h entre ce que la fenêtre tient jusqu'à sa remise et ce que la flotte dépense, ce qu'un agent actif coûte en moyenne à cet instant, et la ligne **`lancer`** : combien d'agents de plus tiennent jusqu'à la remise, ou combien sont en trop. Suivent les racines actives, les plus chères d'abord — un ouvrier en revue y paraît deux à trois fois plus cher que les autres. Sous 5 % la taille ne s'étalonne pas : passe-lui `--taille`, le dernier chiffre de [`orchestrateur/couts.md`](../orchestrateur/couts.md). Et `--a <instant> --pourcent <p> --remise <instant>` rejoue un moment passé : rejoué à 10:00 le 2026-12-08, il rendait « À SEC vers 11:37 … 4 agent(s) en trop », et la coupure a eu lieu à 11:27, après cinq lancements de plus.
+Il lit `rate_limits.five_hour` dans le payload, étalonne la taille de la fenêtre comme le § 2, mesure le rythme de la **dernière demi-heure** sur les transcripts de tout le compte — toutes sessions, tout orchestrateur —, et rend le verdict `TIENT` ou `À SEC vers HH:MM`, la marge en M/h entre ce que la fenêtre tient jusqu'à sa réinitialisation et ce que la flotte dépense, ce qu'un agent actif coûte en moyenne à cet instant, et la ligne **`lancer`** : combien d'agents de plus tiennent jusqu'à la réinitialisation, ou combien sont en trop. Suivent les racines actives, les plus chères d'abord — un ouvrier en revue y paraît deux à trois fois plus cher que les autres. Sous 5 % la taille ne s'étalonne pas : passe-lui `--taille`, le dernier chiffre de [`orchestrateur/couts.md`](../orchestrateur/couts.md). Et `--a <instant> --pourcent <p> --remise <instant>` rejoue un moment passé : rejoué à 10:00 le 2026-12-08, il rendait « À SEC vers 11:37 … 4 agent(s) en trop », et la coupure a eu lieu à 11:27, après cinq lancements de plus.
 
 ## 4. Le cache, et ce qu'une attente coûte
 

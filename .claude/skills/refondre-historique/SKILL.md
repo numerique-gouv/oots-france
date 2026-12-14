@@ -5,7 +5,7 @@ description: Refond l'historique d'une branche en une liste de commits courte et
 
 # refondre-historique
 
-En local, sur une branche qui n'a jamais été fusionnée et n'a donc aucune histoire à préserver. Une branche qui converge après plusieurs passes porte un historique écrit par la boucle et non par le travail : trois versions successives du même commentaire, un correctif qui répare le correctif d'avant, un « rectifie ce que la passe précédente affirmait de faux ». Ces repentirs ont eu leur utilité pendant la boucle ; ils n'en ont aucune pour qui relira la branche.
+En local, sur une branche qui n'a jamais été fusionnée et n'a donc aucune histoire à préserver. Une branche qui converge après plusieurs passes a un historique écrit par la boucle et non par le travail : trois versions successives du même commentaire, un correctif qui répare le correctif d'avant, un « rectifie ce que la passe précédente affirmait de faux ». Ces repentirs ont eu leur utilité pendant la boucle ; ils n'en ont aucune pour qui relira la branche.
 
 > [!NOTE]
 > **Après une refonte, les SHA ne désignent plus rien.** Ils changent tous, et une signature les change encore. Désigner un commit **par son message** dans une revue, un compte rendu ou une conversation ; un SHA qu'on ne retrouve plus est normal, pas le signe d'une perte.
@@ -35,7 +35,7 @@ git push --force-with-lease
 
 `--force-with-lease` et jamais `--force` nu : il refuse si quelqu'un a poussé sur la branche entre-temps, ce qui est exactement le cas où il ne faut surtout pas écraser. **Si une seule vérification échoue, ne pas pousser** : rendre la main en disant laquelle, la sauvegarde étant encore en place.
 
-L'arbre étant identique au bit près, la CI d'avant la refonte dit déjà ce que celle d'après dira — mais elle le dit d'un SHA que la PR ne porte plus. Ce n'est pas la même affirmation, et l'écart n'est pas théorique : une suite qui monte une stack Domibus échoue parfois sans que le code y soit pour rien. Le force-push a lancé une nouvelle CI : `Skill(skill: "ci-en-fond")`, et ne rendre la main qu'une fois verte — « livré » se dirait sinon d'un état que personne n'a vu vert.
+L'arbre étant identique au bit près, la CI d'avant la refonte dit déjà ce que celle d'après dira — mais elle le dit d'un SHA qui n'est plus dans la PR. Ce n'est pas la même affirmation, et l'écart n'est pas théorique : une suite qui monte une stack Domibus échoue parfois sans que le code y soit pour rien. Le force-push a lancé une nouvelle CI : `Skill(skill: "ci-en-fond")`, et ne rendre la main qu'une fois verte — « livré » se dirait sinon d'un état que personne n'a vu vert.
 
 ## 4. Laisser de quoi revenir en arrière, ou solder
 
