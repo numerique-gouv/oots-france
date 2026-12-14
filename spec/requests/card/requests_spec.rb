@@ -21,6 +21,14 @@ RSpec.describe 'The click on the request card' do
     expect(contract_demands.last.headers['Authorization']).to eq('Bearer jeton-du-portail')
   end
 
+  it 'asks in the line and outside the procedure the demonstration card names (OOTS-395 RG12, RG13)' do
+    stub_evidence_request
+
+    click(jeton: 'jeton-du-portail', specification: 'oots-edm:v1.2', exigenceHorsDemarche: '1')
+
+    expect(evidence_request_query).to include('specification' => 'oots-edm:v1.2', 'exigenceHorsDemarche' => true)
+  end
+
   it 'keeps what it asked, and neither the identity nor the evidence (OOTS-351 RG43)' do
     stub_evidence_request
 

@@ -10,6 +10,8 @@
 class CardCombinationWording
   STATUSES = ResolutionAnswer::STATUSES
 
+  NAMED = %i[requestable line_not_spoken unannounced_specification].freeze
+
   # One evidence type of the combination, as the resolution names it.
   class Line
     def initialize(entry, asked_entry, answers)
@@ -32,14 +34,13 @@ class CardCombinationWording
 
     def status = entry['statut']
 
-    # Named, and so offered — `ligne_non_parlee` names a provider the card then
-    # says it cannot ask.
+    # Named, and so offered — `ligne_non_parlee` and `specification_non_annoncee`
+    # name a provider the card then says it cannot ask.
     def nameable?
-      provider.present? && evidence_type.present? &&
-        [STATUSES[:requestable], STATUSES[:line_not_spoken]].include?(status)
+      provider.present? && evidence_type.present? && STATUSES.values_at(*NAMED).include?(status)
     end
 
-    def unspoken? = status == STATUSES[:line_not_spoken]
+    def unspoken? = STATUSES.values_at(:line_not_spoken, :unannounced_specification).include?(status)
 
     def published_nothing? = status == STATUSES[:no_provider]
 

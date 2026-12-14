@@ -53,7 +53,8 @@ module BuildsRequestCards
   end
 
   def resolve(country_code, requirement_id, answers)
-    resolution_client.fetch(procedure_code: carried.procedure_code, country_code:, requirement_id:, answers:)
+    resolution_client.fetch(procedure_code: carried.procedure_code, country_code:, requirement_id:, answers:,
+      specification: carried.specification, outside_procedure: carried.outside_procedure?)
   end
 
   # Logged as much as said: the card says only that OOTS is unavailable, or
@@ -243,8 +244,10 @@ module BuildsRequestCards
     false
   end
 
+  # The line the card asked in, or the one France prefers where it asked none.
   def unspoken(wording)
-    wording.lines.select(&:unspoken?).to_h { |line| [line.evidence_type_uuid, EdmSpecification.preferred] }
+    version = carried.specification || EdmSpecification.preferred
+    wording.lines.select(&:unspoken?).to_h { |line| [line.evidence_type_uuid, version] }
   end
 
   def questions(wording) = CardQuestions.new(wording).by_line

@@ -29,7 +29,14 @@ module Card
 
     def ask_the_contract
       client.fetch(procedure_code: context.procedure_code, country_code: context.country_code, token: context.token,
-        requirement_id: named['exigence'], evidence_type_id: evidence_type['id'], provider_classifications: answers)
+        requirement_id: named['exigence'], evidence_type_id: evidence_type['id'], provider_classifications: answers,
+        **demonstration_parameters)
+    end
+
+    # The line and the requirement outside its procedure the demonstration's
+    # cards ask for, and no other portal's.
+    def demonstration_parameters
+      { specification: context.specification&.identifier, outside_procedure: context.outside_procedure.present? }
     end
 
     def named = context.named

@@ -17,6 +17,12 @@ RSpec.describe 'The loader of the request card' do
     end
   end
 
+  it 'serves the version that carries the two attributes of the demonstration beside it (OOTS-395 RG15)' do
+    get card_loader_path(version: 'v1.0.7', extension: 'js')
+
+    expect(response.body).to include("query.set('specification'", "query.set('exigenceHorsDemarche'")
+  end
+
   it 'is readable from any origin, and kept for ever' do
     get card_loader_path(version: 'v1.0.6', extension: 'js')
 
