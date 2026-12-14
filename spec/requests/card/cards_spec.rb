@@ -157,6 +157,17 @@ RSpec.describe 'The page of the request card' do
       expect(page_html.css('select[name="pays"]')).to be_empty
     end
 
+    it 'resumes the card on the answers its memory keeps' do
+      stub_resolution
+      card_request(provider_classifications: { 'q-1' => 'Sorbonne' })
+      stub_exchange_state(exchange_id, statut: 'sent')
+
+      post card_resume_path, params: card_parameters(jetons: { exchange_id => card_call_token(exchange_id) })
+
+      answered = { 'classificationFournisseur' => { CardContractStubs::DIPLOMA => { 'q-1' => 'Sorbonne' } } }
+      expect(a_request(:get, /#{CardContractStubs::RESOLUTION_PATH}/o).with(query: hash_including(answered))).to have_been_made
+    end
+
     it 'offers no button again for a document whose exchange the memory forgot, the other still kept' do
       forgotten = 'aaaaaaaa-0000-4000-8000-000000000004'
       named = card_named(card_type, card_type(CardContractStubs::TRANSCRIPT, intitule: 'Transcript'))

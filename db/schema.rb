@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,7 +73,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
     t.string "evidence_type_language"
     t.string "provider_name"
     t.string "provider_language"
-    t.jsonb "provider_classifications", default: {}, null: false
     t.jsonb "preview_descriptions", default: [], null: false
     t.text "preview_address"
     t.string "preview_method"
@@ -81,6 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
     t.datetime "returned_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "provider_classifications"
     t.index ["created_at"], name: "index_card_requests_on_created_at"
     t.index ["exchange_id"], name: "index_card_requests_on_exchange_id", unique: true
   end

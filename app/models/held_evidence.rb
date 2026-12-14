@@ -6,8 +6,7 @@
 # withdrawn by its server —, which decides whether a withdrawal
 # journals the delivery and whether the sweep journals the erasure.
 #
-# Outside the journal, the only record of the requesting side that keeps
-# personal data: the evidence is the user's document. It is encrypted like
+# The evidence is the user's document. It is encrypted like
 # `PreviewSession#document`, and lives apart from `Exchange`, which carries no personal data, so that erasing it
 # destroys a row rather than empties a column. The TDD say nothing of an
 # intermediary keeping evidence at rest; the encryption and the term are this
