@@ -15,6 +15,7 @@ const BLOCK = '[data-demo-request-block]'
 export default class extends DemoRequestController {
   connect() {
     this.confirmed = new Set()
+    this.clicksOnDocument = new Map()
     super.connect()
     this.confirmAwaited(this.element)
   }
@@ -70,9 +71,12 @@ export default class extends DemoRequestController {
   // frame obtains for the block's exchange, and shown as it arrived (RG6).
   //
   // The window is opened in the gesture itself, before the token is waited
-  // for: opened after, the browser's popup blocker refuses it. Where the route
-  // no longer hands the document over — its term passed meanwhile —, the
-  // window closes and the zone is read again, which renders it without a link.
+  // for: opened after, the browser's popup blocker refuses it, and it closes
+  // whenever no document arrives. A click that obtains none leaves the block as
+  // it was and says so, its links kept for another try (OOTS-407); a document
+  // the route says erased takes the links away. The zone is never read again
+  // for it: without a token that reading would say OOTS unavailable for a
+  // document the user did receive.
   open(event) {
     event.preventDefault()
     const opened = window.open('', '_blank')
@@ -100,25 +104,43 @@ export default class extends DemoRequestController {
     })
   }
 
+  // The block is looked up again once the answer is in: a reading of the zone
+  // may have replaced it meanwhile. Only the latest click on a block's document
+  // shows or hides the message, an earlier one answering late would contradict
+  // it.
   held(link, show, abandon = () => {}) {
     const exchange = link.closest(BLOCK).dataset.exchange
+    const click = (this.clicksOnDocument.get(exchange) || 0) + 1
+    this.clicksOnDocument.set(exchange, click)
+    const latest = () => this.clicksOnDocument.get(exchange) === click
+    const block = () => this.element.querySelector(`${BLOCK}[data-exchange="${exchange}"]`)
+    const unloaded = () => {
+      const current = block()
+      return current ? this.within(current, this.unloadedTargets) : []
+    }
+    this.hide(unloaded())
 
     this.frame.token(exchange)
       .then((token) => {
-        if (!token) throw new Error('card: no call token for the document')
+        if (!token) throw new Error(`card: no call token for the document of ${exchange}`)
 
         return fetch(link.href, { headers: { 'Authorization': `Bearer ${token}` } })
       })
-      .then((response) => {
-        if (!response.ok) throw new Error(`card: the document route answered ${response.status}`)
+      .then(async (response) => {
+        if (response.status === 410 && await erased(response)) {
+          abandon()
+          withdrawLinks(block())
+          return
+        }
+        if (!response.ok) throw new Error(`card: the document route answered ${response.status} for ${exchange}`)
 
-        return response.blob()
+        show(URL.createObjectURL(await response.blob()))
+        if (latest()) this.hide(unloaded())
       })
-      .then((blob) => show(URL.createObjectURL(blob)))
       .catch((error) => {
         console.error(error)
         abandon()
-        this.ask(this.urlValue)
+        if (latest()) this.show(unloaded())
       })
   }
 
@@ -130,4 +152,13 @@ export default class extends DemoRequestController {
 
 function exchangesOf(root) {
   return [...root.querySelectorAll(`${BLOCK}[data-exchange]`)].map((block) => block.dataset.exchange)
+}
+
+function erased(response) {
+  return response.json().then((body) => body?.code === 'document_efface', () => false)
+}
+
+function withdrawLinks(block) {
+  block?.querySelectorAll('[data-action~="demo-request#open"], [data-action~="demo-request#download"]')
+    .forEach((link) => (link.closest('.demo-request__actions') || link).remove())
 }

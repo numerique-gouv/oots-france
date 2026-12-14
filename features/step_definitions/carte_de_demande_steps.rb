@@ -167,3 +167,91 @@ end
 Alors('le contrat ne reçoit aucune demande') do
   expect(contract_demands).to be_empty
 end
+
+DOCUMENT_ADDRESS = '*/api/v1/demandes/*/document'.freeze
+
+def document_requests = intercepted_requests(pattern: DOCUMENT_ADDRESS)
+
+def receive_document_on_card(**language)
+  @card_locale = language.fetch(:lang, :fr)
+  visit fake_portal_path(**language)
+  within_card do
+    click_button I18n.t('components.demo_request_zone.submit', locale: @card_locale)
+    expect(page).to have_css('[data-demo-request-block][data-state="delivered"] a[download]')
+  end
+end
+
+def unloaded_message = I18n.t('components.card_request.unloaded')
+
+Étantdonné('le document reçu sur la carte de la page du portail de test') do
+  receive_document_on_card
+end
+
+Étantdonné('le document reçu sur la carte de la page anglaise du portail de test') do
+  receive_document_on_card(lang: 'en')
+end
+
+Étantdonné('la demande du document refusée par le statut {int}') do |status|
+  document_requests.answer(status:, body: '')
+end
+
+Étantdonné('la demande du document coupée avant toute réponse') do
+  document_requests.cut
+end
+
+Étantdonné('le document que la France garde effacé depuis') do
+  Exchange.find_by!(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE).update!(evidence_held_until: 1.minute.ago)
+end
+
+def click_document_link(key)
+  @windows_before = windows.size
+  @chosen_link = I18n.t(key, locale: @card_locale)
+  within_card { click_link @chosen_link }
+end
+
+Quand("l'usager ouvre le document depuis la carte sans l'obtenir") do
+  click_document_link('components.demo_request_zone.open')
+end
+
+Quand("l'usager enregistre le document depuis la carte sans l'obtenir") do
+  click_document_link('components.card_request.download')
+end
+
+Alors("la carte de demande offre encore d'ouvrir et d'enregistrer le document") do
+  within_card do
+    expect(page).to have_link(I18n.t('components.demo_request_zone.open', locale: @card_locale))
+    expect(page).to have_link(I18n.t('components.card_request.download', locale: @card_locale))
+  end
+end
+
+Alors("la carte de demande n'offre plus d'ouvrir ni d'enregistrer le document") do
+  within_card do
+    expect(page).to have_no_link(I18n.t('components.demo_request_zone.open'))
+    expect(page).to have_no_link(I18n.t('components.card_request.download'))
+  end
+end
+
+Alors("la carte de demande n'affiche pas {string}") do |text|
+  within_card { expect(page).to have_no_text(text) }
+end
+
+# The message is said where a screen reader listens for the zone's changes, and
+# showing it moves nothing: the focus stays on the link the user chose.
+Alors('la carte de demande annonce le message sans ôter le focus du lien choisi') do
+  within_card do
+    expect(page).to have_css('[aria-live] [data-demo-request-target="unloaded"]', text: unloaded_message)
+    expect(page.evaluate_script('document.activeElement.textContent').strip).to eq(@chosen_link)
+  end
+end
+
+# The window opened in the gesture closes once no document came, and the
+# browser reports its closing a moment later.
+Alors('aucune nouvelle fenêtre ne reste ouverte') do
+  page.document.synchronize do
+    raise Capybara::ExpectationNotMet, "#{windows.size} fenêtres ouvertes" unless windows.size == @windows_before
+  end
+end
+
+Alors("la page du portail de test ne reçoit pas l'événement {string}") do |name|
+  expect(page).to have_no_css('#evenements li', text: name)
+end

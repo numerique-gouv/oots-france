@@ -43,6 +43,18 @@ RSpec.describe 'The waiting of the request card' do
       'data-action' => have_attributes(value: 'demo-request#open'), 'target' => have_attributes(value: '_blank')))
   end
 
+  it 'carries, hidden, the sentence for a document the card could not load' do
+    card_request
+    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf',
+      documentARetirerAvant: 1.hour.from_now.iso8601)
+
+    read(exchange_id => card_call_token(exchange_id))
+
+    unloaded = response.parsed_body.at_css('[data-demo-request-target="unloaded"]')
+    expect(unloaded).to have_attributes(text: include("Le document n'a pas pu être chargé. Vous pouvez réessayer."),
+      attributes: include('hidden'))
+  end
+
   # A viewer opened on a `blob:` address names the file after the address.
   it 'offers to save it under the title of its type and the extension of its format' do
     card_request(combination: card_named(card_type(intitule: 'FR - Statut étudiant (MESRI) / attestation')))
@@ -76,7 +88,7 @@ RSpec.describe 'The waiting of the request card' do
     read(exchange_id => card_call_token(exchange_id))
 
     expect(response.body).to include('Document récupéré avec succès')
-    expect(response.body).not_to include('Ouvrir le document', 'Télécharger')
+    expect(response.body).not_to include('Ouvrir le document', 'Télécharger', "n'a pas pu être chargé")
   end
 
   it 'says the refusal in a sentence of its own, with the code, and sends nobody elsewhere (OOTS-351 RG33)' do

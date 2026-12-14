@@ -67,6 +67,8 @@ class DemoRequestComponent < ViewComponent::Base
 
   def evidence_download_name = nil
 
+  def fetched_evidence? = false
+
   # Where a zone that lost the service sends the user to start again.
   def reload_path = helpers.demo_path(:documents)
 

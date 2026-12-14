@@ -45,7 +45,7 @@ const POLLED = ['pending', 'preview']
 const ATTEMPTS = 3
 
 export default class extends Controller {
-  static targets = ["button", "loading", "failure", "disconnected"]
+  static targets = ["button", "loading", "failure", "disconnected", "unloaded"]
   static values = { url: String }
 
   connect() {

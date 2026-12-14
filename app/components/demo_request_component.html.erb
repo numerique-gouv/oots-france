@@ -39,6 +39,14 @@
       <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
             class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: evidence_link_data %>
     <% end %>
+    <% if fetched_evidence? %>
+      <%# Said by the controller when a click obtains no document, the links left
+          in place for another try. %>
+      <%= tag.p class: 'fr-mb-0 demo-request__state', hidden: true, data: { demo_request_target: 'unloaded' } do %>
+        <span class="fr-icon-error-warning-line demo-request__failed" aria-hidden="true"></span>
+        <%= t('components.card_request.unloaded') %>
+      <% end %>
+    <% end %>
 
     <p class="fr-mb-0 demo-request__state">
       <span class="fr-icon-check-line demo-request__check" aria-hidden="true"></span>
