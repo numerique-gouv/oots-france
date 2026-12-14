@@ -8,7 +8,7 @@ module Admin
     # card from it, and asks for nothing until its button is clicked. Taking it
     # off deletes that row and nothing else — a request it opened goes on, in
     # `demo_requests` and in the exchange log, and a card of the same
-    # requirement added again stands in the country of that request.
+    # requirement added again follows it.
     #
     # `::Demo::` and not `Demo::`: this file lives in `Admin::Demo`, which would
     # otherwise answer for the name.
@@ -56,17 +56,11 @@ module Admin
           return redirect_to(demo_path(:documents))
         end
 
-        ::Demo::Card.add(journey_id: journey.id, requirement:, country_code: card_country)
+        ::Demo::Card.add(journey_id: journey.id, requirement:)
         back_to_the_card
       end
 
       def carried? = ::Demo::Card.exists?(journey_id: journey.id, requirement_uuid:)
-
-      # Where the last request of the requirement went, whatever became of it;
-      # the deployment's own country otherwise.
-      def card_country
-        ::Demo::Request.last_country(journey_id: journey.id, requirement_uuid:) || ::Declaration::COUNTRY
-      end
 
       def report_unreachable_catalogue(error)
         Rails.logger.warn(LogLine.t('controllers.admin.demo.catalogue_unreachable', error: error.message))

@@ -173,7 +173,7 @@ RSpec.describe 'Admin::Demo::Identifications' do
 
       # CA3
       it 'forgets the identity, the journey and its cards' do
-        Demo::Card.create!(journey_id: journey.id, requirement_uuid: SecureRandom.uuid, country_code: 'FI')
+        Demo::Card.create!(journey_id: journey.id, requirement_uuid: SecureRandom.uuid, added_at: Time.current)
 
         sign_out_of_france_connect
 
@@ -213,14 +213,14 @@ RSpec.describe 'Admin::Demo::Identifications' do
         expect(session[:france_connect_logout_home]).to be_nil
       end
 
-      # CA6: the same identity, a new conversation.
-      it 'opens the next journey under a new conversation, even for the same identity' do
-        left = journey.conversation_id
+      # CA6: the same identity, a new journey — whose cards resume on nothing.
+      it 'opens the next journey under a new identifier, even for the same identity' do
+        left = journey.id
         sign_out_of_france_connect
 
         identify_demo_user
 
-        expect(journey.conversation_id).not_to eq(left)
+        expect(journey.id).not_to eq(left)
       end
 
       # CA7

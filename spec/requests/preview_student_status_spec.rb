@@ -169,8 +169,7 @@ RSpec.describe 'The preview space for the student status' do
       sign_in
       identify_demo_user(userinfo: martin_jacques.merge('birthplace' => 'Aarhus'))
       stub_real_france_connect
-      registered_request(SecureRandom.uuid, preview_address: session.location,
-        journey_id: Demo::Journey.from_session(request.session[:demo_journey]).id)
+      card_previewed_at(session.location, journey_id: Demo::Journey.from_session(request.session[:demo_journey]).id)
       get space_path
 
       expect(response).to have_http_status(:ok)

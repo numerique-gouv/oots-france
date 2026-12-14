@@ -17,6 +17,21 @@ RSpec.describe 'The loader of the request card' do
     end
   end
 
+  it 'serves the version that carries the two attributes of the demonstration beside it (OOTS-395 RG15)' do
+    get card_loader_path(version: 'v1.0.7', extension: 'js')
+
+    expect(response.body).to include("query.set('specification'", "query.set('exigenceHorsDemarche'")
+  end
+
+  it 'keeps the digests of that version too' do
+    { 'js' => 'sha384-dWMpQcybCTDi5OgWqfBxc+FqA9PvGfJBIEaU/Vc321A0e4ZO96qkh2j5V7FA9FC7',
+      'css' => 'sha384-09PCaBNXDMAWxEVvucnO7wq3K2IYGvzH2nLCF3s9ckXPtCHUapZno1vtKgjOP0cm' }.each do |extension, digest|
+      get card_loader_path(version: 'v1.0.7', extension:)
+
+      expect("sha384-#{Digest::SHA384.base64digest(response.body)}").to eq(digest)
+    end
+  end
+
   it 'is readable from any origin, and kept for ever' do
     get card_loader_path(version: 'v1.0.6', extension: 'js')
 

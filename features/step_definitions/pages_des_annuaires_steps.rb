@@ -140,12 +140,18 @@ Alors("la zone d'attente ne s'affiche plus, et annonce {string}") do |sentence|
   expect(page).to have_no_css('.deferred-content__spinner')
 end
 
+# The request cards included: a reader sees what their frames show as part of
+# the page, whatever origin serves them.
 Alors('la page affiche {string}') do |sentence|
-  expect(page).to have_text(sentence)
+  next expect(page).to(have_text(sentence)) if card_frames(wait: false).empty?
+
+  wait_until(-> { "La page n'affiche pas « #{sentence} » : #{shown_text}" }) { shown_text.include?(sentence) }
 end
 
 Alors("la page n'affiche pas {string}") do |sentence|
-  expect(page).to have_no_text(sentence)
+  next expect(page).to(have_no_text(sentence)) if card_frames(wait: false).empty?
+
+  wait_until(-> { "La page affiche « #{sentence} »." }) { shown_text.exclude?(sentence) }
 end
 
 Alors("la page affiche l'alerte {string}") do |title|

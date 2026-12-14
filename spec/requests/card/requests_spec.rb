@@ -21,6 +21,14 @@ RSpec.describe 'The click on the request card' do
     expect(contract_demands.last.headers['Authorization']).to eq('Bearer jeton-du-portail')
   end
 
+  it 'asks in the line and outside the procedure the demonstration card names (OOTS-395 RG12, RG13)' do
+    stub_evidence_request
+
+    click(jeton: 'jeton-du-portail', specification: 'oots-edm:v1.2', exigenceHorsDemarche: '1')
+
+    expect(evidence_request_query).to include('specification' => 'oots-edm:v1.2', 'exigenceHorsDemarche' => true)
+  end
+
   it 'keeps what it asked, and neither the identity nor the evidence (OOTS-351 RG43)' do
     stub_evidence_request
 
@@ -62,6 +70,17 @@ RSpec.describe 'The click on the request card' do
     expect(Card::Request.count).to eq(0)
     expect(response.parsed_body.text).to include("OOTS n'est pas disponible")
     expect(response.body).to include('data-issue="indisponible"')
+  end
+
+  [422, 501].each do |status|
+    it "keeps nothing of a request the contract answers #{status}, and says OOTS unavailable" do
+      stub_evidence_request(status:, body: { code: 'refus', erreur: 'Refusée' }.to_json)
+
+      click(jeton: 'jeton-du-portail')
+
+      expect(Card::Request.count).to eq(0)
+      expect(response.body).to include('data-issue="indisponible"')
+    end
   end
 
   it 'refuses a type the card did not show' do

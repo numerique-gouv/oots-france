@@ -6,7 +6,7 @@
 #
 # The types of a combination are asked for one after the other, in its order:
 # the blocks after the first whose document is not in hand are `queued`, which
-# `ReadsDemoRequest#demo_request_zone` decides.
+# `BuildsRequestCards#card_zone` decides.
 #
 # One zone per requirement the page can name, on its own address:
 # `requirement_uuid` is what says which card it answers for. A page carries

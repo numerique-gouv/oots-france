@@ -66,7 +66,7 @@ RSpec.describe EvidenceRequestBuilder do
   end
 
   # CA5 and CA8 of OOTS-181. The demonstration procedure is a requester like any
-  # other, and its entry in `DONNEES_REQUETEURS` is the whole of what the `ER`
+  # other, and its registration is the whole of what the `ER`
   # agent is written from: nothing here is written for it in particular.
   describe 'the demonstration procedure as requester' do
     subject(:agent) do
@@ -75,10 +75,8 @@ RSpec.describe EvidenceRequestBuilder do
     end
 
     let(:demonstration) do
-      Directories::EvidenceRequesters.new(
-        { '00000000000003' => { 'nom' => 'Université de démonstration', 'url' => 'http://oots.test/demo' } },
-        demo_ids: ['00000000000003'],
-      ).find('00000000000003')
+      Demo::Registrations.register(Demo::Entrance::CONSOLE)
+      Directories::EvidenceRequesters.new.find('00000000000003')
     end
 
     # `R-EDM-REQ-C109` (FATAL) rend l'attribut `lang` obligatoire, `C108` le

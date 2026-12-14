@@ -144,11 +144,10 @@ if Rails.env.development?
     # France.
     #
     # Arrêté au départ de la requête, et non parce que la démarche s'y arrête :
-    # elle mène désormais jusqu'au justificatif remis. Mais ce qu'elle en garde
-    # vit dans `demo_requests`, une ligne par clic, que la zone de la carte
-    # correspondante ne retrouve que par le parcours en session et l'UUID de son
-    # exigence — aucune graine ne pose de parcours, donc aucune ne rendrait ces
-    # zones visibles. Le parcours complet se joue, il ne se sème pas :
+    # elle mène jusqu'au justificatif remis. Mais ce qu'elle en garde vit dans
+    # `demo_requests`, une ligne par échange qu'une carte a ouvert, sous le
+    # parcours en session et l'UUID de son exigence — aucune graine ne pose de
+    # parcours, donc aucune ne rendrait ces cartes visibles. Le parcours complet se joue, il ne se sème pas :
     # docs/espace_administration.md dit comment.
     { status: 'sent', country_code: 'FR', procedure_code: ProcedureCode::STUDY_FINANCING,
       specification: EdmSpecification::V2_0,
@@ -1175,6 +1174,14 @@ if Rails.env.development?
   puts "#{LcmSubmission.count} publication aux annuaires, restée sans réponse."
 end
 
+# The two entrances of the demonstration procedure, registered as every
+# deployment registers them (`rails demo:register`), the test database aside.
+unless Rails.env.test?
+  Demo::Registrations.register!.each do |registration|
+    puts "Démarche de démonstration inscrite sous #{registration.siret} : #{registration.name}"
+  end
+end
+
 # The service provider whose space `ProviderAgent.demonstration` opens, which
 # names that agent: its keys and its delivery on the addresses of the
 # demonstration procedure, under the `<URL_OOTS_FRANCE>/demo` it declares, its
@@ -1200,17 +1207,13 @@ end
 # demonstration procedure, whose route it names, and receives the evidence on
 # its own route. No row of the card's memory: only a request writes one.
 if Rails.env.development?
-  # The address the demonstration declares, the one the worker reaches the
-  # stack by; the deployment's own where it declares none.
-  demo_address = begin
-    Settings.evidence_requesters_data.dig(Demo::Entrance::CONSOLE.requester_id, 'url')
-  rescue ConfigurationError
-    nil
-  end || "#{Settings.oots_france_url}/demo"
+  # The address the demonstration registers, the one the worker reaches the
+  # stack by.
+  demo_address = Demo::Registrations.address
   portal = RequesterRegistration.find_or_initialize_by(siret: FakePortalController::SIRET)
   portal.update!(
-    name: 'Faux portail de démarche', jwks_url: "#{demo_address}/auth/cles_publiques",
-    delivery_url: "#{demo_address.delete_suffix('/demo')}/faux_portail/document",
+    name: 'Faux portail de démarche', jwks_url: "#{demo_address}#{Demo::Registrations::KEYS_PATH}",
+    delivery_url: "#{demo_address}/faux_portail/document",
     origins: [Settings.oots_france_url.sub('//localhost', '//127.0.0.1')],
   )
   portal.replace_procedures!(ProcedureCode::ADMITTED.index_with(nil))

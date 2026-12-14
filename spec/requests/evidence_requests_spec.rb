@@ -676,8 +676,6 @@ RSpec.describe 'POST /api/v1/demandes' do
 
     # CA5 of OOTS-349.
     it 'answers 403 to a SIRET nobody registered' do
-      allow(Settings).to receive(:evidence_requesters_data).and_return({})
-
       read_state(exchange, token: call_token(iss: '00000000000009'))
 
       expect(response).to have_http_status(:forbidden)
@@ -982,7 +980,6 @@ RSpec.describe 'POST /api/v1/demandes' do
     # the token is spent, and their refusals name nobody.
     {
       'from a SIRET nobody registered' => ['requeteur_inconnu', lambda {
-        allow(Settings).to receive(:evidence_requesters_data).and_return({})
         demand(parameters, token: requester_token(iss: '00000000000009'))
       }],
       'signed with a key the registration does not publish' => ['jeton_invalide', lambda {
@@ -1249,22 +1246,10 @@ RSpec.describe 'POST /api/v1/demandes' do
 
     # CA18.
     it 'refuses a SIRET nobody registered as requeteur_inconnu' do
-      allow(Settings).to receive(:evidence_requesters_data).and_return({})
-
       demand(parameters, token: requester_token(iss: '00000000000009'))
 
       expect(response).to have_http_status(:forbidden)
       expect(response.parsed_body['code']).to eq('requeteur_inconnu')
-    end
-
-    # CA23: `DONNEES_REQUETEURS` speaks for the demonstration alone.
-    it 'ignores a SIRET DONNEES_REQUETEURS declares beside the demonstration' do
-      allow(Settings).to receive(:evidence_requesters_data)
-        .and_return({ '00000000000009' => { 'nom' => 'Ancien', 'url' => 'https://ancien.example' } })
-
-      demand(parameters, token: requester_token(iss: '00000000000009'))
-
-      expect(response).to have_http_status(:forbidden)
     end
   end
 

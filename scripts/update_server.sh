@@ -251,8 +251,9 @@ else
 fi
 
 # Replayed after every `db:prepare`, for the reason lib/database_privileges.rb
-# gives.
-docker compose run --rm --no-deps web bundle exec rails db:privileges
+# gives. The two registrations of the demonstration procedure are put back
+# beside them: an update must not leave `/demonstration` without a requester.
+docker compose run --rm --no-deps web bundle exec rails db:privileges demo:register
 
 # Propshaft serves nothing in production, and the files land in the repository,
 # which the composition mounts over the image: they are compiled here, after the

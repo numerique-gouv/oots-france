@@ -104,28 +104,13 @@ URL_OOTS_FRANCE="${URL_OOTS_FRANCE-http://localhost:$PORT_OOTS_FRANCE}"
 # no fake, and a default must not fill it back in.
 URL_FAUX_FRANCE_CONNECT="${URL_FAUX_FRANCE_CONNECT-http://localhost:$PORT_FAUX_FRANCE_CONNECT/api/v2}"
 
-# Where the demonstration procedure receives what is addressed to it, which is
-# **not** a path under URL_OOTS_FRANCE: the evidence is delivered by the
-# background worker, in a container of its own where `localhost` is the worker.
-# A service name, as the fake requester of the end-to-end suite, which
-# registers itself in the database, already uses — see docs/test_e2e.md.
-URL_DEMARCHE="http://web:$PORT_OOTS_FRANCE/demo"
-
-# Written out rather than defaulted with `${VAR-…}`: the value carries braces of
-# its own, and the first `}` would close the expansion instead of the JSON
-# object — which produces a truncated directory nothing complains about until a
-# requester goes unrecognised.
-if ! printenv DONNEES_REQUETEURS >/dev/null 2>&1; then
-  DONNEES_REQUETEURS="{\"00000000000003\":{\"nom\":\"Université de démonstration\",\"url\":\"$URL_DEMARCHE\"},\"00000000000004\":{\"nom\":\"Démonstration publique d'OOTS-France\",\"url\":\"$URL_DEMARCHE\"}}"
-fi
-
 # The account the application's containers run under: whoever prepares the
 # environment, so that what the stack writes into the mounted repository is
 # theirs — the runner of `e2e.yml` is not uid 1000, a server's account rarely is.
 UTILISATEUR_CONTENEURS="${UTILISATEUR_CONTENEURS-$(id -u):$(id -g)}"
 
 export PORT_OOTS_FRANCE PORT_FAUX_FRANCE_CONNECT UTILISATEUR_CONTENEURS
-export URL_OOTS_FRANCE URL_FAUX_FRANCE_CONNECT DONNEES_REQUETEURS
+export URL_OOTS_FRANCE URL_FAUX_FRANCE_CONNECT
 
 # The continuous integration runner installs Ruby for itself; a development
 # machine has only Git and Docker as prerequisites, hence the fallback on the

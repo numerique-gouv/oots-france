@@ -62,7 +62,7 @@ RSpec.describe 'Admin::Demo::Cards' do
       get documents_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.css('main .requirement-card').size).to eq(2)
+      expect(cards.size).to eq(2)
       expect(added_label).to be_nil
       expect(Rails.logger).to have_received(:warn).with(/Catalogue de l'Evidence Broker illisible/)
     end
@@ -86,32 +86,21 @@ RSpec.describe 'Admin::Demo::Cards' do
 
   # CA7: a card like the others, under those of the procedure, with a cross.
   describe 'POST /admin/demo/v2.0/T1/cartes' do
-    it 'adds the card under those of the procedure, resolved in France, with a cross of its own' do
+    # OOTS-395 RG7: a request card like the others, asking outside the
+    # procedure, its cross outside the frame.
+    it 'adds the card under those of the procedure, outside it, with a cross of its own' do
       post cartes_path, params: { exigence: ajoutee }
 
       expect(response).to redirect_to(documents_path(anchor: "exigence-#{ajoutee}"))
       get documents_path
 
-      cartes = response.parsed_body.css('main .requirement-card')
-      expect(cartes.pluck('id')).to eq(["exigence-#{premiere}", "exigence-#{seconde}", "exigence-#{ajoutee}"])
-      expect(seen(cartes.last.at_css('.fr-card__title'))).to eq('(TEST) Test Requirement')
-      expect(cartes.last.at_css('.fr-card__desc .country-tag').text.squish).to include('France')
-      expect(cartes.last.text).to include('ne déclare aucun fournisseur')
-      expect(cartes.map { |carte| carte.css('.requirement-card__remove button').map { |b| b['title'] } })
+      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{premiere}", "exigence-#{seconde}", "exigence-#{ajoutee}"])
+      expect(cards.last['exigence']).to eq(requirement_uri(ajoutee))
+      expect(cards.pluck('exigence-hors-demarche')).to eq([nil, nil, 'true'])
+      expect(cards.map { |card| card.parent.css('button').map { |button| button['title'] } })
         .to eq([[], [], ['Retirer ce document']])
+      expect(cards.last.parent.at_css('button').text.squish).to eq('Retirer ce document')
       expect(options.pluck('value')).not_to include(ajoutee)
-    end
-
-    it 'never asks the Evidence Broker which procedure the added requirement belongs to' do
-      post cartes_path, params: { exigence: ajoutee }
-      get documents_path
-
-      asked = WebMock::RequestRegistry.instance.requested_signatures.hash.keys.map do |signature|
-        Rack::Utils.parse_nested_query(signature.uri.query.to_s)
-      end
-      first_queries = asked.select { |query| query['queryId'].to_s.include?('requirements-by-procedure') }
-      expect(first_queries.pluck('procedure-id').uniq).to contain_exactly('T1', nil)
-      expect(eb_asked('evidence-types-by-requirement', 'FR', ajoutee)).to have_been_made
     end
 
     # The form was rendered while the catalogue answered; the click may land
@@ -176,109 +165,36 @@ RSpec.describe 'Admin::Demo::Cards' do
       post cartes_path, params: { exigence: ajoutee }
 
       expect(response).to redirect_to(documents_path(anchor: "exigence-#{ajoutee}"))
-      expect(Demo::Card.added(journey_id).count).to eq(1)
+      get documents_path
+      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{premiere}", "exigence-#{seconde}", "exigence-#{ajoutee}"])
     end
   end
 
-  # CA8: the choice of a country resolves an added card from its own
-  # requirement, the procedure of the journey publishing it or not.
-  describe 'the country of an added card' do
-    before do
-      get documents_path
-      post cartes_path, params: { exigence: ajoutee }
-    end
-
-    it 'resolves it in the country chosen, without touching the cards of the procedure' do
-      patch pays_path(ajoutee), params: { pays: 'FI' }
-
-      expect(response.parsed_body.text).to include('Keha v. 2.0', 'Dummy PDF - FI')
-      expect(response.parsed_body.at_css('.requirement-card__remove button')['title']).to eq('Retirer ce document')
-    end
-
-    context 'when the Evidence Broker lists nothing for the procedure' do
-      let(:procedure) { 'U1' }
-
-      it 'resolves it all the same' do
-        patch pays_path(ajoutee), params: { pays: 'FI' }
-
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body.text).to include('Keha v. 2.0', 'Dummy PDF - FI')
-      end
-    end
-
-    # CA9: the card belongs to the journey, and its request leaves for what it
-    # showed.
-    it 'keeps it in its country on a reload, and asks for it there under the procedure of the journey' do
-      stub_oots_france_public_keys
-      stub_evidence_request
-      stub_exchange_state
-      patch pays_path(ajoutee), params: { pays: 'FI' }
-
-      get documents_path
-      carte = response.parsed_body.at_css("main #exigence-#{ajoutee}")
-      expect(carte.at_css('select option[selected]')['value']).to eq('FI')
-
-      post admin_demo_demande_path(exigence: ajoutee, type: named_type(ajoutee), version: 'v2.0', procedure:)
-
-      expect(evidence_request_query).to include(
-        'idExigence' => requirement_uri(ajoutee), 'exigenceHorsDemarche' => true,
-        'codePays' => 'FI', 'codeDemarche' => 'T1',
-      )
-      expect(response.parsed_body.text).to include('Demande du document en cours')
-    end
-  end
-
-  # CA10: taking a card off touches no exchange, and the card comes back as its
-  # register says.
+  # CA10: taking a card off touches no exchange, and the card added again
+  # resumes on the exchanges it opened.
   describe 'DELETE /admin/demo/v2.0/T1/cartes/:exigence' do
     before do
-      stub_oots_france_public_keys
-      stub_evidence_request
       get documents_path
       post cartes_path, params: { exigence: ajoutee }
-      patch pays_path(ajoutee), params: { pays: 'FI' }
-      get documents_path
+      registered_request('echange-ajoute', journey_id:, requirement_uuid: ajoutee)
     end
 
     it 'takes the card off, leaving its request and asking the contract nothing' do
-      stub_exchange_state(statut: 'pending')
-      post admin_demo_demande_path(exigence: ajoutee, type: named_type(ajoutee), version: 'v2.0', procedure:)
-      demands = contract_demands.size
-
       delete carte_path(ajoutee)
 
       expect(response).to redirect_to(documents_path)
       get documents_path
       expect(response.parsed_body.css("main #exigence-#{ajoutee}")).to be_empty
       expect(Demo::Request.where(requirement_uuid: ajoutee).count).to eq(1)
-      expect(contract_demands.size).to eq(demands)
+      expect(a_request(:any, %r{/api/v1/demandes})).not_to have_been_made
     end
 
-    it 'brings it back in the country of its request, waiting, when added again' do
-      stub_exchange_state(statut: 'pending')
-      post admin_demo_demande_path(exigence: ajoutee, type: named_type(ajoutee), version: 'v2.0', procedure:)
+    it 'brings it back on the exchange it opened, when added again' do
       delete carte_path(ajoutee)
-
       post cartes_path, params: { exigence: ajoutee }
       get documents_path
 
-      carte = response.parsed_body.at_css("main #exigence-#{ajoutee}")
-      expect(carte.at_css('.fr-card__desc .country-tag').text.squish).to include('Finlande')
-      expect(carte.css('select')).to be_empty
-      expect(carte.text).to include('Demande du document en cours')
-    end
-
-    it 'brings a refused one back in its country, offering to ask again and the list' do
-      stub_exchange_state(statut: 'failed')
-      post admin_demo_demande_path(exigence: ajoutee, type: named_type(ajoutee), version: 'v2.0', procedure:)
-      delete carte_path(ajoutee)
-
-      post cartes_path, params: { exigence: ajoutee }
-      get documents_path
-
-      carte = response.parsed_body.at_css("main #exigence-#{ajoutee}")
-      expect(carte.at_css('select option[selected]')['value']).to eq('FI')
-      expect(carte.at_css('.demo-request button').text.squish).to eq('Redemander le document')
+      expect(response.parsed_body.at_css("main #exigence-#{ajoutee} oots-justificatif")['echange']).to eq('echange-ajoute')
     end
 
     it 'leaves the cards of the procedure where they are' do
@@ -307,19 +223,13 @@ RSpec.describe 'Admin::Demo::Cards' do
 
   def carte_path(uuid) = admin_demo_carte_path(exigence: uuid, version: 'v2.0', procedure:)
 
-  def pays_path(uuid) = admin_demo_pays_path(exigence: uuid, version: 'v2.0', procedure:)
-
   def added_label = response.parsed_body.at_css("main label[for='exigence-a-ajouter']")
 
   def options = response.parsed_body.css('main select#exigence-a-ajouter option')
 
-  def journey_id = Demo::Journey.from_session(session[:demo_journey]).id
+  def cards = response.parsed_body.css('main oots-justificatif')
 
-  def eb_asked(query, country, uuid)
-    a_request(:get, "#{DirectoryStubs::ACCEPTANCE}/eb/rest/search").with(query: hash_including(
-      'queryId' => a_string_including(query), 'country-code' => country, 'requirement-id' => requirement_uri(uuid),
-    ))
-  end
+  def journey_id = Demo::Journey.from_session(session[:demo_journey]).id
 
   # The first query of the Evidence Broker under one procedure, told apart from
   # the catalogue, which asks it with no procedure at all.

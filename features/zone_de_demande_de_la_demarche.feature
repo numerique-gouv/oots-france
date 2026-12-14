@@ -2,30 +2,32 @@
 @javascript
 Fonctionnalité: Demander un justificatif depuis la démarche de démonstration dans un navigateur
 
-  La zone de demande de la page des justificatifs est l'endroit de la console
-  où le navigateur décide le plus par lui-même : l'attente prend la place du
-  bouton avant qu'aucune réponse ne soit revenue, l'adresse de la zone est
-  interrogée tant que la demande court, une seule interrogation à la fois, et
-  une suite d'échecs fait renoncer la zone en offrant le retour à la page. Deux
-  cartes cliquées coup sur coup y suivent chacune sa propre demande, quel que
-  soit l'ordre dans lequel les réponses reviennent. Le choix du pays
-  fournisseur s'y joue aussi : la carte nomme ce que le pays choisi publie, sur
-  chaque carte de la page, et la demande part vers lui ; un choix resté sans
-  réponse laisse la carte dans son pays et le dit à côté de la liste. Une
-  carte ajoutée depuis le catalogue de l'Evidence Broker s'y tient sous celles
-  de la démarche, change de pays, se demande et se retire comme elles. Le
-  serveur décide de tout le reste, et ce qu'il dit déjà à l'écran n'est jamais
-  reconstruit. Sur la page où l'usager clique le bouton d'une carte, la liste
-  des pays de cette carte, et celle des combinaisons quand elle en offre une,
-  sont désactivées tant que la demande court ou que son justificatif est remis.
-  Le choix du type de justificatif s'y joue de même, quand le pays en publie
-  plusieurs pour l'exigence : rien n'est choisi à la place de l'usager, la
-  carte se résout sur le type qu'il choisit, et la demande part avec lui. La
-  question que le Data Service Directory pose avant de pouvoir désigner le
-  fournisseur s'y pose aussi, sur la carte, dans la forme que son type
-  demande : la réponse de l'usager résout la carte, et la demande part avec
-  elle. Une réponse différée du fournisseur s'y dit avec sa date, comme une
-  demande réglée, et le justificatif ne se redemande que sur un clic.
+  La page des justificatifs pose une carte de demande par exigence, comme un
+  portail la pose : servie d'une autre origine que la page, la carte est
+  l'endroit de la démarche où le navigateur décide le plus par lui-même.
+  L'attente prend la place du bouton avant qu'aucune réponse ne soit revenue,
+  l'état de la demande est relu tant qu'elle court, une seule relecture à la
+  fois, et une suite d'échecs fait renoncer la carte en offrant de la
+  recharger. Deux cartes cliquées coup sur coup y suivent chacune sa propre
+  demande, quel que soit l'ordre dans lequel les réponses reviennent, et la
+  page relue les reprend sur leurs échanges ; une carte sans demande revient,
+  elle, à ce qu'elle offrait d'abord. Le choix du pays fournisseur s'y joue
+  aussi : la carte nomme ce que le pays choisi publie, et la demande part vers
+  lui ; un choix resté sans réponse laisse la carte dans son pays et le dit à
+  côté de la liste. Une carte ajoutée depuis le catalogue de l'Evidence Broker
+  se tient sous celles de la démarche, change de pays, se demande et se retire
+  comme elles. La liste des pays d'une carte, et celle des combinaisons quand
+  elle en offre une, sont désactivées tant que la demande court ou que son
+  justificatif est remis. Le choix du type de justificatif s'y joue de même,
+  quand le pays en publie plusieurs pour l'exigence : rien n'est choisi à la
+  place de l'usager, la carte se résout sur le type qu'il choisit, et la
+  demande part avec lui. La question que le Data Service Directory pose avant
+  de pouvoir désigner le fournisseur s'y pose aussi, dans la forme que son
+  type demande : la réponse de l'usager résout la carte, et la demande part
+  avec elle. Une réponse différée du fournisseur s'y dit avec sa date, et le
+  justificatif ne se redemande que sur un clic. Le document que la France garde
+  s'ouvre et s'enregistre depuis la carte ; sans identité attestée, rien ne
+  part.
 
   Ces scénarios demandent un navigateur sans tête, et rien de plus : ni
   passerelle, ni annuaire réel, ni FranceConnect+ réel. docs/test_e2e.md les
@@ -46,7 +48,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et le contrat n'a reçu aucune demande
     Quand la soumission retenue est libérée
     Alors le contrat a reçu la demande
-    Et la zone annonce toujours la même attente
+    Et la zone annonce qu'elle attend
     Et la liste des pays de la carte est désactivée
 
   Scénario: une interrogation qui dit la même attente ne remplace rien, et une seule court à la fois
@@ -59,7 +61,6 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Quand le justificatif est remis
     Et que l'interrogation retenue est libérée
     Alors la page affiche "Document récupéré avec succès"
-    Et la page affiche "Ouvrir le document"
     Et la page des justificatifs n'a pas été rechargée
     Et la zone n'a pas été remplacée, seulement son contenu
     Et aucune autre interrogation ne part
@@ -131,14 +132,6 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Quand l'usager recharge la page des justificatifs
     Alors les deux zones annoncent qu'elles attendent
 
-  Scénario: une session finie pendant l'attente mène à la page de connexion dans la fenêtre
-    Étant donné une demande en cours
-    Et une interrogation retenue devant le navigateur
-    Quand la session de l'agent prend fin
-    Et que l'interrogation retenue est libérée
-    Alors la page de connexion s'affiche
-    Et la page n'affiche pas "Cette page n'a pas pu joindre le service."
-
   Scénario: la carte nomme ce que publie le pays choisi, et la demande part vers lui
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
     Alors la carte nomme le pays "Finlande (FI)"
@@ -192,15 +185,6 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la carte affiche "Le pays n'a pas pu être changé : cette page n'a pas pu joindre le service."
     Et la liste des pays de la carte affiche "Finlande (FI)"
     Et la page affiche "Keha v. 2.0"
-
-  Scénario: un choix de pays refusé par la page la recharge, et une session finie mène à la page de connexion
-    Étant donné le choix du pays répondu en "422" sans l'en-tête "Deferred-Fragment" devant le navigateur
-    Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
-    Alors la page des justificatifs a été rechargée
-    Et la page n'affiche pas "Le pays n'a pas pu être changé"
-    Quand la session de l'agent prend fin
-    Et que l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
-    Alors la page de connexion s'affiche
 
   Scénario: la liste des pays d'une carte dont la demande est refusée redevient active sans recharger la page
     Étant donné une demande en cours
@@ -316,38 +300,6 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la carte affiche "Le document n'a pas pu être changé : cette page n'a pas pu joindre le service."
     Et la liste des combinaisons de la carte affiche "Test Evidence Austria (AT)"
 
-  Scénario: un choix de type refusé par la page la recharge, et une session finie mène à la page de connexion
-    Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte
-    Et le choix de la combinaison répondu en "422" sans l'en-tête "Deferred-Fragment" devant le navigateur
-    Quand l'usager choisit "Autriche (AT)" dans la liste des pays de la carte
-    Et que l'usager choisit "Test Evidence Austria (AT)" dans la liste des combinaisons de la carte
-    Alors la page des justificatifs a été rechargée
-    Et la page n'affiche pas "Le document n'a pas pu être changé"
-    Quand la session de l'agent prend fin
-    Et que l'usager choisit "Test Evidence Austria (AT)" dans la liste des combinaisons de la carte
-    Alors la page de connexion s'affiche
-
-  Scénario: le type choisi tient au rechargement, et un autre pays ou une nouvelle identification le défont
-    Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte
-    Quand l'usager choisit "Autriche (AT)" dans la liste des pays de la carte
-    Et que l'usager choisit "Test Evidence Austria (AT)" dans la liste des combinaisons de la carte
-    Et que l'usager recharge la page des justificatifs
-    Alors la liste des combinaisons de la carte affiche "Test Evidence Austria (AT)"
-    Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
-    Alors la liste des pays de la carte affiche "Finlande (FI)"
-    Et la carte n'offre pas de liste des combinaisons
-    Et la page affiche "Keha v. 2.0"
-    Quand l'usager choisit "Autriche (AT)" dans la liste des pays de la carte
-    Alors la liste des combinaisons de la carte affiche "Sélectionnez un document"
-    Et la page n'affiche aucun bouton de demande
-    Quand l'usager choisit "Test Evidence Austria (AT)" dans la liste des combinaisons de la carte
-    Et que l'usager s'identifie de nouveau, dans un parcours en 1.2
-    Alors la liste des pays de la carte affiche "France (FR)"
-    Et la carte n'offre pas de liste des combinaisons
-    Quand l'usager choisit "Autriche (AT)" dans la liste des pays de la carte
-    Alors la liste des combinaisons de la carte affiche "Sélectionnez un document"
-    Et la page n'affiche aucun bouton de demande
-
   Scénario: la carte pose la question du Data Service Directory, se résout sur la réponse de l'usager, et la demande part avec elle
     Étant donné la Grèce posant une question sur le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
@@ -407,6 +359,8 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et le Data Service Directory a reçu la réponse "AB123456" à la question "Your passport number"
     Quand la Grèce ne pose plus que sa question sans classification
     Et que l'usager recharge la page des justificatifs
+    Et que l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
+    Et que l'usager choisit "Projectathon test evidence" dans la liste des combinaisons de la carte
     Alors la page affiche "Grèce n'a pas pu répondre pour ce justificatif"
     Et la carte n'offre aucune question
 
@@ -428,21 +382,21 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et la page n'affiche pas "La réponse n'a pas pu être envoyée"
     Et la page des justificatifs n'a pas été rechargée
 
-  Scénario: la réponse tient au rechargement, une demande la retient, et un autre pays la défait
+  Scénario: une réponse ne tient pas au rechargement, une demande la retient, et un autre pays la défait
     Étant donné la Grèce posant une question sur le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
     Et que l'usager choisit "Projectathon test evidence" dans la liste des combinaisons de la carte
     Et que l'usager répond "TC03 - Evidence request error flow due to Basic Registry error" à la question "Projectathon test case"
     Alors la carte nomme le type "Projectathon test evidence" et le fournisseur "Ministry of Digital Governance"
-    Quand l'usager recharge la page des justificatifs
-    Alors la question "Projectathon test case" affiche "TC03 - Evidence request error flow due to Basic Registry error"
-    Et la carte nomme le type "Projectathon test evidence" et le fournisseur "Ministry of Digital Governance"
-    Et le Data Service Directory a reçu sa requête sans la réponse, puis avec elle
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
     Et que l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
     Et que l'usager choisit "Projectathon test evidence" dans la liste des combinaisons de la carte
     Alors la carte pose la question "Projectathon test case" dans une liste ouverte sur "Sélectionnez une valeur"
-    Quand l'usager répond "TC03 - Evidence request error flow due to Basic Registry error" à la question "Projectathon test case"
+    Quand l'usager recharge la page des justificatifs
+    Alors la liste des pays de la carte affiche "France (FR)"
+    Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
+    Et que l'usager choisit "Projectathon test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager répond "TC03 - Evidence request error flow due to Basic Registry error" à la question "Projectathon test case"
     Et que l'usager clique sur "Demander le document"
     Et que l'usager recharge la page des justificatifs
     Alors la carte n'offre aucune question
@@ -485,3 +439,32 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et que l'usager clique sur "Redemander le document"
     Alors la zone annonce qu'elle attend
     Et le contrat a reçu deux demandes, chacune sous son propre échange
+
+  Scénario: la carte nomme le justificatif et son fournisseur avant toute demande
+    Alors la carte nomme le type "Dummy PDF - FI" et le fournisseur "Keha v. 2.0"
+    Et le contrat n'a reçu aucune demande
+
+  Scénario: la demande part avec l'exigence et le justificatif que la carte nomme, sous l'identité que FranceConnect+ a attestée
+    Quand l'usager clique sur "Demander le document"
+    Alors le contrat reçoit une demande pour l'exigence et le justificatif que la carte nomme
+    Et cette demande contient un jeton du bénéficiaire scellé par la démarche de démonstration sur l'identité que FranceConnect+ a attestée
+
+  Scénario: le document que la France garde s'ouvre depuis la carte, tel qu'il est arrivé
+    Étant donné une demande en cours
+    Quand le justificatif est remis et gardé par la France
+    Et que l'usager ouvre le document depuis la carte
+    Alors la France reçoit la demande du document sous le jeton que la démarche de démonstration scelle pour l'échange ouvert
+    Et la nouvelle fenêtre affiche le document que la France garde
+
+  Scénario: le document que la France garde s'enregistre depuis la carte sous l'intitulé de son type
+    Étant donné une demande en cours
+    Quand le justificatif est remis et gardé par la France
+    Et que l'usager enregistre le document depuis la carte
+    Alors le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis
+    Et le fichier enregistré contient le document que la France garde
+
+  Scénario: sans identité attestée, rien ne part et la carte dit OOTS indisponible
+    Étant donné l'identité de l'usager effacée du navigateur
+    Quand l'usager clique sur "Demander le document"
+    Alors la page affiche "OOTS n'est pas disponible"
+    Et le contrat n'a reçu aucune demande

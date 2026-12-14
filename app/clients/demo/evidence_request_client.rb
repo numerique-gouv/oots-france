@@ -37,12 +37,11 @@ module Demo
     # the country publishes several: the contract asks for that one rather than
     # the first.
     def fetch(procedure_code:, country_code:, token:,
-              conversation_id: nil, requirement_id: nil, evidence_type_id: nil, specification: nil,
+              requirement_id: nil, evidence_type_id: nil, specification: nil,
               outside_procedure: false, provider_classifications: {})
       response = connection.post("#{Settings.oots_france_url}#{PATH}", {
         codeDemarche: procedure_code,
         codePays: country_code,
-        idConversation: conversation_id,
         idExigence: requirement_id,
         idTypeJustificatif: evidence_type_id,
         specification:,

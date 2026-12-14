@@ -12,6 +12,7 @@ class ResolutionAnswer
   STATUSES = {
     requestable: 'demandable',
     line_not_spoken: 'ligne_non_parlee',
+    unannounced_specification: 'specification_non_annoncee',
     classification_required: 'classification_requise',
     no_provider: 'aucun_fournisseur',
     directory_unanswered: 'annuaire_sans_reponse',
@@ -64,7 +65,7 @@ class ResolutionAnswer
     return {} if provider.nil?
 
     entry = { fournisseur: { nom: provider.label, langue: provider.label_language }, formats: outcome.formats }
-    entry[:lignesAnnoncees] = provider.access_point.conforms_to if outcome.line_not_spoken?
+    entry[:lignesAnnoncees] = provider.access_point.conforms_to if outcome.line_not_spoken? || outcome.unannounced_specification?
     entry
   end
 

@@ -12,7 +12,6 @@ module Settings
     TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS
     NOM_FOURNISSEUR_FRANCAIS
     URL_OOTS_FRANCE
-    DONNEES_REQUETEURS
     CLE_PRIVEE_JWK_EN_BASE64
     CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64
     CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64
@@ -107,10 +106,6 @@ module Settings
   # vérifier si l'utilisateur authentifié a le droit d'accéder à votre service ».
   # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/restriction_acces
   AGENT_DOMAINS = 'DOMAINES_AGENTS_PROCONNECT'.freeze
-
-  # What `Directories::EvidenceRequesters` reads, and `Settings::Contract`
-  # refuses at startup when it would fail a request instead.
-  EVIDENCE_REQUESTERS = 'DONNEES_REQUETEURS'.freeze
 
   # The docker service name the gateway notifies under, a host and not a
   # variable: scripts/configure_domibus.sh composes its `URL_NOTIFICATION` so.
@@ -224,13 +219,11 @@ module Settings
     # key, `BeneficiaryToken` admitting ES256 and nothing else.
     def demo_signing_key_jwk = decode_jwk('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64')
 
-    def evidence_requesters_data = JSON.parse(required(EVIDENCE_REQUESTERS))
-
     # Whether a production request may name this `Host`: the host of
-    # URL_OOTS_FRANCE, that of a requester's `url` — the demonstration procedure
-    # is served under it —, or the docker service name the gateway notifies
-    # under (`URL_NOTIFICATION` of scripts/configure_domibus.sh). Any other is
-    # refused by `ActionDispatch::HostAuthorization`.
+    # URL_OOTS_FRANCE, or the docker service name the gateway notifies under
+    # (`URL_NOTIFICATION` of scripts/configure_domibus.sh) and, without TLS, the
+    # worker delivers the demonstration's evidence to. Any other is refused by
+    # `ActionDispatch::HostAuthorization`.
     def permitted_host?(host)
       permitted_hosts.include?(host.to_s.sub(/:\d+\z/, '').downcase)
     end
@@ -303,10 +296,7 @@ module Settings
 
     def decode_jwk(name) = JSON.parse(Base64.decode64(required(name)))
 
-    def permitted_hosts
-      configured = [oots_france_url, *evidence_requesters_data.values.filter_map { it['url'] }]
-      [*configured.filter_map { URI(it).host&.downcase }, GATEWAY_NOTIFICATION_HOST]
-    end
+    def permitted_hosts = [URI(oots_france_url).host&.downcase, GATEWAY_NOTIFICATION_HOST].compact
 
     # `EvidenceRequestsController` is the only reader, so the `verify!` that
     # `config.ru` runs in the web process already covers every process this

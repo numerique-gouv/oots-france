@@ -9,11 +9,14 @@ RSpec.describe IncomingMessage::SettleExchange do
   end
 
   let(:evidence_forwarder) { instance_double(EvidenceForwarder, deliver: nil) }
+  # The requester a context registers otherwise, or this one.
   let(:requesters) do
-    Directories::EvidenceRequesters.new(
-      { '00000000000002' => { 'nom' => 'Requêteur', 'url' => 'http://localhost:4000' } },
-      demo_ids: ['00000000000002'],
+    RequesterRegistration.exists?(siret: '00000000000002') || RequesterRegistration.register!(
+      siret: '00000000000002', name: 'Requêteur',
+      jwks_url: 'http://localhost:4000/auth/cles_publiques', delivery_url: 'http://localhost:4000/oots/document',
+      procedures: { '00' => nil }
     )
+    Directories::EvidenceRequesters.new
   end
   let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
   let!(:exchange) { create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id) }

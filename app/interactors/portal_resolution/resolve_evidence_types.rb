@@ -35,12 +35,17 @@ module PortalResolution
       return Outcome.no_provider if provider.nil?
 
       formats = service.distribution_formats
-      spoken?(provider) ? Outcome.requestable(provider, formats) : Outcome.line_not_spoken(provider, formats)
+      return Outcome.requestable(provider, formats) if spoken?(provider)
+
+      requested ? Outcome.unannounced_specification(provider, formats) : Outcome.line_not_spoken(provider, formats)
     end
 
     # Chapter 4.5.1 §2.2: the request is written in the line the access point
-    # announces, and one announcing none France speaks cannot be asked.
-    def spoken?(provider) = provider.access_point.specification.present?
+    # announces, and one announcing none France speaks — or not the one the
+    # caller asks for — cannot be asked.
+    def spoken?(provider) = provider.access_point.specification(requested).present?
+
+    def requested = context.requested_specification
 
     # The questions of a `DSD:ERR:0005`, each described as chapter 3.1.4
     # §4.4.3.3 requires — its identifier names a parameter of the next query —

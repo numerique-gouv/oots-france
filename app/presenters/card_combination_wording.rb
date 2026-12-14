@@ -1,14 +1,15 @@
 # What the request card says of one requirement, read from the JSON
 # `GET /api/v1/resolution` answers: the card is a client of the contract alone
-# (OOTS-351, decision D1), so it answers here the questions `DemoCardWording` answers for
-# the demonstration from the directories themselves, and the card component
-# inherited from the demonstration reads either without telling them apart.
+# (OOTS-351, decision D1), so it answers here the questions the card component
+# asks of what it names.
 #
 # `answered` is the resolution made on the user's answers, `asked` the one made
 # without them: the contract hands the questions of a type only while it is
 # `classification_requise`, and a line answered keeps showing its questions.
 class CardCombinationWording
   STATUSES = ResolutionAnswer::STATUSES
+
+  NAMED = %i[requestable line_not_spoken unannounced_specification].freeze
 
   # One evidence type of the combination, as the resolution names it.
   class Line
@@ -32,14 +33,13 @@ class CardCombinationWording
 
     def status = entry['statut']
 
-    # Named, and so offered — `ligne_non_parlee` names a provider the card then
-    # says it cannot ask.
+    # Named, and so offered — `ligne_non_parlee` and `specification_non_annoncee`
+    # name a provider the card then says it cannot ask.
     def nameable?
-      provider.present? && evidence_type.present? &&
-        [STATUSES[:requestable], STATUSES[:line_not_spoken]].include?(status)
+      provider.present? && evidence_type.present? && STATUSES.values_at(*NAMED).include?(status)
     end
 
-    def unspoken? = status == STATUSES[:line_not_spoken]
+    def unspoken? = STATUSES.values_at(:line_not_spoken, :unannounced_specification).include?(status)
 
     def published_nothing? = status == STATUSES[:no_provider]
 
@@ -142,7 +142,7 @@ class CardCombinationWording
     names = types.map { it['intitule'].presence || it['id'] }
     return names.first if names.one?
 
-    I18n.t('presenters.demo_card_wording.and', first: names[..-2].join(I18n.t('presenters.demo_card_wording.separator')),
+    I18n.t('presenters.card_combination_wording.and', first: names[..-2].join(I18n.t('presenters.card_combination_wording.separator')),
       last: names.last)
   end
 

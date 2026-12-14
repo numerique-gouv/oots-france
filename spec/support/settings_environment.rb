@@ -12,13 +12,6 @@ module SettingsEnvironment
         'TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'urn:cef.eu:names:identifier:EAS:0009')
       .merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key)
       .merge(Settings::SIGNING_KEYS.index_with { demo_signing_key })
-      .merge(Settings::EVIDENCE_REQUESTERS => evidence_requesters)
-  end
-
-  # One requester by default; `urls` maps each SIRET to its `url`, where `nil`
-  # leaves the member out.
-  def evidence_requesters(urls = { '00000000000003' => 'http://web:3000/demo' })
-    urls.transform_values { |url| { nom: 'Requêteur', url: }.compact }.to_json
   end
 
   # A FranceConnect+ declared at last: the contract refuses an environment that

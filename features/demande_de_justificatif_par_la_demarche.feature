@@ -111,7 +111,7 @@ Fonctionnalité: Demander le justificatif de la démarche de démonstration
     Quand l'administrateur choisit la version "OOTS 2.0"
     Et que l'administrateur choisit la démarche "00"
     Et que l'administrateur s'identifie avec l'identité de test "dk-substantial"
-    Et que l'usager choisit "FR - Compound test evidence" sur la carte "(TEST) Test Requirement"
+    Et que l'usager choisit "FR - Test Evidence Type et FR - Test Evidence Type for abroad" sur la carte "(TEST) Test Requirement"
     Et que l'usager confirme la demande de la carte "(TEST) Test Requirement"
     Alors la page des justificatifs présente un seul lien vers l'espace de prévisualisation
     Et le journal des échanges contient 1 requête envoyée par la démarche de démonstration pour la carte
@@ -128,12 +128,12 @@ Fonctionnalité: Demander le justificatif de la démarche de démonstration
     Et que l'usager est ramené à sa démarche
     Alors la page des justificatifs affiche "Les documents demandés ont tous été récupérés"
     Et la page des justificatifs affiche 2 fois "Document récupéré avec succès"
-    Et le journal des échanges contient 2 requêtes envoyées par la démarche de démonstration pour la carte, sous une même conversation, pour les types :
+    Et le journal des échanges contient 2 requêtes envoyées par la démarche de démonstration pour la carte, chacune sous sa propre conversation, pour les types :
       | type                               |
       | FR - Test Evidence Type            |
       | FR - Test Evidence Type for abroad |
 
-  Scénario: l'usager demande son statut étudiant et ouvre l'attestation d'API Particulier
+  Scénario: l'usager demande son statut étudiant et reçoit l'attestation d'API Particulier
     Quand l'administrateur choisit l'anglais dans l'en-tête
     Et que l'administrateur choisit la version "OOTS 2.0"
     Et que l'administrateur choisit la démarche "T1"
@@ -147,8 +147,6 @@ Fonctionnalité: Demander le justificatif de la démarche de démonstration
     Et que l'usager choisit "Utiliser ce document dans ma démarche" et valide son choix
     Et que l'usager est ramené à sa démarche
     Alors la page des justificatifs affiche "Document retrieved successfully"
-    Quand l'usager ouvre le document
-    Alors le document ouvert est un PDF
 
   Scénario: l'usager demande un type que la France déclare sans le servir, et la démarche dit le refus
     Quand l'administrateur choisit la version "OOTS 2.0"

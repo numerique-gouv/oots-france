@@ -22,8 +22,8 @@ Alors('le visiteur arrive sur l\'écran du choix de la version, sous le bandeau 
   expect(page.css('.fr-card__title a').map { |carte| carte.text.strip }).to include('OOTS 2.0', 'OOTS 1.2')
 end
 
-# Under the SIRET of the public entrance, which `DONNEES_REQUETEURS` maps to a
-# name of its own, distinct from the console's.
+# Under the SIRET of the public entrance, registered under a name of its own,
+# distinct from the console's.
 Alors('le journal des échanges contient le départ de la requête, envoyée par la démarche de démonstration publique') do
   depart = depart_de_la_requete
 

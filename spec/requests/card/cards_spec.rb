@@ -62,6 +62,25 @@ RSpec.describe 'The page of the request card' do
       expect(response.body).to include(%(action="#{card_request_path}"))
     end
 
+    it 'resolves in the line and outside the procedure the demonstration card names (OOTS-395 RG12, RG13)' do
+      stub_resolution
+
+      get card_path(card_parameters(specification: 'oots-edm:v1.2', exigenceHorsDemarche: '1'))
+
+      expect(a_request(:get, /#{CardContractStubs::RESOLUTION_PATH}/o)
+        .with(query: hash_including('specification' => 'oots-edm:v1.2', 'exigenceHorsDemarche' => 'true'))).to have_been_made
+      expect(page_html.css('input[name="specification"]').pluck('value')).to include('oots-edm:v1.2')
+    end
+
+    it 'names without a button a type whose provider does not announce the line asked (OOTS-395 RG12)' do
+      stub_resolution(resolution_body([card_type(statut: 'specification_non_annoncee')]))
+
+      get card_path(card_parameters(specification: 'oots-edm:v1.2'))
+
+      expect(rendered_text).to include('Ce fournisseur ne prend pas en charge OOTS 1.2')
+      expect(response.body).not_to include(%(action="#{card_request_path}"))
+    end
+
     it 'offers no button while a question waits for its answer (OOTS-351 RG14)' do
       question = { id: 'q-1', libelles: { 'EN' => 'Which university?' }, type: 'string' }
       stub_resolution(resolution_body([card_type(statut: 'classification_requise', fournisseur: nil, questions: [question])]))

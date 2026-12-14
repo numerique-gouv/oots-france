@@ -1,8 +1,10 @@
 # A fake procedure portal, for a development machine and the suites only: a
-# page of another origin than the deployment's that places the request card,
-# beside its token route (`FakePortal::TokensController`) and the address the
-# evidence is delivered to (`FakePortal::DocumentsController`). It is where the
-# card is looked at (OOTS-351 RG41); `db/seeds.rb` registers its service provider.
+# page of another origin than the deployment's that places the request card
+# around a portal's own file field, beside its token route
+# (`FakePortal::TokensController`) and the address the evidence is delivered
+# to (`FakePortal::DocumentsController`). It is the test bench of what the
+# demonstration procedure does not play — the field shown again, the form
+# submitted (OOTS-395 RG18); `db/seeds.rb` registers its service provider.
 class FakePortalController < ApplicationController
   SIRET = '00000000000005'.freeze
 
@@ -15,7 +17,7 @@ class FakePortalController < ApplicationController
 
   # What the page reads of its address, which the move to the loop address
   # keeps.
-  CARRIED = %w[demarche lang attente oots_echange].freeze
+  CARRIED = %w[demarche lang oots_echange].freeze
 
   layout false
 
@@ -44,11 +46,7 @@ class FakePortalController < ApplicationController
   end
 
   # What the form sent, which the page lists.
-  helper_method def submitted = request.query_parameters.except('demarche', 'lang', 'attente')
-
-  # How long the page holds the loader back, for the placeholder to be looked
-  # at: `?attente=<secondes>`, at most a minute.
-  helper_method def waiting = params[:attente].to_s[/\A\d+\z/]&.to_i&.clamp(1, 60)
+  helper_method def submitted = request.query_parameters.except('demarche', 'lang')
 
   # What the portal resumes the card on, which a return or the form gave back.
   helper_method def exchanges = params[:oots_echange].to_s

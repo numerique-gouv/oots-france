@@ -174,6 +174,48 @@ RSpec.describe 'GET /api/v1/resolution' do
     expect(body['exigences'].first['combinaisons']).to eq([])
   end
 
+  # The two parameters the demonstration's cards set, which
+  # `docs/openapi.yml` does not describe.
+  describe 'for the demonstration' do
+    let(:current) { evidence_type('ffffffff', 'Neuer Nachweis') }
+    let(:legacy_service) do
+      data_service(build(:evidence_provider, descriptions: { 'DE' => 'Altes Amt' }, access_point: build(:access_point, :legacy_line)))
+    end
+
+    before do
+      allow(broker).to receive(:evidence_type_lists).and_return([list('10', [requestable]), list('20', [current])])
+      allow(dsd).to receive(:data_services) do |evidence_type_classification:, **|
+        evidence_type_classification == current.id ? [legacy_service] : [service]
+      end
+    end
+
+    it 'names without offering a type whose provider does not announce the line asked for' do
+      resolve(specification: 'oots-edm:v2.0')
+
+      expect(type_entry(current)).to include('statut' => 'specification_non_annoncee',
+        'fournisseur' => { 'nom' => 'Altes Amt', 'langue' => 'DE' }, 'lignesAnnoncees' => ['oots-edm:v1.2'])
+    end
+
+    it 'offers the same type when the line asked for is the one it announces' do
+      resolve(specification: 'oots-edm:v1.2')
+
+      expect(type_entry(current)).to include('statut' => 'demandable')
+    end
+
+    it 'resolves a requirement the procedure does not carry, read without a country' do
+      outside = build(:requirement, id: "#{sr}/requirements/99999999-9999-9999-9999-999999999999",
+        descriptions: { 'EN' => '(TEST) Test Requirement' })
+      allow(broker).to receive(:requirement_evidence)
+        .and_return(instance_double(EvidenceTypesResponseParser, requirement: outside))
+
+      resolve(idExigence: outside.id, exigenceHorsDemarche: 'true')
+
+      expect(response).to have_http_status(:ok)
+      expect(body['exigences'].pluck('id', 'intitules')).to eq([[outside.id, { 'EN' => '(TEST) Test Requirement' }]])
+      expect(broker).not_to have_received(:requirements)
+    end
+  end
+
   it 'asks for no token, opens no exchange and journals nothing' do
     expect { resolve }.not_to(change { [Exchange.count, AuditEvent.count] })
 
@@ -204,6 +246,26 @@ RSpec.describe 'GET /api/v1/resolution' do
           expect_refusal(:unprocessable_content, 'parametre_invalide', /#{name}/)
         end
       end
+    end
+
+    it 'refuses a specification France does not speak' do
+      resolve(specification: 'oots-edm:v1.0')
+
+      expect_refusal(:unprocessable_content, 'specification_invalide', /oots-edm:v2.0/)
+    end
+
+    it 'refuses a requirement outside the procedure the Evidence Broker does not know' do
+      allow(broker).to receive(:requirement_evidence).and_raise(CommonServicesError.new('inconnue', code: 'EB:ERR:0002'))
+
+      resolve(idExigence: "#{sr}/requirements/99999999-9999-9999-9999-999999999999", exigenceHorsDemarche: 'true')
+
+      expect_refusal(:unprocessable_content, 'exigence_inconnue')
+    end
+
+    it 'refuses exigenceHorsDemarche without the requirement it is about' do
+      resolve(exigenceHorsDemarche: 'true')
+
+      expect_refusal(:unprocessable_content, 'parametre_manquant')
     end
 
     it 'refuses a country code no country carries' do

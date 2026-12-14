@@ -22,7 +22,11 @@ module Card
     def request_evidence
       Card::RequestEvidence.call(procedure_code: carried.procedure_code, country_code: carried.country_code,
         token:, named: carried.named, evidence_type: carried.evidence_type, position: carried.position,
-        answers: carried.answers)
+        answers: carried.answers, **demonstration_parameters)
+    end
+
+    def demonstration_parameters
+      { specification: carried.specification, outside_procedure: carried.outside_procedure? }
     end
 
     # The click's own block says why nothing left: the contract's refusal, or

@@ -1,5 +1,5 @@
 module Demonstration
-  class CountriesController < Admin::Demo::CountriesController
+  class TokensController < Admin::Demo::TokensController
     include PublicDemonstration
   end
 end

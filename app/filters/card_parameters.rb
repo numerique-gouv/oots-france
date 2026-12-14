@@ -11,7 +11,9 @@ class CardParameters
   LANGUAGES = %w[fr en].freeze
 
   # What every request of the card carries, whatever the user chose.
-  BASE = %i[demarche exigence origine page lang].freeze
+  # `specification` and `exigenceHorsDemarche` are set by the demonstration
+  # alone, as on the contract, which describes neither.
+  BASE = %i[demarche exigence origine page lang specification exigenceHorsDemarche].freeze
 
   # The texts of what the button carries, of the requirement and of each type.
   NAMED_TEXTS = %w[exigence intitule langue combinaison].freeze
@@ -32,6 +34,12 @@ class CardParameters
   def combination_id = text(:combinaison).presence
 
   def origin = text(:origine)
+
+  # The line the journey plays, or none: the contract then resolves each
+  # provider in the line it announces.
+  def specification = EdmSpecification.find(text(:specification))
+
+  def outside_procedure? = text(:exigenceHorsDemarche).present?
 
   def page = text(:page)
 

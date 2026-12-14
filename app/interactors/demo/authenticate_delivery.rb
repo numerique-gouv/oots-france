@@ -1,7 +1,6 @@
 module Demo
-  # Checks that a delivery comes from OOTS-France before anything of it is
-  # filed, as a service provider would, through `DeliverySignatureVerifier`:
-  # this procedure files nothing it cannot attribute to OOTS-France.
+  # Checks that a delivery comes from OOTS-France, as a service provider would,
+  # through `DeliverySignatureVerifier`.
   class AuthenticateDelivery < ApplicationInteractor
     def call
       return refuse(LogLine.t('interactors.demo.authenticate_delivery.unsigned', exchange:)) if context.signature.blank?

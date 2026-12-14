@@ -6,8 +6,10 @@ require Rails.root.join('spec/support/france_connect_stubs')
 module BrowserFranceConnectStubs
   # The address the issuer takes for the length of a scenario. Read off
   # Capybara's own server, which `Capybara::Session#initialize` has already
-  # booted — `base_url` is its host and port, and needs no visit first.
-  def browser_france_connect_issuer = "#{page.server.base_url}#{BrowserFranceConnect::MOUNT}"
+  # booted — `base_url` is its host and port, and needs no visit first. Under
+  # the host the scenario browses, where it set one: the browser comes back
+  # from the issuer on the same host, with the cookies the departure wrote.
+  def browser_france_connect_issuer = "#{Capybara.app_host || page.server.base_url}#{BrowserFranceConnect::MOUNT}"
 
   # Identifies the user in the browser, as a request spec's `identify_demo_user`
   # does in its own session: the departure is clicked, the browser is sent to

@@ -6,8 +6,8 @@ require 'rails_helper'
 RSpec.describe PreviewDispensation do
   let(:preview_session) { create(:preview_session) }
   let(:journey) do
-    Demo::Journey.new(id: 'parcours-1', conversation_id: 'conversation-1', subject: 'sub',
-      specification: EdmSpecification::V2_0, procedure_code: ProcedureCode::ADMITTED.first)
+    Demo::Journey.new(id: 'parcours-1', specification: EdmSpecification::V2_0,
+      procedure_code: ProcedureCode::ADMITTED.first)
   end
   let(:real) { FranceConnectInstance.new(name: 'real', issuer: 'https://vrai.example', client_id: 'a', client_secret: 'b') }
   let(:beneficiary) { RetrievedMessageParser.new(preview_session.first_request).body.beneficiary }
@@ -21,9 +21,8 @@ RSpec.describe PreviewDispensation do
     described_class.new(identity: identity, journey:, preview_session:, beneficiary:, instance: real, **overrides)
   end
 
-  before do
-    registered_request(SecureRandom.uuid, journey_id: journey.id, preview_address: preview_session.location)
-  end
+  # The card's request, on an exchange the register of the journey holds.
+  before { card_previewed_at(preview_session.location, journey_id: journey.id) }
 
   it 'is granted to the subject of a request of this journey, identified by the fake' do
     expect(dispensation).to be_granted
@@ -56,7 +55,7 @@ RSpec.describe PreviewDispensation do
   end
 
   it 'is refused where the request of this journey leads to another address' do
-    Demo::Request.update_all(preview_address: create(:preview_session).location)
+    Card::Request.update_all(preview_address: create(:preview_session).location)
 
     expect(dispensation).not_to be_granted
   end

@@ -18,16 +18,11 @@ class FranceConnectController < ApplicationController
   #
   # Identifying opens a journey, and the requests the session was following
   # belonged to the one before: the new journey has an identifier of its own, so
-  # every zone offers the button again rather than the document the previous
-  # journey obtained. The conversation is not dropped with it — chapter 4.4
-  # §4.3.2 has it « SHOULD be reused for combined flows » and forbids reuse only
-  # « if the user authenticates with a different identity », which `Demo::Journey`
-  # compares before carrying it over.
+  # every card offers the button again rather than the document the previous
+  # journey obtained.
   #
-  # This is the one place the journey is written, and the instant the identity
-  # exists is the earliest it could be: the conversation « Identifies a single
-  # uniquely authenticated user » (chapter 4.4 §4.3.2), which nothing posted
-  # before the authentication could claim to do. A click writes nothing further.
+  # This is the one place the journey is written. A click writes nothing
+  # further.
   #
   # The journey plays the line and the procedure of the sign-in page the flow
   # left from, under its entrance, which the departure kept with the `state`:
@@ -105,8 +100,7 @@ class FranceConnectController < ApplicationController
     previous = Demo::Journey.from_session(session[entrance.journey_key])
     Demo::Card.forget(previous.id) if previous
 
-    session[entrance.journey_key] = Demo::Journey.opened(previous:, subject: identity.subject, specification:,
-      procedure_code:).to_session
+    session[entrance.journey_key] = Demo::Journey.opened(specification:, procedure_code:).to_session
     keep_demo_identity(identity, entrance)
   end
 

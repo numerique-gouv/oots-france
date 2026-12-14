@@ -35,10 +35,9 @@
 # the line was resolved on; nothing for a line asking nothing, and for every
 # line of a card that follows a request.
 #
-# `removable` is a card the operator added beyond those the Evidence Broker
-# lists for the procedure, which a cross in its corner takes off the page. The
-# others are what the broker publishes for the procedure, and the page shows
-# them for that.
+# The addresses its forms post to — `zone_path`, `country_path`,
+# `combination_path`, `answer_path` and `reload_path` — are the request card's,
+# which `CardRequirementCardComponent` names.
 class DemoRequirementCardComponent < ViewComponent::Base
   # One question of the Data Service Directory as the card asks it: `control` is
   # `:select` for a `codelist` whose values could be read — `options` being
@@ -48,7 +47,7 @@ class DemoRequirementCardComponent < ViewComponent::Base
   Question = Data.define(:id, :control, :label, :language, :options, :value)
 
   def initialize(wording:, country_code:, country_name: nil, zone: nil, countries: nil, combinations: nil,
-                 unspoken: {}, removable: false, questions: {})
+                 unspoken: {}, questions: {})
     @wording = wording
     @questions = questions
     @combinations = combinations
@@ -57,7 +56,6 @@ class DemoRequirementCardComponent < ViewComponent::Base
     @zone = zone
     @countries = countries
     @unspoken = unspoken
-    @removable = removable
     super()
   end
 
@@ -66,12 +64,6 @@ class DemoRequirementCardComponent < ViewComponent::Base
   def questions(line) = @questions[line.evidence_type_uuid]
 
   def unspoken(line) = @unspoken[line.evidence_type_uuid]
-
-  def removable? = @removable
-
-  # Where the cross posts: the card's own requirement, under the journey's
-  # line and procedure.
-  def removal_path = helpers.demo_path(:carte, exigence: requirement_uuid)
 
   # The jurisdiction the evidence was sought in, which the card names twice: in
   # what satisfies the requirement, and in what stands there when nothing does.
@@ -127,36 +119,11 @@ class DemoRequirementCardComponent < ViewComponent::Base
 
   def askable? = nameable? && zone.present?
 
-  # The address this card's zone answers on, and the one the browser re-asks
-  # while it waits. The UUID and not the whole identifier: it is what the
-  # console and `DirectoryLookup` already pass between themselves, and a
-  # Semantic Repository URL would have to be escaped into the query string of
-  # every one of these.
-  def zone_path = helpers.demo_path(:demande, exigence: requirement_uuid)
-
-  # Posted outside the zone the request controller watches: the answer replaces
-  # what the resolution produced — the country line and the foot of the card,
-  # button included — and never the list, nor the region announcing the change.
-  def country_path = helpers.demo_path(:pays, exigence: requirement_uuid)
-
-  # Posted outside the foot, which is all its answer replaces.
-  def combination_path = helpers.demo_path(:combinaison, exigence: requirement_uuid)
-
-  # Posted outside what its answer replaces, which is the resolution of its
-  # line and the zone: the questions keep the focus and the values typed.
-  def answer_path(line)
-    helpers.demo_path(:classification_fournisseur, exigence: requirement_uuid,
-      type: line.evidence_type_uuid)
-  end
-
   def question_field(line, question) = "question-#{requirement_uuid}-#{line.evidence_type_uuid}-#{question.id}"
 
   def question_name(_line, question) = "classificationFournisseur[#{question.id}]"
 
   def answer_failure_field(line) = "reponse-#{requirement_uuid}-#{line.evidence_type_uuid}-erreur"
-
-  # Where a choice that got no answer sends the user to start again.
-  def reload_path = helpers.demo_path(:documents)
 
   # What a form of the card carries beside its own field, `list` saying which
   # form: nothing here, the session holding the walk.

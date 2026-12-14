@@ -1,14 +1,21 @@
-# The address of the zone: the button posts to it, and the waiting re-asks it.
-# Both are intercepted, which is the whole reason the pattern names no method —
-# one scenario is about a click whose own answer is lost being retried as an
-# interrogation, and telling the two apart is what it has to prove.
-ZONE_ADDRESS = '*/admin/demo/v2.0/T1/demande*'.freeze
+# The demonstration procedure plays every requirement in a request card, which
+# the loader frames from another origin (`features/support/demo_cards.rb`): what
+# a card says, offers and sends is read and done inside its frame.
+
+# The addresses of the card's zone: the button posts to one, and the waiting
+# re-asks the other. Both are intercepted under one pattern, which is the whole
+# reason it names neither — one scenario is about a click whose own answer is
+# lost being retried as a reading, and telling the two apart is what it has to
+# prove.
+ZONE_ADDRESS = '*/carte/v1/*'.freeze
+CLICK_PATH = '/carte/v1/demande'.freeze
+READING_PATH = '/carte/v1/etat'.freeze
 
 # The address a card's list posts the chosen country to.
-COUNTRY_ADDRESS = '*/admin/demo/v2.0/T1/pays*'.freeze
+COUNTRY_ADDRESS = '*/carte/v1/pays*'.freeze
 
-# The address a card's list posts the chosen evidence type to, in either line.
-EVIDENCE_TYPE_LIST_ADDRESS = '*/T1/combinaison*'.freeze
+# The address a card's list posts the chosen evidence type to.
+EVIDENCE_TYPE_LIST_ADDRESS = '*/carte/v1/combinaison*'.freeze
 
 # The two evidence types Austria publishes for « (TEST) Test Requirement », in
 # `eb_evidence_types_at`, by the title the list shows: what the contract
@@ -18,8 +25,7 @@ AUSTRIAN_TYPES = {
   'Austrian Test Evidence Type without Reauthentication' => '198ab7cc-8571-451d-9727-4be8ed221951',
 }.freeze
 
-# The card of one requirement, which the list, the country line and the
-# sentence of a choice left unanswered all belong to.
+# The card of one requirement, inside its frame.
 CARD = '.requirement-card'.freeze
 
 # The documents page, in either line of the walk.
@@ -42,32 +48,28 @@ BODY = '.demo-request__body'.freeze
 # compares.
 MARK = 'the-same-waiting'.freeze
 
-# Set on the window when the page is arrived at, and read back to say a zone was
-# spliced into rather than navigated away from: a reload loses it.
+# Set on the window of the page when it is arrived at, and read back to say the
+# page was not navigated away from: a reload loses it.
 PAGE_MARK = 'not-reloaded'.freeze
 
 # The element an answer never replaces — it carries the controller and the
 # announced region — and the one the zone's contents live inside.
 ZONE = '.demo-request'.freeze
 
-# Set on that element when the page is arrived at, and read back after an answer
-# has changed the zone: `innerHTML` replaced leaves the element, `outerHTML`
-# would take it away along with what announces it.
+# Set on that element, and read back after an answer has changed the zone:
+# `innerHTML` replaced leaves the element, `outerHTML` would take it away along
+# with what announces it.
 ZONE_MARK = 'the-same-zone'.freeze
 
-# What the zone leaves between two interrogations. Waited past, to say that no
-# other one went out — the absence of a request cannot be waited *for*.
+# What the zone leaves between two readings. Waited past, to say that no other
+# one went out — the absence of a request cannot be waited *for*.
 INTERVAL = 2
 
 # How many answers in a row the zone may fail to get before it says so, and so
-# how long giving up takes: three interrogations an interval apart, which is
-# longer than `Capybara.default_max_wait_time` and has to be said here.
+# how long giving up takes: three readings an interval apart, which is longer
+# than `Capybara.default_max_wait_time` and has to be said here.
 ATTEMPTS = 3
 GIVING_UP = INTERVAL * (ATTEMPTS + 2)
-
-# The document the correspondent's delivery files against the exchange, which is
-# what settles the outcome whatever the contract still says.
-EVIDENCE = "%PDF-1.4\ndrapeau".b
 
 # The two requirements `eb_requirements_t1_fr` publishes, in the order the page
 # renders their cards — which is how a scenario names the one it clicks, the
@@ -85,9 +87,14 @@ CATALOGUE = { '(TEST) Test Requirement 2' => 'ffffffff-ffff-ffff-ffff-ffffffffff
 SECOND_EXCHANGE = 'aaaaaaaa-0000-4000-8000-000000000002'.freeze
 
 Étantdonné('les annuaires et le contrat de la démarche doublés') do
-  # First of all, and not by taste: it is what pins `Settings.oots_france_url`,
-  # the root every double of the contract below is mounted on.
+  # First of all, and not by taste: the host the browser reaches the procedure
+  # under is the one FranceConnect+ sends it back to, and
+  # `Settings.oots_france_url`, which FranceConnect+ pins and the procedure
+  # then moves there, is the root every double of the contract below is
+  # mounted on.
+  browse_demo_under_localhost
   stub_browser_france_connect
+  serve_demo_under_localhost
 
   stub_code_list
   stub_directory_resolution
@@ -96,7 +103,7 @@ SECOND_EXCHANGE = 'aaaaaaaa-0000-4000-8000-000000000002'.freeze
   stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_data_services_fi')
   stub_oots_france_public_keys
   stub_evidence_request
-  stub_exchange_state
+  stub_exchange_state(statut: 'pending')
 end
 
 # The whole European flow as the browser walks it: the departure is clicked, the
@@ -108,7 +115,7 @@ end
   find("a[href='#{admin_demo_home_path(version: 'v2.0', procedure: 'T1')}']").click
   sign_in_with('fake')
 
-  expect(page).to have_button(press_label)
+  within_card { expect(page).to have_button(press_label) }
   mark_the_page
 end
 
@@ -118,13 +125,9 @@ end
   identify_in_line_1_2
 end
 
-Quand("l'usager s'identifie de nouveau, dans un parcours en 1.2") do
-  identify_in_line_1_2
-end
-
 # Doubled after the `Contexte`, so that WebMock prefers these for Austria, and
 # with Austria named in the code list as the scenarios name it — the page is
-# asked for again, so that its list of countries carries that name.
+# asked for again, so that the card's list of countries carries that name.
 Étantdonné("l'Autriche publiant deux types de justificatif pour l'exigence de la carte") do
   stub_code_list(countries: CodeListStubs::DEFAULT_COUNTRIES.merge('AT' => 'Autriche (l’)'),
     country_names: CodeListStubs::DEFAULT_COUNTRY_NAMES.merge('AT' => 'Austria'))
@@ -134,8 +137,7 @@ end
       evidence_type: austrian_type_id(uuid))
   end
 
-  visit current_path
-  mark_the_page
+  reload_the_page
 end
 
 # What the Data Service Directory answers a country with no service for that
@@ -164,18 +166,12 @@ Quand('le choix retenu de la combinaison est libéré') do
   combination_requests.release
 end
 
-Étantdonné('le choix de la combinaison répondu en {string} sans l\'en-tête "Deferred-Fragment" devant le navigateur') do |status|
-  combination_requests.answer(status: status.to_i, body: '')
-end
-
 Étantdonné('la soumission de la demande retenue devant le navigateur') do
   zone_requests.hold
 end
 
 # The procedure rests on two requirements here where the `Contexte` doubles one,
-# and the page is asked for again so that both cards stand on it. The journey
-# the sign-in opened is untouched: what a card is clicked under is read from it,
-# never written by a click.
+# and the page is asked for again so that a card stands on it for each.
 Étantdonné('les deux exigences de la démarche affichées') do
   stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_t1_fr')
   stub_evidence_request_for(REQUIREMENTS.fetch('seconde'), SECOND_EXCHANGE)
@@ -183,7 +179,7 @@ end
 
   visit admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
 
-  expect(page).to have_css(ZONE, count: REQUIREMENTS.size)
+  await_cards(REQUIREMENTS.size)
   mark_the_page
 end
 
@@ -206,10 +202,6 @@ Quand('le choix retenu du pays est libéré') do
   country_requests.release
 end
 
-Étantdonné('le choix du pays répondu en {string} sans l\'en-tête "Deferred-Fragment" devant le navigateur') do |status|
-  country_requests.answer(status: status.to_i, body: '')
-end
-
 # Both clicks held before either is answered: the second leaves while the first
 # is still out, which is the race itself.
 Étantdonné('les soumissions des deux cartes retenues devant le navigateur') do
@@ -221,12 +213,13 @@ end
 end
 
 # Clicked and answered before anything is planned for what follows: the zone
-# schedules its first interrogation on that answer, so a treatment armed any
-# earlier would meet the submission instead.
+# schedules its first reading on that answer, so a treatment armed any earlier
+# would meet the submission instead.
 Étantdonné('une demande en cours') do
-  click_button press_label
-
-  expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+  within_card do
+    click_button press_label
+    expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+  end
   wait_until_registered
   mark_the_waiting
 end
@@ -243,38 +236,38 @@ end
   zone_requests.cut.cut.cut
 end
 
-Étantdonné('une interrogation retenue devant le navigateur') do
-  zone_requests.hold
-end
-
 Quand("l'usager clique sur {string}") do |label|
-  click_button label
+  within_card { click_button label }
 end
 
 Quand("l'usager clique sur le bouton de la {word} carte") do |rank|
-  within(card_zone(rank)) { click_button press_label }
+  within_card(rank_of(rank)) { click_button press_label }
 end
 
 # The option is named as the list shows it, flag aside: the flag is an emoji the
 # label begins with, and a scenario spells the country, not its picture.
 Quand("l'usager choisit {string} dans la liste des pays de la carte") do |country|
-  find_field(country_label).find('option', text: country).select_option
+  within_card { find_field(country_label).find('option', text: country).select_option }
 end
 
 Quand("l'usager choisit {string} dans la liste des pays de la {word} carte") do |country, rank|
-  within(card(rank)) { find_field(country_label).find('option', text: country).select_option }
+  within_card(rank_of(rank)) { find_field(country_label).find('option', text: country).select_option }
 end
 
 Quand("l'usager choisit {string} dans la liste des combinaisons de la carte") do |title|
-  awaiting_the_card_answer(find_field(combination_label)) { |field| field.find('option', exact_text: title).select_option }
+  within_card do
+    awaiting_the_card_answer(find_field(combination_label)) { |field| field.find('option', exact_text: title).select_option }
+  end
 end
 
 # The second choice is made while the first is still out, so nothing is waited
 # on: the step that waits would wait on the held request.
 Quand("l'usager choisit {string} puis, sans attendre la réponse, {string} dans la liste des combinaisons de la carte") do |first, second|
-  field = find_field(combination_label)
-  field.find('option', exact_text: first).select_option
-  field.find('option', exact_text: second).select_option
+  within_card do
+    field = find_field(combination_label)
+    field.find('option', exact_text: first).select_option
+    field.find('option', exact_text: second).select_option
+  end
 end
 
 Quand('la soumission retenue est libérée') do
@@ -305,78 +298,88 @@ Quand('le fournisseur refuse la demande') do
   stub_exchange_state(statut: 'failed', codeErreur: 'EDM:ERR:0003')
 end
 
+# The contract publishes the exchange `delivered`: the evidence went to the
+# procedure, which keeps nothing of it, and the card says it arrived.
 Quand('le justificatif est remis') do
-  Demo::Request.sole.receive_evidence!(EVIDENCE, EvidenceType::PDF)
+  stub_exchange_state(statut: 'delivered', format: 'application/pdf')
 end
 
 Quand("l'usager recharge la page des justificatifs") do
-  page.refresh
-  mark_the_page
-end
-
-Quand("la session de l'agent prend fin") do
-  page.driver.browser.cookies.clear
+  reload_the_page
 end
 
 # The one thing the server cannot say, so the one the browser says of itself.
-# Waited for rather than asserted: three interrogations two seconds apart is
-# what precedes it.
+# Waited for rather than asserted: three readings two seconds apart is what
+# precedes it.
 Quand('la zone renonce à joindre le service') do
   # `normalize_ws`: the wording places a link mid-sentence, so the rendering
   # breaks it over three lines where the translation has one.
-  expect(page).to have_text(disconnected_sentence, wait: GIVING_UP, normalize_ws: true)
+  within_card { expect(page).to have_text(disconnected_sentence, wait: GIVING_UP, normalize_ws: true) }
 end
 
+# The link reloads the card, the frame being all of the page it belongs to.
 Quand("l'usager suit le lien {string}") do |label|
-  click_link label
+  within_card { click_link label }
 end
 
 Alors("la zone annonce qu'elle attend") do
-  expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
-  expect(page).to have_css("#{BODY}[data-outcome='pending']", visible: :all)
+  within_card do
+    expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+    expect(page).to have_css("#{BODY}[data-outcome='pending']", visible: :all)
+  end
   mark_the_waiting
 end
 
 Alors("la zone de la {word} carte annonce qu'elle attend") do |rank|
-  within(card_zone(rank)) do
+  within_card(rank_of(rank)) do
     expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
     expect(page).to have_css("#{BODY}[data-outcome='pending']", visible: :all)
   end
 end
 
 # Each on the request its own click opened, whichever answer came back last:
-# what the page renders a zone on is read from the register, under the journey
-# and the requirement, and a click writes nothing a neighbour could overwrite.
+# what the page resumes a card on is read from the register, under the journey
+# and the card, and a click writes nothing a neighbour could overwrite.
 #
 # The register is waited on first, and not out of caution: the zone announces
 # its waiting the instant the button is clicked, before any answer has come
 # back, so the screen alone would let this step pass over a submission still in
-# flight — and the reload that follows would then render on one request.
+# flight — and the reload that follows would then resume one card only.
 Alors("les deux zones annoncent qu'elles attendent") do
   wait_until_registered(REQUIREMENTS.size)
 
-  expect(page).to have_css("#{BODY}[data-outcome='pending']", count: REQUIREMENTS.size, visible: :all)
-  expect(page).to have_text(I18n.t('components.demo_request_zone.loading'), count: REQUIREMENTS.size)
+  REQUIREMENTS.size.times do |rank|
+    within_card(rank) do
+      expect(page).to have_css("#{BODY}[data-outcome='pending']", visible: :all)
+      expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+    end
+  end
 end
 
 Alors('la zone annonce toujours la même attente') do
-  expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
-  expect(page).to have_css("#{BODY}[data-scenario-mark='#{MARK}']", visible: :all)
+  within_card do
+    expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+    expect(page).to have_css("#{BODY}[data-scenario-mark='#{MARK}']", visible: :all)
+  end
 end
 
 # Neither of its two labels: asking again after a refusal is the same button
 # under another word, and giving up offers neither.
 Alors('la page n\'affiche aucun bouton de demande') do
-  expect(page).to have_no_button(I18n.t('components.demo_request_zone.submit'))
-  expect(page).to have_no_button(I18n.t('components.demo_request_zone.retry'))
+  card_frames(minimum: 1).each do |frame|
+    within_frame(frame) do
+      expect(page).to have_no_button(I18n.t('components.demo_request_zone.submit'))
+      expect(page).to have_no_button(I18n.t('components.demo_request_zone.retry'))
+    end
+  end
 end
 
 Alors('la page affiche le bouton {string}') do |label|
-  expect(page).to have_button(label, exact: true)
+  within_card { expect(page).to have_button(label, exact: true) }
 end
 
 Alors('la page affiche le lien {string}') do |label|
-  expect(page).to have_link(label)
+  within_card { expect(page).to have_link(label) }
 end
 
 Alors('la page des justificatifs est toujours affichée') do
@@ -387,10 +390,9 @@ end
 # the one an answer must not replace, and a zone rebuilt whole would lose it
 # along with the controller that keeps asking.
 Alors("la zone n'a pas été remplacée, seulement son contenu") do
-  expect(page).to have_css("#{ZONE}[data-scenario-zone='#{ZONE_MARK}']", visible: :all)
+  within_card { expect(page).to have_css("#{ZONE}[data-scenario-zone='#{ZONE_MARK}']", visible: :all) }
 end
 
-# The query aside: the page the user is brought back to carries the exchange.
 Alors("la page des justificatifs n'a pas été rechargée") do
   expect(page).to have_current_path(DOCUMENTS_PAGE, ignore_query: true)
   expect(page.evaluate_script('window.pageMark')).to eq(PAGE_MARK)
@@ -409,15 +411,15 @@ end
 # In its list of countries, or, on a card that follows a request and offers
 # none, in the box that stands in its place.
 Alors('la carte nomme le pays {string}') do |country|
-  expect(find(CARD)).to have_css(NAMED_COUNTRY, text: country)
+  within_card { expect(find(CARD)).to have_css(NAMED_COUNTRY, text: country) }
 end
 
 Alors('la {word} carte nomme le pays {string}') do |rank, country|
-  expect(card(rank)).to have_css(NAMED_COUNTRY, text: country)
+  within_card(rank_of(rank)) { expect(find(CARD)).to have_css(NAMED_COUNTRY, text: country) }
 end
 
 Alors("la carte n'offre pas de liste des pays") do
-  expect(find(CARD)).to have_no_field(country_label)
+  within_card { expect(find(CARD)).to have_no_field(country_label) }
 end
 
 # The two names requirement 27 of chapter 1 §2 has shown before any request,
@@ -425,30 +427,34 @@ end
 Alors('la carte nomme le type {string} et le fournisseur {string}') do |type, provider|
   named = "#{RESOLUTION} .directory-value"
 
-  expect(find(CARD)).to have_css("#{named}:first-of-type", text: /\A#{Regexp.escape(type)}/)
-  expect(find(CARD)).to have_css(named, text: /\A#{Regexp.escape(provider)}/)
+  within_card do
+    expect(find(CARD)).to have_css("#{named}:first-of-type", text: /\A#{Regexp.escape(type)}/)
+    expect(find(CARD)).to have_css(named, text: /\A#{Regexp.escape(provider)}/)
+  end
 end
 
 Alors('la carte ne nomme aucun fournisseur') do
-  expect(find(CARD)).to have_no_css("#{RESOLUTION} .directory-value")
+  within_card { expect(find(CARD)).to have_no_css("#{RESOLUTION} .directory-value") }
 end
 
 Alors('la liste des combinaisons de la carte affiche {string}') do |title|
-  expect(find_field(combination_label)).to have_css('option:checked', exact_text: title)
+  within_card { expect(find_field(combination_label)).to have_css('option:checked', exact_text: title) }
 end
 
 Alors('la liste des combinaisons de la carte offre {string} puis {string}') do |first, second|
-  offered = find_field(combination_label).all('option').map(&:text).reject { |text| text == combination_prompt }
+  within_card do
+    offered = find_field(combination_label).all('option').map(&:text).reject { |text| text == combination_prompt }
 
-  expect(offered).to eq([first, second])
+    expect(offered).to eq([first, second])
+  end
 end
 
 Alors("la liste des combinaisons de la carte n'offre plus {string}") do |title|
-  expect(find_field(combination_label)).to have_no_css('option', exact_text: title)
+  within_card { expect(find_field(combination_label)).to have_no_css('option', exact_text: title) }
 end
 
 Alors("la carte n'offre pas de liste des combinaisons") do
-  expect(find(CARD)).to have_no_field(combination_label)
+  within_card { expect(find(CARD)).to have_no_field(combination_label) }
 end
 
 Alors('le contrat a reçu la demande pour le type {string}') do |title|
@@ -462,54 +468,55 @@ end
 # The sentence stands beside the list, in the group the DSFR puts in its error
 # state; its link breaks the rendering over several lines.
 Alors('la carte affiche {string}') do |sentence|
-  expect(page).to have_css("#{CARD} .fr-select-group--error .fr-error-text", text: sentence, normalize_ws: true)
+  within_card do
+    expect(page).to have_css("#{CARD} .fr-select-group--error .fr-error-text", text: sentence, normalize_ws: true)
+  end
 end
 
 Alors('la liste des pays de la carte affiche {string}') do |country|
-  expect(find_field(country_label)).to have_css('option:checked', text: country)
+  within_card { expect(find_field(country_label)).to have_css('option:checked', text: country) }
 end
 
 Alors('la liste des pays de la carte est désactivée') do
-  expect_list(find(CARD), country_label, disabled: true)
+  within_card { expect_list(country_label, disabled: true) }
 end
 
 Alors('la liste des pays de la carte est active') do
-  expect_list(find(CARD), country_label, disabled: false)
+  within_card { expect_list(country_label, disabled: false) }
 end
 
 Alors('la liste des pays de la {word} carte est désactivée') do |rank|
-  expect_list(card(rank), country_label, disabled: true)
+  within_card(rank_of(rank)) { expect_list(country_label, disabled: true) }
 end
 
 Alors('la liste des pays de la {word} carte est active') do |rank|
-  expect_list(card(rank), country_label, disabled: false)
+  within_card(rank_of(rank)) { expect_list(country_label, disabled: false) }
 end
 
 Alors('la liste des combinaisons de la carte est désactivée') do
-  expect_list(find(CARD), combination_label, disabled: true)
+  within_card { expect_list(combination_label, disabled: true) }
 end
 
 Alors('la liste des combinaisons de la carte est active') do
-  expect_list(find(CARD), combination_label, disabled: false)
+  within_card { expect_list(combination_label, disabled: false) }
 end
 
-Alors('la page des justificatifs a été rechargée') do
-  wait_until('La page des justificatifs n\'a pas été rechargée.') { page.evaluate_script('window.pageMark').nil? }
-  expect(page).to have_current_path(DOCUMENTS_PAGE)
-end
-
-# The region a screen reader hears, which no eye sees: read in the page as the
+# The region a screen reader hears, which no eye sees: read in the card as the
 # assistive technologies read it, hidden or not.
 Alors('la carte annonce {string}') do |sentence|
-  expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+  within_card { expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all) }
 end
 
 Alors('la {word} carte annonce {string}') do |rank, sentence|
-  expect(card(rank)).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+  within_card(rank_of(rank)) do
+    expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+  end
 end
 
 Alors('la carte {string} annonce {string}') do |name, sentence|
-  expect(find(added_card_selector(name))).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+  within_added_card(name) do
+    expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+  end
 end
 
 Alors('le contrat a reçu la demande pour le pays {string}') do |code|
@@ -528,8 +535,8 @@ Alors('le contrat a reçu la demande de la {word} carte') do |rank|
   end
 end
 
-# One tick at a time: an absence is waited past rather than waited for, so the
-# interval is let by and what went out is counted again.
+# One reading at a time: an absence is waited past rather than waited for, so
+# the interval is let by and what went out is counted again.
 Alors('aucune autre interrogation ne part') do
   gone = zone_requests.seen.size
   sleep INTERVAL + 1
@@ -539,16 +546,14 @@ end
 
 # What a lost click is retried as. Chapter 4.4 §4.1 makes a click a new request
 # — « a new unique request MUST be issued » — so sending it again would open a
-# second exchange while the first is still under way; consulting its address is
-# free to be repeated.
+# second exchange while the first is still under way; reading the state of the
+# zone is free to be repeated.
 Alors('les essais qui suivent la soumission sont des interrogations') do
   wait_until_seen(3)
-  attempts = zone_requests.seen.pluck(:method)
+  attempts = zone_requests.seen.map { |request| URI(request[:url]).path }
 
-  # `uniq` and not the `all` matcher: Capybara's own `all` is in this World and
-  # is what the bare name resolves to.
-  expect(attempts.first).to eq('POST')
-  expect(attempts.drop(1).uniq).to eq(%w[GET])
+  expect(attempts.first).to eq(CLICK_PATH)
+  expect(attempts.drop(1).uniq).to eq([READING_PATH])
 end
 
 # The whole catalogue of the Evidence Broker, asked with no procedure, beside
@@ -562,6 +567,7 @@ end
     .to_return(body:, headers:)
 
   visit admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
+  await_cards
   mark_the_page
 end
 
@@ -570,24 +576,28 @@ Quand("l'usager ajoute la carte {string}") do |name|
   select name, from: I18n.t('admin.demo.documents.show.add.label')
   click_button I18n.t('admin.demo.documents.show.add.submit')
 
-  expect(page).to have_css(added_card_selector(name))
+  expect(page).to have_css("#{added_card_selector(name)} iframe")
+  await_cards
   mark_the_page
 end
 
 Quand("l'usager choisit {string} dans la liste des pays de la carte {string}") do |country, name|
-  within(added_card_selector(name)) { find_field(country_label).find('option', text: country).select_option }
+  within_added_card(name) { find_field(country_label).find('option', text: country).select_option }
 end
 
 Quand("l'usager clique sur le bouton de la carte {string}") do |name|
-  within(added_card_selector(name)) { click_button press_label }
+  within_added_card(name) { click_button press_label }
 end
 
 Quand("l'usager retire la carte {string}") do |name|
-  within(added_card_selector(name)) { click_button I18n.t('components.demo_requirement_card.remove') }
+  await_registered_exchanges
+  within(added_card_selector(name)) { click_button I18n.t('admin.demo.documents.show.remove') }
 end
 
+# The cross stands outside the frame, above it: the card, served from another
+# origin, knows nothing of having been added.
 Alors('la carte {string} se tient sous celles de la démarche, avec le bouton {string}') do |name, label|
-  cards = all(CARD, minimum: 2)
+  cards = all('div[id^="exigence-"]', minimum: 2)
 
   expect(cards.last[:id]).to eq("exigence-#{CATALOGUE.fetch(name)}")
   expect(cards.last).to have_button(label)
@@ -595,7 +605,7 @@ Alors('la carte {string} se tient sous celles de la démarche, avec le bouton {s
 end
 
 Alors('la carte {string} nomme le pays {string}') do |name, country|
-  expect(find(added_card_selector(name))).to have_css(NAMED_COUNTRY, text: country)
+  within_added_card(name) { expect(find(CARD)).to have_css(NAMED_COUNTRY, text: country) }
 end
 
 Alors("la page n'affiche pas la carte {string}") do |name|
@@ -603,6 +613,90 @@ Alors("la page n'affiche pas la carte {string}") do |name|
 end
 
 def added_card_selector(name) = "#exigence-#{CATALOGUE.fetch(name)}"
+
+def within_added_card(name, &) = within_frame(find("#{added_card_selector(name)} iframe"), &)
+
+# The requirement the context publishes for the procedure, and the evidence
+# type Finland publishes for it, which the doubled directories answer France
+# with too.
+CONTEXT_REQUIREMENT = '00000000-0000-0000-0000-000000000000'.freeze
+CONTEXT_TYPE = 'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/FI/19f0783e-7cdc-4146-9ff9-e331514ffb74'.freeze
+
+# The contract opens the document under the call token it verifies with the
+# keys the registration of the procedure names, which this deployment
+# publishes for it — at an address of the stack the browser's server cannot
+# reach here, so served by WebMock with the same key.
+Quand('le justificatif est remis et gardé par la France') do
+  registration = RequesterRegistration.find_by!(siret: Demo::Entrance::CONSOLE.requester_id)
+  stub_request(:get, registration.jwks_url)
+    .to_return(body: PublicKeySet.new(Settings.demo_signing_key_jwk, use: PublicKeySet::SIGNATURE).to_h.to_json,
+      headers: { 'Content-Type' => 'application/json' })
+
+  @held_document = MimePart.new(mime_type: 'text/plain', content_id: 'cid:diplome@oots',
+    content: "Diplome de Freja Marie Sorensen\n".b)
+  create(:exchange, :sent, exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE,
+    evidence_requester_id: Demo::Entrance::CONSOLE.requester_id).hold_evidence!(@held_document)
+  allow(EvidenceRequest::Withdraw).to receive(:call).and_call_original
+
+  stub_exchange_state(statut: 'delivered', format: 'application/pdf', documentARetirerAvant: 1.hour.from_now.iso8601)
+end
+
+Quand("l'usager ouvre le document depuis la carte") do
+  @document_window = window_opened_by do
+    within_card { click_link I18n.t('components.demo_request_zone.open') }
+  end
+end
+
+Quand("l'usager enregistre le document depuis la carte") do
+  @downloads = Dir.mktmpdir
+  downloads = page.driver.browser.downloads
+  downloads.set_behavior(save_path: @downloads)
+  downloads.await_download!(timeout: 10) { within_card { click_link I18n.t('components.card_request.download') } }
+end
+
+# Only what the identification left in the browser, the agent's session
+# untouched: the token route then finds no identity to seal.
+Étantdonné("l'identité de l'usager effacée du navigateur") do
+  Demo::Entrance::CONSOLE.cookies.each { |name| page.driver.browser.cookies.remove(name: name.to_s, domain: 'localhost') }
+end
+
+Alors("le contrat reçoit une demande pour l'exigence et le justificatif que la carte nomme") do
+  wait_until("Le contrat n'a reçu aucune demande.") { contract_demands.any? }
+  expect(evidence_request_query).to include('idExigence' => requirement_uri(CONTEXT_REQUIREMENT),
+    'idTypeJustificatif' => CONTEXT_TYPE)
+end
+
+Alors("cette demande contient un jeton du bénéficiaire scellé par la démarche de démonstration sur l'identité que FranceConnect+ a attestée") do
+  expect(demand_claims).to include('iss' => Demo::Entrance::CONSOLE.requester_id,
+    'nomUsage' => FranceConnectStubs::DANISH_USERINFO.fetch('family_name'),
+    'prenom' => FranceConnectStubs::DANISH_USERINFO.fetch('given_name'),
+    'dateNaissance' => FranceConnectStubs::DANISH_USERINFO.fetch('birthdate'))
+end
+
+# A withdrawal not by the requester's server is one under a token narrowed to
+# an exchange, and the route admits only the exchange the token names.
+Alors("la France reçoit la demande du document sous le jeton que la démarche de démonstration scelle pour l'échange ouvert") do
+  within_window(@document_window) { expect(page).to have_current_path(/\Ablob:/, url: true) }
+  expect(EvidenceRequest::Withdraw).to have_received(:call)
+    .with(exchange: have_attributes(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE), by_requester: false)
+end
+
+# A text and not a PDF: what a browser draws of a PDF is its viewer, which no
+# step can read; the bytes and the type are what chapter 1 §4.2 keeps intact.
+Alors('la nouvelle fenêtre affiche le document que la France garde') do
+  within_window(@document_window) do
+    expect(page).to have_text(@held_document.content.strip)
+    expect(page.evaluate_script('document.contentType')).to eq(@held_document.mime_type)
+  end
+end
+
+Alors("le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis") do
+  expect(Dir.children(@downloads)).to eq(['Dummy PDF - FI.pdf'])
+end
+
+Alors('le fichier enregistré contient le document que la France garde') do
+  expect(File.binread(File.join(@downloads, Dir.children(@downloads).sole))).to eq(@held_document.content)
+end
 
 # Chapter 4.4 §3.3.2, the Unavailable Response: the contract publishes the
 # exchange `deferred`, with the date the provider gave, or none.
@@ -614,14 +708,18 @@ Quand('le fournisseur répond par une réponse différée sans date') do
   announce
 end
 
-# The screen's deadline counts from the click, which the register records.
+# The screen's deadline counts from the click, which the card's own record of
+# the request keeps.
 Étantdonné('la carte demandée il y a plus de deux minutes') do
-  Demo::Request.sole.update!(created_at: (DemoOutcomeWording::GIVE_UP_AFTER + 1.minute).ago)
+  Card::Request.find_by!(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE)
+    .update!(created_at: (DemoOutcomeWording::GIVE_UP_AFTER + 1.minute).ago)
 end
 
 Alors("la carte n'a ni le contour du justificatif arrivé ni celui de l'exigence insatisfaisable") do
-  expect(page).to have_css("#{CARD}:not(.requirement-card--unsatisfiable)")
-  expect(page).to have_no_css("#{CARD} [data-demo-request-block][data-state='delivered']", visible: :all)
+  within_card do
+    expect(page).to have_css("#{CARD}:not(.requirement-card--unsatisfiable)")
+    expect(page).to have_no_css("#{CARD} [data-demo-request-block][data-state='delivered']", visible: :all)
+  end
 end
 
 Alors('le contrat a reçu une seule demande') do
@@ -629,7 +727,7 @@ Alors('le contrat a reçu une seule demande') do
 end
 
 Alors('la carte offre de nouveau la liste des pays') do
-  expect(find(CARD)).to have_field(country_label)
+  within_card { expect(find(CARD)).to have_field(country_label) }
 end
 
 Alors('le contrat a reçu deux demandes, chacune sous son propre échange') do
@@ -645,7 +743,7 @@ def announce(**date)
   stub_exchange_state(statut: 'deferred', **date)
   stub_evidence_request(body: { echange: SECOND_EXCHANGE, conversation: DemoContractStubs::ACCEPTED_CONVERSATION,
                                 statut: 'pending' }.to_json)
-  stub_exchange_state(SECOND_EXCHANGE)
+  stub_exchange_state(SECOND_EXCHANGE, statut: 'pending')
 end
 
 def zone_requests = intercepted_requests(pattern: ZONE_ADDRESS)
@@ -659,6 +757,7 @@ def identify_in_line_1_2
   sign_in_with('fake')
 
   expect(page).to have_current_path(admin_demo_documents_path(version: 'v1.2', procedure: 'T1'))
+  await_cards
   mark_the_page
 end
 
@@ -669,8 +768,8 @@ def country_label = I18n.t('components.demo_requirement_card.country_label')
 # The list as a browser offers it, and its group in the state the DSFR draws:
 # `find_field` waits, the lists following the zone, whose answer arrives after
 # the step has begun.
-def expect_list(scope, label, disabled:)
-  group = scope.find_field(label, disabled:).ancestor('.fr-select-group')
+def expect_list(label, disabled:)
+  group = find_field(label, disabled:).ancestor('.fr-select-group')
 
   expect(group[:class].split.include?('fr-select-group--disabled')).to eq(disabled)
 end
@@ -681,11 +780,8 @@ def combination_prompt = I18n.t('components.demo_requirement_card.combination_pr
 
 def austrian_type_id(uuid) = "https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/AT/#{uuid}"
 
-# The card a step names, by its rank among those the page renders.
-def card(rank) = all(CARD, count: REQUIREMENTS.size)[REQUIREMENTS.keys.index(rank)]
-
-# The card a step names, by its rank among those the page offers a button on.
-def card_zone(rank) = all(ZONE, count: REQUIREMENTS.size)[REQUIREMENTS.keys.index(rank)]
+# The frame of the card a step names, by its rank among those the page renders.
+def rank_of(rank) = REQUIREMENTS.keys.index(rank)
 
 def press_label = I18n.t('components.demo_request_zone.submit')
 
@@ -697,24 +793,49 @@ def disconnected_sentence
 end
 
 def mark_the_waiting
-  page.execute_script("document.querySelector('#{BODY}').dataset.scenarioMark = '#{MARK}'")
+  within_card { page.execute_script("document.querySelector('#{BODY}').dataset.scenarioMark = '#{MARK}'") }
 end
 
-# Both marks are posed together, the page and the element the answers splice
-# into: a reload loses the first, and a replacement of the element the second.
+# The page asked for again, its cards waited for, and the two marks posed
+# again.
+def reload_the_page
+  await_registered_exchanges
+  page.refresh
+  await_cards
+  mark_the_page
+end
+
+# Both marks are posed together, the page and, in each card, the element the
+# answers splice into: a reload loses the first, and a replacement of the
+# element the second.
 def mark_the_page
   page.execute_script("window.pageMark = '#{PAGE_MARK}'")
-  page.execute_script("const zone = document.querySelector('#{ZONE}'); if (zone) zone.dataset.scenarioZone = '#{ZONE_MARK}'")
+  card_frames.each do |frame|
+    within_frame(frame) do
+      page.execute_script("const zone = document.querySelector('#{ZONE}'); if (zone) zone.dataset.scenarioZone = '#{ZONE_MARK}'")
+    end
+  end
 end
 
-# The click is answered once the register carries the request: from then on,
-# what the zone asks for is its state. Counted, because a scenario clicking two
-# cards has to know both submissions arrived and not just the first.
+# The click is answered once the register carries the request: the procedure
+# learns an exchange the first time its card asks to read it. Counted, because a
+# scenario clicking two cards has to know both submissions arrived and not just
+# the first.
 def wait_until_registered(count = 1)
   wait_until(-> { "#{Demo::Request.count} demande(s) enregistrée(s) sur #{count} : une soumission n'a pas abouti." }) do
     Demo::Request.count >= count
   end
 end
+
+# The procedure learns an exchange its card opened the first time the card
+# reads it, an interval after the click: a page asked for again before then
+# resumes its cards without it, as it would for a user that quick.
+def await_registered_exchanges
+  wait_until(-> { "Échanges ouverts que le registre ne connaît pas : #{unregistered_exchanges}." },
+    seconds: INTERVAL * 3) { unregistered_exchanges.empty? }
+end
+
+def unregistered_exchanges = sealed_references.keys - Demo::Request.pluck(:exchange_id)
 
 # The requests the double has treated, waited for by count: each is an interval
 # after the one before, and Capybara's own waiting governs elements only.
@@ -725,7 +846,7 @@ end
 
 # A choice in a list of the card is sent in the background, so the step that
 # made it returns before the card has the answer: a reload that follows would
-# read the card as it stood.
+# read the card as it stood. Called inside the card's frame.
 def awaiting_the_card_answer(field)
   page.execute_script(<<~JS, field)
     const card = arguments[0].closest('[data-controller~="demo-card"]')
@@ -738,9 +859,9 @@ def awaiting_the_card_answer(field)
   wait_until("La carte n'a pas traité la réponse au choix fait dans sa liste.") { card_answered? }
 end
 
-# Answered once the page has reloaded, the answer spliced into the foot, which
+# Answered once the card has reloaded, the answer spliced into the foot, which
 # takes the mark with it, or a failure announced in the status region the choice
-# emptied. Asked while the page reloads, the question finds no context to run in.
+# emptied. Asked while the card reloads, the question finds no context to run in.
 def card_answered?
   page.evaluate_script(<<~JS)
     (() => {
@@ -769,7 +890,7 @@ end
 
 # The address a card posts the answers to the questions of the Data Service
 # Directory to, in either line.
-ANSWER_ADDRESS = '*/T1/classification_fournisseur*'.freeze
+ANSWER_ADDRESS = '*/carte/v1/classification_fournisseur*'.freeze
 
 # The Greek evidence type the Data Service Directory asks a question about on
 # the acceptance environment, the question it asks, and the list its
@@ -805,8 +926,7 @@ QUESTION_ELEMENT = %r{<rim:Element xsi:type="rim:AnyValueType">.*?</rim:Element>
   stub_greece
   stub_dsd_for_greece(common_services_answer('dsd_classification_requise_el_8b3b6a31'))
   stub_greek_answer({ QUESTIONS.fetch('Projectathon test case') => 'TC03' }, 'dsd_data_services_el_8b3b6a31_tc03')
-  visit current_path
-  mark_the_page
+  reload_the_page
 end
 
 # The capture's question, then a `boolean` and a `string` written after it in
@@ -823,8 +943,7 @@ end
     { QUESTIONS.fetch('Projectathon test case') => 'TC03', QUESTIONS.fetch('Were you born abroad?') => 'true',
       QUESTIONS.fetch('Your passport number') => 'AB123456' }, 'dsd_data_services_el_8b3b6a31_tc03'
   )
-  visit current_path
-  mark_the_page
+  reload_the_page
 end
 
 # `R-DSD-ERR-S022` makes the slot mandatory in a `DSD:ERR:0005`; a directory
@@ -860,61 +979,71 @@ end
 # Whatever the control: the value a list offers, the label of a radio button,
 # the words typed in a field.
 Quand("l'usager répond {string} à la question {string}") do |value, question|
-  group = question_group(question)
+  within_card do
+    group = question_group(question)
 
-  case question_control(group)
-  when 'select' then group.find('select').find('option', exact_text: value).select_option
-  when 'radio' then group.find('label', exact_text: value).click
-  else group.find('input').tap { |field| field.set(value) }.send_keys(:enter)
+    case question_control(group)
+    when 'select' then group.find('select').find('option', exact_text: value).select_option
+    when 'radio' then group.find('label', exact_text: value).click
+    else group.find('input').tap { |field| field.set(value) }.send_keys(:enter)
+    end
   end
 end
 
 Alors('la carte pose la question {string} dans une liste ouverte sur {string}') do |question, prompt|
-  expect(question_control(question_group(question))).to eq('select')
-  expect(question_group(question).find('select')).to have_css('option:checked', exact_text: prompt)
+  within_card do
+    expect(question_control(question_group(question))).to eq('select')
+    expect(question_group(question).find('select')).to have_css('option:checked', exact_text: prompt)
+  end
 end
 
 Alors('la carte pose la question {string} dans un champ texte') do |question|
-  expect(question_control(question_group(question))).to eq('text')
+  within_card { expect(question_control(question_group(question))).to eq('text') }
 end
 
 Alors("la carte pose, dans l'ordre, les questions :") do |table|
-  asked = all("#{CARD} [data-demo-card-question]").map do |group|
-    [group.first('label, legend').text.sub(directory_value_meaning, '').squish, question_control(group)]
+  asked = within_card do
+    all("#{CARD} [data-demo-card-question]").map do |group|
+      [group.first('label, legend').text.sub(directory_value_meaning, '').squish, question_control(group)]
+    end
   end
 
   expect(asked).to eq(table.hashes.map { |row| [row['question'], QUESTION_FORMS.fetch(row['forme'])] })
 end
 
 Alors('la question {string} offre {string}') do |question, value|
-  expect(question_group(question).find('select')).to have_css('option', exact_text: value)
+  within_card { expect(question_group(question).find('select')).to have_css('option', exact_text: value) }
 end
 
 Alors("la question {string} n'offre plus {string}") do |question, value|
-  expect(question_group(question).find('select')).to have_no_css('option', exact_text: value)
+  within_card { expect(question_group(question).find('select')).to have_no_css('option', exact_text: value) }
 end
 
 Alors('la question {string} affiche {string}') do |question, value|
-  group = question_group(question)
+  within_card do
+    group = question_group(question)
 
-  if question_control(group) == 'select'
-    expect(group.find('select')).to have_css('option:checked', exact_text: value)
-  else
-    expect(group).to have_field(with: value)
+    if question_control(group) == 'select'
+      expect(group.find('select')).to have_css('option:checked', exact_text: value)
+    else
+      expect(group).to have_field(with: value)
+    end
   end
 end
 
 # Each answer leaves as it is given, as a country or a type chosen does.
 Alors("la carte n'offre pas de bouton pour répondre") do
-  expect(find(CARD)).to have_no_css('form.requirement-card__questions button')
+  within_card { expect(find(CARD)).to have_no_css('form.requirement-card__questions button') }
 end
 
 Alors("la carte n'offre aucune question") do
-  expect(find(CARD)).to have_no_css('[data-demo-card-question]')
+  within_card { expect(find(CARD)).to have_no_css('[data-demo-card-question]') }
 end
 
 Alors('la carte affiche sous ses questions {string}') do |sentence|
-  expect(page).to have_css("#{CARD} [data-demo-card-target='answerFailure']", text: sentence, normalize_ws: true)
+  within_card do
+    expect(page).to have_css("#{CARD} [data-demo-card-target='answerFailure']", text: sentence, normalize_ws: true)
+  end
 end
 
 Alors("le Data Service Directory n'a reçu aucune réponse") do
@@ -925,17 +1054,6 @@ end
 # its identifier.
 Alors('le Data Service Directory a reçu la réponse {string} à la question {string}') do |value, question|
   expect(answered_query(QUESTIONS.fetch(question) => value)).to have_been_made.at_least_once
-end
-
-# The rendering of a card that has its answer replays both: the exception of
-# the first is the only source of the questions.
-Alors('le Data Service Directory a reçu sa requête sans la réponse, puis avec elle') do
-  question = QUESTIONS.fetch('Projectathon test case')
-
-  expect(answered_query(question => 'TC03')).to have_been_made.at_least_twice
-  asked = directory_queries.select { |query| query['evidence-type-classification'] == GREEK_TYPE && !query.key?(question) }
-
-  expect(asked.size).to be >= 2
 end
 
 Alors('le contrat a reçu la demande avec la réponse {string} à la question {string}') do |value, question|

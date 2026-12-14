@@ -48,9 +48,9 @@ check-secrets: ## What a deployment carries as secrets, against the development 
 # role: `run` replaces the service's command, so `bin/database_role` is not
 # sourced. The privileges are replayed after the migrations, for the reason
 # lib/database_privileges.rb gives.
-database: ## Create, migrate and seed the development database if new, and grant the application role its privileges
+database: ## Create, migrate and seed the development database if new, grant the application role its privileges, register the demonstration
 	scripts/start_postgres.sh
-	$(COMPOSE) run --rm --no-deps web bundle exec rails db:prepare db:privileges
+	$(COMPOSE) run --rm --no-deps web bundle exec rails db:prepare db:privileges demo:register
 
 database-test: ## Recreate the test database from db/schema.rb
 	scripts/start_postgres.sh

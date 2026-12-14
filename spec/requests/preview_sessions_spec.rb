@@ -771,11 +771,8 @@ RSpec.describe 'The preview space' do
     describe 'beside a request of the same browser answered late' do
       let!(:instance) { stub_france_connect(userinfo: FranceConnectStubs::REQUESTED_USERINFO) }
 
-      # The zone of the documents page the demonstration procedure re-asks
-      # while it waits.
-      def demo_zone_path
-        admin_demo_demande_path(version: 'v2.0', procedure: ProcedureCode::ADMITTED.first, exigence: SecureRandom.uuid)
-      end
+      # A page of the console the same browser has open beside the space.
+      def demo_zone_path = admin_demo_root_path
 
       # Requests `path`, keeps the cookies its response wrote, runs the block,
       # then writes those cookies back over the browser's: a response that
@@ -909,7 +906,7 @@ RSpec.describe 'The preview space' do
     def journey_id = Demo::Journey.from_session(request.session[:demo_journey]).id
 
     def requested_in_this_journey(address = session.location, journey: journey_id)
-      registered_request(SecureRandom.uuid, journey_id: journey, preview_address: address)
+      card_previewed_at(address, journey_id: journey)
     end
 
     def sent_to_the_real_france_connect?
@@ -1123,7 +1120,7 @@ RSpec.describe 'The preview space' do
         identify_demo_user(userinfo: FranceConnectStubs::REQUESTED_USERINFO, entrance:)
         stub_real_france_connect
         journey = Demo::Journey.from_session(request.session[entrance.journey_key])
-        registered_request(SecureRandom.uuid, journey_id: journey.id, preview_address: session.location)
+        card_previewed_at(session.location, journey_id: journey.id)
         visit_space
 
         expect(response).to have_http_status(:ok)
