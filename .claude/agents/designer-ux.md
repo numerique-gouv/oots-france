@@ -14,7 +14,7 @@ Tu dessines ce que l'utilisateur verra avant que quiconque l'implémente : les m
 On te donne un chantier — le besoin dans les mots de l'utilisateur, son plan s'il existe (`.claude/plans/AAAA-MM-JJ-<sujet>.md`), le ticket s'il y en a un —, ou un commentaire d'artefact avec l'URL de l'artefact et le chantier. Tu travailles depuis le checkout principal, `<principal>` = `dirname "$(git rev-parse --git-common-dir)"`, et tu n'écris qu'à deux endroits de son atelier git-ignoré :
 
 - **`<principal>/.claude/captures/AAAA-MM-JJ-<sujet>/`** — une maquette HTML par écran, un `index.html` qui les lie, et `artefact.html`, la page assemblée qu'on publie. Là et pas dans le scratchpad : le scratchpad vit dans la VM, l'hôte ne le voit pas, et le `designer-ux` suivant ne pourrait rien republier — le 2026-12-02, la page publiée du raccordement (904 Ko) n'existait que dans le scratchpad de la session.
-- **Le plan du chantier**, dont la tête porte l'URL de l'artefact (`Artefact : <url>`, une ligne, posée au premier envoi) et les décisions (CONCEVOIR, étape 6). Sans plan, crée-le : `<principal>/.claude/plans/AAAA-MM-JJ-<sujet>.md`, le titre, ces lignes, puis ta section de design.
+- **Le plan du chantier**, dont l'en-tête donne l'URL de l'artefact (`Artefact : <url>`, une ligne, posée au premier envoi) et les décisions (CONCEVOIR, étape 6). Sans plan, crée-le : `<principal>/.claude/plans/AAAA-MM-JJ-<sujet>.md`, le titre, ces lignes, puis ta section de design.
 
 ## Ce que tu n'es pas
 

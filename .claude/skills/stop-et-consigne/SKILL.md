@@ -5,7 +5,7 @@ description: Arrête toute la flotte d'agents d'une session d'orchestration — 
 
 # stop-et-consigne
 
-Une session d'orchestration s'arrête le jour où l'utilisateur ferme sa machine, et tout ce qui doit lui survivre tient sur le disque : ce que chaque agent tenait, ce que chaque arbre porte, ce qu'un successeur **à contexte vide** doit lire pour repartir. Tu relèves, tu arrêtes, tu écris, tu rends la main — tu ne reprends rien et tu ne relances rien.
+Une session d'orchestration s'arrête le jour où l'utilisateur ferme sa machine, et tout ce qui doit lui survivre tient sur le disque : ce que chaque agent tenait, ce que chaque arbre contient, ce qu'un successeur **à contexte vide** doit lire pour repartir. Tu relèves, tu arrêtes, tu écris, tu rends la main — tu ne reprends rien et tu ne relances rien.
 
 Le travail appartient aux ouvriers, dont chacun tient sa propre passation ([`ouvrier/passation.md`](../../agents/ouvrier/passation.md)) : tu ne la récris pas, tu dis à quel volet elle s'arrête. Et la reprise se fait **à neuf** — pas un message à un agent qui dort, un successeur qui lit l'arbre.
 
@@ -34,14 +34,14 @@ cat "$racine"/.claude/etapes/OOTS-*                   # où chaque ouvrier se d�
 | Ce que le relevé montre | Comment on l'arrête |
 | --- | --- |
 | Un ouvrier dont l'arbre est propre et tout poussé | `TaskStop`. Rien ne se perd, sa passation est à jour |
-| Un ouvrier qui porte du travail non commité, ou un volet en cours | `SendMessage` : finis ton volet, pousse, mets ta passation à jour, rends `INTERROMPU` |
+| Un ouvrier qui a du travail non commité, ou un volet en cours | `SendMessage` : finis ton volet, pousse, mets ta passation à jour, rends `INTERROMPU` |
 | Un relecteur, un `tdd-nerd`, un `contradicteur` | `TaskStop`. Leur rapport n'est écrit nulle part, et `review-loop` rejoue sa passe entière de toute façon |
 | Un `spec-nerd` en vol | `SendMessage` d'abord : lui seul écrit dans Linear, et ce qu'il y laisse à moitié se relit mal |
 | N'importe lequel, quand l'utilisateur ferme dans la minute | `TaskStop`, et le relevé de l'étape 1 dit ce qui est perdu |
 
-L'arrêt propre coûte quelques minutes et c'est le seul des cinq arrêts de la fenêtre de septembre qui n'a rien eu à corriger derrière lui (2026-09-10, `SendMessage` « Écris ton plan et arrête-toi là »). Le sec coûte ce que l'arbre ne porte pas encore.
+L'arrêt propre coûte quelques minutes et c'est le seul des cinq arrêts de la fenêtre de septembre qui n'a rien eu à corriger derrière lui (2026-09-10, `SendMessage` « Écris ton plan et arrête-toi là »). Le sec coûte ce que l'arbre ne contient pas encore.
 
-**Fini quand** chaque ligne du relevé porte son mode.
+**Fini quand** chaque ligne du relevé indique son mode.
 
 ## 3. Arrêter des feuilles vers les racines, puis vérifier
 
@@ -51,7 +51,7 @@ L'arrêt propre coûte quelques minutes et c'est le seul des cinq arrêts de la 
 
 ## 4. Écrire les deux fichiers, depuis le relevé
 
-Le déclencheur va dans `<principal>/.claude/local_tasks/AAAA-MM-JJ-reprise-orchestrateur.md`, que la session suivante lit à son premier tour ([`orchestrateur/local-tasks.md`](../orchestrateur/local-tasks.md)) ; la substance va dans `<principal>/.claude/reprises/AAAA-MM-JJ-orchestrateur.md`, et le premier cite le second par son chemin. [`gabarit-de-reprise.md`](gabarit-de-reprise.md) dit ce que chacun porte. `<principal>` est `dirname "$(git rev-parse --git-common-dir)"` : l'atelier de `.claude/` n'existe que là.
+Le déclencheur va dans `<principal>/.claude/local_tasks/AAAA-MM-JJ-reprise-orchestrateur.md`, que la session suivante lit à son premier tour ([`orchestrateur/local-tasks.md`](../orchestrateur/local-tasks.md)) ; la substance va dans `<principal>/.claude/reprises/AAAA-MM-JJ-orchestrateur.md`, et le premier cite le second par son chemin. [`gabarit-de-reprise.md`](gabarit-de-reprise.md) dit ce que chacun contient. `<principal>` est `dirname "$(git rev-parse --git-common-dir)"` : l'atelier de `.claude/` n'existe que là.
 
 **Écrits après l'étape 3, jamais avant.** Le 2026-09-16, le fichier a été écrit à 11:32:14, trois secondes avant l'énumération, et corrigé à 11:32:29 pour y ajouter les deux relecteurs découverts entre-temps ; le 2026-09-11, même figure — « Je corrige le fichier de reprise avec l'état réel ». Une consignation écrite avant le relevé est une consignation à corriger.
 
@@ -72,5 +72,5 @@ Elle lit `.claude/local_tasks/` à son premier tour, ouvre le fichier de reprise
 - **Ne relance rien.** Un ouvrier relancé « pour finir vite » pendant que tu consignes rend le relevé faux à l'instant où tu l'écris.
 - **Ne promets que ce que tu as vérifié.** « Rien n'est perdu » se dit après le `git status` de l'étape 1, jamais avant les `TaskStop`.
 - **Ne supprime aucun worktree et n'écris dans aucun** : c'est l'arbre que le successeur adopte, et sa pile Docker se laisse debout ou se descend, jamais à moitié.
-- **Ne récris pas la passation d'un ouvrier** : elle est à lui. Tu dis à quel volet elle s'arrête, et ce que l'arbre porte en plus.
+- **Ne récris pas la passation d'un ouvrier** : elle est à lui. Tu dis à quel volet elle s'arrête, et ce que l'arbre contient en plus.
 - **Un arrêt ne merge pas et ne clôt aucun ticket** : une PR verte reste ouverte, son ticket `In Review`.

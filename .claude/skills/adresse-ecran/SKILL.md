@@ -54,4 +54,4 @@ Un 404 sur une fiche dont l'`id` n'existe pas se voit là, pas chez l'utilisateu
 
 ## Ce que tu rends
 
-La liste des URL, une par ligne, chacune avec ses trois mots et vérifiée joignable ; le compte du seed ; sur quoi la pile est branchée. L'appelant la met aux trois endroits qui la portent : le message qui annonce l'écran, le corps de la PR, et la ligne `Écran` de son verdict.
+La liste des URL, une par ligne, chacune avec ses trois mots et vérifiée joignable ; le compte du seed ; sur quoi la pile est branchée. L'appelant la met aux trois endroits où elle doit figurer : le message qui annonce l'écran, le corps de la PR, et la ligne `Écran` de son verdict.

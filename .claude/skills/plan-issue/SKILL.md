@@ -9,7 +9,7 @@ Le mode plan du harnais produit de bons plans parce qu'il impose un ordre — co
 
 ## Ce que ce skill n'est pas
 
-- **Pas `spec-nerd`**, qui écrit le ticket au grain du backlog, ni `tdd-nerd`, qui lui rend le texte des chapitres à ce grain-là. Ici on répond à « qu'est-ce que le chapitre impose au code ? », qui est un autre grain et demande une autre lecture : le chapitre porte cent choses qu'un ticket ne portera jamais — le nom exact des éléments, leur cardinalité, l'ordre des slots, les URI de namespace, les valeurs figées, le libellé littéral d'une exception, les codes `EDM:ERR:*`. Un ticket écrit et jugé complet par `spec-nerd` ne dispense d'aucun chapitre.
+- **Pas `spec-nerd`**, qui écrit le ticket au grain du backlog, ni `tdd-nerd`, qui lui rend le texte des chapitres à ce grain-là. Ici on répond à « qu'est-ce que le chapitre impose au code ? », qui est un autre grain et demande une autre lecture : le chapitre traite cent choses qu'un ticket ne traitera jamais — le nom exact des éléments, leur cardinalité, l'ordre des slots, les URI de namespace, les valeurs figées, le libellé littéral d'une exception, les codes `EDM:ERR:*`. Un ticket écrit et jugé complet par `spec-nerd` ne dispense d'aucun chapitre.
 - **Pas `ship-plan` ni `review-loop`**, qui viennent après l'implémentation.
 - **Pas de l'implémentation.** Ce skill n'écrit qu'une chose, le fichier de plan. Tout le reste est en lecture seule jusqu'à l'accord — pas de commit, pas de migration jouée, pas de « juste l'ossature ».
 

@@ -23,7 +23,7 @@ Les quatre rubriques que `local_tasks/` attend — **Quand**, **Quoi**, **Si ça
 
 ## La substance — `reprises/AAAA-MM-JJ-orchestrateur.md`
 
-Elle s'adresse à quelqu'un qui n'a aucun contexte, ne lira aucun transcript, et ne doit pouvoir poser de question à personne. Sept rubriques, dans cet ordre ; celle qui n'a rien à dire se supprime plutôt que de porter « néant ».
+Elle s'adresse à quelqu'un qui n'a aucun contexte, ne lira aucun transcript, et ne doit pouvoir poser de question à personne. Sept rubriques, dans cet ordre ; celle qui n'a rien à dire se supprime plutôt que d'afficher « néant ».
 
 - **L'état à l'instant de l'arrêt**, ticket par ticket : branche, PR et son état, commits, ce qui n'est ni commité ni poussé, verdict de la CI, étape déclarée. C'est le relevé de l'étape 1, recopié tel quel — pas résumé.
 - **Ce qui a été arrêté, et comment** : chaque agent, son rôle, son mode d'arrêt, et **ce que son arrêt a détruit**. Un relecteur tué n'a rendu aucun verdict et son fichier de revue n'existe pas : dis-le, pour qu'on ne le cherche pas. Un `spec-nerd` interrompu peut avoir écrit à moitié dans Linear : dis ce que tu as vérifié.

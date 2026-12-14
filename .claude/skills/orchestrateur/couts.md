@@ -1,6 +1,6 @@
 # Les coûts, mesurés
 
-Lu pour dimensionner un lot, ou quand un skill a besoin d'un ordre de grandeur. **Chaque chiffre porte sa date, et se remesure par `mesurer-les-jetons` avant de servir** : un chiffre recopié devient une consigne fausse. Tous ceux-ci sont dédoublonnés par `message.id`.
+Lu pour dimensionner un lot, ou quand un skill a besoin d'un ordre de grandeur. **Chaque chiffre a sa date, et se remesure par `mesurer-les-jetons` avant de servir** : un chiffre recopié devient une consigne fausse. Tous ceux-ci sont dédoublonnés par `message.id`.
 
 ## Contenu
 
@@ -65,7 +65,7 @@ Le cache (`ttl` d'une heure au 2026-09-09, cinq minutes quand la session est en 
 
 ## L'heure de cache du frontmatter
 
-**L'heure de cache du frontmatter a été essayée et retirée : ne la repose pas.** Le frontmatter d'un agent accepte `experimental: cacheTtl: 1h`, et `spec-nerd` l'a portée le 2026-09-09, de 15:01 à 19:20. Le calcul de sa seule passe sous ce réglage, aux [tarifs publiés](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) — écriture à une heure 2× l'entrée de base, à cinq minutes 1,25×, lecture 0,1× :
+**L'heure de cache du frontmatter a été essayée et retirée : ne la repose pas.** Le frontmatter d'un agent accepte `experimental: cacheTtl: 1h`, et `spec-nerd` l'a eue le 2026-09-09, de 15:01 à 19:20. Le calcul de sa seule passe sous ce réglage, aux [tarifs publiés](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) — écriture à une heure 2× l'entrée de base, à cinq minutes 1,25×, lecture 0,1× :
 
 | | Base d'entrée équivalente |
 | --- | --- |
@@ -85,4 +85,4 @@ Le cache (`ttl` d'une heure au 2026-09-09, cinq minutes quand la session est en 
 
 ## La fenêtre de cinq heures et la semaine
 
-**Le budget arbitre de nouveau, et c'est la fenêtre de cinq heures qui coupe.** Relevé du 2026-12-08 (`mesurer-les-jetons` § 2) : la fenêtre vaut **~16 M** de jetons neufs — 16,3 M dépensés de son ouverture à 09:40 jusqu'à la coupure de 11:27, et 16,0 à 16,9 M l'après-midi par deux méthodes —, soit **~3,3 M/h** tenables jusqu'à sa remise. Une racine active, ouvrier et ses relecteurs ou `spec-nerd`, en coûtait 0,8 à 1,4 M/h en moyenne, et un ouvrier **en revue 2,2 à 3,4 M/h** (OOTS-351, quatre passes sur une PR ; OOTS-398) : une fenêtre ne porte qu'**un ouvrier en revue et deux qui planifient ou implémentent**, ou trois hors revue. Ce matin-là, deux orchestrateurs tenaient ensemble sept à huit ouvriers et trois `spec-nerd`, 9 M/h : la fenêtre a duré 1 h 47. La semaine, ~93 M par différence entre deux lectures du même jour (c'était ~114 M le 2026-11-03), vaut moins de six fenêtres pleines — elle ne coupe qu'une flotte qui vide chaque fenêtre l'une après l'autre. **Une reprise après coupure se paie à froid** : à la remise de 14:40, les agents coupés ont réécrit 3,68 M de cache en dix minutes, le quart de la fenêtre suivante avant tout travail. **Joue `prevision.py` avant chaque lot et chaque relance** (`mesurer-les-jetons` § 3) : un forfait se change dans les deux sens, et ces chiffres avec lui.
+**Le budget arbitre de nouveau, et c'est la fenêtre de cinq heures qui coupe.** Relevé du 2026-12-08 (`mesurer-les-jetons` § 2) : la fenêtre vaut **~16 M** de jetons neufs — 16,3 M dépensés de son ouverture à 09:40 jusqu'à la coupure de 11:27, et 16,0 à 16,9 M l'après-midi par deux méthodes —, soit **~3,3 M/h** tenables jusqu'à sa réinitialisation. Une racine active, ouvrier et ses relecteurs ou `spec-nerd`, en coûtait 0,8 à 1,4 M/h en moyenne, et un ouvrier **en revue 2,2 à 3,4 M/h** (OOTS-351, quatre passes sur une PR ; OOTS-398) : une fenêtre ne tient qu'**un ouvrier en revue et deux qui planifient ou implémentent**, ou trois hors revue. Ce matin-là, deux orchestrateurs tenaient ensemble sept à huit ouvriers et trois `spec-nerd`, 9 M/h : la fenêtre a duré 1 h 47. La semaine, ~93 M par différence entre deux lectures du même jour (c'était ~114 M le 2026-11-03), vaut moins de six fenêtres pleines — elle ne coupe qu'une flotte qui vide chaque fenêtre l'une après l'autre. **Une reprise après coupure se paie à froid** : à la réinitialisation de 14:40, les agents coupés ont réécrit 3,68 M de cache en dix minutes, le quart de la fenêtre suivante avant tout travail. **Joue `prevision.py` avant chaque lot et chaque relance** (`mesurer-les-jetons` § 3) : un forfait se change dans les deux sens, et ces chiffres avec lui.
