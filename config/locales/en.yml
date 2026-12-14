@@ -1366,7 +1366,7 @@ en:
     directory_value:
       label: Name retrieved from the Common Services
       meaning: ", retrieved from the Common Services"
-    demo_requirement_card:
+    card_requirement_card:
       unsatisfiable_html: Evidence impossible to satisfy by %{country}
       from_html: "%{evidence_type} from %{provider}"
       unsupported_version: This provider does not support OOTS %{version}
@@ -1383,7 +1383,7 @@ en:
         "yes": "Yes"
         "no": "No"
         unreachable_html: "The answer could not be sent: this page could not reach the service. Answer again, or %{reload}."
-    demo_request_zone:
+    card_request_zone:
       submit: Request the document
       retry: Retry to request
       loading: Requesting the document…

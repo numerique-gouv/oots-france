@@ -179,7 +179,7 @@ RSpec.describe 'The page of the request card' do
       post card_resume_path, params: card_parameters(jetons: { exchange_id => card_call_token(exchange_id),
                                                                forgotten => card_call_token(forgotten) })
 
-      blocks = response.parsed_body.css('[data-demo-request-block]')
+      blocks = response.parsed_body.css('[data-card-request-block]')
       expect(blocks.pluck('data-state')).not_to include('idle')
       expect(blocks.pluck('data-exchange')).to contain_exactly(exchange_id, forgotten)
     end

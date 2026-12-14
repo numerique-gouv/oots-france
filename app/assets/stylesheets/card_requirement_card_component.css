@@ -1,5 +1,5 @@
 /*
- * One requirement of the demonstration procedure, offered as a card: the
+ * One requirement of a procedure, offered as the request card: the
  * evidence type names it, and under the rule stands whom it would be asked of
  * and the button that asks.
  *
@@ -75,6 +75,6 @@
  * and marks it with a check (RGAA 3.1). The border reinforces, it does not
  * inform.
  */
-.requirement-card:has(.demo-request__block[data-state="delivered"]):not(:has(.demo-request__block:not([data-state="delivered"]))) {
+.requirement-card:has(.card-request__block[data-state="delivered"]):not(:has(.card-request__block:not([data-state="delivered"]))) {
   border: 1px solid var(--border-plain-success);
 }

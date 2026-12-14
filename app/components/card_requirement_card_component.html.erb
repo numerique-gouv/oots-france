@@ -11,8 +11,8 @@
     between the two halves is the `<hr>` that card draws: the DSFR footer pulls
     its own edge past the card's padding, so a rule on it would run wider than
     the wording above it. %>
-<div class="<%= css_classes %>" id="<%= anchor %>" data-controller="demo-card"
-     data-action="demo-request:holding->demo-card#hold" <%= tag.attributes(data: root_data) %>>
+<div class="<%= css_classes %>" id="<%= anchor %>" data-controller="card-card"
+     data-action="card-request:holding->card-card#hold" <%= tag.attributes(data: root_data) %>>
   <div class="fr-card__body">
     <div class="fr-card__content">
       <%# The artwork the DSFR gives a document, at the height of the title and
@@ -40,27 +40,27 @@
           <% if countries %>
             <%= form_with url: country_path, method: :patch, class: 'requirement-card__country fr-my-2w' do |form| %>
               <%= carried_fields(:country) %>
-              <div class="fr-select-group fr-mb-0" data-demo-card-target="countryGroup">
-                <%= form.label :pays, t('components.demo_requirement_card.country_label'),
+              <div class="fr-select-group fr-mb-0" data-card-card-target="countryGroup">
+                <%= form.label :pays, t('components.card_requirement_card.country_label'),
                       class: 'fr-label', for: country_field %>
                 <%= form.select :pays, options_for_select(countries, country_code), {},
                       class: 'fr-select', id: country_field,
-                      data: { demo_card_target: 'countrySelect', action: 'change->demo-card#choose',
-                              demo_card_list_param: 'country' } %>
+                      data: { card_card_target: 'countrySelect', action: 'change->card-card#choose',
+                              card_card_list_param: 'country' } %>
                 <%# What the card says when the choice got no answer this
                     application wrote: the server cannot say that it could not
                     be reached, so the sentence is rendered here, hidden, and
                     the controller shows it. Outside what an answer replaces,
                     so no answer takes it away but the controller. %>
-                <%= tag.p t('components.demo_requirement_card.unreachable_html',
-                            reload: link_to(t('components.demo_requirement_card.reload'),
+                <%= tag.p t('components.card_requirement_card.unreachable_html',
+                            reload: link_to(t('components.card_requirement_card.reload'),
                                             reload_path)),
                           class: 'fr-error-text', id: failure_field, hidden: true,
-                          data: { demo_card_target: 'countryFailure' } %>
+                          data: { card_card_target: 'countryFailure' } %>
               </div>
               <%# The one region announcing what either list changed: it is never
                   replaced, by either answer. %>
-              <p class="fr-sr-only" aria-live="polite" data-demo-card-target="status"></p>
+              <p class="fr-sr-only" aria-live="polite" data-card-card-target="status"></p>
             <% end %>
           <% end %>
 
@@ -70,7 +70,7 @@
               the country alone, in its box, on a card that follows a request
               and offers no list of countries; the sentence saying nothing
               satisfies the requirement there; or nothing. %>
-          <div class="fr-card__desc" data-demo-card-target="top">
+          <div class="fr-card__desc" data-card-card-target="top">
             <% if combinations %>
               <%# Choosing sends it at once, and only the foot of the card is
                   replaced: the list keeps the focus, and the region of the
@@ -79,28 +79,28 @@
                   the user's place, so the list opens on a prompt until one is. %>
               <%= form_with url: combination_path, method: :patch, class: 'requirement-card__evidence-type' do |form| %>
                 <%= carried_fields(:combination) %>
-                <div class="fr-select-group fr-mb-0" data-demo-card-target="combinationGroup">
-                  <%= form.label :combinaison, t('components.demo_requirement_card.combination_label'),
-                        class: 'fr-label', for: combination_field, data: { demo_card_announced: true } %>
+                <div class="fr-select-group fr-mb-0" data-card-card-target="combinationGroup">
+                  <%= form.label :combinaison, t('components.card_requirement_card.combination_label'),
+                        class: 'fr-label', for: combination_field, data: { card_card_announced: true } %>
                   <%= form.select :combinaison, options_for_select(combinations, combination_id),
-                        { prompt: (t('components.demo_requirement_card.combination_prompt') unless combination_id) },
+                        { prompt: (t('components.card_requirement_card.combination_prompt') unless combination_id) },
                         class: 'fr-select', id: combination_field,
-                        data: { demo_card_target: 'combinationSelect', action: 'change->demo-card#choose',
-                                demo_card_list_param: 'combination' } %>
+                        data: { card_card_target: 'combinationSelect', action: 'change->card-card#choose',
+                                card_card_list_param: 'combination' } %>
                   <%# Rendered here and hidden, as the country's: the server
                       cannot say it could not be reached. %>
-                  <%= tag.p t('components.demo_requirement_card.combination_unreachable_html',
-                              reload: link_to(t('components.demo_requirement_card.reload'),
+                  <%= tag.p t('components.card_requirement_card.combination_unreachable_html',
+                              reload: link_to(t('components.card_requirement_card.reload'),
                                               reload_path)),
                             class: 'fr-error-text', id: combination_failure_field, hidden: true,
-                            data: { demo_card_target: 'combinationFailure' } %>
+                            data: { card_card_target: 'combinationFailure' } %>
                 </div>
               <% end %>
             <% elsif !countries %>
-              <p class="fr-mb-0" data-demo-card-announced><%= render country_tag %></p>
+              <p class="fr-mb-0" data-card-card-announced><%= render country_tag %></p>
             <% elsif unsatisfiable? %>
-              <p class="fr-mb-0" data-demo-card-announced>
-                <%= t('components.demo_requirement_card.unsatisfiable_html', country: render(country_tag)) %>
+              <p class="fr-mb-0" data-card-card-announced>
+                <%= t('components.card_requirement_card.unsatisfiable_html', country: render(country_tag)) %>
               </p>
             <% end %>
           </div>
@@ -109,14 +109,14 @@
 
       <hr class="fr-mt-3w">
 
-      <div class="requirement-card__actions" data-demo-card-target="foot">
+      <div class="requirement-card__actions" data-card-card-target="foot">
         <%# One line per evidence type of the combination, in the order of the
             list: chapter 3.2.2 §2.3 has « at least one Evidence for each
             Evidence Type » provided, so each names its own provider, or says
-            why it cannot. `data-demo-card-line` is what the answer to a line's
+            why it cannot. `data-card-card-line` is what the answer to a line's
             questions finds that line by. %>
         <% lines.each do |line| %>
-          <div class="requirement-card__line" data-demo-card-line="<%= line.evidence_type_uuid %>">
+          <div class="requirement-card__line" data-card-card-line="<%= line.evidence_type_uuid %>">
             <%# The questions the Data Service Directory asks on this line
                 before it can name the provider, in the order its exception
                 writes them, each labelled in its own language (RGAA 8.7) and in
@@ -127,14 +127,14 @@
                 and what was typed, and the region of the country form
                 announces what the resolution now says (RGAA 7.4). %>
             <% if (asked = questions(line)) %>
-              <%= form_with url: answer_path(line), method: :patch, class: 'requirement-card__questions',
-                    data: { demo_card_target: 'questions', action: 'submit->demo-card#answer' } do %>
+              <%= form_with url: answer_path, method: :patch, class: 'requirement-card__questions',
+                    data: { card_card_target: 'questions', action: 'submit->card-card#answer' } do %>
                 <%= carried_fields(:questions) %>
-                <% answering = { action: 'change->demo-card#answer' } %>
+                <% answering = { action: 'change->card-card#answer' } %>
                 <% asked.each do |question| %>
                   <% label = render(DirectoryValueComponent.new(lang: question.language)) { question.label } %>
                   <% if question.control == :radio %>
-                    <fieldset class="fr-fieldset fr-mb-2w" id="<%= question_field(line, question) %>" data-demo-card-question>
+                    <fieldset class="fr-fieldset fr-mb-2w" id="<%= question_field(line, question) %>" data-card-card-question>
                       <legend class="fr-fieldset__legend fr-text--regular"><%= label %></legend>
                       <% { 'true' => 'yes', 'false' => 'no' }.each do |value, wording| %>
                         <div class="fr-fieldset__element fr-fieldset__element--inline">
@@ -142,7 +142,7 @@
                             <%= radio_button_tag question_name(line, question), value, question.value == value,
                                   id: "#{question_field(line, question)}-#{value}", data: answering %>
                             <label class="fr-label" for="<%= question_field(line, question) %>-<%= value %>">
-                              <%= t("components.demo_requirement_card.questions.#{wording}") %>
+                              <%= t("components.card_requirement_card.questions.#{wording}") %>
                             </label>
                           </div>
                         </div>
@@ -151,14 +151,14 @@
                   <% elsif question.control == :select %>
                     <%# The prompt is offered until a value is chosen, as the
                         list of the combinations offers its own. %>
-                    <div class="fr-select-group fr-mb-2w" data-demo-card-question>
+                    <div class="fr-select-group fr-mb-2w" data-card-card-question>
                       <label class="fr-label" for="<%= question_field(line, question) %>"><%= label %></label>
                       <%= select_tag question_name(line, question), options_for_select(question.options, question.value),
-                            prompt: (t('components.demo_requirement_card.questions.prompt') unless question.value),
+                            prompt: (t('components.card_requirement_card.questions.prompt') unless question.value),
                             class: 'fr-select', id: question_field(line, question), data: answering %>
                     </div>
                   <% else %>
-                    <div class="fr-input-group fr-mb-2w" data-demo-card-question>
+                    <div class="fr-input-group fr-mb-2w" data-card-card-question>
                       <label class="fr-label" for="<%= question_field(line, question) %>"><%= label %></label>
                       <%= text_field_tag question_name(line, question), question.value, class: 'fr-input',
                             id: question_field(line, question), data: answering %>
@@ -168,18 +168,18 @@
                 <%# Rendered here and hidden, as the country's: the server
                     cannot say it could not be reached. Outside the resolution,
                     so no answer takes it away but the controller. %>
-                <%= tag.p t('components.demo_requirement_card.questions.unreachable_html',
-                            reload: link_to(t('components.demo_requirement_card.reload'),
+                <%= tag.p t('components.card_requirement_card.questions.unreachable_html',
+                            reload: link_to(t('components.card_requirement_card.reload'),
                                             reload_path)),
                           class: 'fr-error-text fr-mb-2w', id: answer_failure_field(line), hidden: true,
-                          data: { demo_card_target: 'answerFailure' } %>
+                          data: { card_card_target: 'answerFailure' } %>
               <% end %>
             <% end %>
 
-            <div class="requirement-card__resolution" data-demo-card-target="resolution">
+            <div class="requirement-card__resolution" data-card-card-target="resolution">
               <% if line.nameable? %>
-                <p class="fr-mb-0" data-demo-card-announced>
-                  <%= t('components.demo_requirement_card.from_html',
+                <p class="fr-mb-0" data-card-card-announced>
+                  <%= t('components.card_requirement_card.from_html',
                         evidence_type: render(DirectoryValueComponent.new(lang: line.evidence_type_language)) { line.evidence_type },
                         provider: render(DirectoryValueComponent.new(lang: line.provider_language)) { line.provider }) %>
                 </p>
@@ -190,7 +190,7 @@
                       alert carries its icon besides its colour, which RGAA 3.1
                       wants. %>
                   <div class="fr-alert fr-alert--warning fr-alert--sm fr-mt-2w requirement-card__refusal">
-                    <p><%= t('components.demo_requirement_card.unsupported_version', version: version.number) %></p>
+                    <p><%= t('components.card_requirement_card.unsupported_version', version: version.number) %></p>
                   </div>
                 <% end %>
               <%# Questions still waiting for their first answers offer no
@@ -205,7 +205,7 @@
                     the line says which of the two happened. The sign says
                     again the warning the colour carries (RGAA 3.1), hidden
                     from the assistive technologies, which have the sentence. %>
-                <p class="fr-mb-0 requirement-card__refusal" data-demo-card-announced>
+                <p class="fr-mb-0 requirement-card__refusal" data-card-card-announced>
                   <span class="fr-mr-1v" aria-hidden="true">⚠️</span><%= refusal(line) %>
                 </p>
               <% end %>
@@ -218,7 +218,7 @@
             before any request is made, and nothing is refused yet. %>
         <% if refused_whole? %>
           <div class="requirement-card__resolution">
-            <p class="fr-mb-0 requirement-card__refusal" data-demo-card-announced>
+            <p class="fr-mb-0 requirement-card__refusal" data-card-card-announced>
               <span class="fr-mr-1v" aria-hidden="true">⚠️</span><%= refusal(wording) %>
             </p>
           </div>
@@ -231,11 +231,11 @@
             nothing were it swapped out with what it announces. Its own
             wrapper is what an answer to a line's questions replaces, the zone
             appearing once the last line is resolved. %>
-        <div class="requirement-card__request" data-demo-card-target="request">
+        <div class="requirement-card__request" data-card-card-target="request">
           <% if askable? %>
-            <div class="demo-request fr-mt-2w" aria-live="polite" data-controller="demo-request"
-              data-action="submit->demo-request#submit"
-              data-demo-request-url-value="<%= zone_path %>">
+            <div class="card-request fr-mt-2w" aria-live="polite" data-controller="card-request"
+              data-action="submit->card-request#submit"
+              data-card-request-url-value="<%= zone_path %>">
               <%= render zone %>
             </div>
           <% end %>

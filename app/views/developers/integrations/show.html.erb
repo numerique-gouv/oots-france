@@ -1,7 +1,7 @@
 <% content_for :title, t('developers.integrations.show.title') %>
 <% sections = { deroule: :flow, page: :page, serveur: :server, kit: :kit, api: :api,
                 previsualisation: :preview, erreurs: :errors, detention: :custody } %>
-<% card_links = { open: t('components.demo_request_zone.open'), download: t('components.card_request.download') } %>
+<% card_links = { open: t('components.card_request_zone.open'), download: t('components.card_request.download') } %>
 <% chapters = { request: new_window_link(t('developers.integrations.show.preview.request'), @guide.chapter(:request)),
                 flow: new_window_link(t('developers.integrations.show.preview.flow'), @guide.chapter(:preview)) } %>
 

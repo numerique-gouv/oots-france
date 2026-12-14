@@ -1,5 +1,5 @@
-# The zone of a card on the documents page where the documents are asked for:
-# one `DemoRequestComponent` per evidence type of the combination the card
+# The zone of the request card where the documents are asked for:
+# one `CardRequestComponent` per evidence type of the combination the card
 # names, each following its own request — chapter 4.4 §4.2.2 has « different
 # basic flows … executed sequentially and/or in parallel », and a combination is
 # satisfied only once each of its types is (chapter 3.2.2 §2.3).
@@ -11,7 +11,7 @@
 # One zone per requirement the page can name, on its own address:
 # `requirement_uuid` is what says which card it answers for. A page carries
 # several, and none of them knows anything of the others.
-class DemoRequestZoneComponent < ViewComponent::Base
+class CardRequestZoneComponent < ViewComponent::Base
   # What a block says of its type: its UUID, which the addresses carry, and its
   # name in the language the directory published it in.
   Type = Data.define(:uuid, :name, :language)

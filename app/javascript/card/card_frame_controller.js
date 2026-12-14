@@ -16,7 +16,7 @@ import { Controller } from "@hotwired/stimulus"
 // How long a token is waited for before the gesture goes on without it.
 const TOKEN_DEADLINE = 15000
 
-const BLOCK = '[data-demo-request-block]'
+const BLOCK = '[data-card-request-block]'
 
 export default class extends Controller {
   static targets = ["resumed", "resumeFailure"]

@@ -1154,7 +1154,7 @@ fr:
             Si l'administration étrangère veut que l'usager voie d'abord le document, la carte l'y
             redirige ; il valide ou refuse, puis revient sur votre page, où la carte reprend.
           # Les deux liens de la carte à l'état reçu sont ceux qu'elle affiche :
-          # `components.demo_request_zone.open` et `components.card_request.download`.
+          # `components.card_request_zone.open` et `components.card_request.download`.
           received_html: >-
             Une fois le justificatif arrivé, la carte propose à l'usager « %{open} » et
             « %{download} ». OOTS-France l'envoie, signé, à votre adresse de réception si vous en
@@ -1540,7 +1540,7 @@ fr:
       label: Nom récupéré auprès des services communs
       meaning: ", récupéré auprès des services communs"
     # Une carte par exigence de la démarche, sur la page des justificatifs.
-    demo_requirement_card:
+    card_requirement_card:
       # Le type de justificatif et le fournisseur sont des mots des annuaires,
       # d'où le balisage dans la traduction plutôt que dans le gabarit. Le titre
       # de la carte, lui, est l'intitulé de l'exigence et rien d'autre : aucune
@@ -1604,7 +1604,7 @@ fr:
     # est devenue se dit. Elle répond à sa propre adresse et se remplace, donc
     # tout ce qui est ici est écrit pour être lu deux fois : à l'arrivée de la
     # page, puis à chaque réponse.
-    demo_request_zone:
+    card_request_zone:
       # Le même geste du début à la fin, sous deux libellés : redemander après un
       # refus est une requête neuve et non une reprise de l'ancienne, ce que le
       # chapitre 4.4 §4.1 impose — « a new unique request MUST be issued ».

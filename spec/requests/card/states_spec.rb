@@ -40,7 +40,7 @@ RSpec.describe 'The waiting of the request card' do
     expect(response.body).to include('Document récupéré avec succès', 'data-format="application/pdf"')
     link = response.parsed_body.at_css('a', text: 'Ouvrir le document')
     expect(link).to have_attributes(attributes: include('href' => have_attributes(value: api_held_evidence_path(exchange_id)),
-      'data-action' => have_attributes(value: 'demo-request#open'), 'target' => have_attributes(value: '_blank')))
+      'data-action' => have_attributes(value: 'card-request#open'), 'target' => have_attributes(value: '_blank')))
   end
 
   it 'carries, hidden, the sentence for a document the card could not load' do
@@ -50,7 +50,7 @@ RSpec.describe 'The waiting of the request card' do
 
     read(exchange_id => card_call_token(exchange_id))
 
-    unloaded = response.parsed_body.at_css('[data-demo-request-target="unloaded"]')
+    unloaded = response.parsed_body.at_css('[data-card-request-target="unloaded"]')
     expect(unloaded).to have_attributes(text: include("Le document n'a pas pu être chargé. Vous pouvez réessayer."),
       attributes: include('hidden'))
   end
@@ -66,7 +66,7 @@ RSpec.describe 'The waiting of the request card' do
     link = response.parsed_body.at_css('a[download]')
     expect(link).to have_attributes(text: 'Télécharger', attributes: include('href' => have_attributes(value: api_held_evidence_path(exchange_id)),
       'download' => have_attributes(value: 'FR - Statut étudiant (MESRI) attestation.pdf'),
-      'data-action' => have_attributes(value: 'demo-request#download')))
+      'data-action' => have_attributes(value: 'card-request#download')))
   end
 
   it 'offers to open and to save it in English (OOTS-394 CA1)' do
@@ -143,7 +143,7 @@ RSpec.describe 'The waiting of the request card' do
       [%w[DE Beschreibung]] => 'Beschreibung' }.each do |written, shown|
       kept.update!(preview_descriptions: written.map { |(language, text)| { 'language' => language, 'text' => text } })
       read(exchange_id => card_call_token(exchange_id))
-      expect(response.parsed_body.at_css('.demo-request__description').text).to eq(shown)
+      expect(response.parsed_body.at_css('.card-request__description').text).to eq(shown)
     end
   end
 
@@ -175,7 +175,7 @@ RSpec.describe 'The waiting of the request card' do
 
       read(exchange_id => card_call_token(exchange_id))
 
-      expect(response.parsed_body.css('[data-demo-request-block]').pluck('data-state')).to eq(%w[pending queued])
+      expect(response.parsed_body.css('[data-card-request-block]').pluck('data-state')).to eq(%w[pending queued])
     end
 
     it 'offers the second once the first is delivered, each exchange on its own type' do
@@ -186,7 +186,7 @@ RSpec.describe 'The waiting of the request card' do
 
       read(exchange_id => card_call_token(exchange_id), second_id => card_call_token(second_id))
 
-      blocks = response.parsed_body.css('[data-demo-request-block]')
+      blocks = response.parsed_body.css('[data-card-request-block]')
       expect(blocks.map { |block| [block['data-exchange'], block['data-state']] })
         .to eq([[exchange_id, 'delivered'], [second_id, 'pending']])
     end
@@ -201,8 +201,8 @@ RSpec.describe 'The waiting of the request card' do
 
       read(exchange_id => card_call_token(exchange_id), second_id => card_call_token(second_id))
 
-      links = response.parsed_body.css('[data-demo-request-block]').map do |block|
-        [block['data-exchange'], block.at_css('a[data-action="demo-request#open"]')&.[]('href')]
+      links = response.parsed_body.css('[data-card-request-block]').map do |block|
+        [block['data-exchange'], block.at_css('a[data-action="card-request#open"]')&.[]('href')]
       end
       expect(links).to eq([[exchange_id, api_held_evidence_path(exchange_id)], [second_id, api_held_evidence_path(second_id)]])
     end

@@ -37,10 +37,10 @@ NAMED_COUNTRY = 'select[name=pays] option:checked, .fr-card__desc .country-tag'.
 
 # What the foot of a card says under the questions of the Data Service
 # Directory: the document and its provider, or the refusal standing in for them.
-RESOLUTION = '.requirement-card__actions [data-demo-card-target="resolution"]'.freeze
+RESOLUTION = '.requirement-card__actions [data-card-card-target="resolution"]'.freeze
 
 # What an answer replaces, and what says which outcome is on screen.
-BODY = '.demo-request__body'.freeze
+BODY = '.card-request__body'.freeze
 
 # Set on the waiting by the scenario and read back after an answer: `innerHTML`
 # replaced takes it with it, a `splice` that abstains leaves it. A `data-`
@@ -54,7 +54,7 @@ PAGE_MARK = 'not-reloaded'.freeze
 
 # The element an answer never replaces — it carries the controller and the
 # announced region — and the one the zone's contents live inside.
-ZONE = '.demo-request'.freeze
+ZONE = '.card-request'.freeze
 
 # Set on that element, and read back after an answer has changed the zone:
 # `innerHTML` replaced leaves the element, `outerHTML` would take it away along
@@ -218,7 +218,7 @@ end
 Étantdonné('une demande en cours') do
   within_card do
     click_button press_label
-    expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+    expect(page).to have_text(I18n.t('components.card_request_zone.loading'))
   end
   wait_until_registered
   mark_the_waiting
@@ -324,7 +324,7 @@ end
 
 Alors("la zone annonce qu'elle attend") do
   within_card do
-    expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+    expect(page).to have_text(I18n.t('components.card_request_zone.loading'))
     expect(page).to have_css("#{BODY}[data-outcome='pending']", visible: :all)
   end
   mark_the_waiting
@@ -332,7 +332,7 @@ end
 
 Alors("la zone de la {word} carte annonce qu'elle attend") do |rank|
   within_card(rank_of(rank)) do
-    expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+    expect(page).to have_text(I18n.t('components.card_request_zone.loading'))
     expect(page).to have_css("#{BODY}[data-outcome='pending']", visible: :all)
   end
 end
@@ -351,14 +351,14 @@ Alors("les deux zones annoncent qu'elles attendent") do
   REQUIREMENTS.size.times do |rank|
     within_card(rank) do
       expect(page).to have_css("#{BODY}[data-outcome='pending']", visible: :all)
-      expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+      expect(page).to have_text(I18n.t('components.card_request_zone.loading'))
     end
   end
 end
 
 Alors('la zone annonce toujours la même attente') do
   within_card do
-    expect(page).to have_text(I18n.t('components.demo_request_zone.loading'))
+    expect(page).to have_text(I18n.t('components.card_request_zone.loading'))
     expect(page).to have_css("#{BODY}[data-scenario-mark='#{MARK}']", visible: :all)
   end
 end
@@ -368,8 +368,8 @@ end
 Alors('la page n\'affiche aucun bouton de demande') do
   card_frames(minimum: 1).each do |frame|
     within_frame(frame) do
-      expect(page).to have_no_button(I18n.t('components.demo_request_zone.submit'))
-      expect(page).to have_no_button(I18n.t('components.demo_request_zone.retry'))
+      expect(page).to have_no_button(I18n.t('components.card_request_zone.submit'))
+      expect(page).to have_no_button(I18n.t('components.card_request_zone.retry'))
     end
   end
 end
@@ -504,18 +504,18 @@ end
 # The region a screen reader hears, which no eye sees: read in the card as the
 # assistive technologies read it, hidden or not.
 Alors('la carte annonce {string}') do |sentence|
-  within_card { expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all) }
+  within_card { expect(page).to have_css('[data-card-card-target="status"]', text: sentence, visible: :all) }
 end
 
 Alors('la {word} carte annonce {string}') do |rank, sentence|
   within_card(rank_of(rank)) do
-    expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+    expect(page).to have_css('[data-card-card-target="status"]', text: sentence, visible: :all)
   end
 end
 
 Alors('la carte {string} annonce {string}') do |name, sentence|
   within_added_card(name) do
-    expect(page).to have_css('[data-demo-card-target="status"]', text: sentence, visible: :all)
+    expect(page).to have_css('[data-card-card-target="status"]', text: sentence, visible: :all)
   end
 end
 
@@ -643,7 +643,7 @@ end
 
 Quand("l'usager ouvre le document depuis la carte") do
   @document_window = window_opened_by do
-    within_card { click_link I18n.t('components.demo_request_zone.open') }
+    within_card { click_link I18n.t('components.card_request_zone.open') }
   end
 end
 
@@ -712,13 +712,13 @@ end
 # the request keeps.
 Étantdonné('la carte demandée il y a plus de deux minutes') do
   Card::Request.find_by!(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE)
-    .update!(created_at: (DemoOutcomeWording::GIVE_UP_AFTER + 1.minute).ago)
+    .update!(created_at: (CardOutcomeWording::GIVE_UP_AFTER + 1.minute).ago)
 end
 
 Alors("la carte n'a ni le contour du justificatif arrivé ni celui de l'exigence insatisfaisable") do
   within_card do
     expect(page).to have_css("#{CARD}:not(.requirement-card--unsatisfiable)")
-    expect(page).to have_no_css("#{CARD} [data-demo-request-block][data-state='delivered']", visible: :all)
+    expect(page).to have_no_css("#{CARD} [data-card-request-block][data-state='delivered']", visible: :all)
   end
 end
 
@@ -763,7 +763,7 @@ end
 
 def combination_requests = intercepted_requests(pattern: EVIDENCE_TYPE_LIST_ADDRESS)
 
-def country_label = I18n.t('components.demo_requirement_card.country_label')
+def country_label = I18n.t('components.card_requirement_card.country_label')
 
 # The list as a browser offers it, and its group in the state the DSFR draws:
 # `find_field` waits, the lists following the zone, whose answer arrives after
@@ -774,21 +774,21 @@ def expect_list(label, disabled:)
   expect(group[:class].split.include?('fr-select-group--disabled')).to eq(disabled)
 end
 
-def combination_label = I18n.t('components.demo_requirement_card.combination_label')
+def combination_label = I18n.t('components.card_requirement_card.combination_label')
 
-def combination_prompt = I18n.t('components.demo_requirement_card.combination_prompt')
+def combination_prompt = I18n.t('components.card_requirement_card.combination_prompt')
 
 def austrian_type_id(uuid) = "https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/AT/#{uuid}"
 
 # The frame of the card a step names, by its rank among those the page renders.
 def rank_of(rank) = REQUIREMENTS.keys.index(rank)
 
-def press_label = I18n.t('components.demo_request_zone.submit')
+def press_label = I18n.t('components.card_request_zone.submit')
 
 # The sentence alone, the wording carrying a link the translation places.
 def disconnected_sentence
   Nokogiri::HTML5.fragment(
-    I18n.t('components.demo_request_zone.disconnected_html', reload: I18n.t('components.demo_request_zone.reload')),
+    I18n.t('components.card_request_zone.disconnected_html', reload: I18n.t('components.card_request_zone.reload')),
   ).text
 end
 
@@ -849,10 +849,10 @@ end
 # read the card as it stood. Called inside the card's frame.
 def awaiting_the_card_answer(field)
   page.execute_script(<<~JS, field)
-    const card = arguments[0].closest('[data-controller~="demo-card"]')
+    const card = arguments[0].closest('[data-controller~="card-card"]')
     const mark = document.createElement('template')
     mark.className = 'scenario-pending'
-    card.querySelector('[data-demo-card-target~="foot"]').append(mark)
+    card.querySelector('[data-card-card-target~="foot"]').append(mark)
     window.scenarioCard = card
   JS
   yield field
@@ -866,8 +866,8 @@ def card_answered?
   page.evaluate_script(<<~JS)
     (() => {
       const card = window.scenarioCard
-      return !card || card.querySelector('[data-demo-card-target~="status"]').textContent !== '' ||
-        !card.querySelector('[data-demo-card-target~="foot"] > template.scenario-pending')
+      return !card || card.querySelector('[data-card-card-target~="status"]').textContent !== '' ||
+        !card.querySelector('[data-card-card-target~="foot"] > template.scenario-pending')
     })()
   JS
 rescue Ferrum::NoExecutionContextError, Ferrum::ExecutionContextDestroyedError, Ferrum::NodeNotFoundError
@@ -1003,7 +1003,7 @@ end
 
 Alors("la carte pose, dans l'ordre, les questions :") do |table|
   asked = within_card do
-    all("#{CARD} [data-demo-card-question]").map do |group|
+    all("#{CARD} [data-card-card-question]").map do |group|
       [group.first('label, legend').text.sub(directory_value_meaning, '').squish, question_control(group)]
     end
   end
@@ -1037,12 +1037,12 @@ Alors("la carte n'offre pas de bouton pour répondre") do
 end
 
 Alors("la carte n'offre aucune question") do
-  within_card { expect(find(CARD)).to have_no_css('[data-demo-card-question]') }
+  within_card { expect(find(CARD)).to have_no_css('[data-card-card-question]') }
 end
 
 Alors('la carte affiche sous ses questions {string}') do |sentence|
   within_card do
-    expect(page).to have_css("#{CARD} [data-demo-card-target='answerFailure']", text: sentence, normalize_ws: true)
+    expect(page).to have_css("#{CARD} [data-card-card-target='answerFailure']", text: sentence, normalize_ws: true)
   end
 end
 
@@ -1118,7 +1118,7 @@ end
 
 # The group of one question, found by the words it is asked in.
 def question_group(question)
-  find("#{CARD} [data-demo-card-question]", text: question)
+  find("#{CARD} [data-card-card-question]", text: question)
 end
 
 def question_control(group)

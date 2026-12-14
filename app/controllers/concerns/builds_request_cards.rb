@@ -112,7 +112,7 @@ module BuildsRequestCards
 
     followed_by_type = latest_by_type(followed)
     blocks = zone_blocks(named, followed_by_type, carried: following(carried, followed_by_type.values), failures:)
-    DemoRequestZoneComponent.new(requirement_uuid: requirement_uuid_of(named), blocks:)
+    CardRequestZoneComponent.new(requirement_uuid: requirement_uuid_of(named), blocks:)
   end
 
   def zone_blocks(named, followed_by_type, carried:, failures:)
@@ -127,7 +127,7 @@ module BuildsRequestCards
   end
 
   def card_block(type, followed, named:, carried:, position:, count:, queued:, failures:)
-    evidence_type = DemoRequestZoneComponent::Type.new(uuid: EvidenceType.new(id: type['id']).uuid,
+    evidence_type = CardRequestZoneComponent::Type.new(uuid: EvidenceType.new(id: type['id']).uuid,
       name: type['intitule'], language: type['langue'])
 
     CardRequestComponent.new(carried:, lines: named, exchange_id: followed&.exchange_id, outcome: followed&.wording,
@@ -142,11 +142,11 @@ module BuildsRequestCards
     blocks = followed.each_with_index.map do |each, index|
       CardRequestComponent.new(carried:, exchange_id: each.exchange_id, outcome: each.wording, requirement_uuid: '',
         offered: false,
-        evidence_type: DemoRequestZoneComponent::Type.new(uuid: each.exchange_id, name: nil, language: nil),
+        evidence_type: CardRequestZoneComponent::Type.new(uuid: each.exchange_id, name: nil, language: nil),
         position: index + 1, count: followed.size)
     end
 
-    DemoRequestZoneComponent.new(requirement_uuid: '', blocks:)
+    CardRequestZoneComponent.new(requirement_uuid: '', blocks:)
   end
 
   # The zone of the exchanges followed, from what the memory keeps of the
