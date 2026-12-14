@@ -60,7 +60,8 @@ RSpec.describe 'Accueil' do
       expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to eq([
         ['#comprendre', 'OOTS en bref'], ['#fonctionnement', 'Comment ça marche'],
         ['#concerne', 'Êtes-vous concerné ?'], [available_evidence_index_path, 'Justificatifs disponibles'],
-        [onboarding_path, 'Se raccorder'], ['#faq', 'Questions fréquentes'], ['/demonstration', 'Démo'],
+        [onboarding_path, 'Se raccorder'], [developers_path, 'Développeurs'], ['#faq', 'Questions fréquentes'],
+        ['/demonstration', 'Démo'],
       ])
       expect(page.css('.fr-header__tools-links .fr-btns-group a').map { [it['href'], it.text.squish] })
         .to eq([[ApplicationHelper::TEAM_MAIL_ADDRESS, 'Contact'], [provider_space_root_path, 'Espace fournisseur'],
@@ -173,12 +174,12 @@ RSpec.describe 'Accueil' do
       expect(response.body).not_to include('/api/v1/', '/auth/cles_publiques')
     end
 
-    # OOTS-347, CA10
-    it 'leads from its connection section to the onboarding page, and from its contact to the repository' do
+    # OOTS-347, CA10; OOTS-353, CA7
+    it 'leads from its connection section to the onboarding page, and from its contact to the developer page' do
       expect(section('raccorder').css('.accueil-handled a.fr-btn').map { [it['href'], it['target'], it.text.squish] })
         .to eq([[onboarding_path, nil, 'Raccorder une démarche'], [ApplicationHelper::TEAM_MAIL_ADDRESS, nil, "Écrire à l'équipe"]])
       expect(section('contact').css('a').map { [it.text.squish, it['href'], it['target']] }).to include(
-        ['Documentation technique', 'https://github.com/numerique-gouv/oots-france', '_blank']
+        ['Documentation technique', developers_path, nil]
       )
     end
 
@@ -209,7 +210,7 @@ RSpec.describe 'Accueil' do
 
     # CA14
     it 'warns that each link leaving the site opens a new window' do
-      expect(external_links.size).to be >= 19
+      expect(external_links.size).to be >= 18
       expect(external_links.map { [it['target'], it['title']] })
         .to all(match(['_blank', end_with(' - nouvelle fenêtre')]))
     end
@@ -300,7 +301,8 @@ RSpec.describe 'Accueil' do
     it 'says the same things in English, navigation included' do
       expect(page.at_css('html')['lang']).to eq('en')
       expect(page.css('nav.fr-nav a').map { it.text.squish })
-        .to eq(['OOTS in brief', 'How it works', 'Are you concerned?', 'Available evidence', 'Connecting', 'FAQ', 'Demo'])
+        .to eq(['OOTS in brief', 'How it works', 'Are you concerned?', 'Available evidence', 'Connecting', 'Developers',
+                'FAQ', 'Demo'])
       expect(text_of('.fr-header__service-title')).to eq('OOTS-France Pre-production')
       expect(section('fonctionnement').text.squish).to include(
         'at the provider that issues it', 'For each request of a French procedure, OOTS-France reads'
@@ -310,7 +312,7 @@ RSpec.describe 'Accueil' do
     end
 
     it 'warns in English that each link leaving the site opens a new window' do
-      expect(external_links.size).to be >= 19
+      expect(external_links.size).to be >= 18
       expect(external_links.pluck('title')).to all(end_with(' - new window'))
       expect(page.at_css('footer').text).to include('Accessibility: not compliant')
     end

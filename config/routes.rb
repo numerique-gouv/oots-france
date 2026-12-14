@@ -17,6 +17,11 @@ Rails.application.routes.draw do
   # The public page a French service provider reads before connecting a procedure.
   get 'raccorder', to: 'onboarding#show', as: :onboarding
 
+  # The two public pages its developer reads: a quick start, and the guide to
+  # integrating the card and the requester contract.
+  get 'developpeurs', to: 'developers#show', as: :developers
+  get 'developpeurs/integration', to: 'developers/integrations#show', as: :developers_integration
+
   # The service provider's space, which shows and amends the registration of
   # the SIRET ProConnect returns for the agent and no other — no route names a
   # registration. Its two ProConnect returns are its own, so that each

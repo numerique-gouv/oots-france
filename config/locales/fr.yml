@@ -777,9 +777,8 @@ fr:
       update:
         saved: Raccordement enregistré. Il vaut dès votre prochaine demande.
   # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
-  # Elle ne présente comme disponible que ce qui l'est. Y sont dits en
-  # préparation : la carte (OOTS-351), le kit Node (OOTS-352), et le guide
-  # d'intégration avec son démarrage rapide (OOTS-353).
+  # Elle ne présente comme disponible que ce qui l'est, et transmet le reste au
+  # développeur, sur `/developpeurs`.
   onboarding:
     show:
       title: Raccorder une démarche
@@ -833,14 +832,14 @@ fr:
           items:
             - Ajouter le bouton eIDAS de FranceConnect+ à votre page de connexion ;
             - >-
-              à l'étape des pièces justificatives, poser la carte OOTS, en préparation, autour de
-              votre champ de fichier habituel : quelques lignes de HTML, sans JavaScript ;
+              à l'étape des pièces justificatives, poser la carte OOTS autour de votre champ de
+              fichier habituel : quelques lignes de HTML, sans JavaScript ;
             - >-
               ajouter à votre serveur, dans le langage qu'il emploie déjà, deux routes qui signent
               vos demandes, et de quoi recevoir les justificatifs ;
             - >-
               afficher sur votre démarche la phrase qui explique OOTS à l'usager, que le guide
-              d'intégration, en préparation, vous donnera.
+              d'intégration vous donne.
         # Le journal des échanges : douze mois sont un plancher, que
         # `docs/journal_des_echanges.md` explique.
         ours:
@@ -868,8 +867,8 @@ fr:
             - un serveur que vous opérez, joignable en HTTPS depuis OOTS-France ;
             - >-
               un développeur : l'intégration tient en un composant à poser et deux routes serveur,
-              quel que soit votre langage ; un kit, en préparation, les écrira pour vous si votre
-              serveur est en Node.
+              quel que soit votre langage ; un kit les écrit pour vous si votre serveur est en
+              Node.
       # L'inscription est faite par l'équipe : l'étape 2 dit le courriel, pas un
       # formulaire.
       journey:
@@ -891,9 +890,10 @@ fr:
             space: espace du fournisseur de service
           integrate:
             title: Intégrer et recevoir votre premier justificatif de test
-            body: >-
-              Votre développeur suit le démarrage rapide, en préparation : la France se répond à
-              elle-même en acceptation, avec des identités de test, sans attendre aucun autre pays.
+            body_html: >-
+              Votre développeur suit le %{quick_start} : la France se répond à elle-même en
+              acceptation, avec des identités de test, sans attendre aucun autre pays.
+            quick_start: démarrage rapide
           exchange:
             title: Échanger avec un autre pays
             body: >-
@@ -906,6 +906,7 @@ fr:
               une adresse, rien d'autre.
         request_access: Demander l'accès à l'acceptation
         demo: Voir l'usager faire la démarche (démo)
+        developer: Transmettre à mon développeur
       user:
         title: Ce que voit votre usager
         body: >-
@@ -922,13 +923,13 @@ fr:
             démarche, ou, sans adresse de réception, retiré par votre serveur dans les
             vingt-quatre heures. Vous le rangez dans le dossier comme une pièce téléversée.
             OOTS-France le garde chiffré vingt-quatre heures dans tous les cas, et l'usager peut
-            l'ouvrir depuis la carte OOTS, en préparation.
+            l'ouvrir depuis la carte OOTS.
         failure:
           question: Et si l'autre pays ne répond pas, ou refuse ?
           answer: >-
             Votre démarche ne se bloque jamais sur OOTS : l'usager peut toujours fournir son
-            justificatif par votre champ habituel, le téléversement le plus souvent. La carte OOTS,
-            en préparation, le lui dira.
+            justificatif par votre champ habituel, le téléversement le plus souvent. La carte OOTS
+            le lui dit.
         # La durée est celle du journal des échanges, `AuditEvent::RETENTION`.
         data:
           question: Quelles données personnelles passent par OOTS-France ?
@@ -948,6 +949,442 @@ fr:
           answer: >-
             Non : OOTS est transfrontalier. Pour un justificatif français, l'API Particulier ou
             l'API Entreprise sont les bons outils.
+  # Les deux pages publiques du développeur d'un fournisseur de service :
+  # `/developpeurs`, un démarrage rapide jusqu'au premier justificatif de test,
+  # et `/developpeurs/integration`, le guide. Elles ne redisent pas les champs du
+  # contrat, que `docs/openapi.yml` décrit et que `/api/docs` rend, et ne
+  # nomment de refus que ceux que cette description porte. Le vocabulaire est
+  # celui d'un développeur : générer, appeler, récupérer, intégrer.
+  developers:
+    title: Développeurs
+    home: Accueil
+    # Le badge des blocs que seul un serveur Node suit.
+    kit:
+      badge: Avec le kit Node
+    # Les routes du contrat, que les deux pages nomment sans leurs champs.
+    routes:
+      resolution: Ce que les annuaires publient pour une démarche dans un pays, avant toute demande.
+      request: La demande de l'usager.
+      state: L'état d'un échange.
+      preview: La confirmation de la prévisualisation demandée par un État membre.
+      document: Le justificatif, conservé 24 heures par OOTS-France.
+      keys: Les clés publiques d'OOTS-France.
+    show:
+      hero:
+        title: Intégrer OOTS dans votre démarche
+        lead: >-
+          Une carte à ajouter dans votre formulaire et quelques routes sur votre serveur, dans votre
+          langage habituel. De quoi recevoir un premier justificatif de test en acceptation.
+      tiles:
+        quick_start:
+          title: Démarrage rapide
+          description: Quatre étapes pour recevoir un premier justificatif de test.
+        reference:
+          title: Référence de l'API
+          description: La spécification OpenAPI 3.1, consultable et testable.
+        guide:
+          title: Guide d'intégration
+          description: La carte, le serveur, la prévisualisation, les erreurs.
+      # Les cinq échanges d'une demande, en liste plutôt qu'en dessin : un
+      # lecteur d'écran la lit, et elle se traduit.
+      pieces:
+        title: Vue d'ensemble
+        lead: >-
+          OOTS-France sert la carte dans une iframe, que le chargeur insère dans votre page. Votre
+          serveur garde sa clé de signature et l'identité renvoyée par FranceConnect+ : quand la
+          carte doit agir pour l'usager, elle demande un jeton à votre serveur. Le justificatif, lui,
+          transite de serveur à serveur.
+        steps:
+          - >-
+            La carte demande un jeton à votre serveur, avec le cookie de session de l'usager. Votre
+            serveur y place l'identité de l'usager, la signe avec votre clé et la chiffre pour
+            OOTS-France.
+          - La carte envoie la demande à OOTS-France, avec le jeton dans l'en-tête.
+          - OOTS-France interroge l'autre État membre via eDelivery.
+          - >-
+            Si l'administration qui délivre le justificatif l'exige, l'usager le prévisualise chez
+            elle, puis revient sur votre page.
+          - >-
+            OOTS-France envoie le justificatif signé à votre adresse de réception, si vous en avez
+            déclaré une ; sinon, votre serveur vient le récupérer. Dans les deux cas, OOTS-France le
+            conserve chiffré pendant 24 heures.
+      quick_start:
+        title: Démarrage rapide
+        register:
+          title: Demandez l'accès à l'acceptation
+          body_html: >-
+            %{team} : elle inscrit votre démarche avec l'adresse de votre clé publique et vous
+            communique l'adresse de l'acceptation. La démarche de test <code>00</code> est inscrite
+            d'office pour tous les fournisseurs de service. Sans inscription, vos demandes sont
+            refusées avec <code>403 requeteur_inconnu</code>. Vous pourrez ensuite modifier votre
+            raccordement, par exemple l'adresse de réception (facultative), dans l'%{space}, ouvert
+            aux agents désignés par l'équipe.
+          team: Écrivez à l'équipe OOTS-France
+          space: espace du fournisseur de service
+        key:
+          title: Générez votre clé
+          body_html: >-
+            Une clé P-256, dont votre serveur publie la partie publique avec comme <code>kid</code>
+            son empreinte RFC 7638. N'importe quelle bibliothèque JOSE sait la générer.
+          kit_html: >-
+            Le kit n'est pas encore publié sur npm et son nom peut changer : installez-le depuis le
+            dossier %{directory} du dépôt.
+        integrate:
+          title: Ajoutez les routes et la carte
+          body_html: >-
+            Côté serveur : publier votre clé publique, générer les jetons, recevoir ou récupérer le
+            justificatif. Côté page : la carte autour de votre champ de fichier, sans JavaScript à
+            écrire. Le %{guide} montre tout cela sans kit, pour n'importe quel langage, puis avec le
+            kit Node.
+          guide: guide d'intégration
+        first_evidence:
+          title: Recevez votre premier justificatif de test
+          without_france_connect_html: >-
+            Commencez sans FranceConnect+ : votre serveur génère lui-même le jeton du bénéficiaire
+            avec une identité de test, comme le font les deux serveurs d'exemple avec leur route
+            <code>/connexion</code>, qui remplace le retour de FranceConnect+. Faites la demande à la
+            France, pour la démarche <code>00</code> et l'exigence « (TEST) Test Requirement » : en
+            acceptation, la France se répond à elle-même.
+          card_html: >-
+            Avec la carte, choisissez le type « FR - Test with preview, without reauthentication » :
+            la prévisualisation s'ouvre sans que l'usager ait à se réidentifier.
+          api_html: >-
+            Avec l'API seule, demandez un justificatif de test avec <code>previsualisation</code> à
+            <code>false</code>. Il faut d'abord déclarer, dans votre espace, une dispense de
+            prévisualisation pour <code>00</code>, avec comme base légale le test du système.
+          sandbox_html: >-
+            Ensuite, branchez la connexion de votre portail sur le %{sandbox} de votre habilitation,
+            et refaites la demande avec une identité de test de ce bac à sable.
+          sandbox: bac à sable FranceConnect+
+      reference:
+        title: Référence de l'API
+        body: >-
+          La spécification OpenAPI 3.1 fait référence : routes, paramètres, réponses et erreurs. Avec
+          la carte, votre serveur n'appelle que deux routes : l'état d'un échange et la récupération
+          du justificatif. Les autres servent à qui construit sa propre interface ; la carte les
+          appelle pour vous.
+        routes: Les routes d'OOTS-France
+        delivery_html: >-
+          La réception du justificatif passe par une route que vous exposez, facultative : déclarez
+          son adresse dans votre espace, et OOTS-France y envoie chaque justificatif, signé dans
+          l'en-tête <code>Oots-Signature</code>. Un envoi sans réponse est retenté : le même
+          justificatif peut donc arriver plusieurs fois.
+        token_route_html: >-
+          Votre route de jeton est elle aussi exposée par vous, mais ce n'est pas un webhook : c'est
+          le chargeur qui l'appelle depuis votre page, avec le cookie de session. OOTS-France ne
+          l'appelle jamais. Le %{guide} la détaille.
+        guide: guide d'intégration
+        documentation: Ouvrir la référence (Swagger UI)
+        description: Télécharger openapi.json
+      environments:
+        title: Environnements
+        caption: Les environnements d'OOTS-France
+        headers:
+          environment: Environnement
+          address: Adresse
+          identities: Identités
+          correspondents: Correspondants
+        acceptance:
+          name: Acceptation
+          identities: >-
+            D'abord une identité de test générée par votre serveur, puis le bac à sable
+            FranceConnect+ de votre habilitation.
+          correspondents: >-
+            La France elle-même, les services de test de la Commission, les autres États membres
+            en acceptation.
+        production:
+          name: Production
+          address: Après homologation
+          identities: FranceConnect+ et sa passerelle eIDAS.
+          correspondents: Les autres États membres.
+      kit:
+        title: Ce que fait le kit Node
+        items:
+          - publie votre clé publique ;
+          - génère le jeton du bénéficiaire et le jeton d'appel d'un échange de la session ;
+          - vérifie la signature des justificatifs reçus ;
+          - lit l'état d'un échange et récupère le justificatif conservé par OOTS-France.
+      yours:
+        title: Ce qui reste à votre charge
+        items:
+          - la connexion FranceConnect+ et sa passerelle eIDAS ;
+          - indiquer à votre serveur, ou au kit, où trouver l'identité et la référence du dossier dans la session ;
+          - choisir, dans votre espace, entre une adresse de réception et la récupération ;
+          - joindre le justificatif au dossier ;
+          - laisser votre champ de fichier dans la carte, qui le réaffiche quand aucun document n'arrive ;
+          - afficher le texte qui explique OOTS à l'usager, fourni par le guide d'intégration.
+      languages:
+        title: Quel que soit votre langage
+        body_html: >-
+          Le kit ne fait rien de plus que ce que montre le %{guide} : une clé publique, deux jetons,
+          la réception ou la récupération du justificatif. Il suffit d'une bibliothèque JOSE qui gère
+          ES256, RSA-OAEP-256 et A256GCM ; il en existe en Java, PHP, Python, .NET, Go et Ruby.
+        guide: guide d'intégration sans kit
+    integrations:
+      show:
+        title: Guide d'intégration
+        lead: >-
+          Côté page, quelques lignes de HTML et aucun JavaScript. Côté serveur, une clé publique, une
+          route de jeton, et la réception ou la récupération du justificatif.
+        menu: Dans ce guide
+        sections:
+          flow: Le parcours
+          page: 1. Dans votre page
+          server: 2. Sur votre serveur, dans votre langage
+          kit: 3. Avec le kit Node
+          api: "4. Sans la carte : l'API"
+          preview: La prévisualisation
+          errors: Erreurs
+          custody: Qui détient quoi
+        flow:
+          signed_in_html: >-
+            L'usager, connecté avec FranceConnect+, arrive à l'étape des pièces justificatives.
+            Votre page contient la carte, <code>&lt;oots-justificatif&gt;</code>, autour de votre
+            champ de fichier.
+          loader_html: >-
+            Le chargeur la remplace par une iframe servie par OOTS-France, qui affiche la carte, et
+            demande les jetons à votre route de jeton avec le cookie de session.
+          token_html: >-
+            Votre serveur génère le jeton du bénéficiaire : l'identité renvoyée par FranceConnect+,
+            signée avec votre clé, chiffrée pour OOTS-France, à usage unique.
+          choice_html: >-
+            Dans la carte, l'usager choisit le pays et le document, voit quelle administration le
+            délivre, puis lance la demande. OOTS-France envoie la requête.
+          preview_html: >-
+            Si l'administration étrangère veut que l'usager voie d'abord le document, la carte l'y
+            redirige ; il valide ou refuse, puis revient sur votre page, où la carte reprend.
+          # Les deux liens de la carte à l'état reçu sont ceux qu'elle affiche :
+          # `components.demo_request_zone.open` et `components.card_request.download`.
+          received_html: >-
+            Une fois le justificatif arrivé, la carte propose à l'usager « %{open} » et
+            « %{download} ». OOTS-France l'envoie, signé, à votre adresse de réception si vous en
+            avez une ; sinon, ou si l'envoi échoue, votre serveur le récupère à la soumission du
+            formulaire, après avoir vérifié l'état de l'échange.
+          fallback_html: >-
+            Quand aucun document n'arrive, la carte réaffiche votre champ de fichier, et l'usager
+            continue comme d'habitude.
+        page:
+          intro_html: >-
+            <code>&lt;oots-justificatif&gt;</code> est un élément HTML défini par le chargeur, servi
+            par OOTS-France. Il insère à sa place une iframe qui affiche la carte, et vous transmet
+            ses événements. Aucun code de la carte ne s'exécute dans votre page.
+          example: Votre page
+          no_script: "Votre page n'a besoin de rien d'autre : aucune ligne de JavaScript à écrire."
+          loader_html: >-
+            Le chargeur et sa feuille de style sont servis à une adresse fixe, celle de leur version
+            (<code>%{version}</code> aujourd'hui), et chacun est épinglé par son empreinte dans
+            <code>integrity</code>. Placez la feuille dans le <code>&lt;head&gt;</code> : elle
+            masque votre champ dès le premier affichage. Ce champ ne réapparaît, sous la carte, que
+            si aucun document n'arrive, ou si la carte n'est pas prête au bout de dix secondes. Sans
+            JavaScript, l'élément n'est jamais défini : c'est le même champ, placé dans un
+            <code>&lt;noscript&gt;</code> à côté, qui prend le relais.
+          exchanges_html: >-
+            La carte ajoute au formulaire un champ caché <code>oots_echange</code>, qui contient les
+            identifiants des échanges en cours, séparés par une espace. Votre serveur le lit à la
+            soumission.
+          attributes:
+            caption: Les attributs de la carte
+            headers:
+              name: Attribut
+              required: Obligatoire
+              meaning: Description
+            "yes": oui
+            "no": non
+            demarche_html: Le code de la démarche, parmi ceux de votre inscription.
+            jeton_html: L'adresse de votre route de jeton, appelée par le chargeur avec le cookie de session.
+            exigence_html: >-
+              L'exigence à prouver, telle que publiée par l'Evidence Broker. Par défaut, la première
+              de la démarche. Une carte par exigence.
+            lang_html: <code>fr</code> ou <code>en</code>. Par défaut, la langue de la page.
+            echange_html: >-
+              La valeur de <code>oots_echange</code>, à renvoyer à la carte pour qu'elle retrouve
+              l'état de ses demandes.
+          policy_html: >-
+            Si votre page définit une politique de sécurité du contenu (CSP), autorisez l'origine
+            d'OOTS-France dans <code>script-src</code>, <code>style-src</code> et
+            <code>frame-src</code>. De son côté, la carte n'accepte d'être intégrée que par les
+            origines déclarées dans votre inscription (<code>frame-ancestors</code>), et ne renvoie
+            l'usager, après la prévisualisation, que vers la page d'où il vient.
+          events:
+            title: "Facultatif : écouter les événements"
+            body: >-
+              Rien de ce qui précède n'en dépend. La carte émet trois événements sur l'élément,
+              utiles pour suivre l'avancement ou proposer autre chose que le champ de fichier.
+            example: Votre script (facultatif)
+          # Le chapitre 1 §2, exigence 25, veut l'explication sans en fixer le
+          # texte : les deux versions sont rédigées ici, chacune dans sa langue,
+          # et se lisent telles quelles sur la page anglaise comme sur la
+          # française.
+          explanation:
+            title: Le texte qui explique OOTS à l'usager
+            body_html: >-
+              Le %{chapter} impose que votre démarche explique à l'usager qu'il peut utiliser OOTS.
+              Affichez ce texte, ou le vôtre, là où vous lui proposez ce choix :
+            chapter: chapitre 1 des TDD, exigence 25
+            fr: >-
+              Vous pouvez faire venir ce justificatif directement de l'administration européenne qui
+              le détient, grâce au système « Once-Only » (OOTS) de l'Union européenne. Avant toute
+              demande, vous verrez qui le délivre ; selon la démarche, vous pourrez le consulter
+              avant qu'il nous soit transmis. Vous pouvez aussi le déposer vous-même.
+            en: >-
+              You can have this document sent to us directly by the European administration that
+              holds it, through the European Union's Once-Only Technical System (OOTS). Before
+              anything is requested, you will see who issues it; depending on the procedure, you can
+              preview it before it reaches us. You can also upload it yourself.
+        server:
+          intro_html: >-
+            Votre serveur a trois tâches : publier sa clé publique, générer les jetons de la session
+            en cours, et recevoir ou récupérer le justificatif. Aucun langage n'est imposé : il
+            suffit d'une bibliothèque JOSE qui gère ES256, RSA-OAEP-256 et A256GCM. Les extraits
+            ci-dessous viennent du %{example}, écrit en JavaScript avec la seule bibliothèque
+            %{jose}, et testé par l'intégration continue d'OOTS-France.
+          example: serveur d'exemple sans kit
+          tokens:
+            title: Les deux jetons
+            body_html: >-
+              Le jeton du bénéficiaire contient l'identité de l'usager, signée avec votre clé et
+              chiffrée avec la clé publiée par OOTS-France sous <code>use: enc</code>. Il ne sert
+              qu'une fois, pour une demande ou une confirmation de prévisualisation. Le jeton d'appel
+              est signé mais pas chiffré, et ne contient aucune identité : votre serveur l'utilise
+              pour lire l'état d'un échange et récupérer le justificatif.
+          token_route:
+            title: La route de jeton
+            body_html: >-
+              Le chargeur l'appelle avec le cookie de session : <code>{}</code> pour un jeton du
+              bénéficiaire, <code>{ "echange": "…" }</code> pour un jeton d'appel limité à cet
+              échange. <strong>Ce jeton d'appel donne accès au document</strong> : la carte l'utilise
+              pour l'afficher à l'usager. Votre route ne doit donc le générer que pour un échange du
+              dossier en cours : elle relit l'état de l'échange et vérifie que sa
+              <code>reference</code> est celle de la session.
+            warning: >-
+              Protégez cette route par la session de votre portail : c'est ce qui empêche quiconque
+              d'obtenir un jeton au nom d'un autre usager.
+          delivery:
+            title: Avec une adresse de réception
+            body_html: >-
+              OOTS-France signe chaque envoi : l'en-tête <code>Oots-Signature</code> contient un JWS
+              compact, signé avec la clé publiée sous <code>use: sig</code>. Vérifiez la signature,
+              puis que l'échange et la conversation signés correspondent à ceux de l'URL, et enfin
+              que l'empreinte correspond au corps reçu. Un envoi sans réponse est retenté : acceptez-le
+              à chaque fois.
+          withdrawal:
+            title: Sans adresse de réception
+            body_html: >-
+              OOTS-France conserve le justificatif chiffré pendant 24 heures après son arrivée, qu'il
+              vous ait été envoyé ou non, et le renvoie à chaque appel jusqu'à cette échéance ; l'état
+              de l'échange l'indique dans <code>documentARetirerAvant</code>. Sans adresse de
+              réception, ou si l'envoi a échoué, votre serveur le récupère à la soumission du
+              formulaire, jamais depuis la page : pour chaque échange de <code>oots_echange</code>, il
+              relit l'état, vérifie que l'échange appartient au dossier de la session, puis récupère
+              le justificatif.
+        kit:
+          badge: Option
+          body_html: >-
+            Si votre serveur est en Node, le kit fait tout cela pour vous. Il n'est pas encore publié
+            sur npm et son nom peut changer : installez-le depuis le dossier %{directory} du dépôt,
+            dont le README documente chaque méthode. Les extraits ci-dessous viennent du serveur
+            d'exemple avec kit, lui aussi testé par l'intégration continue.
+        api:
+          body_html: >-
+            Pour construire votre propre interface. La carte n'utilise que ces routes ; la
+            %{description} détaille leurs paramètres, leurs réponses et leurs erreurs.
+          description: spécification OpenAPI
+          tokens_html: >-
+            Le jeton du bénéficiaire se passe dans l'en-tête <code>Authorization</code>, jamais dans
+            l'URL, et ne sert qu'une fois. Interrogez l'état avec un jeton d'appel jusqu'à ce que
+            l'échange soit terminé ; en <code>preview_required</code>, la confirmation de
+            prévisualisation demande un nouveau jeton du bénéficiaire.
+        preview:
+          default_html: >-
+            <strong>Par défaut, l'usager peut prévisualiser son justificatif.</strong> La requête
+            l'indique avec <code>PossibilityForPreview</code>, obligatoire selon le %{request} ; le
+            contrat le met à vrai quand <code>previsualisation</code> est absent. L'administration
+            qui détient le justificatif doit alors passer par son espace de prévisualisation avant
+            de le transmettre (%{flow}).
+          request: chapitre 4.5.1 §2.6
+          flow: chapitre 4.9 §2
+          exemption:
+            title: Démarches dispensées de prévisualisation
+            body_html: >-
+              Le %{request} n'autorise ce paramètre à faux que « <em lang="en">when such an
+              exemption is required for the execution of the specific procedure</em> ». Une démarche
+              concernée déclare sa dispense, avec sa base légale, dans l'espace du fournisseur de
+              service ; elle peut alors envoyer <code>previsualisation</code> à <code>false</code>.
+              Sans dispense déclarée, la demande est refusée avec
+              <code>422 dispense_non_declaree</code>. Même dispensée, la prévisualisation reste
+              imposée par l'administration étrangère si l'identité ne correspond pas à une seule
+              personne (%{flow}) : la carte l'affiche alors normalement.
+          reauthentication_html: >-
+            <strong>La réauthentification ne se demande pas.</strong> C'est l'administration qui
+            détient le document qui décide si l'usager doit se réidentifier : « <em lang="en">the
+            requirement for re-authentication is defined by the Data Service</em> » (%{matching}) ;
+            « <em lang="en">This is an implementation and/or policy decision</em> » (%{preview}).
+          matching: chapitre 2.1 §3.2
+          preview: chapitre 4.9 §1
+        errors:
+          caption: Codes d'erreur et conduite à tenir
+          headers:
+            status: HTTP
+            code: Code
+            meaning: Signification
+            action: Que faire
+          rows:
+            jeton_invalide:
+              meaning: Jeton expiré, déjà utilisé, mal signé ou chiffré avec une autre clé.
+              action: En générer un nouveau ; vérifier que votre clé publique est accessible à l'adresse inscrite.
+            requeteur_inconnu:
+              meaning: Le SIRET du jeton ne correspond à aucun fournisseur de service inscrit.
+              action: Écrire à l'équipe pour faire inscrire votre démarche.
+            demarche_non_inscrite:
+              meaning: La démarche demandée ne fait pas partie de votre inscription.
+              action: Écrire à l'équipe pour l'ajouter.
+            dispense_non_declaree:
+              meaning: Prévisualisation à false pour une démarche sans dispense déclarée.
+              action: Déclarer la dispense dans votre espace, ou laisser la prévisualisation.
+            justificatif_inconnu:
+              meaning: Ce type de justificatif n'est pas publié par l'Evidence Broker pour cette exigence dans ce pays.
+              action: Vérifier ce que renvoie GET /api/v1/resolution.
+            document_efface:
+              meaning: Le justificatif est arrivé il y a plus de 24 heures.
+              action: Proposer à l'usager votre champ de fichier habituel.
+            annuaires_injoignables:
+              meaning: "Les annuaires européens ne répondent pas : la panne ne vient pas de chez vous."
+              action: Proposer à l'usager votre champ de fichier habituel ; réessayer plus tard.
+          body_html: >-
+            Chaque erreur contient un <code>code</code> stable, sur lequel baser votre traitement, et
+            un message <code>erreur</code> destiné à vos logs. La %{description} les liste toutes,
+            route par route. Un échange peut aussi se terminer sans document : son état vaut alors
+            <code>declined</code>, <code>unmatched</code>, <code>deferred</code> ou
+            <code>failed</code>.
+          description: spécification OpenAPI
+        custody:
+          caption: Qui détient quoi
+          headers:
+            where: Où
+            holds: Ce qu'il détient
+            never: Ce qu'il ne voit jamais
+          browser:
+            where: Le navigateur de l'usager
+            holds: >-
+              Votre page ; l'iframe de la carte ; des jetons de courte durée, dont celui du
+              bénéficiaire, chiffré pour OOTS-France ; le justificatif, que l'usager ouvre depuis la
+              carte.
+            never: Aucune clé.
+          server:
+            where: Votre serveur
+            holds: >-
+              Votre clé privée de signature ; l'identité renvoyée par FranceConnect+ ; le
+              justificatif, reçu à votre adresse de réception ou récupéré.
+            never: Les clés privées d'OOTS-France.
+          oots:
+            where: OOTS-France
+            holds: >-
+              Ses clés de déchiffrement et de signature ; le journal des échanges ; le justificatif,
+              chiffré, pendant 24 heures après son arrivée, qu'il vous ait été envoyé ou non.
+            never: Votre clé privée ; votre session.
+          user: >-
+            Jusqu'à cette échéance, OOTS-France renvoie le justificatif à chaque appel, et l'usager
+            peut l'ouvrir depuis la carte avec « %{open} » ou « %{download} ».
   # Les deux pages où FranceConnect+ renvoie l'usager de la démarche de
   # démonstration. Elles répondent sans session : `docs/eidas_context.md` dit
   # pourquoi ces adresses existent avant la cinématique qui y mène.
@@ -994,14 +1431,15 @@ fr:
       badge: Préproduction
       contact: Contact
       # Le menu du site public : les ancres de la page de présentation, la
-      # page des justificatifs disponibles et celle du raccordement, qui portent
-      # le même entête.
+      # page des justificatifs disponibles, celle du raccordement et celle des
+      # développeurs, qui portent le même entête.
       navigation:
         in_brief: OOTS en bref
         how_it_works: Comment ça marche
         concerned: Êtes-vous concerné ?
         available_evidence: Justificatifs disponibles
         connecting: Se raccorder
+        developers: Développeurs
         faq: Questions fréquentes
         # La démarche de démonstration publique, sous /demonstration, là où le
         # déploiement déclare un FranceConnect+.

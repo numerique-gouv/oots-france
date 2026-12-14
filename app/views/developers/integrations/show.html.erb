@@ -1,0 +1,218 @@
+<% content_for :title, t('developers.integrations.show.title') %>
+<% sections = { deroule: :flow, page: :page, serveur: :server, kit: :kit, api: :api,
+                previsualisation: :preview, erreurs: :errors, detention: :custody } %>
+<% card_links = { open: t('components.demo_request_zone.open'), download: t('components.card_request.download') } %>
+<% chapters = { request: new_window_link(t('developers.integrations.show.preview.request'), @guide.chapter(:request)),
+                flow: new_window_link(t('developers.integrations.show.preview.flow'), @guide.chapter(:preview)) } %>
+
+<%= render BreadcrumbsComponent.new do |trail| %>
+  <% trail.with_breadcrumb(label: t('developers.home'), href: root_path) %>
+  <% trail.with_breadcrumb(label: t('developers.title'), href: developers_path) %>
+  <% trail.with_breadcrumb(label: t('developers.integrations.show.title'), href: nil) %>
+<% end %>
+
+<div class="fr-grid-row fr-grid-row--gutters">
+  <div class="fr-col-12 fr-col-md-3">
+    <nav class="fr-sidemenu fr-sidemenu--sticky" aria-labelledby="titre-sommaire">
+      <div class="fr-sidemenu__inner">
+        <button type="button" class="fr-sidemenu__btn" aria-controls="sommaire" aria-expanded="false">
+          <%= t('developers.integrations.show.menu') %>
+        </button>
+        <div class="fr-collapse" id="sommaire">
+          <p class="fr-sidemenu__title" id="titre-sommaire"><%= t('developers.integrations.show.menu') %></p>
+          <ul class="fr-sidemenu__list">
+            <% sections.each do |anchor, section| %>
+              <li class="fr-sidemenu__item">
+                <a class="fr-sidemenu__link" href="#<%= anchor %>"><%= t("developers.integrations.show.sections.#{section}") %></a>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <div class="fr-col-12 fr-col-md-9 developers-guide">
+    <h1><%= t('developers.integrations.show.title') %></h1>
+    <p class="fr-text--lead"><%= t('developers.integrations.show.lead') %></p>
+
+    <section id="deroule" aria-labelledby="titre-deroule">
+      <h2 id="titre-deroule"><%= t('developers.integrations.show.sections.flow') %></h2>
+      <ol>
+        <% %i[signed_in loader token choice preview received fallback].each do |step| %>
+          <li><%= t("developers.integrations.show.flow.#{step}_html", **card_links) %></li>
+        <% end %>
+      </ol>
+    </section>
+
+    <section class="fr-mt-6w" id="page" aria-labelledby="titre-page">
+      <h2 id="titre-page"><%= t('developers.integrations.show.sections.page') %></h2>
+      <p><%= t('developers.integrations.show.page.intro_html') %></p>
+      <%= render 'developers/code', caption: t('developers.integrations.show.page.example'), code: @guide.page_example %>
+      <p><strong><%= t('developers.integrations.show.page.no_script') %></strong></p>
+      <p><%= t('developers.integrations.show.page.loader_html', version: @guide.loader_version) %></p>
+      <p><%= t('developers.integrations.show.page.exchanges_html') %></p>
+
+      <div class="fr-table">
+        <table>
+          <caption><%= t('developers.integrations.show.page.attributes.caption') %></caption>
+          <thead>
+            <tr>
+              <% %i[name required meaning].each do |header| %>
+                <th scope="col"><%= t("developers.integrations.show.page.attributes.headers.#{header}") %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% { 'demarche' => true, 'jeton' => true, 'exigence' => false, 'lang' => false, 'echange' => false }.each do |name, required| %>
+              <tr>
+                <th scope="row"><code><%= name %></code></th>
+                <td><%= t("developers.integrations.show.page.attributes.#{required ? 'yes' : 'no'}") %></td>
+                <td><%= t("developers.integrations.show.page.attributes.#{name}_html") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p><%= t('developers.integrations.show.page.policy_html') %></p>
+
+      <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.page.events.title') %></h3>
+      <p><%= t('developers.integrations.show.page.events.body') %></p>
+      <%= render 'developers/code', caption: t('developers.integrations.show.page.events.example'),
+            code: @guide.events_example %>
+
+      <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.page.explanation.title') %></h3>
+      <p>
+        <%= t('developers.integrations.show.page.explanation.body_html',
+              chapter: new_window_link(t('developers.integrations.show.page.explanation.chapter'),
+                @guide.chapter(:general))) %>
+      </p>
+      <% %i[fr en].each do |language| %>
+        <blockquote class="developers-explanation fr-mb-2w" lang="<%= language %>">
+          <p class="fr-mb-0"><%= t("developers.integrations.show.page.explanation.#{language}") %></p>
+        </blockquote>
+      <% end %>
+    </section>
+
+    <section class="fr-mt-6w" id="serveur" aria-labelledby="titre-serveur">
+      <h2 id="titre-serveur"><%= t('developers.integrations.show.sections.server') %></h2>
+      <p>
+        <%= t('developers.integrations.show.server.intro_html',
+              example: new_window_link(t('developers.integrations.show.server.example'), DeveloperGuide::BARE_EXAMPLE),
+              jose: new_window_link('jose', DeveloperGuide::JOSE)) %>
+      </p>
+
+      <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.tokens.title') %></h3>
+      <p><%= t('developers.integrations.show.server.tokens.body_html') %></p>
+      <%= render 'developers/code', code: @guide.excerpt(:bare_tokens) %>
+
+      <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.token_route.title') %></h3>
+      <p><%= t('developers.integrations.show.server.token_route.body_html') %></p>
+      <%= render 'developers/code', code: @guide.excerpt(:bare_token_route) %>
+      <%= render 'developers/code', code: @guide.excerpt(:bare_exchange_check) %>
+      <div class="fr-alert fr-alert--warning fr-alert--sm fr-mb-3w">
+        <p><%= t('developers.integrations.show.server.token_route.warning') %></p>
+      </div>
+
+      <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.delivery.title') %></h3>
+      <p><%= t('developers.integrations.show.server.delivery.body_html') %></p>
+      <%= render 'developers/code', code: @guide.excerpt(:bare_delivery) %>
+
+      <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.withdrawal.title') %></h3>
+      <p><%= t('developers.integrations.show.server.withdrawal.body_html') %></p>
+      <%= render 'developers/code', code: @guide.excerpt(:bare_withdrawal) %>
+      <%= render 'developers/code', code: @guide.excerpt(:bare_submission) %>
+    </section>
+
+    <section class="fr-mt-6w" id="kit" aria-labelledby="titre-kit">
+      <h2 id="titre-kit"><%= t('developers.integrations.show.sections.kit') %></h2>
+      <p class="fr-badge fr-badge--blue-ecume"><%= t('developers.integrations.show.kit.badge') %></p>
+      <p>
+        <%= t('developers.integrations.show.kit.body_html',
+              directory: new_window_link('kits/node', DeveloperGuide::KIT_DIRECTORY)) %>
+      </p>
+      <%= render 'developers/code', code: @guide.excerpt(:kit_configuration) %>
+      <%= render 'developers/code', code: @guide.excerpt(:kit_routes) %>
+    </section>
+
+    <section class="fr-mt-6w" id="api" aria-labelledby="titre-api">
+      <h2 id="titre-api"><%= t('developers.integrations.show.sections.api') %></h2>
+      <p>
+        <%= t('developers.integrations.show.api.body_html',
+              description: link_to(t('developers.integrations.show.api.description'), api_documentation_path)) %>
+      </p>
+      <%= render 'developers/routes' %>
+      <p><%= t('developers.integrations.show.api.tokens_html') %></p>
+    </section>
+
+    <section class="fr-mt-6w" id="previsualisation" aria-labelledby="titre-previsualisation">
+      <h2 id="titre-previsualisation"><%= t('developers.integrations.show.sections.preview') %></h2>
+      <p><%= t('developers.integrations.show.preview.default_html', **chapters) %></p>
+      <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-3w">
+        <h3 class="fr-alert__title"><%= t('developers.integrations.show.preview.exemption.title') %></h3>
+        <p><%= t('developers.integrations.show.preview.exemption.body_html', **chapters) %></p>
+      </div>
+      <p>
+        <%= t('developers.integrations.show.preview.reauthentication_html',
+              matching: new_window_link(t('developers.integrations.show.preview.matching'), @guide.chapter(:matching)),
+              preview: new_window_link(t('developers.integrations.show.preview.preview'), @guide.chapter(:preview))) %>
+      </p>
+    </section>
+
+    <section class="fr-mt-6w" id="erreurs" aria-labelledby="titre-erreurs">
+      <h2 id="titre-erreurs"><%= t('developers.integrations.show.sections.errors') %></h2>
+      <div class="fr-table">
+        <table>
+          <caption><%= t('developers.integrations.show.errors.caption') %></caption>
+          <thead>
+            <tr>
+              <% %i[status code meaning action].each do |header| %>
+                <th scope="col"><%= t("developers.integrations.show.errors.headers.#{header}") %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% @guide.refusals.each do |code, status| %>
+              <tr>
+                <td><%= status %></td>
+                <td><code><%= code %></code></td>
+                <td><%= t("developers.integrations.show.errors.rows.#{code}.meaning") %></td>
+                <td><%= t("developers.integrations.show.errors.rows.#{code}.action") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <%= t('developers.integrations.show.errors.body_html',
+              description: link_to(t('developers.integrations.show.errors.description'), api_documentation_path)) %>
+      </p>
+    </section>
+
+    <section class="fr-mt-6w fr-mb-6w" id="detention" aria-labelledby="titre-detention">
+      <h2 id="titre-detention"><%= t('developers.integrations.show.sections.custody') %></h2>
+      <div class="fr-table fr-table--no-caption">
+        <table>
+          <caption><%= t('developers.integrations.show.custody.caption') %></caption>
+          <thead>
+            <tr>
+              <% %i[where holds never].each do |header| %>
+                <th scope="col"><%= t("developers.integrations.show.custody.headers.#{header}") %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% %i[browser server oots].each do |party| %>
+              <tr>
+                <th scope="row"><%= t("developers.integrations.show.custody.#{party}.where") %></th>
+                <td><%= t("developers.integrations.show.custody.#{party}.holds") %></td>
+                <td><%= t("developers.integrations.show.custody.#{party}.never") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p><%= t('developers.integrations.show.custody.user', **card_links) %></p>
+    </section>
+  </div>
+</div>

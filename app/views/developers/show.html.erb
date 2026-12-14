@@ -1,0 +1,161 @@
+<% content_for :title, t('developers.title') %>
+
+<%= render BreadcrumbsComponent.new do |trail| %>
+  <% trail.with_breadcrumb(label: t('developers.home'), href: root_path) %>
+  <% trail.with_breadcrumb(label: t('developers.title'), href: nil) %>
+<% end %>
+
+<h1><%= t('developers.show.hero.title') %></h1>
+<p class="fr-text--lead accueil-measure"><%= t('developers.show.hero.lead') %></p>
+
+<ul class="fr-raw-list fr-grid-row fr-grid-row--gutters fr-mb-6w">
+  <% { quick_start: '#demarrage', reference: '#reference', guide: developers_integration_path }.each do |tile, path| %>
+    <li class="fr-col-12 fr-col-md-4">
+      <div class="fr-tile fr-enlarge-link fr-tile--no-icon">
+        <div class="fr-tile__body">
+          <div class="fr-tile__content">
+            <h2 class="fr-tile__title"><%= link_to t("developers.show.tiles.#{tile}.title"), path %></h2>
+            <p class="fr-tile__desc"><%= t("developers.show.tiles.#{tile}.description") %></p>
+          </div>
+        </div>
+      </div>
+    </li>
+  <% end %>
+</ul>
+
+<section class="fr-mb-6w" id="assemblage" aria-labelledby="titre-assemblage">
+  <h2 id="titre-assemblage"><%= t('developers.show.pieces.title') %></h2>
+  <p class="accueil-measure"><%= t('developers.show.pieces.lead') %></p>
+  <ol class="accueil-measure">
+    <% t('developers.show.pieces.steps').each do |step| %>
+      <li><%= step %></li>
+    <% end %>
+  </ol>
+</section>
+
+<section class="fr-mb-6w" id="demarrage" aria-labelledby="titre-demarrage">
+  <h2 id="titre-demarrage" class="fr-mb-4w"><%= t('developers.show.quick_start.title') %></h2>
+  <ol class="accueil-steps accueil-measure fr-raw-list">
+    <li>
+      <span class="accueil-number" aria-hidden="true">1</span>
+      <div>
+        <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.register.title') %></h3>
+        <p class="fr-mb-0">
+          <%= t('developers.show.quick_start.register.body_html',
+                team: link_to(t('developers.show.quick_start.register.team'), team_mail_address),
+                space: link_to(t('developers.show.quick_start.register.space'), provider_space_root_path)) %>
+        </p>
+      </div>
+    </li>
+    <li>
+      <span class="accueil-number" aria-hidden="true">2</span>
+      <div>
+        <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.key.title') %></h3>
+        <p class="fr-mb-0"><%= t('developers.show.quick_start.key.body_html') %></p>
+        <%= render 'developers/kit' do %>
+          <p class="fr-text--sm fr-mb-0">
+            <%= t('developers.show.quick_start.key.kit_html',
+                  directory: new_window_link('kits/node', DeveloperGuide::KIT_DIRECTORY)) %>
+          </p>
+          <%= render 'developers/code', code: 'npx oots-france cle   # écrit la clé dans .env, sous OOTS_CLE_SIGNATURE' %>
+        <% end %>
+      </div>
+    </li>
+    <li>
+      <span class="accueil-number" aria-hidden="true">3</span>
+      <div>
+        <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.integrate.title') %></h3>
+        <p class="fr-mb-0">
+          <%= t('developers.show.quick_start.integrate.body_html',
+                guide: link_to(t('developers.show.quick_start.integrate.guide'), developers_integration_path)) %>
+        </p>
+      </div>
+    </li>
+    <li>
+      <span class="accueil-number" aria-hidden="true">4</span>
+      <div>
+        <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.first_evidence.title') %></h3>
+        <p><%= t('developers.show.quick_start.first_evidence.without_france_connect_html') %></p>
+        <ul>
+          <li><%= t('developers.show.quick_start.first_evidence.card_html') %></li>
+          <li><%= t('developers.show.quick_start.first_evidence.api_html') %></li>
+        </ul>
+        <p class="fr-mb-0">
+          <%= t('developers.show.quick_start.first_evidence.sandbox_html',
+                sandbox: new_window_link(t('developers.show.quick_start.first_evidence.sandbox'),
+                  DeveloperGuide::FRANCE_CONNECT_SANDBOX)) %>
+        </p>
+        <%= render 'developers/kit' do %>
+          <%= render 'developers/code', code: 'npx oots-france verifier --cles https://portail.example.fr/auth/cles_publiques' %>
+        <% end %>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="fr-mb-6w" id="reference" aria-labelledby="titre-reference">
+  <h2 id="titre-reference"><%= t('developers.show.reference.title') %></h2>
+  <p class="accueil-measure"><%= t('developers.show.reference.body') %></p>
+  <h3 class="fr-h6 fr-mb-1w"><%= t('developers.show.reference.routes') %></h3>
+  <%= render 'developers/routes' %>
+  <p class="accueil-measure"><%= t('developers.show.reference.delivery_html') %></p>
+  <p class="accueil-measure">
+    <%= t('developers.show.reference.token_route_html',
+          guide: link_to(t('developers.show.reference.guide'), developers_integration_path(anchor: 'serveur'))) %>
+  </p>
+  <ul class="fr-btns-group fr-btns-group--inline-md fr-mb-0">
+    <li><%= link_to t('developers.show.reference.documentation'), api_documentation_path, class: 'fr-btn' %></li>
+    <li><%= link_to t('developers.show.reference.description'), api_description_path, class: 'fr-btn fr-btn--secondary' %></li>
+  </ul>
+</section>
+
+<section class="fr-mb-6w" id="environnements" aria-labelledby="titre-environnements">
+  <h2 id="titre-environnements"><%= t('developers.show.environments.title') %></h2>
+  <div class="fr-table fr-table--no-caption">
+    <table>
+      <caption><%= t('developers.show.environments.caption') %></caption>
+      <thead>
+        <tr>
+          <% %i[environment address identities correspondents].each do |header| %>
+            <th scope="col"><%= t("developers.show.environments.headers.#{header}") %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><%= t('developers.show.environments.acceptance.name') %></th>
+          <td><code><%= @guide.address %></code></td>
+          <td><%= t('developers.show.environments.acceptance.identities') %></td>
+          <td><%= t('developers.show.environments.acceptance.correspondents') %></td>
+        </tr>
+        <tr>
+          <th scope="row"><%= t('developers.show.environments.production.name') %></th>
+          <td><%= t('developers.show.environments.production.address') %></td>
+          <td><%= t('developers.show.environments.production.identities') %></td>
+          <td><%= t('developers.show.environments.production.correspondents') %></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="fr-grid-row fr-grid-row--gutters fr-mb-4w">
+  <% %i[kit yours].each do |side| %>
+    <section class="fr-col-12 fr-col-md-6" id="<%= side == :kit ? 'kit' : 'a-vous' %>" aria-labelledby="titre-<%= side %>">
+      <h2 id="titre-<%= side %>" class="fr-h4"><%= t("developers.show.#{side}.title") %></h2>
+      <ul>
+        <% t("developers.show.#{side}.items").each do |item| %>
+          <li><%= item %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>
+
+<div class="fr-callout fr-mb-6w">
+  <h2 class="fr-callout__title"><%= t('developers.show.languages.title') %></h2>
+  <p class="fr-callout__text">
+    <%= t('developers.show.languages.body_html',
+          guide: link_to(t('developers.show.languages.guide'), developers_integration_path(anchor: 'serveur'))) %>
+  </p>
+</div>

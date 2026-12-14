@@ -25,6 +25,16 @@ Fonctionnalité: Contrôler l'accessibilité des pages du site dans un navigateu
     Alors la page du raccordement s'affiche
     Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
 
+  Scénario: la page des développeurs ne présente aucune violation
+    Quand un visiteur ouvre la page des développeurs
+    Alors la page des développeurs s'affiche
+    Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
+
+  Scénario: le guide d'intégration ne présente aucune violation
+    Quand un visiteur ouvre le guide d'intégration
+    Alors le guide d'intégration s'affiche
+    Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
+
   Scénario: l'écran du choix de la version, sur la version publique de la démarche de démonstration, ne présente aucune violation
     Quand un visiteur ouvre la version publique de la démarche de démonstration
     Alors l'écran du choix de la version s'affiche
