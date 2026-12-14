@@ -254,6 +254,14 @@ RSpec.describe 'GET /api/v1/resolution' do
       expect_refusal(:unprocessable_content, 'specification_invalide', /oots-edm:v2.0/)
     end
 
+    it 'refuses a requirement outside the procedure the Evidence Broker does not know' do
+      allow(broker).to receive(:requirement_evidence).and_raise(CommonServicesError.new('inconnue', code: 'EB:ERR:0002'))
+
+      resolve(idExigence: "#{sr}/requirements/99999999-9999-9999-9999-999999999999", exigenceHorsDemarche: 'true')
+
+      expect_refusal(:unprocessable_content, 'exigence_inconnue')
+    end
+
     it 'refuses exigenceHorsDemarche without the requirement it is about' do
       resolve(exigenceHorsDemarche: 'true')
 

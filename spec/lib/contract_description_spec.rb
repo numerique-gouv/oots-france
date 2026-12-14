@@ -168,7 +168,10 @@ RSpec.describe ContractDescription do
     it 'holds the formats, the statuses and the outcomes the code knows' do
       expect(schemas.dig('Demande', 'properties', 'format', 'enum')).to match_array(OotsMediaType::CODES)
       expect(schemas.dig('EtatEchange', 'properties', 'statut', 'enum')).to match_array(Exchange::STATUSES)
-      expect(schemas.dig('TypeResolu', 'properties', 'statut', 'enum')).to match_array(ResolutionAnswer::STATUSES.values)
+      # OOTS-395 RG14: the status of a line the demonstration asks for is not
+      # described, as the parameter that leads to it is not.
+      expect(schemas.dig('TypeResolu', 'properties', 'statut', 'enum'))
+        .to match_array(ResolutionAnswer::STATUSES.except(:unannounced_specification).values)
     end
   end
 

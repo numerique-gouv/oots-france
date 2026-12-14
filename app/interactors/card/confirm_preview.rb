@@ -8,7 +8,7 @@ module Card
   # The return address is the portal's page, with `oots_echange` naming every
   # exchange the card follows (OOTS-351 RG19): the portal resumes on it.
   #
-  # Under the row's lock, as `Demo::ConfirmPreview`, and never twice.
+  # Under the row's lock, and never twice.
   class ConfirmPreview < ApplicationInteractor
     def call
       request = context.request

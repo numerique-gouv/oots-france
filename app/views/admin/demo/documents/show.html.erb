@@ -31,28 +31,48 @@
 
 <p class="fr-col-12 fr-col-md-8 fr-mb-3w"><%= t('admin.demo.documents.show.evidences') %></p>
 
+<%# The loader and its stylesheet, pinned by their digests, as a service
+    provider's portal links them (OOTS-395 RG2). %>
+<% content_for :head do %>
+  <% version = 'v1.0.7' %>
+  <%= tag.link rel: 'stylesheet', href: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'css')}",
+        integrity: Card::LoaderEndpoint.integrity(version, 'css'), crossorigin: 'anonymous' %>
+  <%= tag.script src: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'js')}",
+        integrity: Card::LoaderEndpoint.integrity(version), crossorigin: 'anonymous', defer: true %>
+<% end %>
+
 <%# A directory that refuses carries a code and raises nothing, so the page
     stands with no card at all — and a heading followed by nothing reads as a
     page that failed to render. What is said is what is known: nothing was
-    listed. Why is the directory's business, and its code belongs to the
-    console. %>
-<% if @requirements.empty? && @unreachable.blank? %>
+    listed. %>
+<% if @cards.empty? && @unreachable.blank? %>
   <p class="fr-col-12 fr-col-md-8"><%= t('admin.demo.documents.show.nothing_listed') %></p>
 <% end %>
 
-<%# One card per requirement the procedure rests on, in the order the Evidence
-    Broker lists them, and a zone on each that can name what it would ask for:
-    requirement 27 of chapter 1 §2 makes the two names a condition of the
-    request, and chapter 4.4 §4.2.2 lets the requests themselves run « sequentially
-    and/or in parallel ». %>
-<% @requirements.each do |requirement| %>
-  <%= render requirement_card(requirement) %>
-<% end %>
-
-<%# The cards the operator added, under those of the procedure and in the
-    order they were added: each is a card like the others, with a cross. %>
-<% @added.each do |requirement| %>
-  <%= render requirement_card(requirement) %>
+<%# One request card per requirement the procedure rests on, in the order the
+    Evidence Broker lists them, then the cards the operator added, in the order
+    they were added. Each card asks in the line of the journey, and an added
+    one outside the procedure; each resumes on the exchanges it opened. %>
+<% @cards.each do |card| %>
+  <div class="fr-col-12 fr-col-md-8 fr-mb-3w" id="exigence-<%= card.requirement_uuid %>">
+    <%# The cross of an added card, above it and on its right: the card is a
+        frame of another origin, which knows nothing of a card being added. Its
+        name is said in words to whoever cannot see the icon (criterion 11.9 of
+        the RGAA). %>
+    <% if card.added %>
+      <div class="fr-grid-row fr-grid-row--right">
+        <%= button_to demo_path(:carte, exigence: card.requirement_uuid), method: :delete,
+              class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-close-line',
+              title: t('admin.demo.documents.show.remove') do %>
+          <%= t('admin.demo.documents.show.remove') %>
+        <% end %>
+      </div>
+    <% end %>
+    <%= content_tag 'oots-justificatif', nil, demarche: @procedure.code, exigence: card.requirement_id,
+          jeton: demo_path(:jeton, exigence: card.requirement_uuid), lang: I18n.locale,
+          specification: demo_specification.identifier, 'exigence-hors-demarche': (true if card.added),
+          echange: card.exchanges.join(' ').presence %>
+  </div>
 <% end %>
 
 <%# Any other requirement the Evidence Broker's catalogue holds, offered as a

@@ -72,6 +72,17 @@ RSpec.describe 'The click on the request card' do
     expect(response.body).to include('data-issue="indisponible"')
   end
 
+  [422, 501].each do |status|
+    it "keeps nothing of a request the contract answers #{status}, and says OOTS unavailable" do
+      stub_evidence_request(status:, body: { code: 'refus', erreur: 'Refusée' }.to_json)
+
+      click(jeton: 'jeton-du-portail')
+
+      expect(Card::Request.count).to eq(0)
+      expect(response.body).to include('data-issue="indisponible"')
+    end
+  end
+
   it 'refuses a type the card did not show' do
     click(jeton: 'jeton-du-portail', type: '00000000-0000-0000-0000-000000000000')
 

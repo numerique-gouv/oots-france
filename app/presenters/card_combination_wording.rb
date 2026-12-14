@@ -1,8 +1,7 @@
 # What the request card says of one requirement, read from the JSON
 # `GET /api/v1/resolution` answers: the card is a client of the contract alone
-# (OOTS-351, decision D1), so it answers here the questions `DemoCardWording` answers for
-# the demonstration from the directories themselves, and the card component
-# inherited from the demonstration reads either without telling them apart.
+# (OOTS-351, decision D1), so it answers here the questions the card component
+# asks of what it names.
 #
 # `answered` is the resolution made on the user's answers, `asked` the one made
 # without them: the contract hands the questions of a type only while it is
@@ -143,7 +142,7 @@ class CardCombinationWording
     names = types.map { it['intitule'].presence || it['id'] }
     return names.first if names.one?
 
-    I18n.t('presenters.demo_card_wording.and', first: names[..-2].join(I18n.t('presenters.demo_card_wording.separator')),
+    I18n.t('presenters.card_combination_wording.and', first: names[..-2].join(I18n.t('presenters.card_combination_wording.separator')),
       last: names.last)
   end
 

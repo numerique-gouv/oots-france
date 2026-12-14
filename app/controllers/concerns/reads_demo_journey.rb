@@ -21,6 +21,11 @@ module ReadsDemoJourney
 
   def journey_held? = identity&.valid? && journey&.valid?
 
+  # The line and the procedure of the address are those the journey plays.
+  def walked_line?
+    journey.specification.segment == params[:version] && journey.procedure_code == params[:procedure]
+  end
+
   # The identity the sign-out names, shown to the user it describes as the
   # identity card shows it; `nil` while no walk is held.
   def demo_held_identity = (identity if journey_held?)

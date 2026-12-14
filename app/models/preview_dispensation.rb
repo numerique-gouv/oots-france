@@ -44,7 +44,12 @@ class PreviewDispensation
 
   def reauthenticates_elsewhere? = instance.present? && instance.name != FAKE
 
+  # A request of the card whose preview link leads to the session's address —
+  # as the space issued it, or followed by the way back the 1.2 line appends to
+  # it for a `GET` (`PreviewLink`) —, on an exchange the register of the
+  # journey holds.
   def requested_in_this_journey?
-    journey&.valid? && Demo::Request.previewed_at(journey_id: journey.id, location: preview_session.location).exists?
+    journey&.valid? && Card::Request.previewed_at(preview_session.location)
+      .exists?(exchange_id: Demo::Request.where(journey_id: journey.id).select(:exchange_id))
   end
 end

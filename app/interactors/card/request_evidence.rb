@@ -11,6 +11,17 @@ module Card
   # The memory is written only once the contract has accepted (OOTS-351 RG44), and
   # keeps neither the identity nor the evidence (OOTS-351 RG43).
   class RequestEvidence < ApplicationInteractor
+    # The three refusals that never open an exchange, told apart by status
+    # because that is all a service provider's server has to go on. Anything
+    # else is reported with its status rather than folded into one of the three:
+    # a `500` is this deployment's own configuration, and calling it a refusal
+    # would send the reader looking at the request.
+    STATUS_FAILURES = {
+      422 => :demo_refused,
+      501 => :demo_locked,
+      502 => :demo_not_forwarded,
+    }.freeze
+
     def call
       answer = ask_the_contract
       return refuse(answer) unless answer.accepted?
@@ -62,7 +73,7 @@ module Card
 
     def refuse(answer)
       Rails.logger.warn(LogLine.t('interactors.card.request_evidence.refused', status: answer.status, error: answer.error))
-      key = Demo::RequestEvidence::STATUS_FAILURES.fetch(answer.status, :demo_unexpected)
+      key = STATUS_FAILURES.fetch(answer.status, :demo_unexpected)
       fail_with_error(key, errors: [answer.status.to_s, answer.error].compact_blank)
     end
 

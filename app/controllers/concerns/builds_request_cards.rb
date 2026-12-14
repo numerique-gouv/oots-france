@@ -16,6 +16,10 @@ module BuildsRequestCards
   # that one request asks the contract no more than that.
   FOLLOWED_AT_MOST = 10
 
+  # The `OOTS_Country` code list, which chapter 3.2.4 §4.3 names as the source
+  # of the optional parameters, without `EU`: not a state a user designates.
+  OFFERED_COUNTRIES = (IdentifierScheme::OOTS_COUNTRIES - ['EU']).freeze
+
   private
 
   # The resolution on the user's answers and, where there are some, the one
@@ -100,8 +104,7 @@ module BuildsRequestCards
   end
 
   # One block per type of the combination, in its order: every block after the
-  # first whose document is not in hand is queued (OOTS-351 RG22), as in
-  # `ReadsDemoRequest#demo_request_zone`.
+  # first whose document is not in hand is queued (OOTS-351 RG22).
   # Every zone of the card passes here, on every exchange it follows, so that
   # the one rule of `remembered?` holds whichever address draws it.
   def card_zone(named, followed, carried:, failures: {})
@@ -205,7 +208,7 @@ module BuildsRequestCards
 
     read(exchange_id, token, blank, unconfirmed)
   rescue DemoContractError => e
-    Rails.logger.warn(LogLine.t('controllers.reads_demo_request.unanswered', error: e.message))
+    Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unanswered', error: e.message))
     wording = CardOutcomeWording.unanswered(request: blank, error: e.message)
     Followed.new(exchange_id:, answer: nil, wording:, request: nil)
   end
@@ -231,7 +234,7 @@ module BuildsRequestCards
   # The zone says only that it could not read the exchange; the log keeps why —
   # a portal sealing its call tokens under the wrong key shows here first.
   def log_unreadable(exchange_id, state)
-    Rails.logger.warn(LogLine.t('controllers.reads_demo_request.unreadable',
+    Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unreadable',
       exchange: exchange_id, status: state.status, error: state.error))
   end
 
@@ -253,12 +256,12 @@ module BuildsRequestCards
   def questions(wording) = CardQuestions.new(wording).by_line
 
   def country_options
-    @country_options ||= HoldsDemoCountries::OFFERED
+    @country_options ||= OFFERED_COUNTRIES
       .map { |code| [CountryTagComponent.label(code, country_names[code]), code] }
       .sort_by { |(_, code)| country_names[code].presence || code }
   end
 
-  def offered_country?(code) = HoldsDemoCountries::OFFERED.include?(code)
+  def offered_country?(code) = OFFERED_COUNTRIES.include?(code)
 
   def country_names = @country_names ||= CodeListClient.new.country_names(lang: I18n.locale)
   def resolution_client = @resolution_client ||= Card::ResolutionClient.new

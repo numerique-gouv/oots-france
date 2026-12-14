@@ -2,10 +2,8 @@ require 'rails_helper'
 
 RSpec.describe Demo::EvidenceRequestClient do
   subject(:answer) do
-    described_class.new.fetch(procedure_code: 'T1', country_code: 'FR', token: 'un-jeton-chiffré', conversation_id:)
+    described_class.new.fetch(procedure_code: 'T1', country_code: 'FR', token: 'un-jeton-chiffré')
   end
-
-  let(:conversation_id) { nil }
 
   before { stub_evidence_request }
 
@@ -32,20 +30,11 @@ RSpec.describe Demo::EvidenceRequestClient do
     expect(evidence_request_query['exigenceHorsDemarche']).to be(true)
   end
 
-  it 'names no conversation when it holds none' do
+  # A card names no conversation: the contract draws one per request.
+  it 'names no conversation' do
     answer
 
     expect(evidence_request_query).not_to have_key('idConversation')
-  end
-
-  context 'when a conversation is already under way' do
-    let(:conversation_id) { 'bbbbbbbb-0000-4000-8000-000000000001' }
-
-    it 'names it, so the two requests are known to be the same user’s' do
-      answer
-
-      expect(evidence_request_query['idConversation']).to eq(conversation_id)
-    end
   end
 
   it 'names no evidence type when the card named none' do

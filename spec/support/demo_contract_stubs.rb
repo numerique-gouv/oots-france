@@ -138,18 +138,18 @@ module DemoContractStubs
     contract_demands.last&.then { |demand| demand_body(demand) } || {}
   end
 
-  # The register the procedure keeps of what it asked for, and which a delivery
-  # is placed against. Written as `Demo::RequestEvidence` writes it: the
-  # identifiers of the exchange, the journey that clicked, the requirement it
-  # clicked under, the country it asked and the line it asked in, the evidence
-  # arriving later or not at all.
-  #
-  # The journey stands for a session no delivery ever meets — a document is
-  # placed on the exchange it names, and the register is what says that exchange
-  # is one of the known.
-  def registered_request(exchange_id = ACCEPTED_EXCHANGE, **attributes)
-    Demo::Request.create!(exchange_id:, conversation_id: ACCEPTED_CONVERSATION,
-      journey_id: REGISTERED_JOURNEY, requirement_uuid: REGISTERED_REQUIREMENT, country_code: 'FR',
-      specification: EdmSpecification::V2_0, procedure_code: 'T1', **attributes)
+  # The register the procedure keeps of the exchanges its cards opened, as its
+  # token route writes it: the exchange, the journey and the card.
+  def registered_request(exchange_id = ACCEPTED_EXCHANGE, journey_id: REGISTERED_JOURNEY,
+                         requirement_uuid: REGISTERED_REQUIREMENT)
+    Demo::Request.create!(exchange_id:, journey_id:, requirement_uuid:)
+  end
+
+  # A request a card of the journey opened, its preview link leading to
+  # `location`: the card keeps the link, the register keeps the exchange.
+  def previewed_request(location, journey_id:)
+    exchange_id = SecureRandom.uuid
+    card_request(exchange_id, preview_address: location)
+    registered_request(exchange_id, journey_id:)
   end
 end

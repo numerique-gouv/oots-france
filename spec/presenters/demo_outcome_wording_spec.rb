@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe DemoOutcomeWording do
   subject(:wording) { described_class.new(answer:, request:) }
 
-  let(:request) { Demo::Request.new(exchange_id: 'echange-1', conversation_id: 'conversation-1') }
+  let(:request) { Card::Request.new(exchange_id: 'echange-1') }
   let(:answer) { Demo::ContractAnswer.new(status: 200, payload:) }
   let(:payload) { { 'statut' => 'sent' } }
 

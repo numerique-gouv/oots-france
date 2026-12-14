@@ -27,9 +27,10 @@ module Demo
     end
 
     # `requester_id` is the SIRET of the entrance the procedure asks under, the
-    # `iss` the contract finds its keys by.
-    def call(identity, requester_id:)
-      JWE.encrypt(signed(identity, requester_id), encryption_key,
+    # `iss` the contract finds its keys by; `reference`, the portal's own name
+    # for its case, which the contract hands back with the state of the exchange.
+    def call(identity, requester_id:, reference: nil)
+      JWE.encrypt(signed(identity, requester_id, reference), encryption_key,
         alg: BeneficiaryToken::KEY_MANAGEMENT, enc: BeneficiaryToken::CONTENT_ENCRYPTION)
     end
 
@@ -40,10 +41,11 @@ module Demo
     # The `kid` comes from `PublicKeySet` and not from the JWT gem: the route
     # rewrites it to the RFC 7638 thumbprint, and a header naming the gem's own
     # hexadecimal one would match no key in the set the reader fetches.
-    def signed(identity, requester_id)
+    def signed(identity, requester_id, reference)
       jwk = Settings.demo_signing_key_jwk
 
-      JWT.encode(claims(identity).merge(usable_once(requester_id)), JWT::JWK.new(jwk).signing_key, SIGNATURE,
+      JWT.encode(claims(identity).merge(usable_once(requester_id), { 'reference' => reference }.compact),
+        JWT::JWK.new(jwk).signing_key, SIGNATURE,
         kid: PublicKeySet.new(jwk).kid)
     end
 

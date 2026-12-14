@@ -64,7 +64,7 @@ class DemoOutcomeWording
     :procedure_name, :procedure_language, :preview_address, to: :request
 
   # `unconfirmed`: the failure of the confirmation this reading led to, if it
-  # failed — `ReadsDemoRequest#confirm_preview` says when one is made.
+  # failed — `Card::PreviewConfirmationsController` says when one is made.
   def initialize(answer:, request:, unconfirmed: nil, clock: Clock.new)
     @answer = answer
     @request = request

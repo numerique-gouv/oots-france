@@ -41,7 +41,7 @@ end
 # What the demonstration procedure reads on the way to the contract, and which
 # nothing else in the suite supplies: the scenarios played in a browser are the
 # first of this profile to ask for a document, so they are the first to reach
-# `Demo::RequestEvidence` and `Demo::BeneficiaryTokenWriter` at all.
+# the token route of the demonstration and `Demo::BeneficiaryTokenWriter` at all.
 #
 # These two and no more — the two signing keys. Of everything `Settings::REQUIRED`
 # names, the rest is either forced on `Settings` by the doubles of FranceConnect+

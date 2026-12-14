@@ -4,9 +4,9 @@
 #
 # The two are written of a single gesture, in `FranceConnectController` — the
 # journey in the session, the identity in the cookies of `DemoIdentityCookie` —
-# and neither means anything without the other: the journey names the
-# conversation the requests of this walk go out under, and the identity is what
-# each of them carries. A browser holding one alone is sent back to identify
+# and neither means anything without the other: the journey is what the
+# register of the cards is kept under, and the identity is what each of their
+# requests carries. A browser holding one alone is sent back to identify
 # itself rather than rendered.
 #
 # The same validity on the way out as on the way in: what
@@ -34,9 +34,5 @@ module HoldsDemoJourney
 
   def require_journey
     redirect_to demo_path(:root) unless journey_held? && walked_line?
-  end
-
-  def walked_line?
-    journey.specification.segment == params[:version] && journey.procedure_code == params[:procedure]
   end
 end

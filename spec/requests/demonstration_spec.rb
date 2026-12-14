@@ -21,8 +21,6 @@ RSpec.describe 'The public demonstration' do
     stub_code_list
     stub_directory_resolution
     stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_fr')
-    stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_fi')
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_data_services_fi')
   end
 
   before { declare_france_connect(fake_france_connect) }
@@ -160,18 +158,16 @@ RSpec.describe 'The public demonstration' do
       expect(held_demo_identity[:family_name]).to eq('Sørensen')
     end
 
-    it 'asks under the requester of the public site' do
+    # OOTS-395 CA21: its cards ask their tokens of the public entrance, which
+    # seals them under the requester of the public site.
+    it 'has its cards ask their tokens of the public entrance' do
       identify_visitor(instance: real_france_connect)
       stub_documents_page
-      stub_oots_france_public_keys
-      stub_evidence_request
-      stub_exchange_state
 
       get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
-      post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
 
-      expect(demand_claims['iss']).to eq(Demo::Entrance::PUBLIC.requester_id)
-      expect(Demo::Request.sole.journey_id).to eq(journey(public_entrance).id)
+      expect(page.css('main oots-justificatif').pluck('jeton'))
+        .to eq([demonstration_jeton_path(exigence:, version: 'v2.0', procedure: 'T1')])
     end
 
     it 'signs out of the real one back to the public sign-in page, the identity of the console held' do
@@ -218,7 +214,7 @@ RSpec.describe 'The public demonstration' do
     it 'keeps the identity, the journey and the cards of the console when the visitor identifies on the public site' do
       identify_demo_user
       console_journey = journey(Demo::Entrance::CONSOLE)
-      Demo::Card.add(journey_id: console_journey.id, country_code: 'FR',
+      Demo::Card.add(journey_id: console_journey.id,
         requirement: build(:requirement, id: "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{exigence}"))
 
       identify_visitor(userinfo: FranceConnectStubs::REQUESTED_USERINFO)
@@ -301,61 +297,6 @@ RSpec.describe 'The public demonstration' do
       get '/demo/franceconnect/retour_connexion', params: { error: 'access_denied' }
 
       expect(response).to redirect_to(admin_demo_root_path)
-    end
-  end
-
-  describe 'the request' do
-    before do
-      identify_visitor
-      stub_documents_page
-      stub_oots_france_public_keys
-      stub_evidence_request
-      stub_exchange_state
-    end
-
-    it 'goes out under the requester of the public site' do
-      get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
-      post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
-
-      expect(demand_claims['iss']).to eq(Demo::Entrance::PUBLIC.requester_id)
-      expect(Demo::Request.sole.journey_id).to eq(journey(public_entrance).id)
-    end
-
-    # OOTS-349: and reads the state back under a call token of the same requester.
-    it 'reads the state back under a call token of the public site' do
-      get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
-      post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
-
-      expect(state_read_under(public_entrance.requester_id)).to have_been_made.at_least_once
-    end
-
-    it 'serves the evidence as the console does: a PDF in place, any other format for saving' do
-      get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
-      post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
-      justificatif = demonstration_justificatif_path(exigence:, version: 'v2.0', procedure: 'T1',
-        type: Demo::Card.sole.named_evidences.sole.evidence_type_uuid)
-
-      Demo::Request.sole.receive_evidence!("%PDF-1.4\ndrapeau".b, EvidenceType::PDF)
-      get justificatif
-      expect(response.headers['Content-Disposition']).to start_with('inline').and include('document.pdf')
-
-      Demo::Request.sole.receive_evidence!('<statut>inscrit</statut>', 'application/xml')
-      get justificatif
-      expect(response.headers['Content-Disposition']).to start_with('attachment').and include('document.xml')
-    end
-
-    it 'names the procedure its own documents page showed, whatever the console showed since in the same browser' do
-      sign_in
-      identify_demo_user
-      identify_visitor
-      stub_code_list(procedures: { 'T1' => 'Le titre que le site public affiche' })
-      get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
-
-      stub_code_list(procedures: { 'T1' => 'Le titre que la console affiche' })
-      get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
-      post demonstration_demande_path(exigence:, type: named_type(exigence), version: 'v2.0', procedure: 'T1')
-
-      expect(Demo::Request.sole.procedure_name).to eq('Le titre que le site public affiche')
     end
   end
 end
