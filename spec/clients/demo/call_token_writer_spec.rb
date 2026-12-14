@@ -10,10 +10,11 @@ RSpec.describe Demo::CallTokenWriter do
   describe 'the token OOTS-France then opens' do
     subject(:opened) { CallToken.new(requesters:).open(token) }
 
-    let(:requesters) { Directories::EvidenceRequesters.new(directory, demo_ids: ['00000000000003']) }
-    let(:directory) { { '00000000000003' => { 'nom' => 'Université', 'url' => 'http://oots.test/demo' } } }
+    let(:requesters) { Directories::EvidenceRequesters.new }
 
     before do
+      RequesterRegistration.register!(siret: '00000000000003', name: 'Université',
+        jwks_url: 'http://oots.test/demo/auth/cles_publiques', procedures: { '00' => nil })
       stub_request(:get, 'http://oots.test/demo/auth/cles_publiques')
         .to_return(body: PublicKeySet.new(Settings.demo_signing_key_jwk, use: 'sig').to_h.to_json,
           headers: { 'Content-Type' => 'application/json' })

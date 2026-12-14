@@ -1,8 +1,7 @@
 module Demo
-  # Where the evidence is delivered to the demonstration procedure: the address
-  # `DONNEES_REQUETEURS` publishes for it — `<URL_OOTS_FRANCE>/demo` — under the
-  # path `Directories::EvidenceRequesters` gives a demonstration entry's delivery
-  # address, and the one an external service provider exposes in its place.
+  # Where the evidence is delivered to the demonstration procedure: the
+  # delivery address `Demo::Registrations` registers for it, and the one an
+  # external service provider exposes in its place.
   #
   # `ActionController::API` and not `ApplicationController`, for the reason
   # `DomibusNotificationsController` is: the caller is a server, there is no

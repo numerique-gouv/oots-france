@@ -238,9 +238,9 @@ decale_ports() {
 # Two hosts are rewritten, and for one reason: `web` listens on the very port it
 # publishes. `localhost:<port>` is that port seen from the machine, `web:<port>`
 # the same one seen from the container network, and a worktree needs both to
-# follow its shift — the procedure's own entry in DONNEES_REQUETEURS names
-# `web`, the evidence being delivered by the worker, in a container where
-# `localhost` is the worker. What aims at a port this file does not declare does
+# follow its shift — the registrations of the demonstration procedure name
+# `web` (`Demo::Registrations`), the evidence being delivered by the worker, in
+# a container where `localhost` is the worker. What aims at a port this file does not declare does
 # not move: `http://domibus:8080` and `http://web:4000` are fixed inside the
 # container network, and no shift can reach them.
 #

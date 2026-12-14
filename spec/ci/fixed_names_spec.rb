@@ -63,14 +63,6 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
     end
   end
 
-  # RG8: the requesters the demonstration asks under, as the template declares
-  # them to a fresh installation.
-  it 'declare the two entrances of the demonstration under the SIRET the code asks under' do
-    template = Rails.root.join('.env.oots.template').read[/^DONNEES_REQUETEURS=(\{.*\}) #/, 1]
-
-    expect(JSON.parse(template).keys).to eq(Demo::Entrance::ALL.map(&:requester_id))
-  end
-
   describe 'of the gateway' do
     it 'are one name for the database and for the account it joins it under' do
       names = composition.fetch('x-domibus-database')

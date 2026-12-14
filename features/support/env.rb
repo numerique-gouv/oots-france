@@ -71,7 +71,7 @@ end
 Cucumber::Rails::World.use_transactional_tests = false
 
 Before('@bout_en_bout') do
-  variables = %w[URL_OOTS_FRANCE DONNEES_REQUETEURS]
+  variables = %w[URL_OOTS_FRANCE]
   variables.each do |variable|
     next if ENV[variable].present?
 

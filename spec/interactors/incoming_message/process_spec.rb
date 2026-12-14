@@ -6,16 +6,19 @@ RSpec.describe IncomingMessage::Process do
   let(:collaborators) do
     {
       evidence_forwarder: instance_double(EvidenceForwarder),
-      requesters: Directories::EvidenceRequesters.new(
-        { '00000000000002' => { 'nom' => 'Requêteur', 'url' => 'http://localhost:4000' } },
-        demo_ids: ['00000000000002'],
-      ),
+      requesters: Directories::EvidenceRequesters.new,
       uuid: UuidGenerator.new,
       audit_trail: AuditTrail.new,
     }
   end
   let(:gateway) { instance_double(DomibusClient, retrieve: message) }
   let(:message) { RetrievedMessageParser.new(real_envelope('requete')) }
+
+  before do
+    RequesterRegistration.register!(siret: '00000000000002', name: 'Requêteur',
+      jwks_url: 'http://localhost:4000/auth/cles_publiques', delivery_url: 'http://localhost:4000/oots/document',
+      procedures: { '00' => nil })
+  end
 
   it 'hands an incoming request to the interactor that answers it' do
     allow(EvidenceProvision::Answer).to receive(:call!)
@@ -423,12 +426,13 @@ RSpec.describe IncomingMessage::Process do
     describe 'a delivery whose host has turned internal' do
       let(:collaborators) do
         super().merge(evidence_forwarder: EvidenceForwarder.new,
-          requesters: Directories::EvidenceRequesters.new({}, demo_ids: []))
+          requesters: Directories::EvidenceRequesters.new)
       end
 
       before do
         allow(Settings).to receive(:oots_france_url).and_return('https://oots.example.fr')
         allow(PublicHost).to receive(:addresses).with('mairie.example').and_return(['93.184.215.14'])
+        RequesterRegistration.withdraw(exchange.evidence_requester_id)
         RequesterRegistration.register!(siret: exchange.evidence_requester_id, name: 'Mairie de test',
           jwks_url: 'https://mairie.example/cles', delivery_url: 'https://mairie.example/reception?jeton=secret',
           procedures: { '00' => nil })
@@ -462,7 +466,7 @@ RSpec.describe IncomingMessage::Process do
     # The example asserts both halves together: split in two, the half that
     # re-raises passes whether the rescue is there or not.
     describe 'an answer whose requester the directory no longer holds' do
-      before { collaborators[:requesters] = Directories::EvidenceRequesters.new({}, demo_ids: []) }
+      before { RequesterRegistration.withdraw('00000000000002') }
 
       it 'settles the exchange, and still lets the failure surface' do
         expect { process }.to raise_error(EvidenceRequesterNotFound)

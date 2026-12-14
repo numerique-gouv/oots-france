@@ -1682,6 +1682,11 @@ fr:
         # rien sur l'écran d'un usager n'aurait à dire pourquoi.
         home:
           no_requirements: "Exigences de la démarche de démonstration illisibles : %{error}"
+        # Écrits dans le log par la route de jeton d'une carte de la démarche :
+        # la carte ne dit que « OOTS indisponible », le log dit pourquoi.
+        tokens:
+          unavailable: "Jeton de la démarche de démonstration non scellé : %{error}"
+          foreign: "Jeton d'appel refusé pour l'échange %{exchange}, qui n'est pas de ce parcours ni de cette carte"
       # Écrits dans le log : la page de connexion ne dit qu'une phrase pour
       # toutes les causes d'un retour de ProConnect qui n'aboutit pas, et
       # nomme l'agent refusé sans que l'exploitant le lise ailleurs.
@@ -1829,10 +1834,6 @@ fr:
       # Les règles qui jugent l'identifiant d'un agent n'admettent qu'un code EAS
       # ou le repli « unregistered » suivi d'un pays OOTS ou de « oots ».
       french_provider_scheme: "%{name} vaut « %{value} » : le schéma de l'identifiant d'un agent est urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS, ou urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays OOTS ou de oots."
-      requesters_unreadable: "%{name} ne se lit pas : la valeur attendue est un objet JSON dont chaque membre, indexé par le SIRET d'un requêteur, est un objet."
-      requesters_url_malformed: "%{name} porte des url qui ne sont pas des adresses http ou https absolues nommant un hôte : %{entries}."
-      # Entre guillemets, pour qu'un espace en trop s'y voie : l'adresse est lue telle qu'écrite.
-      requesters_url_entry: "%{siret} (« %{url} »)"
       unnamed_member: sans valeur
       missing: "Variables d'environnement obligatoires absentes ou vides : %{names}."
       not_boolean: "%{name} vaut « %{value} » : cette variable commande un dispositif, elle ne peut valoir que true, false, ou rien du tout."

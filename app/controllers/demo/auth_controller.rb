@@ -5,7 +5,7 @@ module Demo
   #
   # Under `/demo` and outside `/admin`, so it answers a caller holding no
   # session: OOTS-France reads it as it reads any requester's, by appending
-  # `/auth/cles_publiques` to the URL `DONNEES_REQUETEURS` declares. A route the
+  # at the address `Demo::Registrations` registers. A route the
   # operator's session guarded would refuse the very component that has to read
   # it.
   class AuthController < ApplicationController

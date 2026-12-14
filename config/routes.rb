@@ -37,16 +37,16 @@ Rails.application.routes.draw do
   # the three FranceConnect+ ones answer publicly.
   #
   # The fourth is what makes the procedure a requester like any other: OOTS-France
-  # reads a requester's signing keys under the URL `DONNEES_REQUETEURS` declares
-  # for it, and the procedure declares `<URL_OOTS_FRANCE>/demo`.
+  # reads a requester's signing keys at the address its registration declares,
+  # which `Demo::Registrations` writes under `/demo`.
   scope :demo, as: :demo do
     get 'auth/cles_publiques', to: 'demo/auth#cles_publiques'
     get 'franceconnect/cles_publiques', to: 'france_connect#cles_publiques'
     get 'franceconnect/retour_connexion', to: 'france_connect#retour_connexion'
     get 'franceconnect/retour_deconnexion', to: 'france_connect#retour_deconnexion'
 
-    # Where the evidence is delivered to the procedure, under the URL
-    # `DONNEES_REQUETEURS` declares for it; `EvidenceForwarder` carries on it
+    # Where the evidence is delivered to the procedure, at the address its
+    # registration declares; `EvidenceForwarder` carries on it
     # the two identifiers chapter 4.4 §4.3.2 defines. It is therefore the
     # address of a service provider's server, and no more part of the console
     # than the four above.
