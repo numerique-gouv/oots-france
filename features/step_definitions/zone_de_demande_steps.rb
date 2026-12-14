@@ -616,6 +616,88 @@ def added_card_selector(name) = "#exigence-#{CATALOGUE.fetch(name)}"
 
 def within_added_card(name, &) = within_frame(find("#{added_card_selector(name)} iframe"), &)
 
+# The requirement the context publishes for the procedure, and the evidence
+# type Finland publishes for it, which the doubled directories answer France
+# with too.
+CONTEXT_REQUIREMENT = '00000000-0000-0000-0000-000000000000'.freeze
+CONTEXT_TYPE = 'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/FI/19f0783e-7cdc-4146-9ff9-e331514ffb74'.freeze
+
+# The contract opens the document under the call token it verifies with the
+# keys the registration of the procedure names, which this deployment
+# publishes for it — at an address of the stack the browser's server cannot
+# reach here, so served by WebMock with the same key.
+Quand('le justificatif est remis et gardé par la France') do
+  registration = RequesterRegistration.find_by!(siret: Demo::Entrance::CONSOLE.requester_id)
+  stub_request(:get, registration.jwks_url)
+    .to_return(body: PublicKeySet.new(Settings.demo_signing_key_jwk, use: PublicKeySet::SIGNATURE).to_h.to_json,
+      headers: { 'Content-Type' => 'application/json' })
+
+  @held_document = MimePart.new(mime_type: 'text/plain', content_id: 'cid:diplome@oots',
+    content: "Diplome de Freja Marie Sorensen\n".b)
+  create(:exchange, :sent, exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE,
+    evidence_requester_id: Demo::Entrance::CONSOLE.requester_id).hold_evidence!(@held_document)
+  allow(EvidenceRequest::Withdraw).to receive(:call).and_call_original
+
+  stub_exchange_state(statut: 'delivered', format: 'application/pdf', documentARetirerAvant: 1.hour.from_now.iso8601)
+end
+
+Quand("l'usager ouvre le document depuis la carte") do
+  @document_window = window_opened_by do
+    within_card { click_link I18n.t('components.demo_request_zone.open') }
+  end
+end
+
+Quand("l'usager enregistre le document depuis la carte") do
+  @downloads = Dir.mktmpdir
+  downloads = page.driver.browser.downloads
+  downloads.set_behavior(save_path: @downloads)
+  downloads.await_download!(timeout: 10) { within_card { click_link I18n.t('components.card_request.download') } }
+end
+
+# Only what the identification left in the browser, the agent's session
+# untouched: the token route then finds no identity to seal.
+Étantdonné("l'identité de l'usager effacée du navigateur") do
+  Demo::Entrance::CONSOLE.cookies.each { |name| page.driver.browser.cookies.remove(name: name.to_s, domain: 'localhost') }
+end
+
+Alors("le contrat reçoit une demande pour l'exigence et le justificatif que la carte nomme") do
+  wait_until("Le contrat n'a reçu aucune demande.") { contract_demands.any? }
+  expect(evidence_request_query).to include('idExigence' => requirement_uri(CONTEXT_REQUIREMENT),
+    'idTypeJustificatif' => CONTEXT_TYPE)
+end
+
+Alors("cette demande contient un jeton du bénéficiaire scellé par la démarche de démonstration sur l'identité que FranceConnect+ a attestée") do
+  expect(demand_claims).to include('iss' => Demo::Entrance::CONSOLE.requester_id,
+    'nomUsage' => FranceConnectStubs::DANISH_USERINFO.fetch('family_name'),
+    'prenom' => FranceConnectStubs::DANISH_USERINFO.fetch('given_name'),
+    'dateNaissance' => FranceConnectStubs::DANISH_USERINFO.fetch('birthdate'))
+end
+
+# A withdrawal not by the requester's server is one under a token narrowed to
+# an exchange, and the route admits only the exchange the token names.
+Alors("la France reçoit la demande du document sous le jeton que la démarche de démonstration scelle pour l'échange ouvert") do
+  within_window(@document_window) { expect(page).to have_current_path(/\Ablob:/, url: true) }
+  expect(EvidenceRequest::Withdraw).to have_received(:call)
+    .with(exchange: have_attributes(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE), by_requester: false)
+end
+
+# A text and not a PDF: what a browser draws of a PDF is its viewer, which no
+# step can read; the bytes and the type are what chapter 1 §4.2 keeps intact.
+Alors('la nouvelle fenêtre affiche le document que la France garde') do
+  within_window(@document_window) do
+    expect(page).to have_text(@held_document.content.strip)
+    expect(page.evaluate_script('document.contentType')).to eq(@held_document.mime_type)
+  end
+end
+
+Alors("le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis") do
+  expect(Dir.children(@downloads)).to eq(['Dummy PDF - FI.pdf'])
+end
+
+Alors('le fichier enregistré contient le document que la France garde') do
+  expect(File.binread(File.join(@downloads, Dir.children(@downloads).sole))).to eq(@held_document.content)
+end
+
 # Chapter 4.4 §3.3.2, the Unavailable Response: the contract publishes the
 # exchange `deferred`, with the date the provider gave, or none.
 Quand('le fournisseur répond par une réponse différée au {string}') do |date|

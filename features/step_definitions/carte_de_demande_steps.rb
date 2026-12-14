@@ -5,12 +5,6 @@
 
 def card_origin = page.server.base_url.sub('127.0.0.1', 'localhost')
 
-def card_frame = find('oots-justificatif iframe')
-
-def within_card(&) = within_frame(card_frame, &)
-
-def portal_events = find_by_id('evenements').text
-
 Étantdonné('le contrat doublé derrière la carte de demande') do
   allow(Settings).to receive(:oots_france_url).and_return(card_origin)
 
@@ -25,8 +19,22 @@ end
   register_portal(origins: [page.server.base_url], procedures: { procedure_code => nil })
 end
 
-Étantdonné("l'échange ouvert par la carte réglé par un document") do
-  stub_exchange_state(statut: 'delivered', format: 'application/pdf')
+Étantdonné('un pays {string} qui ne déclare aucun fournisseur pour le justificatif') do |country_code|
+  stub_resolution(resolution_body([card_type(statut: 'aucun_fournisseur')], country: country_code),
+    query: { 'codePays' => country_code })
+end
+
+Étantdonné("l'usager sur la page du portail de test") do
+  visit fake_portal_path
+  within_card { expect(page).to have_button(I18n.t('components.demo_request_zone.submit')) }
+end
+
+Quand("l'usager demande le document depuis la carte") do
+  within_card { click_button I18n.t('components.demo_request_zone.submit') }
+end
+
+Quand("l'usager choisit le pays {string} dans la carte") do |country_code|
+  within_card { find("select[name='pays'] option[value='#{country_code}']").select_option }
 end
 
 # The document route is not doubled: the card fetches it from this
@@ -55,57 +63,12 @@ end
   allow(EvidenceRequest::Withdraw).to receive(:call).and_call_original
 end
 
-Étantdonné('un pays {string} qui ne déclare aucun fournisseur pour le justificatif') do |country_code|
-  stub_resolution(resolution_body([card_type(statut: 'aucun_fournisseur')], country: country_code),
-    query: { 'codePays' => country_code })
-end
-
-Quand("l'usager ouvre la page du portail de test") do
-  visit fake_portal_path
-end
-
-Étantdonné("l'usager sur la page du portail de test") do
-  visit fake_portal_path
-  within_card { expect(page).to have_button(I18n.t('components.demo_request_zone.submit')) }
-end
-
 Étantdonné('la session du portail de test expirée') do
   page.driver.browser.cookies.clear
 end
 
-Quand("l'usager demande le document depuis la carte") do
-  within_card { click_button I18n.t('components.demo_request_zone.submit') }
-end
-
-Quand("l'usager ouvre le document depuis la carte") do
-  @document_window = window_opened_by do
-    within_card { click_link I18n.t('components.demo_request_zone.open') }
-  end
-end
-
-Quand("l'usager enregistre le document depuis la carte") do
-  @downloads = Dir.mktmpdir
-  downloads = page.driver.browser.downloads
-  downloads.set_behavior(save_path: @downloads)
-  downloads.await_download!(timeout: 10) { within_card { click_link I18n.t('components.card_request.download') } }
-end
-
-Quand("l'usager choisit le pays {string} dans la carte") do |country_code|
-  within_card { find("select[name='pays'] option[value='#{country_code}']").select_option }
-end
-
 Alors('la carte de demande affiche {string}') do |text|
   within_card { expect(page).to have_text(text) }
-end
-
-# The two names requirement 27 of chapter 1 §2 asks for, read without the
-# wording the card says off screen of every value a directory publishes.
-Alors('la carte de demande nomme le justificatif {string} et son fournisseur {string}') do |evidence_type, provider|
-  within_card do
-    resolution = find('.requirement-card__resolution')
-    expect(resolution).to have_css('.directory-value', text: evidence_type)
-    expect(resolution).to have_css('.directory-value', text: provider)
-  end
 end
 
 Alors("la page du portail de test n'affiche pas son champ de fichier") do
@@ -116,23 +79,9 @@ Alors('la page du portail de test affiche son champ de fichier') do
   expect(page).to have_field('diplome')
 end
 
-Alors("le contrat reçoit une demande pour l'exigence et le justificatif que la carte nomme") do
-  within_card { expect(page).to have_css('[data-demo-request-block][data-exchange]') }
-  expect(evidence_request_query).to include('idExigence' => CardContractStubs::CARD_REQUIREMENT,
-    'idTypeJustificatif' => CardContractStubs::DIPLOMA)
-end
-
-Alors('la route de jeton du portail de test reçoit une demande de jeton du bénéficiaire') do
-  expect(contract_demands.last.headers['Authorization']).to start_with('Bearer ey')
-end
-
 Alors('le formulaire du portail de test contient l\'échange ouvert dans {string}') do |name|
   field = find("input[name='#{name}']", visible: :hidden)
   expect(field.value).to eq(DemoContractStubs::ACCEPTED_EXCHANGE)
-end
-
-Alors("la page du portail de test reçoit l'événement {string}") do |name|
-  expect(page).to have_css('#evenements li', text: name)
 end
 
 Alors("la page du portail de test reçoit l'événement {string} avec {string}") do |name, status|
@@ -145,23 +94,6 @@ Alors("la France reçoit la demande du document sous le jeton que le portail de 
   within_window(@document_window) { expect(page).to have_current_path(/\Ablob:/, url: true) }
   expect(EvidenceRequest::Withdraw).to have_received(:call)
     .with(exchange: have_attributes(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE), by_requester: false)
-end
-
-# A text and not a PDF: what a browser draws of a PDF is its viewer, which no
-# step can read; the bytes and the type are what chapter 1 §4.2 keeps intact.
-Alors('la nouvelle fenêtre affiche le document que la France garde') do
-  within_window(@document_window) do
-    expect(page).to have_text(@held_document.content.strip)
-    expect(page.evaluate_script('document.contentType')).to eq(@held_document.mime_type)
-  end
-end
-
-Alors("le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis") do
-  expect(Dir.children(@downloads)).to eq(["#{card_type[:intitule]}.pdf"])
-end
-
-Alors('le fichier enregistré contient le document que la France garde') do
-  expect(File.binread(File.join(@downloads, Dir.children(@downloads).sole))).to eq(@held_document.content)
 end
 
 Alors('le contrat ne reçoit aucune demande') do

@@ -439,3 +439,32 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et que l'usager clique sur "Redemander le document"
     Alors la zone annonce qu'elle attend
     Et le contrat a reçu deux demandes, chacune sous son propre échange
+
+  Scénario: la carte nomme le justificatif et son fournisseur avant toute demande
+    Alors la carte nomme le type "Dummy PDF - FI" et le fournisseur "Keha v. 2.0"
+    Et le contrat n'a reçu aucune demande
+
+  Scénario: la demande part avec l'exigence et le justificatif que la carte nomme, sous l'identité que FranceConnect+ a attestée
+    Quand l'usager clique sur "Demander le document"
+    Alors le contrat reçoit une demande pour l'exigence et le justificatif que la carte nomme
+    Et cette demande contient un jeton du bénéficiaire scellé par la démarche de démonstration sur l'identité que FranceConnect+ a attestée
+
+  Scénario: le document que la France garde s'ouvre depuis la carte, tel qu'il est arrivé
+    Étant donné une demande en cours
+    Quand le justificatif est remis et gardé par la France
+    Et que l'usager ouvre le document depuis la carte
+    Alors la France reçoit la demande du document sous le jeton que la démarche de démonstration scelle pour l'échange ouvert
+    Et la nouvelle fenêtre affiche le document que la France garde
+
+  Scénario: le document que la France garde s'enregistre depuis la carte sous l'intitulé de son type
+    Étant donné une demande en cours
+    Quand le justificatif est remis et gardé par la France
+    Et que l'usager enregistre le document depuis la carte
+    Alors le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis
+    Et le fichier enregistré contient le document que la France garde
+
+  Scénario: sans identité attestée, rien ne part et la carte dit OOTS indisponible
+    Étant donné l'identité de l'usager effacée du navigateur
+    Quand l'usager clique sur "Demander le document"
+    Alors la page affiche "OOTS n'est pas disponible"
+    Et le contrat n'a reçu aucune demande

@@ -17,9 +17,11 @@ module DemoCards
   end
 
   # After `stub_browser_france_connect`, which pins the deployment's address
-  # elsewhere.
+  # elsewhere. Requesting opened: the card asks the contract, which answers
+  # `501` on a deployment that keeps it shut — the default of CI, whose
+  # environment sets no `AVEC_REQUETE_PIECE_JUSTIFICATIVE`.
   def serve_demo_under_localhost
-    allow(Settings).to receive(:oots_france_url).and_return(demo_url)
+    allow(Settings).to receive_messages(oots_france_url: demo_url, evidence_request_enabled?: true)
     Demo::Registrations.register!
   end
 
