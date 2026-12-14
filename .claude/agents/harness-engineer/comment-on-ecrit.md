@@ -38,7 +38,7 @@ Ce que [`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/ski
 
 ## Ce que les relectures de l'utilisateur ont fixé
 
-- **Le langage courant.** Dire la chose plutôt que son image : « un ticket sans sous-issue », pas « une feuille » ; « on te donne », pas « l'intrant ». Un terme d'API Linear n'est pas un statut de l'équipe.
+- **Le langage courant.** Dire la chose plutôt que son image : « un ticket sans sous-issue », pas « une feuille » ; « on te donne », pas « l'intrant ». Un terme d'API Linear n'est pas un statut de l'équipe. La règle vaut pour tout texte qu'un humain lit ; ses exemples sont dans [`.claude/rules/textes.md`](../../rules/textes.md).
 - **Un titre dit ce qui doit être vrai**, pas ce qu'on interdit — la liste des interdits, elle, a sa section « Garde-fous », et c'est la seule.
 - **Une règle abstraite liste ses cas.** « Dès qu'un lecteur pourrait en faire plus » ne se lit pas ; « le cas symétrique d'une règle, le reste d'un chapitre, les champs optionnels d'un format » se lit.
 - **Rien de personnel dans un fichier versionné** : ni chemin absolu, ni nom de VM, ni jeton. Ce que le skill attend de l'environnement, il le nomme en variable ou il le déduit (`git rev-parse --git-common-dir`).
