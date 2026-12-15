@@ -1,7 +1,7 @@
 <% content_for :title, t('onboarding.show.title') %>
 <% content_for :full_width, true %>
 
-<div class="accueil-hero fr-background-alt--blue-france">
+<div class="public-site-hero fr-background-alt--blue-france">
   <div class="fr-container fr-py-8w">
     <div class="fr-grid-row">
       <div class="fr-col-12 fr-col-md-9">
@@ -23,9 +23,9 @@
 
 <section class="fr-pt-7w" id="etat" aria-labelledby="titre-etat">
   <div class="fr-container">
-    <div class="accueil-box accueil-box--highlighted">
+    <div class="public-site-box public-site-box--highlighted">
       <h2 id="titre-etat" class="fr-h4 fr-mb-1w"><%= t('onboarding.show.status.title') %></h2>
-      <p class="accueil-measure fr-mb-0"><%= t('onboarding.show.status.body') %></p>
+      <p class="public-site-measure fr-mb-0"><%= t('onboarding.show.status.body') %></p>
     </div>
   </div>
 </section>
@@ -35,8 +35,8 @@
     <h2 id="titre-concerne" class="fr-mb-4w"><%= t('onboarding.show.concerned.title') %></h2>
     <ul class="fr-raw-list fr-grid-row fr-grid-row--gutters">
       <li class="fr-col-12 fr-col-md-4">
-        <div class="accueil-box">
-          <h3 class="accueil-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.annex.title') %></h3>
+        <div class="public-site-box">
+          <h3 class="public-site-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.annex.title') %></h3>
           <p class="fr-text--sm fr-mb-0">
             <%= t('onboarding.show.concerned.annex.body_html',
                   annex: new_window_link(t('onboarding.show.concerned.annex.annex'), consolidated_regulation_address)) %>
@@ -44,14 +44,14 @@
         </div>
       </li>
       <li class="fr-col-12 fr-col-md-4">
-        <div class="accueil-box">
-          <h3 class="accueil-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.foreign_users.title') %></h3>
+        <div class="public-site-box">
+          <h3 class="public-site-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.foreign_users.title') %></h3>
           <p class="fr-text--sm fr-mb-0"><%= t('onboarding.show.concerned.foreign_users.body') %></p>
         </div>
       </li>
       <li class="fr-col-12 fr-col-md-4">
-        <div class="accueil-box">
-          <h3 class="accueil-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.foreign_evidence.title') %></h3>
+        <div class="public-site-box">
+          <h3 class="public-site-title fr-text--md fr-mb-1w"><%= t('onboarding.show.concerned.foreign_evidence.title') %></h3>
           <p class="fr-text--sm fr-mb-0">
             <%= t('onboarding.show.concerned.foreign_evidence.body_html',
                   available: link_to(t('onboarding.show.concerned.foreign_evidence.available'),
@@ -60,7 +60,7 @@
         </div>
       </li>
     </ul>
-    <p class="accueil-measure fr-mt-3w fr-mb-0">
+    <p class="public-site-measure fr-mt-3w fr-mb-0">
       <%= t('onboarding.show.concerned.obligation_html',
             article: new_window_link(t('onboarding.show.concerned.article'), regulation_address)) %>
     </p>
@@ -83,7 +83,7 @@
       <% end %>
     </div>
 
-    <section class="accueil-handled fr-background-alt--blue-france fr-mt-5w" id="prerequis" aria-labelledby="titre-prerequis">
+    <section class="public-site-handled fr-background-alt--blue-france fr-mt-5w" id="prerequis" aria-labelledby="titre-prerequis">
       <h3 id="titre-prerequis" class="fr-h5"><%= t('onboarding.show.roles.prerequisites.title') %></h3>
       <ul class="fr-mb-0">
         <% t('onboarding.show.roles.prerequisites.items').each do |item| %>
@@ -97,10 +97,10 @@
 <section class="fr-py-7w" id="parcours" aria-labelledby="titre-parcours">
   <div class="fr-container">
     <h2 id="titre-parcours" class="fr-mb-4w"><%= t('onboarding.show.journey.title') %></h2>
-    <ol class="accueil-steps accueil-measure fr-raw-list">
+    <ol class="public-site-steps public-site-measure fr-raw-list">
       <% %i[review access integrate exchange open].each.with_index(1) do |step, number| %>
         <li>
-          <span class="accueil-number" aria-hidden="true"><%= number %></span>
+          <span class="public-site-number" aria-hidden="true"><%= number %></span>
           <div>
             <h3 class="fr-h6 fr-mb-1v"><%= t("onboarding.show.journey.steps.#{step}.title") %></h3>
             <% if step == :access %>
@@ -140,14 +140,14 @@
 <section class="fr-background-alt--grey fr-py-7w" id="usager" aria-labelledby="titre-usager">
   <div class="fr-container">
     <h2 id="titre-usager"><%= t('onboarding.show.user.title') %></h2>
-    <p class="accueil-measure fr-text--lg fr-mb-0"><%= t('onboarding.show.user.body') %></p>
+    <p class="public-site-measure fr-text--lg fr-mb-0"><%= t('onboarding.show.user.body') %></p>
   </div>
 </section>
 
 <section class="fr-py-7w" id="faq" aria-labelledby="titre-faq">
   <div class="fr-container">
     <h2 id="titre-faq" class="fr-mb-4w"><%= t('onboarding.show.faq.title') %></h2>
-    <div class="accueil-faq fr-accordions-group">
+    <div class="public-site-faq fr-accordions-group">
       <% %i[received failure data domestic].each do |question| %>
         <section class="fr-accordion">
           <h3 class="fr-accordion__title">

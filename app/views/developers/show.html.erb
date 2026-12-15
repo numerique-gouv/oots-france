@@ -6,7 +6,7 @@
 <% end %>
 
 <h1><%= t('developers.show.hero.title') %></h1>
-<p class="fr-text--lead accueil-measure"><%= t('developers.show.hero.lead') %></p>
+<p class="fr-text--lead public-site-measure"><%= t('developers.show.hero.lead') %></p>
 
 <ul class="fr-raw-list fr-grid-row fr-grid-row--gutters fr-mb-6w">
   <% { quick_start: '#demarrage', reference: '#reference', guide: developers_integration_path }.each do |tile, path| %>
@@ -25,8 +25,8 @@
 
 <section class="fr-mb-6w" id="assemblage" aria-labelledby="titre-assemblage">
   <h2 id="titre-assemblage"><%= t('developers.show.pieces.title') %></h2>
-  <p class="accueil-measure"><%= t('developers.show.pieces.lead') %></p>
-  <ol class="accueil-measure">
+  <p class="public-site-measure"><%= t('developers.show.pieces.lead') %></p>
+  <ol class="public-site-measure">
     <% t('developers.show.pieces.steps').each do |step| %>
       <li><%= step %></li>
     <% end %>
@@ -35,9 +35,9 @@
 
 <section class="fr-mb-6w" id="demarrage" aria-labelledby="titre-demarrage">
   <h2 id="titre-demarrage" class="fr-mb-4w"><%= t('developers.show.quick_start.title') %></h2>
-  <ol class="accueil-steps accueil-measure fr-raw-list">
+  <ol class="public-site-steps public-site-measure fr-raw-list">
     <li>
-      <span class="accueil-number" aria-hidden="true">1</span>
+      <span class="public-site-number" aria-hidden="true">1</span>
       <div>
         <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.register.title') %></h3>
         <p class="fr-mb-0">
@@ -48,7 +48,7 @@
       </div>
     </li>
     <li>
-      <span class="accueil-number" aria-hidden="true">2</span>
+      <span class="public-site-number" aria-hidden="true">2</span>
       <div>
         <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.key.title') %></h3>
         <p class="fr-mb-0"><%= t('developers.show.quick_start.key.body_html') %></p>
@@ -62,7 +62,7 @@
       </div>
     </li>
     <li>
-      <span class="accueil-number" aria-hidden="true">3</span>
+      <span class="public-site-number" aria-hidden="true">3</span>
       <div>
         <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.integrate.title') %></h3>
         <p class="fr-mb-0">
@@ -72,7 +72,7 @@
       </div>
     </li>
     <li>
-      <span class="accueil-number" aria-hidden="true">4</span>
+      <span class="public-site-number" aria-hidden="true">4</span>
       <div>
         <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.first_evidence.title') %></h3>
         <p><%= t('developers.show.quick_start.first_evidence.without_france_connect_html') %></p>
@@ -95,11 +95,11 @@
 
 <section class="fr-mb-6w" id="reference" aria-labelledby="titre-reference">
   <h2 id="titre-reference"><%= t('developers.show.reference.title') %></h2>
-  <p class="accueil-measure"><%= t('developers.show.reference.body') %></p>
+  <p class="public-site-measure"><%= t('developers.show.reference.body') %></p>
   <h3 class="fr-h6 fr-mb-1w"><%= t('developers.show.reference.routes') %></h3>
   <%= render 'developers/routes' %>
-  <p class="accueil-measure"><%= t('developers.show.reference.delivery_html') %></p>
-  <p class="accueil-measure">
+  <p class="public-site-measure"><%= t('developers.show.reference.delivery_html') %></p>
+  <p class="public-site-measure">
     <%= t('developers.show.reference.token_route_html',
           guide: link_to(t('developers.show.reference.guide'), developers_integration_path(anchor: 'serveur'))) %>
   </p>
