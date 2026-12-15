@@ -79,7 +79,10 @@ The domain loses nothing by this — it gains. The vocabulary of the TDD *is* En
 
 The glossary in [docs/glossaire.md](docs/glossaire.md) maps each TDD term to the class that represents it. Read it before naming anything new, and add the entry there when a change introduces a term — nowhere else defines vocabulary. A term the glossary defines is written in full everywhere — code, docs, PR, tickets, scripts: *Technical Support Dashboard*, never « le dashboard », which is a synonym the glossary does not know.
 
-`kits/node/` is the one exception: the Node kit's API and identifiers take the French names of the requester contract, whose fields a French developer already writes, and its example servers are commented in French, for that developer; the kit's own source is commented in English.
+**Everything a program names is English, the requester contract and the Node kit included**: routes, JSON fields, query and path parameters, token claims, refusal codes and enumeration values; the kit's package, commands, options, methods, error codes and files, and the comments of its source and of its two example servers; the request card's element, attributes, messages and events. What a person reads of them stays French — the descriptions of `docs/openapi.yml`, the kit's README, what its command prints and the messages of the errors it raises. Two kinds of address keep their French all the same:
+
+- **The address of a page a person opens, and every address under it** — `/developpeurs`, `/demonstration/…/cartes`, the segments of `/admin`. Under such a page, a path only a machine reads is English, such as the token route `…/cards/:requirement/token` of the demonstration.
+- **The eight addresses declared to FranceConnect+ and ProConnect** — the seven return addresses `…/retour_connexion` and `…/retour_deconnexion`, and the key set `/demo/franceconnect/cles_publiques` —, because renaming one costs a fresh declaration, by hand, at both third parties for every deployment. Their actions and route names are English nonetheless.
 
 Cucumber scenarios stay in French (`# language: fr`), like those of `data_pass`: they address the business and belong to the documentation. Their step definitions are code, and are English.
 
@@ -105,7 +108,7 @@ Three rules cover the cases that bite:
 - **A translated fragment is never concatenated.** The glue — a space, a comma, an agreement — belongs inside the key, or the sentence cannot be read anywhere.
 - **Where an object cannot know what it is called, the caller passes a symbol and the callee translates it**: `validate!(:requester)`, `require_content(value, 'parsers.…')`, `abandon_exchange(error, :unreadable)`, and the flash, which holds a key so that the login page translates it — GoodJob's dashboard renders under `:en` whatever language the reader chose.
 
-What legitimately stays in the code: the values the TDD fixes word for word (`EdmException#message`, the `EDM:ERR:*` codes, the query IDs, the directory parameter names), the fields of the JSON answer French procedures parse, the description of that contract in `docs/openapi.yml`, written in French and rendered as it is whatever language the reader chose, and the French grammar `CountryWording` applies to what the code lists publish — a preposition table is not a sentence.
+What legitimately stays in the code: the values the TDD fixes word for word (`EdmException#message`, the `EDM:ERR:*` codes, the query IDs, the directory parameter names), the descriptions of the requester contract in `docs/openapi.yml`, written in French and rendered as it is whatever language the reader chose, and the French grammar `CountryWording` applies to what the code lists publish — a preposition table is not a sentence.
 
 `make i18n` answers the questions that matter: no key the code asks for is missing, no key of `fr.yml` is missing from `en.yml`, and no key of the files is unused. CI runs them.
 

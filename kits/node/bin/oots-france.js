@@ -11,7 +11,7 @@ const FILE = '.env'
 const VARIABLE = 'OOTS_SIGNING_KEY'
 
 const USAGE = `Usage :
-  oots-france key                      engendre la clé de signature et l'écrit dans .env
+  oots-france key                      génère la clé de signature et l'écrit dans .env
   oots-france check --keys <url>       vérifie l'installation auprès d'OOTS-France
       [--url <url>]      à défaut, OOTS_FRANCE_URL
       [--siret <siret>]  à défaut, OOTS_SIRET`

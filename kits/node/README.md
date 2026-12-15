@@ -10,7 +10,7 @@ Node 20.19 ou plus récent ; une seule dépendance, `jose`. Les gestionnaires so
 ## Démarrage rapide
 
 ```sh
-npx oots-france key        # engendre la clé P-256 et l'écrit dans .env, sous OOTS_SIGNING_KEY
+npx oots-france key        # génère la clé P-256 et l'écrit dans .env, sous OOTS_SIGNING_KEY
 ```
 
 ```js
@@ -51,7 +51,7 @@ npx oots-france check --keys https://portail.example.fr/auth/public_keys
 
 Sur la route de jeton, `413 body_too_long` au-delà de la taille admise et `500 internal_error` pour ce qui ne se range nulle part. Chaque refus d'un envoi et chaque `5xx` laissent une ligne dans le journal du serveur. Les appels à OOTS-France abandonnent au bout de dix secondes.
 
-Placez la route de jeton derrière la session de votre portail : c'est elle qui empêche qui que ce soit de faire générer un jeton à l'identité d'un autre. Ne placez pas d'analyseur JSON devant `delivery` : l'empreinte se calcule sur les octets reçus.
+Placez la route de jeton derrière la session de votre portail : c'est ce qui empêche quiconque d'obtenir un jeton au nom d'un autre usager. Ne placez pas d'analyseur JSON devant `delivery` : l'empreinte se calcule sur les octets reçus.
 
 ## Les commandes
 
