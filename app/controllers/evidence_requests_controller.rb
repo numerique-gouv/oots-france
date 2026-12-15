@@ -1,5 +1,5 @@
 # The entry point a French service provider calls to ask for a piece of
-# evidence held in another member state: `POST /api/v1/demandes`, a JSON body,
+# evidence held in another member state: `POST /api/v1/evidence_requests`, a JSON body,
 # and the beneficiary token in `Authorization: Bearer`.
 #
 # The answer cannot come back on this connection: the gateway replies through a
@@ -21,8 +21,8 @@ class EvidenceRequestsController < ActionController::API
   include RendersContractRefusals
   include ReadsUnderCallToken
 
-  TEXTS = %w[codeDemarche codePays idConversation idExigence idTypeJustificatif specification format].freeze
-  FLAGS = %w[previsualisation exigenceHorsDemarche].freeze
+  TEXTS = %w[procedureCode countryCode conversationId requirementId evidenceTypeId specification format].freeze
+  FLAGS = %w[preview requirementOutsideProcedure].freeze
 
   rescue_from EbmsError, with: :report_bad_request
 
@@ -63,7 +63,7 @@ class EvidenceRequestsController < ActionController::API
   def sent = request.request_parameters
 
   def body
-    @body ||= params.permit(*TEXTS, *FLAGS, classificationFournisseur: {})
+    @body ||= params.permit(*TEXTS, *FLAGS, providerClassification: {})
   end
 
   # Upcased on the way in: both console filters upcase what they are asked, so
@@ -71,7 +71,7 @@ class EvidenceRequestsController < ActionController::API
   # log article 17 requires to be readable back. Read only as a string: every
   # refusal journals it, that of a malformed body included.
   def country_code
-    code = body[:codePays]
+    code = body[:countryCode]
     code.upcase if code.is_a?(String)
   end
 
@@ -86,8 +86,8 @@ class EvidenceRequestsController < ActionController::API
       requester: @requester,
       beneficiary: @beneficiary,
       reference: @reference,
-      conversation_id: body[:idConversation],
-      procedure_code: body[:codeDemarche],
+      conversation_id: body[:conversationId],
+      procedure_code: body[:procedureCode],
       **asked_evidence,
       country_code:,
       provider_classification_answers:,
@@ -102,28 +102,28 @@ class EvidenceRequestsController < ActionController::API
   # identifier the Evidence Broker publishes, and the format it may ask the
   # evidence in, a code of `OOTSMediaTypes`.
   def asked_evidence
-    { requirement_id: body[:idExigence], evidence_type_id: body[:idTypeJustificatif],
+    { requirement_id: body[:requirementId], evidence_type_id: body[:evidenceTypeId],
       requested_format: body[:format].presence }
   end
 
   # The user's answers to the questions a `DSD:ERR:0005` asks, by the UUID of
   # each — chapter 3.1.4 §4.4.3.3.
-  def provider_classification_answers = body[:classificationFournisseur].to_h
+  def provider_classification_answers = body[:providerClassification].to_h
 
   # Absent, the preview is offered: chapter 4.5.1 §2.6 makes
   # `PossibilityForPreview` mandatory and gives it no default, and the SDG
   # regulation, article 14(3)(f), makes previewing the user's right.
-  def preview_possible? = body[:previsualisation] != false
+  def preview_possible? = body[:preview] != false
 
-  # The requirement named in `idExigence` resolved by the second query of the
-  # Evidence Broker alone, whether or not the broker ties it to `codeDemarche` —
+  # The requirement named in `requirementId` resolved by the second query of the
+  # Evidence Broker alone, whether or not the broker ties it to `procedureCode` —
   # chapter 3.2.4 §4.3 bases that query « on a requirement that is known to the
   # Procedure Portal ». The screens of the demonstration set it, the way they
   # set `specification`; a French procedure has no reason to.
-  def outside_procedure? = body[:exigenceHorsDemarche] == true
+  def outside_procedure? = body[:requirementOutsideProcedure] == true
 
   def refused_request
-    { requester_id: @requester.id, procedure_code: body[:codeDemarche], country_code: }
+    { requester_id: @requester.id, procedure_code: body[:procedureCode], country_code: }
   end
 
   # A JSON body may carry a number or a list where a text is awaited, which
@@ -136,7 +136,7 @@ class EvidenceRequestsController < ActionController::API
   end
 
   def check_required
-    missing = %w[codeDemarche codePays].select { |name| body[name].blank? }
+    missing = %w[procedureCode countryCode].select { |name| body[name].blank? }
     return if missing.empty?
 
     refuse(:parameter_missing, I18n.t('evidence_requests.parameter_missing', names: missing.join(', ')))
@@ -145,7 +145,7 @@ class EvidenceRequestsController < ActionController::API
   def check_country
     return if CountryIdentificationCode.valid?(country_code)
 
-    refuse(:unknown_country, I18n.t('evidence_requests.country_unknown', code: body[:codePays]))
+    refuse(:unknown_country, I18n.t('evidence_requests.country_unknown', code: body[:countryCode]))
   end
 
   # A JSON boolean, or absent. A string read as true would silently take from
@@ -163,7 +163,7 @@ class EvidenceRequestsController < ActionController::API
   # here rather than on the way out, so that no directory is called for a
   # request that cannot be sent.
   def check_conversation_id
-    supplied = body[:idConversation]
+    supplied = body[:conversationId]
     return if supplied.blank? || supplied.match?(Exchange::UUID)
 
     refuse(:conversation_invalid, I18n.t('evidence_requests.conversation_invalid'))
@@ -176,7 +176,7 @@ class EvidenceRequestsController < ActionController::API
   # Each answer is a value, and one that is not blank: `R-EDM-REQ-C023` (FATAL)
   # refuses an empty `sdg:SupportedValue`.
   def check_provider_classifications
-    asked = params[:classificationFournisseur]
+    asked = params[:providerClassification]
     return if asked.nil?
     return if asked.is_a?(ActionController::Parameters) &&
               EvidenceProviderClassification.well_formed_answers?(provider_classification_answers)
@@ -212,9 +212,9 @@ class EvidenceRequestsController < ActionController::API
   def check_outside_procedure
     return unless outside_procedure?
 
-    if body[:idExigence].blank?
+    if body[:requirementId].blank?
       refuse(:parameter_missing, I18n.t('evidence_requests.outside_procedure.requirement_required'))
-    elsif !ProcedureCode.admitted?(body[:codeDemarche])
+    elsif !ProcedureCode.admitted?(body[:procedureCode])
       refuse(:unknown_procedure, I18n.t('evidence_requests.outside_procedure.procedure_invalid'))
     end
   end

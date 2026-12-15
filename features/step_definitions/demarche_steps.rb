@@ -134,7 +134,7 @@ end
 
 Alors('FranceConnect+ le ramène sur la page de déconnexion de la démarche') do
   expect(@navigateur.current_url).to include('/demo/franceconnect/retour_deconnexion')
-  expect(@navigateur.title).to eq(I18n.t('france_connect.retour_deconnexion.title'))
+  expect(@navigateur.title).to eq(I18n.t('france_connect.logout_callback.title'))
   expect(@navigateur.body).to include('session FranceConnect+ est close')
 end
 
@@ -360,7 +360,7 @@ end
 
 # Chapter 4.4 §4.3.2: the `ConversationId` « SHOULD be reused for combined
 # flows ».
-# The card names no `idConversation`, and OOTS-France draws one per request
+# The card names no `conversationId`, and OOTS-France draws one per request
 # (chapter 4.7 §2.5.1).
 Alors('le journal des échanges contient {int} requête(s) envoyée(s) par la démarche de démonstration pour la carte, chacune sous sa propre conversation, pour les types :') do |nombre, table|
   departs = departs_de_la_demarche.to_a
@@ -446,7 +446,7 @@ Alors('l\'usager arrive sur la page des justificatifs, qui reçoit l\'échange e
 
   expect(arrivee.path).to eq(adresse_de_la_demarche('documents'))
   expect(Rack::Utils.parse_query(arrivee.query))
-    .to include('echange' => depart_de_la_requete.exchange_id, 'conversation' => be_present)
+    .to include('exchange' => depart_de_la_requete.exchange_id, 'conversation' => be_present)
 end
 
 # The document comes back on another connection. The cards read the state

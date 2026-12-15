@@ -7,7 +7,7 @@ module Demo
   # same user journey » —, and the journey is what the register of the
   # procedure (`Demo::Request`) and its added cards (`Demo::Card`) are kept
   # under. The conversation is OOTS-France's to name: the request card sends no
-  # `idConversation`, and chapter 4.7 §2.5.1 has « The initial ConversationId for
+  # `conversationId`, and chapter 4.7 §2.5.1 has « The initial ConversationId for
   # a conversation MAY be assigned by the Online Procedure Portal or its
   # Intermediary Platform ».
   #

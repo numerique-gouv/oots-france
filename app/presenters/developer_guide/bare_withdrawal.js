@@ -1,14 +1,14 @@
-// Le justificatif qu'OOTS-France garde vingt-quatre heures, envoyé ou non, et
-// rend à chaque appel jusque-là : sous un jeton d'appel sans `echange`, celui du
-// serveur.
-async function retirer(echange) {
-  const reponse = await fetch(`${OOTS}/api/v1/demandes/${encodeURIComponent(echange)}/document`, {
-    headers: { Authorization: `Bearer ${await jetonDAppel()}` },
-    signal: AbortSignal.timeout(DELAI),
+// The evidence OOTS-France holds twenty-four hours, delivered or not, and hands
+// over at every call until then: under a call token without `exchange`, the
+// server's own.
+async function retrieve(exchange) {
+  const response = await fetch(`${OOTS}/api/v1/evidence_requests/${encodeURIComponent(exchange)}/document`, {
+    headers: { Authorization: `Bearer ${await callToken()}` },
+    signal: AbortSignal.timeout(TIMEOUT),
   })
-  if (reponse.status !== 200) {
-    const corps = await reponse.json().catch(() => null)
-    throw new Error(`récupération refusée : ${reponse.status} ${corps?.code ?? ''}`)
+  if (response.status !== 200) {
+    const body = await response.json().catch(() => null)
+    throw new Error(`récupération refusée : ${response.status} ${body?.code ?? ''}`)
   }
-  return { format: reponse.headers.get('content-type'), contenu: Buffer.from(await reponse.arrayBuffer()) }
+  return { format: response.headers.get('content-type'), content: Buffer.from(await response.arrayBuffer()) }
 }

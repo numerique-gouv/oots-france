@@ -1,6 +1,6 @@
 module Demo
   # The demonstration procedure reading back the state of the exchange it opened,
-  # over HTTP and through the published contract — `GET /api/v1/demandes/:exchange_id`,
+  # over HTTP and through the published contract — `GET /api/v1/evidence_requests/:exchange_id`,
   # the address `docs/openapi.yml` describes for a French service provider.
   #
   # Over HTTP for the reason `EvidenceRequestClient` is: the procedure holds no

@@ -1,6 +1,6 @@
 module FakePortal
   # The token route of the fake portal — OOTS-351 RG6 and RG7 —, which the loader calls
-  # with the page's cookies: `{}` asks a beneficiary token, `{ "echange": … }`
+  # with the page's cookies: `{}` asks a beneficiary token, `{ "exchange": … }`
   # a call token reading that exchange alone. Behind the cookie the portal's
   # page sets, a fixed identity — the student France itself matches —; without
   # it, `401`, as a real portal answers once its session expired.
@@ -17,7 +17,7 @@ module FakePortal
       return head(:unauthorized) if cookies[FakePortalController::SESSION].blank?
 
       exchange_id = asked_exchange
-      render json: { jeton: exchange_id ? call_token(exchange_id) : beneficiary_token }
+      render json: { token: exchange_id ? call_token(exchange_id) : beneficiary_token }
     rescue JSON::ParserError
       head :bad_request
     end
@@ -26,7 +26,7 @@ module FakePortal
 
     def asked_exchange
       body = JSON.parse(request.raw_post.presence || '{}')
-      body['echange'].to_s.presence if body.is_a?(Hash)
+      body['exchange'].to_s.presence if body.is_a?(Hash)
     end
 
     def beneficiary_token

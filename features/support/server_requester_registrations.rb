@@ -29,7 +29,7 @@ module ServerRequesterRegistration
       Registration.where(siret:).find_each { |found| Procedure.where(requester_registration_id: found.id).delete_all }
       Registration.where(siret:).delete_all
 
-      registration = Registration.create!(siret:, name: 'Requêteur de test', jwks_url: "#{url}/auth/cles_publiques",
+      registration = Registration.create!(siret:, name: 'Requêteur de test', jwks_url: "#{url}/auth/public_keys",
         delivery_url: ("#{url}#{delivery_path}" if delivery_path), origins: [])
       procedures.each do |procedure_code, preview_exemption_basis|
         Procedure.create!(requester_registration_id: registration.id, procedure_code:, preview_exemption_basis:)

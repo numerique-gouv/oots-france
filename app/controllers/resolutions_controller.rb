@@ -11,7 +11,7 @@ class ResolutionsController < ActionController::API
   include RendersContractRefusals
   include CountsResolutions
 
-  TEXTS = %w[codeDemarche codePays idExigence specification exigenceHorsDemarche].freeze
+  TEXTS = %w[procedureCode countryCode requirementId specification requirementOutsideProcedure].freeze
 
   before_action :check_open
   before_action :check_types
@@ -52,14 +52,14 @@ class ResolutionsController < ActionController::API
     render_refusal(:too_many_requests, I18n.t('controllers.resolutions.too_many_requests'))
   end
 
-  def procedure_code = params.expect(:codeDemarche)
+  def procedure_code = params.expect(:procedureCode)
 
   def asked
-    { requirement_id: params[:idExigence].presence, provider_classification_answers:,
+    { requirement_id: params[:requirementId].presence, provider_classification_answers:,
       requested_specification: EdmSpecification.find(params.fetch(:specification, nil)), outside_procedure: outside_procedure? }
   end
 
-  def country_code = params.expect(:codePays).upcase
+  def country_code = params.expect(:countryCode).upcase
 
   def answer(result)
     ResolutionAnswer.new(procedure_code:, country_code:, requirements: result.requirements,
@@ -70,13 +70,13 @@ class ResolutionsController < ActionController::API
   # type identifier then by question UUID: chapter 3.1.4 §4.4.3.3 has the
   # query asked again with « a new query parameter for every
   # EvidenceProviderClassification element ».
-  def provider_classification_answers = params[:classificationFournisseur]&.to_unsafe_h || {}
+  def provider_classification_answers = params[:providerClassification]&.to_unsafe_h || {}
 
   # The two parameters the screens of the demonstration set, and that
   # `docs/openapi.yml` describes neither here nor on the request: the line the
   # journey plays, and a requirement the Evidence Broker does not tie to the
   # procedure. Present, a query string carries the second as any value.
-  def outside_procedure? = params.key?(:exigenceHorsDemarche)
+  def outside_procedure? = params.key?(:requirementOutsideProcedure)
 
   def check_open
     return if Settings.evidence_request_enabled?
@@ -93,7 +93,7 @@ class ResolutionsController < ActionController::API
   end
 
   def check_required
-    missing = %w[codeDemarche codePays].select { |name| params[name].blank? }
+    missing = %w[procedureCode countryCode].select { |name| params[name].blank? }
     return if missing.empty?
 
     render_refusal(:parameter_missing, I18n.t('evidence_requests.parameter_missing', names: missing.join(', ')))
@@ -102,7 +102,7 @@ class ResolutionsController < ActionController::API
   def check_country
     return if CountryIdentificationCode.valid?(country_code)
 
-    render_refusal(:unknown_country, I18n.t('evidence_requests.country_unknown', code: params[:codePays]))
+    render_refusal(:unknown_country, I18n.t('evidence_requests.country_unknown', code: params[:countryCode]))
   end
 
   def check_specification
@@ -114,7 +114,7 @@ class ResolutionsController < ActionController::API
   end
 
   def check_outside_procedure
-    return unless outside_procedure? && params[:idExigence].blank?
+    return unless outside_procedure? && params[:requirementId].blank?
 
     render_refusal(:parameter_missing, I18n.t('evidence_requests.outside_procedure.requirement_required'))
   end
@@ -122,7 +122,7 @@ class ResolutionsController < ActionController::API
   # By evidence type, then by question: the shape of the answers the
   # request takes, one level deeper.
   def check_provider_classifications
-    asked = params[:classificationFournisseur]
+    asked = params[:providerClassification]
     return if asked.nil? || (keyed_by_evidence_type?(asked) && asked.values.all? { |answers| well_formed?(answers) })
 
     render_refusal(:provider_classification_invalid, I18n.t('controllers.resolutions.provider_classification_invalid'))

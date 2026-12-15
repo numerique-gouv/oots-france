@@ -55,7 +55,7 @@ RSpec.describe EvidenceRequester do
     # The beneficiary token is signed by the requester: its public keys have to
     # be fetched from the requester itself, at the same path we publish ours.
     it 'points at the requester own key set' do
-      expect(build(:evidence_requester).jwks_url).to eq('http://localhost:4000/auth/cles_publiques')
+      expect(build(:evidence_requester).jwks_url).to eq('http://localhost:4000/auth/public_keys')
     end
   end
 end

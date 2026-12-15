@@ -49,14 +49,14 @@ RSpec.describe 'Developers' do
       expect(section('demarrage').css('.developers-kit').map { it.text.squish })
         .to all(start_with('Avec le kit Node'))
       expect(section('demarrage').css('.developers-kit code').map(&:text))
-        .to eq(['npx oots-france cle   # écrit la clé dans .env, sous OOTS_SIGNING_KEY',
-                'npx oots-france verifier --cles https://portail.example.fr/auth/cles_publiques'])
+        .to eq(['npx oots-france key   # écrit la clé dans .env, sous OOTS_SIGNING_KEY',
+                'npx oots-france check --keys https://portail.example.fr/auth/public_keys'])
     end
 
     # CA4
     it 'leads to the description of the contract rather than listing its fields' do
       expect(section('reference').css('a').pluck('href')).to include(api_documentation_path, api_description_path)
-      expect(main_text).not_to include('codeDemarche', 'idExigence', 'nomUsage', 'niveauGarantie')
+      expect(main_text).not_to include('procedureCode', 'requirementId', 'familyName', 'levelOfAssurance')
     end
 
     # CA6
@@ -80,9 +80,9 @@ RSpec.describe 'Developers' do
       acceptance = section('environnements').at_css('tbody tr').text.squish
 
       expect(first_step.css('a').pluck('href')).to include(ApplicationHelper::TEAM_MAIL_ADDRESS, provider_space_root_path)
-      expect(first_step.text.squish).to include("La démarche de test 00 est inscrite d'office", "inscrite d'office pour tous les fournisseurs de service", '403 requeteur_inconnu')
+      expect(first_step.text.squish).to include("La démarche de test 00 est inscrite d'office", "inscrite d'office pour tous les fournisseurs de service", '403 unknown_requester')
       expect(fourth_step).to include(
-        'FR - Test with preview, without reauthentication', 'previsualisation à false', 'dispense de prévisualisation',
+        'FR - Test with preview, without reauthentication', 'preview à false', 'dispense de prévisualisation',
         '(TEST) Test Requirement', 'la démarche 00'
       )
       expect(fourth_step.index('génère lui-même le jeton du bénéficiaire avec une identité de test')).to be < fourth_step.index('bac à sable')
@@ -94,7 +94,7 @@ RSpec.describe 'Developers' do
         "formulaire d'accès", 'ne réessaie pas', 'faux FranceConnect+', 'SIRET', 'npm install', 'une seule fois',
         'efface'
       )
-      expect(main_text).not_to match(/oots-france verifier(?! --cles)/)
+      expect(main_text).not_to match(/oots-france check(?! --keys)/)
     end
 
     it 'offers no form, and reads nothing over the network to render' do

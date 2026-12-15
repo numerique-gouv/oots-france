@@ -1,18 +1,18 @@
-// Seule `demande_inconnue` dit l'échange étranger ; tout autre refus, ou un état
-// illisible, est une panne à journaliser.
-async function echangeDuDossier(echange, reference) {
-  let lu
+// Only `unknown_exchange` says the exchange is foreign; any other refusal, or
+// an unreadable state, is a failure to log.
+async function exchangeOfCase(exchange, reference) {
+  let read
   try {
-    lu = await etat(echange)
-  } catch (erreur) {
-    console.error("lecture de l'état impossible :", erreur)
-    return { refus: 502 }
+    read = await state(exchange)
+  } catch (error) {
+    console.error("lecture de l'état impossible :", error)
+    return { refusal: 502 }
   }
-  if (lu.statut === 404 && lu.corps?.code === 'demande_inconnue') return { refus: 403 }
-  if (lu.statut !== 200 || !lu.corps) {
-    console.error(`lecture de l'état refusée : ${lu.statut} ${lu.corps?.code ?? ''}`)
-    return { refus: 502 }
+  if (read.status === 404 && read.body?.code === 'unknown_exchange') return { refusal: 403 }
+  if (read.status !== 200 || !read.body) {
+    console.error(`lecture de l'état refusée : ${read.status} ${read.body?.code ?? ''}`)
+    return { refusal: 502 }
   }
-  if (lu.corps.reference !== reference) return { refus: 403 }
-  return { etat: lu.corps }
+  if (read.body.reference !== reference) return { refusal: 403 }
+  return { state: read.body }
 }

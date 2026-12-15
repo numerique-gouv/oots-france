@@ -9,21 +9,21 @@ module CardContractStubs
   PORTAL_PAGE = "#{PORTAL_ORIGIN}/candidature/pieces?etape=3".freeze
   RESOLUTION_PATH = '/api/v1/resolution'.freeze
 
-  def card_type(id = DIPLOMA, intitule: 'Diploma', statut: 'demandable', fournisseur: 'Ministère de l’Éducation',
+  def card_type(id = DIPLOMA, label: 'Diploma', status: 'requestable', provider: 'Ministère de l’Éducation',
                 questions: nil)
-    entry = { id:, intitule:, langue: 'EN', statut: }
-    entry[:fournisseur] = { nom: fournisseur, langue: 'FR' } if fournisseur && statut != 'aucun_fournisseur'
+    entry = { id:, label:, language: 'EN', status: }
+    entry[:provider] = { name: provider, language: 'FR' } if provider && status != 'no_provider'
     entry[:questions] = questions if questions
     entry
   end
 
   def resolution_body(*combinations, country: 'FR', requirement: CARD_REQUIREMENT,
-                      intitules: { 'EN' => 'Proof of tertiary education diploma/certificate/degree', 'FR' => 'Diplôme' })
+                      descriptions: { 'EN' => 'Proof of tertiary education diploma/certificate/degree', 'FR' => 'Diplôme' })
     combinations = [[card_type]] if combinations.empty?
     {
-      codeDemarche: 'T1', codePays: country,
-      exigences: [{ id: requirement, intitules:,
-                    combinaisons: combinations.each_with_index.map { |types, index| { id: "liste-#{index + 1}", types: } } }],
+      procedureCode: 'T1', countryCode: country,
+      requirements: [{ id: requirement, descriptions:,
+                       evidenceTypeLists: combinations.each_with_index.map { |types, index| { id: "liste-#{index + 1}", types: } } }],
     }
   end
 
@@ -41,20 +41,20 @@ module CardContractStubs
   end
 
   def card_parameters(**overrides)
-    { demarche: 'T1', origine: PORTAL_ORIGIN, page: PORTAL_PAGE, lang: 'fr' }.merge(overrides)
+    { procedure: 'T1', origin: PORTAL_ORIGIN, page: PORTAL_PAGE, lang: 'fr' }.merge(overrides)
   end
 
   # A call token as the portal's route seals it: the card only reads its claim.
-  def card_call_token(exchange_id) = JWT.encode({ 'echange' => exchange_id }, nil, 'none')
+  def card_call_token(exchange_id) = JWT.encode({ 'exchange' => exchange_id }, nil, 'none')
 
   # What the button carries of what the card showed.
   def card_named(*types)
     types = [card_type] if types.empty?
-    { 'exigence' => CARD_REQUIREMENT, 'intitule' => 'Proof of tertiary education diploma/certificate/degree',
-      'langue' => 'EN', 'combinaison' => 'liste-1',
+    { 'requirement' => CARD_REQUIREMENT, 'label' => 'Proof of tertiary education diploma/certificate/degree',
+      'language' => 'EN', 'evidence_type_list' => 'liste-1',
       'types' => types.map do |type|
-        { 'id' => type[:id], 'intitule' => type[:intitule], 'langue' => 'EN',
-          'fournisseur' => type.dig(:fournisseur, :nom), 'fournisseurLangue' => 'FR' }
+        { 'id' => type[:id], 'label' => type[:label], 'language' => 'EN',
+          'provider' => type.dig(:provider, :name), 'provider_language' => 'FR' }
       end }
   end
 

@@ -18,7 +18,7 @@ module RequesterTokens
   end
 
   def beneficiary_claims
-    { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Dupont', 'prenom' => 'Sophie', 'dateNaissance' => '1965-11-25' }
+    { 'levelOfAssurance' => 'Substantial', 'familyName' => 'Dupont', 'givenName' => 'Sophie', 'dateOfBirth' => '1965-11-25' }
   end
 
   # The four claims of the contract, each overridable — `nil` removes one.
@@ -34,7 +34,7 @@ module RequesterTokens
   end
 
   # The call token `CallToken` opens: signed, not encrypted, its three claims
-  # each overridable — `nil` removes one — and `echange` added when named.
+  # each overridable — `nil` removes one — and `exchange` added when named.
   def call_token(signing_key: requester_signing_key, iss: '00000000000002', **overrides)
     claims = { 'iss' => iss, 'aud' => Settings.oots_france_url, 'exp' => 4.minutes.from_now.to_i }
       .merge(overrides.transform_keys(&:to_s)).compact

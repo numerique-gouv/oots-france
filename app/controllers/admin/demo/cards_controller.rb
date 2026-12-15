@@ -43,7 +43,7 @@ module Admin
 
       private
 
-      def requirement_uuid = params[:exigence].to_s
+      def requirement_uuid = params[:requirement].to_s
 
       # Read in the catalogue the page offered it from, so that the row names
       # the requirement as the Evidence Broker does. One the catalogue no

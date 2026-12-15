@@ -199,10 +199,10 @@ RSpec.describe 'The error pages' do
     end
 
     it 'leaves the refusals of the requester contract as they are' do
-      post '/api/v1/demandes', headers: { 'Accept' => 'text/html' }
+      post '/api/v1/evidence_requests', headers: { 'Accept' => 'text/html' }
 
       expect(response.media_type).to eq('application/json')
-      expect(response.parsed_body).to include('code', 'erreur')
+      expect(response.parsed_body).to include('code', 'error')
     end
   end
 end

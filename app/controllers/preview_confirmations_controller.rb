@@ -1,5 +1,5 @@
 # The second call of the requester contract: the French service provider,
-# having read on `GET /api/v1/demandes/:exchange_id` that a correspondent asks for a
+# having read on `GET /api/v1/evidence_requests/:exchange_id` that a correspondent asks for a
 # preview, confirms it — under a fresh token, which names the beneficiary again
 # since the exchange never kept it, with the answers to the questions of the
 # Data Service Directory the first request carried, which it kept without their
@@ -25,7 +25,7 @@ class PreviewConfirmationsController < ActionController::API
       exchange: @exchange,
       requester: @requester,
       beneficiary: @beneficiary,
-      resume_location: confirmation[:adresseRetour],
+      resume_location: confirmation[:returnUrl],
       provider_classification_answers: answers,
       audit_trail:,
     )
@@ -37,12 +37,12 @@ class PreviewConfirmationsController < ActionController::API
 
   private
 
-  def confirmation = @confirmation ||= params.permit(:adresseRetour, classificationFournisseur: {})
+  def confirmation = @confirmation ||= params.permit(:returnUrl, providerClassification: {})
 
-  def answers = confirmation[:classificationFournisseur].to_h
+  def answers = confirmation[:providerClassification].to_h
 
   def answers_are_texts?
-    asked = params[:classificationFournisseur]
+    asked = params[:providerClassification]
     asked.nil? || (asked.is_a?(ActionController::Parameters) && answers.values.all?(String))
   end
 
@@ -74,9 +74,9 @@ class PreviewConfirmationsController < ActionController::API
 
   # Where the user is brought back to must be somewhere a browser can go.
   def check_resume_location
-    return if WebAddress.new(confirmation[:adresseRetour]).openable?
+    return if WebAddress.new(confirmation[:returnUrl]).openable?
 
-    refuse_with(:resume_location_invalid)
+    refuse_with(:return_url_invalid)
   end
 
   def refuse_with(key) = refuse(key, I18n.t("preview_confirmations.create.#{key}"), exchange: @exchange)

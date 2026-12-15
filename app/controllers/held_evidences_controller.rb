@@ -1,5 +1,5 @@
 # Where the evidence France holds for a French service provider is handed over:
-# `GET /api/v1/demandes/:exchange_id/document`, under a call token — the one
+# `GET /api/v1/evidence_requests/:exchange_id/document`, under a call token — the one
 # its server keeps, narrowed to no exchange, or the one the portal seals for the
 # user's request card, which reads that exchange alone. Chapter 1 §4.2: « Any
 # evidences that are returned in response are made available to the specific

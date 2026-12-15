@@ -22,7 +22,7 @@ RSpec.describe EvidenceRequest::ResolveEvidenceType do
   end
 
   # Requirement 26 of chapter 1 §2 leaves the choice of the type to the user,
-  # and `idTypeJustificatif` is how the screen that asked carries it.
+  # and `evidenceTypeId` is how the screen that asked carries it.
   describe 'a caller naming the type it asks for' do
     subject(:resolve) do
       described_class.call(procedure_code: ProcedureCode::DIPLOMA_RECOGNITION, country_code: 'FI',
@@ -89,7 +89,7 @@ RSpec.describe EvidenceRequest::ResolveEvidenceType do
   end
 
   # Chapter 1 §4.2 leaves the shape of this interface to the member state, and
-  # `idExigence` is what a caller names one requirement of the procedure with.
+  # `requirementId` is what a caller names one requirement of the procedure with.
   # The parameter is optional throughout: naming none is answered the first
   # requirement the country publishes evidence for.
   describe 'a caller naming the requirement it asks for' do

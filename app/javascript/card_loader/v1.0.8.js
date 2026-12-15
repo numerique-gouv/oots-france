@@ -1,36 +1,36 @@
-// OOTS-France — the loader of the request card, version 1.0.7.
+// OOTS-France — the loader of the request card, version 1.0.8.
 //
-// Defines <oots-justificatif>, which places in the portal's page a frame served
+// Defines <oots-request-card>, which places in the portal's page a frame served
 // by OOTS-France, where the card lives, and relays what the card says: its
 // height, the tokens it needs from the portal's token route, the exchanges it
 // follows and what became of them. No code of the card runs in the page, and no
 // script of the page acts in the card in the user's place.
 //
-// Attributes: `demarche` and `jeton`, required; `exigence`, `lang` and
-// `echange` — one exchange identifier, or several separated by a space —,
+// Attributes: `procedure` and `token-route`, required; `requirement`, `lang`
+// and `exchange` — one exchange identifier, or several separated by a space —,
 // optional. `specification` — the line of the EDM the card asks in — and
-// `exigence-hors-demarche` — present, the requirement is asked whether or not
+// `requirement-outside-procedure` — present, the requirement is asked whether or not
 // the Evidence Broker ties it to the procedure — are the demonstration's, and
 // described to no service provider.
 //
 // Until the card is ready, the element shows a placeholder shaped like it,
-// which `chargeur.css` draws and this script announces to screen readers.
+// which `loader.css` draws and this script announces to screen readers.
 //
 // The portal's own content — its file field — is hidden from the first paint,
-// by `chargeur.css` until this script defines the element, then by the element
-// itself, and shown only at an ending without a document: what `oots:sans-
-// document` reports, and a card that never says it is ready.
+// by `loader.css` until this script defines the element, then by the element
+// itself, and shown only at an ending without a document: what `oots:no-document`
+// reports, and a card that never says it is ready.
 //
 // This file never changes: a portal pins it by its digest. A change is a new
 // version, served at its own address.
 (function () {
   'use strict'
 
-  if (!window.customElements || window.customElements.get('oots-justificatif')) return
+  if (!window.customElements || window.customElements.get('oots-request-card')) return
 
   var OOTS = new URL(document.currentScript.src).origin
-  var CARD = OOTS + '/carte/v1/'
-  var RETURN_PARAMETERS = ['oots_echange', 'echange', 'conversation']
+  var CARD = OOTS + '/card/v1/'
+  var RETURN_PARAMETERS = ['oots_exchange', 'exchange', 'conversation']
   // How long the card may take to say it is ready before the frame is held
   // refused — a page of an origin the registration does not declare, a
   // deployment out of reach — and the portal's field shown.
@@ -54,7 +54,7 @@
     return page.toString()
   }
 
-  class OotsJustificatif extends HTMLElement {
+  class OotsRequestCard extends HTMLElement {
     connectedCallback() {
       // Moved elsewhere in the page: the frame is there already, and what its
       // removal took away comes back — the listener, and the deadline of a card
@@ -76,13 +76,13 @@
 
       var lang = language(this)
       var query = new URLSearchParams()
-      query.set('demarche', this.getAttribute('demarche') || '')
-      if (this.getAttribute('exigence')) query.set('exigence', this.getAttribute('exigence'))
-      if (this.getAttribute('echange')) query.set('echange', this.getAttribute('echange'))
+      query.set('procedure', this.getAttribute('procedure') || '')
+      if (this.getAttribute('requirement')) query.set('requirement', this.getAttribute('requirement'))
+      if (this.getAttribute('exchange')) query.set('exchange', this.getAttribute('exchange'))
       if (this.getAttribute('specification')) query.set('specification', this.getAttribute('specification'))
-      if (this.hasAttribute('exigence-hors-demarche')) query.set('exigenceHorsDemarche', '1')
+      if (this.hasAttribute('requirement-outside-procedure')) query.set('requirementOutsideProcedure', '1')
       query.set('lang', lang)
-      query.set('origine', window.location.origin)
+      query.set('origin', window.location.origin)
       query.set('page', returnPage())
 
       this.frame = document.createElement('iframe')
@@ -92,9 +92,9 @@
       this.frame.setAttribute('scrolling', 'no')
 
       // The placeholder, until the card has its height.
-      this.dataset.ootsEtat = 'chargement'
+      this.dataset.ootsState = 'loading'
       this.announcement = document.createElement('p')
-      this.announcement.className = 'oots-justificatif-annonce'
+      this.announcement.className = 'oots-request-card-announcement'
       this.announcement.setAttribute('role', 'status')
       // Written once the region is in the page: a live region announces what
       // changes in it, not what it held when it arrived.
@@ -115,8 +115,8 @@
     awaitReady() {
       var element = this
       this.unready = setTimeout(function () {
-        console.warn('oots-justificatif: the card did not say it was ready within ' + READY_DEADLINE + ' ms')
-        element.withoutDocument('indisponible')
+        console.warn('oots-request-card: the card did not say it was ready within ' + READY_DEADLINE + ' ms')
+        element.withoutDocument('unavailable')
       }, READY_DEADLINE)
     }
 
@@ -131,48 +131,48 @@
       if (event.source !== this.frame.contentWindow || event.origin !== OOTS) return
 
       var message = event.data || {}
-      if (message.type === 'oots:pret') {
+      if (message.type === 'oots:ready') {
         this.ready = true
         clearTimeout(this.unready)
       }
-      if (message.type === 'oots:hauteur') {
-        this.frame.style.height = Math.max(0, Number(message.hauteur) || 0) + 'px'
+      if (message.type === 'oots:height') {
+        this.frame.style.height = Math.max(0, Number(message.height) || 0) + 'px'
         this.loaded()
       }
-      if (message.type === 'oots:jeton') this.token(message.id, message.echange)
-      if (message.type === 'oots:etat') this.follow(message)
+      if (message.type === 'oots:token') this.token(message.id, message.exchange)
+      if (message.type === 'oots:state') this.follow(message)
     }
 
     // The portal's token route, with the page's cookies: `{}` for a beneficiary
-    // token, `{ "echange": … }` for a call token. Anything but `200` and a
+    // token, `{ "exchange": … }` for a call token. Anything but `200` and a
     // token is no token, and the card says OOTS unavailable.
     token(id, exchange) {
       var frame = this.frame
-      fetch(this.getAttribute('jeton'), {
+      fetch(this.getAttribute('token-route'), {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(exchange ? { echange: exchange } : {}),
+        body: JSON.stringify(exchange ? { exchange: exchange } : {}),
       })
         .then(function (response) {
           if (response.status === 200) return response.json()
           throw new Error('the token route answered ' + response.status)
         })
         .then(function (body) {
-          if (body && typeof body.jeton === 'string') return body.jeton
-          throw new Error('the token route answered no `jeton`')
+          if (body && typeof body.token === 'string') return body.token
+          throw new Error('the token route answered no `token`')
         })
         // Said in the portal's console, where its integrator looks first: the
         // card itself can only say that OOTS is unavailable.
         .catch(function (error) {
-          console.warn('oots-justificatif:', error.message)
+          console.warn('oots-request-card:', error.message)
           return null
         })
-        .then(function (token) { frame.contentWindow.postMessage({ type: 'oots:jeton', id: id, jeton: token }, OOTS) })
+        .then(function (token) { frame.contentWindow.postMessage({ type: 'oots:token', id: id, token: token }, OOTS) })
     }
 
     follow(message) {
       var element = this
-      var exchanges = Array.isArray(message.echanges) ? message.echanges : []
+      var exchanges = Array.isArray(message.exchanges) ? message.exchanges : []
       var left = exchanges.some(function (exchange) { return !element.known[exchange] })
 
       exchanges.forEach(function (exchange) { element.known[exchange] = true })
@@ -185,14 +185,14 @@
         this.issue = null
       }
 
-      ;(Array.isArray(message.blocs) ? message.blocs : []).forEach(function (block) {
-        var before = element.statuses[block.echange]
-        if (!block.statut || before === block.statut) return
+      ;(Array.isArray(message.blocks) ? message.blocks : []).forEach(function (block) {
+        var before = element.statuses[block.exchange]
+        if (!block.status || before === block.status) return
 
-        element.statuses[block.echange] = block.statut
-        element.emit('oots:etat', { echange: block.echange, statut: block.statut })
-        if (block.statut === 'delivered') {
-          element.emit('oots:recu', { echange: block.echange, conversation: block.conversation, format: block.format })
+        element.statuses[block.exchange] = block.status
+        element.emit('oots:state', { exchange: block.exchange, status: block.status })
+        if (block.status === 'delivered') {
+          element.emit('oots:received', { exchange: block.exchange, conversation: block.conversation, format: block.format })
         }
       })
 
@@ -203,9 +203,9 @@
     // The card in the placeholder's place, at the height it has just said: the
     // two are the size of the card at rest, so nothing below them moves.
     loaded() {
-      if (!this.dataset.ootsEtat) return
+      if (!this.dataset.ootsState) return
 
-      delete this.dataset.ootsEtat
+      delete this.dataset.ootsState
       this.announcement.remove()
     }
 
@@ -214,12 +214,12 @@
     withoutDocument(status) {
       this.loaded()
       this.content.hidden = false
-      this.emit('oots:sans-document', { statut: status })
+      this.emit('oots:no-document', { status: status })
     }
 
-    // `oots_echange` in the form around the element, once a request is made.
+    // `oots_exchange` in the form around the element, once a request is made.
     field(exchanges) {
-      var input = this.querySelector('input[name="oots_echange"]')
+      var input = this.querySelector('input[name="oots_exchange"]')
       if (!exchanges.length) {
         if (input) input.remove()
         return
@@ -228,7 +228,7 @@
       if (!input) {
         input = document.createElement('input')
         input.type = 'hidden'
-        input.name = 'oots_echange'
+        input.name = 'oots_exchange'
         this.insertBefore(input, this.content)
       }
       input.value = exchanges.join(' ')
@@ -239,5 +239,5 @@
     }
   }
 
-  window.customElements.define('oots-justificatif', OotsJustificatif)
+  window.customElements.define('oots-request-card', OotsRequestCard)
 })()

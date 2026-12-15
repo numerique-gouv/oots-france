@@ -1,4 +1,4 @@
-# The contract of `POST /api/v1/demandes` as the demonstration
+# The contract of `POST /api/v1/evidence_requests` as the demonstration
 # procedure meets it — from the outside, over HTTP, exactly as the server of a
 # French service provider meets it.
 #
@@ -7,7 +7,7 @@
 # all, and a double standing in for the client would prove only that a method
 # was called.
 module DemoContractStubs
-  PATH = '/api/v1/demandes'.freeze
+  PATH = '/api/v1/evidence_requests'.freeze
 
   ACCEPTED_EXCHANGE = 'aaaaaaaa-0000-4000-8000-000000000001'.freeze
   ACCEPTED_CONVERSATION = 'bbbbbbbb-0000-4000-8000-000000000001'.freeze
@@ -31,7 +31,7 @@ module DemoContractStubs
       PublicKeySet.new(JWT::JWK.new(oots_france_key).export),
     )
 
-    stub_request(:get, "#{Settings.oots_france_url}/auth/cles_publiques")
+    stub_request(:get, "#{Settings.oots_france_url}/auth/public_keys")
       .to_return(body: keys.to_json, headers: { 'Content-Type' => 'application/json' })
   end
 
@@ -42,7 +42,7 @@ module DemoContractStubs
   end
 
   # The address the Semantic Repository publishes a requirement under, which is
-  # what travels in `idExigence`.
+  # what travels in `requirementId`.
   def requirement_uri(uuid) = "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{uuid}"
 
   # The contract answering one requirement in particular. Registered after the
@@ -51,9 +51,9 @@ module DemoContractStubs
   # twice.
   def stub_evidence_request_for(uuid, exchange_id)
     stub_request(:post, "#{Settings.oots_france_url}#{PATH}")
-      .with(body: hash_including('idExigence' => requirement_uri(uuid)))
+      .with(body: hash_including('requirementId' => requirement_uri(uuid)))
       .to_return(status: 202, headers: { 'Content-Type' => 'application/json' },
-        body: { echange: exchange_id, conversation: ACCEPTED_CONVERSATION, statut: 'pending' }.to_json)
+        body: { exchange: exchange_id, conversation: ACCEPTED_CONVERSATION, status: 'pending' }.to_json)
   end
 
   # The contract answering one evidence type in particular, the way the one
@@ -61,31 +61,31 @@ module DemoContractStubs
   # request each, and each opens its own exchange — or is refused, with the
   # status and the message given.
   def stub_evidence_request_for_type(evidence_type_id, exchange_id, status: 202, error: nil)
-    body = status == 202 ? { echange: exchange_id, conversation: ACCEPTED_CONVERSATION, statut: 'pending' } : { erreur: error }
+    body = status == 202 ? { exchange: exchange_id, conversation: ACCEPTED_CONVERSATION, status: 'pending' } : { error: error }
 
     stub_request(:post, "#{Settings.oots_france_url}#{PATH}")
-      .with(body: hash_including('idTypeJustificatif' => evidence_type_id))
+      .with(body: hash_including('evidenceTypeId' => evidence_type_id))
       .to_return(status:, headers: { 'Content-Type' => 'application/json' }, body: body.to_json)
   end
 
-  # The other half of the same contract: `GET /api/v1/demandes/:echange`, which the
+  # The other half of the same contract: `GET /api/v1/evidence_requests/:exchange`, which the
   # zone of the documents page reads the state of its exchange from. Stubbed at the HTTP
   # boundary for the reason above — the point is that the procedure asks the
   # contract, not that a method was called.
-  def stub_exchange_state(exchange_id = accepted_body.fetch(:echange), status: 200, **state)
+  def stub_exchange_state(exchange_id = accepted_body.fetch(:exchange), http_status: 200, **state)
     stub_request(:get, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}")
-      .to_return(status:,
-        body: { echange: exchange_id, conversation: accepted_body.fetch(:conversation) }.merge(state).to_json,
+      .to_return(status: http_status,
+        body: { exchange: exchange_id, conversation: accepted_body.fetch(:conversation) }.merge(state).to_json,
         headers: { 'Content-Type' => 'application/json' })
   end
 
   # The contract taking a confirmation, and answering the link to present as
   # `ExchangeState` writes it.
-  def stub_preview_confirmation(exchange_id = accepted_body.fetch(:echange), status: 202, **link)
-    stub_request(:post, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}/previsualisation")
+  def stub_preview_confirmation(exchange_id = accepted_body.fetch(:exchange), status: 202, **link)
+    stub_request(:post, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}/preview")
       .to_return(status:,
-        body: { echange: exchange_id, conversation: accepted_body.fetch(:conversation), statut: 'pending',
-                adressePrevisualisation: 'https://ap.example/preview', methodePrevisualisation: 'GET' }
+        body: { exchange: exchange_id, conversation: accepted_body.fetch(:conversation), status: 'pending',
+                previewLocation: 'https://ap.example/preview', previewMethod: 'GET' }
             .merge(link).to_json,
         headers: { 'Content-Type' => 'application/json' })
   end
@@ -95,12 +95,12 @@ module DemoContractStubs
   def state_read_under(iss, exchange_id = ACCEPTED_EXCHANGE)
     a_request(:get, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}").with do |request|
       token = request.headers['Authorization'].to_s.delete_prefix('Bearer ')
-      JWT.decode(token, nil, false).first.slice('iss', 'echange') == { 'iss' => iss, 'echange' => exchange_id }
+      JWT.decode(token, nil, false).first.slice('iss', 'exchange') == { 'iss' => iss, 'exchange' => exchange_id }
     end
   end
 
   def accepted_body
-    { echange: ACCEPTED_EXCHANGE, conversation: ACCEPTED_CONVERSATION, statut: 'pending' }
+    { exchange: ACCEPTED_EXCHANGE, conversation: ACCEPTED_CONVERSATION, status: 'pending' }
   end
 
   # The demands the contract has received, in the order they were made. Read off
@@ -120,7 +120,7 @@ module DemoContractStubs
   # mints the conversation, so what matters of two clicks is whether they named
   # the same one, never which value it took.
   def conversations_asked
-    contract_demands.map { |demand| demand_body(demand)['idConversation'] }
+    contract_demands.map { |demand| demand_body(demand)['conversationId'] }
   end
 
   # The token a call carried in its header, and the claims inside it, opened

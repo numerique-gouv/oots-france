@@ -92,14 +92,14 @@ class CardRequestComponent < ViewComponent::Base
 
   # The frame reloaded on the exchanges the zone follows, as the portal's page
   # reloads it: a reload resumes them, and never offers to ask a second time.
-  def reload_path = helpers.card_path(carried.base.merge(echange: carried.exchanges).compact)
+  def reload_path = helpers.card_path(carried.base.merge(exchange: carried.exchanges).compact)
 
   def carried_params
-    carried.carried(type: evidence_type.uuid, reponses: carried.answers, lignes: lines.to_json)
+    carried.carried(type: evidence_type.uuid, answers: carried.answers, lines: lines.to_json)
   end
 
   # What the frame reads of the block, to ask its call token, to fill
-  # `oots_echange` and to tell the portal what became of it (OOTS-351 RG29, RG36).
+  # `oots_exchange` and to tell the portal what became of it (OOTS-351 RG29, RG36).
   def block_data
     return { issue: unavailable_issue }.compact unless exchange_id
 

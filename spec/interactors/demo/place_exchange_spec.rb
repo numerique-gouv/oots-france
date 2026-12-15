@@ -31,12 +31,12 @@ RSpec.describe Demo::PlaceExchange do
   end
 
   it 'takes an exchange the contract does not know for one that is not the card’s' do
-    expect(place(state(404, 'erreur' => 'inconnu')).placed).to be(false)
+    expect(place(state(404, 'error' => 'inconnu')).placed).to be(false)
   end
 
   [401, 503].each do |status|
     it "raises a #{status} of the contract, naming the exchange, rather than taking it for someone else’s" do
-      expect { place(state(status, 'erreur' => 'refus')) }
+      expect { place(state(status, 'error' => 'refus')) }
         .to raise_error(DemoContractError, /echange-1.*#{status}.*refus/)
     end
   end

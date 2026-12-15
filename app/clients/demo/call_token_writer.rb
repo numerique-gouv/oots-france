@@ -33,7 +33,7 @@ module Demo
 
     def claims(exchange_id, requester_id)
       { 'iss' => requester_id, 'aud' => Settings.oots_france_url, 'exp' => clock.now.to_i + VALIDITY.to_i,
-        'echange' => exchange_id }
+        'exchange' => exchange_id }
     end
   end
 end

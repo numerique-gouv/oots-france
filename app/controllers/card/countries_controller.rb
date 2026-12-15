@@ -10,7 +10,7 @@ module Card
     def update
       return refuse_fragment unless offered_country?(carried.country_code)
 
-      answer_with_card carried.with(combinaison: nil, reponses: nil)
+      answer_with_card carried.with(evidence_type_list: nil, answers: nil)
     end
   end
 end

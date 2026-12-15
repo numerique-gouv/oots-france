@@ -6,7 +6,7 @@ require 'rails_helper'
 RSpec.describe 'Admin::Demo::Documents' do
   # The one requirement `eb_requirements_fr` holds, and the two of
   # `eb_requirements_t1_fr`, which is the procedure of the demonstration.
-  let(:exigence) { '00000000-0000-0000-0000-000000000000' }
+  let(:requirement) { '00000000-0000-0000-0000-000000000000' }
   let(:premiere) { 'ffffffff-ffff-ffff-ffff-ffffffffffff' }
   let(:seconde) { '2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
 
@@ -28,14 +28,14 @@ RSpec.describe 'Admin::Demo::Documents' do
 
         page = response.parsed_body
         expect(page.at_css('html')['lang']).to eq(language.presence || 'fr')
-        expect(page.css('main [lang]').reject { it.matches?('.directory-value, option, oots-justificatif') }).to be_empty
+        expect(page.css('main [lang]').reject { it.matches?('.directory-value, option, oots-request-card') }).to be_empty
       end
     end
 
     it 'asks the contract nothing: nothing is opened by looking at the page' do
       get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
 
-      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/demandes")).not_to have_been_made
+      expect(a_request(:post, "#{Settings.oots_france_url}/api/v1/evidence_requests")).not_to have_been_made
     end
 
     # The resolution walks the chain a request walks: the procedure is asked at
@@ -207,7 +207,7 @@ RSpec.describe 'Admin::Demo::Documents' do
       get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
       expect(response).to redirect_to(admin_demo_root_path)
 
-      post admin_demo_jeton_path(exigence:, version: 'v2.0', procedure: 'T1'), as: :json, params: {}
+      post admin_demo_card_token_path(requirement:, version: 'v2.0', procedure: 'T1'), as: :json, params: {}
       expect(response).to have_http_status(:unauthorized)
     end
 
@@ -230,8 +230,8 @@ RSpec.describe 'Admin::Demo::Documents' do
 
       expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{premiere}", "exigence-#{seconde}"])
       expect(cards.first.attributes.transform_values(&:value)).to eq(
-        'demarche' => 'T1', 'exigence' => requirement_uri(premiere), 'lang' => 'fr',
-        'specification' => 'oots-edm:v2.0', 'jeton' => admin_demo_jeton_path(exigence: premiere, version: 'v2.0', procedure: 'T1'),
+        'procedure' => 'T1', 'requirement' => requirement_uri(premiere), 'lang' => 'fr',
+        'specification' => 'oots-edm:v2.0', 'token-route' => admin_demo_card_token_path(requirement: premiere, version: 'v2.0', procedure: 'T1'),
       )
     end
 
@@ -251,9 +251,9 @@ RSpec.describe 'Admin::Demo::Documents' do
       origin = Demo::CardOrigin.url
       script = response.parsed_body.at_css("head script[src^='#{origin}']")
       sheet = response.parsed_body.at_css("head link[rel=stylesheet][href^='#{origin}']")
-      expect(script['src']).to eq("#{origin}/carte/v1.0.7/chargeur.js")
-      expect(script['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.0.7'))
-      expect(sheet['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.0.7', 'css'))
+      expect(script['src']).to eq("#{origin}/card/v1.0.8/loader.js")
+      expect(script['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.0.8'))
+      expect(sheet['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.0.8', 'css'))
       expect([script, sheet].pluck('crossorigin')).to eq(%w[anonymous anonymous])
 
       policy = response.headers['Content-Security-Policy']
@@ -271,7 +271,7 @@ RSpec.describe 'Admin::Demo::Documents' do
 
       get documents_path
 
-      expect(cards.pluck('echange')).to eq(['premier second', nil])
+      expect(cards.pluck('exchange')).to eq(['premier second', nil])
     end
 
     # A new identification opens a journey: its cards start again.
@@ -282,7 +282,7 @@ RSpec.describe 'Admin::Demo::Documents' do
       identify_demo_user
 
       get documents_path
-      expect(cards.pluck('echange')).to eq([nil, nil])
+      expect(cards.pluck('exchange')).to eq([nil, nil])
     end
   end
 
@@ -294,7 +294,7 @@ RSpec.describe 'Admin::Demo::Documents' do
 
   def documents_path(**) = admin_demo_documents_path(version: 'v2.0', procedure: 'T1', **)
 
-  def cards = response.parsed_body.css('main oots-justificatif')
+  def cards = response.parsed_body.css('main oots-request-card')
 
   def journey_id = Demo::Journey.from_session(session[:demo_journey]).id
 end

@@ -137,7 +137,7 @@ export default class extends Controller {
       if (other === form) return
 
       for (const [name, value] of new FormData(other)) {
-        if (name.startsWith('reponses[')) body.append(name, value)
+        if (name.startsWith('answers[')) body.append(name, value)
       }
     })
     return body

@@ -16,7 +16,7 @@
 # logging for end-to-end correlation, tracking and tracing of data flows ». A
 # service provider leading two users at once can place a delivery only if it
 # receives them: without any, it holds bytes and no question they answer. They
-# are named the way `GET /api/v1/demandes/:exchange_id` names them (`echange`,
+# are named the way `GET /api/v1/evidence_requests/:exchange_id` names them (`exchange`,
 # `conversation`), so that a caller reads one vocabulary from this deployment
 # and not two.
 #
@@ -51,7 +51,7 @@ class EvidenceForwarder
     # status raises a `Faraday::RetriableResponse` whose message is empty.
     retry_block: lambda { |env:, retry_count:, exception:, **|
       Rails.logger.warn(LogLine.t('clients.evidence_forwarder.retrying',
-        exchange_id: Faraday::Utils.parse_query(env.url.query).to_h['echange'],
+        exchange_id: Faraday::Utils.parse_query(env.url.query).to_h['exchange'],
         attempt: retry_count + 2, cause: exception.try(:response_status) || exception.message))
     },
   }.freeze
@@ -90,7 +90,7 @@ class EvidenceForwarder
     headers = { 'Content-Type' => evidence.mime_type, DeliverySignature::HEADER => signature.call(evidence.content, exchange) }
 
     connection(address).post(requester.delivery_url, evidence.content, headers) do |request|
-      request.params.update(echange: exchange.exchange_id, conversation: exchange.conversation_id)
+      request.params.update(exchange: exchange.exchange_id, conversation: exchange.conversation_id)
     end
   end
 

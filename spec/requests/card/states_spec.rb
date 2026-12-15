@@ -6,15 +6,15 @@ RSpec.describe 'The waiting of the request card' do
 
   before { register_portal }
 
-  def read(tokens) = post(card_state_path, params: card_parameters(jetons: tokens))
+  def read(tokens) = post(card_state_path, params: card_parameters(tokens: tokens))
 
   it 'reads each exchange under the call token sealed for it (OOTS-351 RG7)' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'sent')
+    stub_exchange_state(exchange_id, status: 'sent')
 
     read(exchange_id => card_call_token(exchange_id))
 
-    expect(a_request(:get, %r{/api/v1/demandes/#{exchange_id}})
+    expect(a_request(:get, %r{/api/v1/evidence_requests/#{exchange_id}})
       .with(headers: { 'Authorization' => "Bearer #{card_call_token(exchange_id)}" })).to have_been_made
     expect(response.body).to include('data-state="pending"', 'data-status="sent"')
   end
@@ -24,7 +24,7 @@ RSpec.describe 'The waiting of the request card' do
 
     read(exchange_id => card_call_token(other_id))
 
-    expect(a_request(:get, %r{/api/v1/demandes/})).not_to have_been_made
+    expect(a_request(:get, %r{/api/v1/evidence_requests/})).not_to have_been_made
     expect(response.body).not_to include('Diploma')
   end
 
@@ -32,8 +32,8 @@ RSpec.describe 'The waiting of the request card' do
   # fetches under the call token of the exchange.
   it 'says the document received, and offers to open it while France holds it' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf',
-      documentARetirerAvant: 1.hour.from_now.iso8601)
+    stub_exchange_state(exchange_id, status: 'delivered', format: 'application/pdf',
+      heldUntil: 1.hour.from_now.iso8601)
 
     read(exchange_id => card_call_token(exchange_id))
 
@@ -45,8 +45,8 @@ RSpec.describe 'The waiting of the request card' do
 
   it 'carries, hidden, the sentence for a document the card could not load' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf',
-      documentARetirerAvant: 1.hour.from_now.iso8601)
+    stub_exchange_state(exchange_id, status: 'delivered', format: 'application/pdf',
+      heldUntil: 1.hour.from_now.iso8601)
 
     read(exchange_id => card_call_token(exchange_id))
 
@@ -57,9 +57,9 @@ RSpec.describe 'The waiting of the request card' do
 
   # A viewer opened on a `blob:` address names the file after the address.
   it 'offers to save it under the title of its type and the extension of its format' do
-    card_request(combination: card_named(card_type(intitule: 'FR - Statut étudiant (MESRI) / attestation')))
-    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf',
-      documentARetirerAvant: 1.hour.from_now.iso8601)
+    card_request(combination: card_named(card_type(label: 'FR - Statut étudiant (MESRI) / attestation')))
+    stub_exchange_state(exchange_id, status: 'delivered', format: 'application/pdf',
+      heldUntil: 1.hour.from_now.iso8601)
 
     read(exchange_id => card_call_token(exchange_id))
 
@@ -71,10 +71,10 @@ RSpec.describe 'The waiting of the request card' do
 
   it 'offers to open and to save it in English (OOTS-394 CA1)' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/json',
-      documentARetirerAvant: 1.hour.from_now.iso8601)
+    stub_exchange_state(exchange_id, status: 'delivered', format: 'application/json',
+      heldUntil: 1.hour.from_now.iso8601)
 
-    post(card_state_path, params: card_parameters(lang: 'en', jetons: { exchange_id => card_call_token(exchange_id) }))
+    post(card_state_path, params: card_parameters(lang: 'en', tokens: { exchange_id => card_call_token(exchange_id) }))
 
     expect(response.parsed_body.at_css('a', text: 'Open the document')).to be_present
     expect(response.parsed_body.at_css('a[download]')).to have_attributes(text: 'Download', attributes: include('download' => have_attributes(value: end_with('.json'))))
@@ -83,7 +83,7 @@ RSpec.describe 'The waiting of the request card' do
   # OOTS-394 CA2: past the term, the state no longer carries it.
   it 'says the document received, and offers no link once France no longer holds it' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'delivered', format: 'application/pdf')
+    stub_exchange_state(exchange_id, status: 'delivered', format: 'application/pdf')
 
     read(exchange_id => card_call_token(exchange_id))
 
@@ -93,7 +93,7 @@ RSpec.describe 'The waiting of the request card' do
 
   it 'says the refusal in a sentence of its own, with the code, and sends nobody elsewhere (OOTS-351 RG33)' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'failed', codeErreur: 'EDM:ERR:0008')
+    stub_exchange_state(exchange_id, status: 'failed', edmErrorCode: 'EDM:ERR:0008')
 
     read(exchange_id => card_call_token(exchange_id))
 
@@ -106,16 +106,16 @@ RSpec.describe 'The waiting of the request card' do
 
   it 'stops waiting past the deadline, counted from the request its memory dates (OOTS-351 RG26)' do
     card_request(created_at: 10.minutes.ago)
-    stub_exchange_state(exchange_id, statut: 'sent')
+    stub_exchange_state(exchange_id, status: 'sent')
 
     read(exchange_id => card_call_token(exchange_id))
 
-    expect(response.body).to include('Pas encore de réponse', 'data-issue="indisponible"')
+    expect(response.body).to include('Pas encore de réponse', 'data-issue="unavailable"')
   end
 
   it 'asks the confirmation of a preview it has no link for' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'preview_required')
+    stub_exchange_state(exchange_id, status: 'preview_required')
 
     read(exchange_id => card_call_token(exchange_id))
 
@@ -123,7 +123,7 @@ RSpec.describe 'The waiting of the request card' do
   end
 
   it 'presents the departure page again while the user has not come back, and waits once back (OOTS-351 RG46)' do
-    stub_exchange_state(exchange_id, statut: 'preview_required')
+    stub_exchange_state(exchange_id, status: 'preview_required')
     kept = card_request(preview_address: 'https://ap.example/preview', preview_method: 'GET',
       preview_descriptions: [{ 'language' => 'FR', 'text' => 'Votre diplôme' }])
 
@@ -136,7 +136,7 @@ RSpec.describe 'The waiting of the request card' do
   end
 
   it 'chooses the description in the language of the card, then English, then the first (OOTS-351 RG17)' do
-    stub_exchange_state(exchange_id, statut: 'preview_required')
+    stub_exchange_state(exchange_id, status: 'preview_required')
     kept = card_request(preview_address: 'https://ap.example/preview', preview_method: 'GET')
 
     { [%w[DE Beschreibung], %w[FR Description]] => 'Description', [%w[DE Beschreibung], %w[EN English]] => 'English',
@@ -148,7 +148,7 @@ RSpec.describe 'The waiting of the request card' do
   end
 
   it 'says the status alone once the memory has forgotten the exchange (OOTS-351 RG45)' do
-    stub_exchange_state(exchange_id, statut: 'deferred')
+    stub_exchange_state(exchange_id, status: 'deferred')
 
     read(exchange_id => card_call_token(exchange_id))
 
@@ -157,21 +157,21 @@ RSpec.describe 'The waiting of the request card' do
 
   it 'reloads the frame on the exchanges the zone follows, never on a fresh button' do
     card_request
-    stub_exchange_state(exchange_id, statut: 'sent')
+    stub_exchange_state(exchange_id, status: 'sent')
 
     read(exchange_id => card_call_token(exchange_id))
 
     reload = response.parsed_body.css('a').pluck('href').find { |href| href.start_with?(card_path) }
-    expect(Rack::Utils.parse_query(URI.parse(reload).query)).to include('echange' => exchange_id)
+    expect(Rack::Utils.parse_query(URI.parse(reload).query)).to include('exchange' => exchange_id)
   end
 
   describe 'a combination of two documents (OOTS-351 RG22)' do
     let(:second_id) { 'aaaaaaaa-0000-4000-8000-000000000002' }
-    let(:named) { card_named(card_type, card_type(CardContractStubs::TRANSCRIPT, intitule: 'Transcript')) }
+    let(:named) { card_named(card_type, card_type(CardContractStubs::TRANSCRIPT, label: 'Transcript')) }
 
     it 'queues the second document while the first is not delivered' do
       card_request(combination: named)
-      stub_exchange_state(exchange_id, statut: 'sent')
+      stub_exchange_state(exchange_id, status: 'sent')
 
       read(exchange_id => card_call_token(exchange_id))
 
@@ -181,8 +181,8 @@ RSpec.describe 'The waiting of the request card' do
     it 'offers the second once the first is delivered, each exchange on its own type' do
       card_request(combination: named, created_at: 2.minutes.ago)
       card_request(second_id, combination: named, evidence_type_id: CardContractStubs::TRANSCRIPT, position: 2)
-      stub_exchange_state(exchange_id, statut: 'delivered')
-      stub_exchange_state(second_id, statut: 'sent')
+      stub_exchange_state(exchange_id, status: 'delivered')
+      stub_exchange_state(second_id, status: 'sent')
 
       read(exchange_id => card_call_token(exchange_id), second_id => card_call_token(second_id))
 
@@ -196,7 +196,7 @@ RSpec.describe 'The waiting of the request card' do
       card_request(combination: named, created_at: 2.minutes.ago)
       card_request(second_id, combination: named, evidence_type_id: CardContractStubs::TRANSCRIPT, position: 2)
       [exchange_id, second_id].each do |id|
-        stub_exchange_state(id, statut: 'delivered', documentARetirerAvant: 1.hour.from_now.iso8601)
+        stub_exchange_state(id, status: 'delivered', heldUntil: 1.hour.from_now.iso8601)
       end
 
       read(exchange_id => card_call_token(exchange_id), second_id => card_call_token(second_id))
@@ -210,8 +210,8 @@ RSpec.describe 'The waiting of the request card' do
 
   it 'says one exchange the contract could not be reached for, and the others as they are' do
     other = 'aaaaaaaa-0000-4000-8000-000000000003'
-    stub_request(:get, %r{/api/v1/demandes/#{exchange_id}}).to_timeout
-    stub_exchange_state(other, statut: 'deferred')
+    stub_request(:get, %r{/api/v1/evidence_requests/#{exchange_id}}).to_timeout
+    stub_exchange_state(other, status: 'deferred')
 
     read(exchange_id => card_call_token(exchange_id), other => card_call_token(other))
 

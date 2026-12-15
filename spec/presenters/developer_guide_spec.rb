@@ -6,7 +6,7 @@ RSpec.describe DeveloperGuide do
   # CA5: the image leaves `kits/` out, so the guide shows copies; each is a
   # piece of an example server the kit's CI runs, word for word.
   it 'shows only excerpts of the example servers the CI of the kit plays' do
-    servers = Rails.root.glob('kits/node/exemples/*/serveur.js').map(&:read)
+    servers = Rails.root.glob('kits/node/examples/*/server.js').map(&:read)
     excerpts = described_class::EXCERPTS.glob('*.js')
 
     expect(excerpts.size).to eq(8)
@@ -14,26 +14,26 @@ RSpec.describe DeveloperGuide do
   end
 
   it 'takes the newest loader the deployment serves, at its own address' do
-    stub_const('Card::LoaderEndpoint::VERSIONS', %w[v1.0.6 v1.0.7])
+    stub_const('Card::LoaderEndpoint::VERSIONS', %w[v1.0.7 v1.0.8])
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
 
-    expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/carte/v1.0.7/chargeur.js')
-    expect(guide.loader_integrity('css')).to eq(Card::LoaderEndpoint.integrity('v1.0.7', 'css'))
+    expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/card/v1.0.8/loader.js')
+    expect(guide.loader_integrity('css')).to eq(Card::LoaderEndpoint.integrity('v1.0.8', 'css'))
   end
 
   it 'names only routes the application serves, each with its sentence in both languages' do
     described_class::ROUTES.each do |route, call|
       verb, path = call.split
-      expect { Rails.application.routes.recognize_path(path.sub('{echange}', 'e'), method: verb) }.not_to raise_error
+      expect { Rails.application.routes.recognize_path(path.sub('{exchange}', 'e'), method: verb) }.not_to raise_error
       I18n.available_locales.each { |locale| expect(I18n.exists?("developers.routes.#{route}", locale)).to be(true) }
     end
   end
 
   it 'gives each refusal it names the code and the status the contract renders it with' do
     expect(guide.refusals).to eq([
-      ['jeton_invalide', 401], ['requeteur_inconnu', 403], ['demarche_non_inscrite', 403],
-      ['dispense_non_declaree', 422], ['justificatif_inconnu', 422], ['document_efface', 410],
-      ['annuaires_injoignables', 502],
+      ['invalid_token', 401], ['unknown_requester', 403], ['procedure_not_registered', 403],
+      ['exemption_not_declared', 422], ['unknown_evidence_type', 422], ['evidence_erased', 410],
+      ['common_services_refused', 502],
     ])
   end
 end

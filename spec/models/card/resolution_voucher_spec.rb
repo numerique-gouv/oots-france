@@ -11,6 +11,6 @@ RSpec.describe Card::ResolutionVoucher do
   end
 
   it 'vouches for nothing it did not sign' do
-    expect(described_class.valid?('carte')).to be(false)
+    expect(described_class.valid?('card')).to be(false)
   end
 end

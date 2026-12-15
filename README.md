@@ -26,8 +26,8 @@ $ make up      # à chaque fois
 Une fois `make up` lancé, l'application écoute sur `http://localhost:<PORT_OOTS_FRANCE>` (3000 par défaut), la console Domibus sur `http://localhost:<PORT_DOMIBUS>/domibus` (8180 par défaut, en `admin` / `123456`) et le faux FranceConnect+ sur `http://localhost:<PORT_FAKE_FRANCE_CONNECT>/api/v2` (3100 par défaut). L'espace d'administration, qui suit l'état des échanges et les jobs de fond, est sur `/admin`, derrière une connexion par ProConnect, qu'un poste contourne par « *Se connecter sans ProConnect (Dev)* » — le reste est dans [docs/espace_administration.md](docs/espace_administration.md#y-accéder-en-local). Que le serveur réponde se vérifie ainsi :
 
 ```sh
-$ curl -X POST http://localhost:3000/api/v1/demandes -H 'Content-Type: application/json' -d '{}'
-{"code":"jeton_invalide","erreur":"Le jeton doit être porté dans l'en-tête Authorization: Bearer."}
+$ curl -X POST http://localhost:3000/api/v1/evidence_requests -H 'Content-Type: application/json' -d '{}'
+{"code":"invalid_token","error":"Le jeton doit être porté dans l'en-tête Authorization: Bearer."}
 ```
 
 > [!NOTE]

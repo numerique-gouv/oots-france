@@ -113,7 +113,7 @@ RSpec.describe 'Admin::Sessions' do
       sign_in
       delete admin_session_path
 
-      get admin_pro_connect_retour_deconnexion_path, params: { state: location_parameters.fetch('state') }
+      get admin_pro_connect_logout_callback_path, params: { state: location_parameters.fetch('state') }
       follow_redirect!
       expect(page_text).to include('Vous êtes déconnecté.')
 
@@ -155,7 +155,7 @@ RSpec.describe 'Admin::Sessions' do
       sign_in
       delete admin_session_path
 
-      get admin_pro_connect_retour_deconnexion_path, params: { state: 'un-autre-state' * 3 }
+      get admin_pro_connect_logout_callback_path, params: { state: 'un-autre-state' * 3 }
       follow_redirect!
 
       expect(Rails.logger).to have_received(:warn).with(/state du retour de déconnexion/)
@@ -173,7 +173,7 @@ RSpec.describe 'Admin::Sessions' do
 
       def through_pro_connect
         delete admin_session_path
-        get admin_pro_connect_retour_deconnexion_path, params: { state: location_parameters.fetch('state') }
+        get admin_pro_connect_logout_callback_path, params: { state: location_parameters.fetch('state') }
       end
 
       it 'goes through ProConnect, then ends the FranceConnect+ session with the hint and the declared address' do
@@ -297,7 +297,7 @@ RSpec.describe 'Admin::Sessions' do
 
       it 'hands FranceConnect+ the long ID Token once ProConnect brings the agent back' do
         delete admin_session_path
-        get admin_pro_connect_retour_deconnexion_path, params: { state: location_parameters.fetch('state') }
+        get admin_pro_connect_logout_callback_path, params: { state: location_parameters.fetch('state') }
 
         expect(response.headers['Location']).to start_with(FranceConnectStubs::END_SESSION_ENDPOINT)
         expect(location_parameters.fetch('id_token_hint').bytesize).to be >= FranceConnectStubs::LONG_ID_TOKEN_BYTES
@@ -323,7 +323,7 @@ RSpec.describe 'Admin::Sessions' do
 
       it 'ends its session, on the address its own discovery publishes, and never the other' do
         delete admin_session_path
-        get admin_pro_connect_retour_deconnexion_path, params: { state: location_parameters.fetch('state') }
+        get admin_pro_connect_logout_callback_path, params: { state: location_parameters.fetch('state') }
 
         expect(response.headers['Location']).to start_with(FranceConnectStubs::REAL_END_SESSION_ENDPOINT)
         expect(a_request(:get, FranceConnectStubs::DISCOVERY_URL)).not_to have_been_made

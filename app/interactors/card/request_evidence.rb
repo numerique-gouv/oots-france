@@ -40,7 +40,7 @@ module Card
 
     def ask_the_contract
       client.fetch(procedure_code: context.procedure_code, country_code: context.country_code, token: context.token,
-        requirement_id: named['exigence'], evidence_type_id: evidence_type['id'], provider_classifications: answers,
+        requirement_id: named['requirement'], evidence_type_id: evidence_type['id'], provider_classifications: answers,
         **demonstration_parameters)
     end
 
@@ -58,17 +58,17 @@ module Card
 
     # What the card showed of the requirement and its combination.
     def asked
-      { procedure_code: context.procedure_code, country_code: context.country_code, requirement_id: named['exigence'],
-        requirement_name: named['intitule'], requirement_language: named['langue'],
-        evidence_type_list_id: named['combinaison'], combination: named, position: context.position,
+      { procedure_code: context.procedure_code, country_code: context.country_code, requirement_id: named['requirement'],
+        requirement_name: named['label'], requirement_language: named['language'],
+        evidence_type_list_id: named['evidence_type_list'], combination: named, position: context.position,
         provider_classifications: answers }
     end
 
     # What it showed of the type asked: requirement 27 of chapter 1 §2.
     def named_type
-      { evidence_type_id: evidence_type['id'], evidence_type_name: evidence_type['intitule'],
-        evidence_type_language: evidence_type['langue'], provider_name: evidence_type['fournisseur'],
-        provider_language: evidence_type['fournisseurLangue'] }
+      { evidence_type_id: evidence_type['id'], evidence_type_name: evidence_type['label'],
+        evidence_type_language: evidence_type['language'], provider_name: evidence_type['provider'],
+        provider_language: evidence_type['provider_language'] }
     end
 
     def refuse(answer)

@@ -1,5 +1,5 @@
 # What a French service provider reads of an exchange it asked for, as the JSON
-# the requester interface answers — the state of `GET /api/v1/demandes/:exchange_id`,
+# the requester interface answers — the state of `GET /api/v1/evidence_requests/:exchange_id`,
 # and the ground the answer to a preview confirmation stands on.
 #
 # The EDM code travels with the state: a correspondent that refuses says why,
@@ -25,13 +25,13 @@ class ExchangeState
   def to_h
     {
       **identifiers,
-      statut: exchange.status,
+      status: exchange.status,
       format: exchange.requested_format,
-      codeErreur: exchange.edm_error_code,
+      edmErrorCode: exchange.edm_error_code,
       **preview,
       **presented_link,
-      dateDisponibilite: exchange.response_available_at&.iso8601,
-      documentARetirerAvant: held_until,
+      responseAvailableAt: exchange.response_available_at&.iso8601,
+      heldUntil: held_until,
     }.compact
   end
 
@@ -42,7 +42,7 @@ class ExchangeState
   def held_until = (exchange.evidence_held_until.iso8601 if exchange.evidence_held?)
 
   def identifiers
-    { echange: exchange.exchange_id, conversation: exchange.conversation_id, reference: exchange.reference }
+    { exchange: exchange.exchange_id, conversation: exchange.conversation_id, reference: exchange.reference }
   end
 
   # Chapter 4.9 v1.2.3 §5 sends a `POST` or a `PUT` with the return address in
@@ -51,9 +51,9 @@ class ExchangeState
     return {} if preview_link.nil?
 
     {
-      adressePrevisualisation: preview_link.address,
-      methodePrevisualisation: preview_link.http_method,
-      corpsPrevisualisation: preview_link.body,
+      previewLocation: preview_link.address,
+      previewMethod: preview_link.http_method,
+      previewBody: preview_link.body,
     }
   end
 
@@ -65,14 +65,14 @@ class ExchangeState
     return {} unless exchange.preview_required?
 
     {
-      adressePrevisualisation: exchange.preview_location,
-      descriptionPrevisualisation: descriptions.presence,
+      previewLocation: exchange.preview_location,
+      previewDescriptions: descriptions.presence,
     }
   end
 
   def descriptions
     Array(exchange.preview_descriptions).map do |described|
-      { langue: described['language'], texte: described['text'] }
+      { language: described['language'], text: described['text'] }
     end
   end
 end

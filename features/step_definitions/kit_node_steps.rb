@@ -40,17 +40,17 @@ end
 
 Quand('ce jeton est présenté à la France pour la démarche {string}') do |procedure|
   @response = kit_present(@beneficiary_token, procedure)
-  @exchange_id = JSON.parse(@response.body)['echange']
+  @exchange_id = JSON.parse(@response.body)['exchange']
 end
 
 Étantdonné('un jeton de l\'usager présenté à la France pour la démarche {string}') do |procedure|
   @response = kit_present(kit_seal({}, @kit_session), procedure)
   expect(@response.status).to eq(202)
-  @exchange_id = JSON.parse(@response.body)['echange']
+  @exchange_id = JSON.parse(@response.body)['exchange']
 end
 
 Quand('le portail génère un jeton pour l\'échange que la France a ouvert') do
-  @call_token = kit_seal({ echange: @exchange_id }, @kit_session)
+  @call_token = kit_seal({ exchange: @exchange_id }, @kit_session)
 end
 
 Alors('la France accepte la demande') do
@@ -78,53 +78,53 @@ Alors('le portail reçoit le justificatif pour le dossier de l\'usager') do
   conversation = JSON.parse(@response.body)['conversation']
 
   patiente_jusqu_a('le justificatif soit envoyé au portail') do
-    JSON.parse(kit_get('/dossier', @kit_session).body)
-      .any? { |received| received['echange'] == @exchange_id && received['conversation'] == conversation }
+    JSON.parse(kit_get('/case', @kit_session).body)
+      .any? { |received| received['exchange'] == @exchange_id && received['conversation'] == conversation }
   end
 end
 
 Alors('le portail lit l\'état de l\'échange, qui contient la référence {string}') do |reference|
-  answer = kit_get("/echanges/#{@exchange_id}", @kit_session)
+  answer = kit_get("/exchanges/#{@exchange_id}", @kit_session)
 
   expect(answer.status).to eq(200)
-  expect(JSON.parse(answer.body)).to include('echange' => @exchange_id, 'reference' => reference)
+  expect(JSON.parse(answer.body)).to include('exchange' => @exchange_id, 'reference' => reference)
 end
 
 Alors('l\'état de l\'échange, lu par le portail, contient l\'instant avant lequel récupérer le justificatif') do
   patiente_jusqu_a('la France garde le justificatif') do
-    JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)['documentARetirerAvant'].present?
+    JSON.parse(kit_get("/exchanges/#{@exchange_id}", @kit_session).body)['heldUntil'].present?
   end
 end
 
 Quand('l\'usager envoie son dossier au portail') do
-  @submission = Faraday.post("#{@kit_server[:url]}/dossier", { oots_echange: [@exchange_id] }.to_json,
+  @submission = Faraday.post("#{@kit_server[:url]}/case", { oots_exchange: [@exchange_id] }.to_json,
     'Content-Type' => 'application/json', 'Cookie' => @kit_session)
 end
 
 Alors('le portail a récupéré le justificatif pour le dossier de l\'usager') do
   expect(@submission.status).to eq(200)
-  expect(JSON.parse(@submission.body)).to include(include('echange' => @exchange_id, 'format' => 'application/pdf'))
+  expect(JSON.parse(@submission.body)).to include(include('exchange' => @exchange_id, 'format' => 'application/pdf'))
 end
 
 # The withdrawal erases nothing: the term is the one the evidence arrived with.
 Alors('l\'état de l\'échange, lu par le portail, contient encore l\'instant avant lequel récupérer le justificatif') do
-  state = JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)
+  state = JSON.parse(kit_get("/exchanges/#{@exchange_id}", @kit_session).body)
 
-  expect(state).to include('statut' => 'delivered', 'documentARetirerAvant' => be_present)
+  expect(state).to include('status' => 'delivered', 'heldUntil' => be_present)
 end
 
 # Delivered to the reception address, the evidence is not withdrawn a second
 # time, though France still holds it.
 Alors('le dossier de l\'usager contient le justificatif une seule fois') do
   expect(@submission.status).to eq(200)
-  expect(JSON.parse(@submission.body).count { |received| received['echange'] == @exchange_id }).to eq(1)
+  expect(JSON.parse(@submission.body).count { |received| received['exchange'] == @exchange_id }).to eq(1)
 end
 
 # The token a card presents in the user's browser names its exchange, and
 # opens that exchange's evidence.
 Alors('la France répond le justificatif à qui présente le jeton que le portail génère pour cet échange') do
-  narrowed = kit_seal({ echange: @exchange_id }, @kit_session)
-  answer = Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}/document", nil,
+  narrowed = kit_seal({ exchange: @exchange_id }, @kit_session)
+  answer = Faraday.get("#{oots_france_url}/api/v1/evidence_requests/#{@exchange_id}/document", nil,
     'Authorization' => "Bearer #{narrowed}")
 
   expect(answer.status).to eq(200)
@@ -132,11 +132,11 @@ Alors('la France répond le justificatif à qui présente le jeton que le portai
 end
 
 Alors('ce jeton contient l\'échange, et la France répond l\'état de cet échange à qui le présente') do
-  expect(JWT.decode(@call_token, nil, false).first['echange']).to eq(@exchange_id)
+  expect(JWT.decode(@call_token, nil, false).first['exchange']).to eq(@exchange_id)
 
-  answer = Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}", nil, 'Authorization' => "Bearer #{@call_token}")
+  answer = Faraday.get("#{oots_france_url}/api/v1/evidence_requests/#{@exchange_id}", nil, 'Authorization' => "Bearer #{@call_token}")
   expect(answer.status).to eq(200)
-  expect(JSON.parse(answer.body)['echange']).to eq(@exchange_id)
+  expect(JSON.parse(answer.body)['exchange']).to eq(@exchange_id)
 end
 
 Alors(
@@ -144,30 +144,30 @@ Alors(
 ) do |status|
   other = kit_sign_in('eidas2', 'DOSSIER-AUTRE')
 
-  expect(kit_token_request({ echange: @exchange_id }, other).status).to eq(Integer(status))
+  expect(kit_token_request({ exchange: @exchange_id }, other).status).to eq(Integer(status))
 end
 
 Alors('le portail refuse de générer un jeton pour cet échange sans session, de statut {string}') do |status|
-  expect(kit_token_request({ echange: @exchange_id }, nil).status).to eq(Integer(status))
+  expect(kit_token_request({ exchange: @exchange_id }, nil).status).to eq(Integer(status))
 end
 
 def kit_server_answers?
-  Faraday.get("#{@kit_server[:url]}/auth/cles_publiques").status == 200
+  Faraday.get("#{@kit_server[:url]}/auth/public_keys").status == 200
 rescue Faraday::ConnectionFailed
   false
 end
 
 # Stands for the return from FranceConnect+, which stays the portal's own.
 def kit_sign_in(acr, reference)
-  answer = Faraday.post("#{@kit_server[:url]}/connexion",
-    { identite: KIT_NODE_IDENTITY.merge('acr' => acr), reference: }.to_json, 'Content-Type' => 'application/json')
+  answer = Faraday.post("#{@kit_server[:url]}/login",
+    { identity: KIT_NODE_IDENTITY.merge('acr' => acr), reference: }.to_json, 'Content-Type' => 'application/json')
   expect(answer.status).to eq(204)
 
   answer.headers['set-cookie'].split(';').first
 end
 
 def kit_token_request(body, cookie)
-  Faraday.post("#{@kit_server[:url]}/oots/jeton", body.to_json,
+  Faraday.post("#{@kit_server[:url]}/oots/token", body.to_json,
     { 'Content-Type' => 'application/json', 'Cookie' => cookie }.compact)
 end
 
@@ -175,14 +175,14 @@ def kit_seal(body, cookie)
   answer = kit_token_request(body, cookie)
   expect(answer.status).to eq(200)
 
-  JSON.parse(answer.body).fetch('jeton')
+  JSON.parse(answer.body).fetch('token')
 end
 
 def kit_get(path, cookie) = Faraday.get("#{@kit_server[:url]}#{path}", nil, 'Cookie' => cookie)
 
 def kit_present(token, procedure)
-  Faraday.post("#{oots_france_url}/api/v1/demandes", {
-    codeDemarche: procedure, codePays: 'FR', previsualisation: false,
-    idExigence: (REQUESTED_REQUIREMENT if procedure == ProcedureCode::SYSTEM_CHECK),
+  Faraday.post("#{oots_france_url}/api/v1/evidence_requests", {
+    procedureCode: procedure, countryCode: 'FR', preview: false,
+    requirementId: (REQUESTED_REQUIREMENT if procedure == ProcedureCode::SYSTEM_CHECK),
   }.compact.to_json, 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{token}")
 end

@@ -3,7 +3,7 @@ module ProviderSpace
   # Both redirect rather than render, for the reason
   # `Admin::ProConnectController` gives.
   class ProConnectController < BaseController
-    def retour_connexion
+    def login_callback
       instance = Settings.proconnect_instance
       return pro_connect_failed([LogLine.t('controllers.admin.pro_connect.undeclared')]) if instance.nil?
 
@@ -14,7 +14,7 @@ module ProviderSpace
       keep_id_token(result.id_token)
     end
 
-    def retour_deconnexion
+    def logout_callback
       expected = session.delete(pro_connect_entrance.logout_key).to_h
       Rails.logger.warn(LogLine.t('controllers.admin.pro_connect.unexpected_logout_state')) unless logout_state?(expected)
 

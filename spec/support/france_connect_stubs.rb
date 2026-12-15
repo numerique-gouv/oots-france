@@ -172,7 +172,7 @@ module FranceConnectStubs
 
     stub_france_connect_tokens(granted_id_token(instance, departure, id_token), issuer: instance.issuer)
       .with(body: hash_including('redirect_uri' => departure.fetch('redirect_uri')))
-    get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+    get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
     departure
   end

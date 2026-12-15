@@ -7,7 +7,7 @@ RSpec.describe 'ProviderSpace' do
   let!(:registration) do
     RequesterRegistration.register!(
       siret:, name: "Service des bourses de l'enseignement supérieur", agent_emails: [agent_email],
-      jwks_url: "#{address}/auth/cles_publiques", delivery_url: "#{address}/oots/justificatifs",
+      jwks_url: "#{address}/auth/public_keys", delivery_url: "#{address}/oots/justificatifs",
       origins: ['https://www.bourses-exemple.gouv.fr', 'https://recette.bourses-exemple.gouv.fr'],
       procedures: { 'T1' => nil, 'T2' => 'Décret n° 2026-000 du 5 janvier 2026, article 4', '00' => nil }
     )
@@ -80,7 +80,7 @@ RSpec.describe 'ProviderSpace' do
       it 'shows what the registration declares, without a single field' do
         expect(page.at_css('h1').text).to eq("Service des bourses de l'enseignement supérieur")
         expect(text).to include('SIRET 000 000 000 00017', 'https://www.bourses-exemple.gouv.fr',
-          'https://recette.bourses-exemple.gouv.fr', "#{address}/auth/cles_publiques", "#{address}/oots/justificatifs")
+          'https://recette.bourses-exemple.gouv.fr', "#{address}/auth/public_keys", "#{address}/oots/justificatifs")
         expect(page.css('main input, main textarea, main select')).to be_empty
       end
 
@@ -103,7 +103,7 @@ RSpec.describe 'ProviderSpace' do
         it 'carries what the registration declares, and leads back without saving' do
           expect(page.at_css('textarea[name=origins]').text.strip)
             .to eq("https://www.bourses-exemple.gouv.fr\nhttps://recette.bourses-exemple.gouv.fr")
-          expect(page.at_css('input[name=jwks_url]')['value']).to eq("#{address}/auth/cles_publiques")
+          expect(page.at_css('input[name=jwks_url]')['value']).to eq("#{address}/auth/public_keys")
           expect(page.at_css('input[name=delivery_url]')['value']).to eq("#{address}/oots/justificatifs")
           expect(page.at_css('input[name="exemptions[T2][exempted]"]')['checked']).to be_present
           expect(page.at_css('input[name="exemptions[T1][exempted]"]')['checked']).to be_nil
@@ -123,7 +123,7 @@ RSpec.describe 'ProviderSpace' do
           )
           expect(page.at_css('label[for=provider-space-delivery-url]').text.squish).to eq(
             'Adresse de réception (facultatif) OOTS-France y pousse chaque justificatif, signé. Laissée vide, ' \
-            'votre serveur retire chaque justificatif par GET /api/v1/demandes/{echange}/document, dans les 24 heures.',
+            'votre serveur retire chaque justificatif par GET /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.',
           )
         end
       end
@@ -164,7 +164,7 @@ RSpec.describe 'ProviderSpace' do
         patch provider_space_path, params: form_values(jwks_url: 'https://ailleurs.example/cles')
 
         expect(response).to have_http_status(:forbidden)
-        expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+        expect(registration.reload.jwks_url).to eq("#{address}/auth/public_keys")
       end
     end
 
@@ -253,10 +253,10 @@ RSpec.describe 'ProviderSpace' do
       departure = depart_for_pro_connect(provider_space_session_path)
       stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce: departure.fetch('nonce'))))
       returned = { code: 'un-code', state: departure.fetch('state') }
-      get provider_space_pro_connect_retour_connexion_path, params: returned
+      get provider_space_pro_connect_login_callback_path, params: returned
       delete provider_space_session_path
 
-      get provider_space_pro_connect_retour_connexion_path, params: returned
+      get provider_space_pro_connect_login_callback_path, params: returned
 
       expect(session[:provider_agent]).to be_nil
     end
@@ -266,7 +266,7 @@ RSpec.describe 'ProviderSpace' do
       stub_pro_connect_userinfo({ 'sub' => ProConnectStubs::AGENT_SUB, 'email' => agent_email, 'siret' => siret })
       departure = depart_for_pro_connect
 
-      get provider_space_pro_connect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+      get provider_space_pro_connect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
       expect(response).to redirect_to(provider_space_root_path)
       expect(session[:provider_agent]).to be_nil
@@ -306,7 +306,7 @@ RSpec.describe 'ProviderSpace' do
       patch provider_space_path, params: form_values(jwks_url: 'https://ailleurs.example/cles')
 
       expect(page.at_css('h1').text).to eq('Espace du fournisseur de service')
-      expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+      expect(registration.reload.jwks_url).to eq("#{address}/auth/public_keys")
     end
 
     it 'shows no form without a session' do
@@ -334,7 +334,7 @@ RSpec.describe 'ProviderSpace' do
       patch provider_space_path, params: form_values(jwks_url: 'https://ailleurs.example/cles')
 
       expect(response).to have_http_status(:forbidden)
-      expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+      expect(registration.reload.jwks_url).to eq("#{address}/auth/public_keys")
     end
   end
 
@@ -385,7 +385,7 @@ RSpec.describe 'ProviderSpace' do
       expect(response).to have_http_status(:unprocessable_content)
       expect(page.at_css('#provider-space-jwks-url-refusal').text)
         .to eq("L'adresse de vos clés publiques doit être une adresse absolue en https://.")
-      expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+      expect(registration.reload.jwks_url).to eq("#{address}/auth/public_keys")
     end
 
     # CA1 of OOTS-401: the literal resolved as the connection would, where this
@@ -400,7 +400,7 @@ RSpec.describe 'ProviderSpace' do
       expect(page.at_css('#provider-space-jwks-url-refusal').text).to eq(
         "L'adresse de vos clés publiques doit désigner un hôte public : une adresse interne ou privée est refusée.",
       )
-      expect(registration.reload.jwks_url).to eq("#{address}/auth/cles_publiques")
+      expect(registration.reload.jwks_url).to eq("#{address}/auth/public_keys")
     end
 
     # CA2 of OOTS-401.
@@ -440,7 +440,7 @@ RSpec.describe 'ProviderSpace' do
       expect(registration.reload.delivery_url).to be_nil
       follow_redirect!
       expect(text).to include('Aucune : votre serveur retire chaque justificatif par GET ' \
-                              '/api/v1/demandes/{echange}/document, dans les 24 heures.')
+                              '/api/v1/evidence_requests/{exchange}/document, dans les 24 heures.')
     end
 
     it 'refuses a delivery address that is no https address, under the field' do
@@ -511,7 +511,7 @@ RSpec.describe 'ProviderSpace' do
       expect(session[:provider_agent]).to be_nil
       expect(cookies[:provider_space_pro_connect_id_token]).to be_blank
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
-      get provider_space_pro_connect_retour_deconnexion_path, params: { state: }
+      get provider_space_pro_connect_logout_callback_path, params: { state: }
       expect(response).to redirect_to(provider_space_root_path)
       follow_redirect!
       expect(text).to include('Vous êtes déconnecté.')

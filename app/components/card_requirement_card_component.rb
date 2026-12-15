@@ -123,7 +123,7 @@ class CardRequirementCardComponent < ViewComponent::Base
 
   # Every line's answers under its own type: the card resolves them all at once
   # (`card_card_controller.js` sends the questions of every line).
-  def question_name(line, question) = "reponses[#{line.evidence_type_id}][#{question.id}]"
+  def question_name(line, question) = "answers[#{line.evidence_type_id}][#{question.id}]"
 
   def answer_failure_field(line) = "reponse-#{requirement_uuid}-#{line.evidence_type_uuid}-erreur"
 
@@ -146,7 +146,7 @@ class CardRequirementCardComponent < ViewComponent::Base
     safe_join(fields.map { |name, value| hidden_field_tag(name, value, id: nil) })
   end
 
-  # `indisponible` where nothing can be asked and nothing waits on the user:
+  # `unavailable` where nothing can be asked and nothing waits on the user:
   # the portal's own field comes back below the card (OOTS-351 RG42).
   def root_data = { card_issue: issue }.compact
 

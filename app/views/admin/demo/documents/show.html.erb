@@ -34,7 +34,7 @@
 <%# The loader and its stylesheet, pinned by their digests, as a service
     provider's portal links them (OOTS-395 RG2). %>
 <% content_for :head do %>
-  <% version = 'v1.0.7' %>
+  <% version = 'v1.0.8' %>
   <%= tag.link rel: 'stylesheet', href: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'css')}",
         integrity: Card::LoaderEndpoint.integrity(version, 'css'), crossorigin: 'anonymous' %>
   <%= tag.script src: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'js')}",
@@ -61,17 +61,17 @@
         the RGAA). %>
     <% if card.added %>
       <div class="fr-grid-row fr-grid-row--right">
-        <%= button_to demo_path(:carte, exigence: card.requirement_uuid), method: :delete,
+        <%= button_to demo_path(:card, requirement: card.requirement_uuid), method: :delete,
               class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-close-line',
               title: t('admin.demo.documents.show.remove') do %>
           <%= t('admin.demo.documents.show.remove') %>
         <% end %>
       </div>
     <% end %>
-    <%= content_tag 'oots-justificatif', nil, demarche: @procedure.code, exigence: card.requirement_id,
-          jeton: demo_path(:jeton, exigence: card.requirement_uuid), lang: I18n.locale,
-          specification: demo_specification.identifier, 'exigence-hors-demarche': (true if card.added),
-          echange: card.exchanges.join(' ').presence %>
+    <%= content_tag 'oots-request-card', nil, procedure: @procedure.code, requirement: card.requirement_id,
+          'token-route': demo_path(:card_token, requirement: card.requirement_uuid), lang: I18n.locale,
+          specification: demo_specification.identifier, 'requirement-outside-procedure': (true if card.added),
+          exchange: card.exchanges.join(' ').presence %>
   </div>
 <% end %>
 
@@ -84,17 +84,17 @@
 
     <%# The list and its button on one line; the label is said off screen
         only, the heading above already saying what the list is for. %>
-    <%= form_with url: demo_path(:cartes), method: :post do |form| %>
+    <%= form_with url: demo_path(:cards), method: :post do |form| %>
       <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--middle">
         <div class="fr-col">
           <div class="fr-select-group fr-mb-0">
-            <%= form.label :exigence, t('admin.demo.documents.show.add.label'), class: 'fr-label fr-sr-only',
+            <%= form.label :requirement, t('admin.demo.documents.show.add.label'), class: 'fr-label fr-sr-only',
                   for: 'exigence-a-ajouter' %>
             <%# Nothing chosen in advance: the empty first option is the DSFR's,
                 and the list is required. `select_tag` and not the form
                 builder's `select`, which would add a blank option of its own
                 above it. %>
-            <%= select_tag :exigence,
+            <%= select_tag :requirement,
                   options_for_select([[t('admin.demo.documents.show.add.placeholder'), '',
                                        { disabled: true, hidden: true }], *@addable], ''),
                   class: 'fr-select fr-mt-0', id: 'exigence-a-ajouter', required: true %>

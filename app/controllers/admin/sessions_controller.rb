@@ -35,7 +35,7 @@ module Admin
     # the demonstration identity, if there is one — prepared here from the
     # identity the console's entrance holds, read before `reset_session` empties the
     # session and the identity cookies, and chained on by
-    # `Admin::ProConnectController#retour_deconnexion`.
+    # `Admin::ProConnectController#logout_callback`.
     def destroy
       identity = demo_identity(::Demo::Entrance::CONSOLE)
       id_token = take_id_token

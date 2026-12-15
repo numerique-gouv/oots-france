@@ -1,41 +1,41 @@
-// L'envoi, en deux temps. D'abord la signature, contre la clé `sig`
-// d'OOTS-France, en ES256 et pas dans l'algorithme que l'en-tête annoncerait,
-// et l'échange et la conversation signés contre ceux de l'adresse — avant de
-// lire le corps, la charge signée étant jointe à l'en-tête.
-async function verifierSignature(req, res, suite) {
+// The delivery, in two steps. First the signature, against the `sig` key of
+// OOTS-France, in ES256 and not in the algorithm the header would announce,
+// and the signed exchange and conversation against those of the address —
+// before the body is read, the signed payload being attached to the header.
+async function verifySignature(req, res, next) {
   try {
     const { payload } = await jose.compactVerify(req.get('Oots-Signature') ?? '',
-      (entete) => cleOots('sig', 'ES256', entete.kid), { algorithms: ['ES256'] })
-    const charge = JSON.parse(new TextDecoder().decode(payload))
-    const { echange, conversation } = req.query
-    if (!echange || !conversation || charge?.echange !== echange || charge.conversation !== conversation) {
+      (header) => ootsKey('sig', 'ES256', header.kid), { algorithms: ['ES256'] })
+    const signed = JSON.parse(new TextDecoder().decode(payload))
+    const { exchange, conversation } = req.query
+    if (!exchange || !conversation || signed?.exchange !== exchange || signed.conversation !== conversation) {
       console.warn("envoi refusé : échange ou conversation de l'adresse différents de ceux signés")
       return res.sendStatus(401)
     }
-    res.locals.charge = charge
-    suite()
-  } catch (erreur) {
-    // Seul ce qui prouve que l'envoi est invalide vaut 401 ; tant que les clés
-    // d'OOTS-France ne servent pas, 503 ; le reste est une panne d'ici, et son
-    // 500 fait recommencer l'envoi.
-    if (erreur instanceof jose.errors.JOSEError || erreur instanceof SyntaxError) {
-      console.warn('envoi refusé :', erreur.message)
+    res.locals.signed = signed
+    next()
+  } catch (error) {
+    // Only what proves the delivery invalid is worth a 401; as long as the keys
+    // of OOTS-France do not work, 503; the rest is a failure on this side, and
+    // its 500 has the delivery made again.
+    if (error instanceof jose.errors.JOSEError || error instanceof SyntaxError) {
+      console.warn('envoi refusé :', error.message)
       return res.sendStatus(401)
     }
-    console.error('envoi non vérifié :', erreur)
-    res.sendStatus(erreur instanceof JeuIllisible ? 503 : 500)
+    console.error('envoi non vérifié :', error)
+    res.sendStatus(error instanceof UnreadableKeySet ? 503 : 500)
   }
 }
 
-// Puis l'empreinte signée contre le corps reçu.
-app.post('/oots/document', limiteDeRemises, verifierSignature, express.raw({ type: '*/*', limit: '20mb' }), (req, res) => {
-  const { charge } = res.locals
-  const empreinte = empreinteDe(req.body)
-  if (charge.empreinte !== empreinte) {
+// Then the signed digest against the body received.
+app.post('/oots/document', deliveryLimit, verifySignature, express.raw({ type: '*/*', limit: '20mb' }), (req, res) => {
+  const { signed } = res.locals
+  const digest = digestOf(req.body)
+  if (signed.digest !== digest) {
     console.warn('envoi refusé : empreinte signée différente de celle du corps reçu')
     return res.sendStatus(401)
   }
 
-  joindre(charge.reference, { echange: charge.echange, conversation: charge.conversation, format: req.get('Content-Type'), empreinte })
+  attach(signed.reference, { exchange: signed.exchange, conversation: signed.conversation, format: req.get('Content-Type'), digest })
   res.sendStatus(204)
 })

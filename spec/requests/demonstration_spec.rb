@@ -7,7 +7,7 @@ require 'rails_helper'
 RSpec.describe 'The public demonstration' do
   def page = response.parsed_body
 
-  let(:exigence) { '00000000-0000-0000-0000-000000000000' }
+  let(:requirement) { '00000000-0000-0000-0000-000000000000' }
 
   def public_entrance = Demo::Entrance::PUBLIC
 
@@ -166,8 +166,8 @@ RSpec.describe 'The public demonstration' do
 
       get demonstration_documents_path(version: 'v2.0', procedure: 'T1')
 
-      expect(page.css('main oots-justificatif').pluck('jeton'))
-        .to eq([demonstration_jeton_path(exigence:, version: 'v2.0', procedure: 'T1')])
+      expect(page.css('main oots-request-card').pluck('token-route'))
+        .to eq([demonstration_card_token_path(requirement:, version: 'v2.0', procedure: 'T1')])
     end
 
     it 'signs out of the real one back to the public sign-in page, the identity of the console held' do
@@ -215,7 +215,7 @@ RSpec.describe 'The public demonstration' do
       identify_demo_user
       console_journey = journey(Demo::Entrance::CONSOLE)
       Demo::Card.add(journey_id: console_journey.id,
-        requirement: build(:requirement, id: "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{exigence}"))
+        requirement: build(:requirement, id: "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{requirement}"))
 
       identify_visitor(userinfo: FranceConnectStubs::REQUESTED_USERINFO)
 

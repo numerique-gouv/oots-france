@@ -15,7 +15,7 @@ module Demo
   # setup and update of a deployment.
   module Registrations
     PATH = '/demo'.freeze
-    KEYS_PATH = "#{PATH}/auth/cles_publiques".freeze
+    KEYS_PATH = "#{PATH}/auth/public_keys".freeze
     DELIVERY_PATH = "#{PATH}/oots/document".freeze
 
     module_function

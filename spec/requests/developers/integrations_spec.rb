@@ -38,35 +38,35 @@ RSpec.describe 'Developers::Integrations' do
       loader = example.css('script').sole
       stylesheet = example.at_css('head link[rel="stylesheet"]')
 
-      expect(loader['src']).to end_with("/carte/#{Card::LoaderEndpoint::VERSIONS.last}/chargeur.js")
+      expect(loader['src']).to end_with("/card/#{Card::LoaderEndpoint::VERSIONS.last}/loader.js")
       expect(loader['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last))
-      expect(stylesheet['href']).to end_with("/carte/#{Card::LoaderEndpoint::VERSIONS.last}/chargeur.css")
+      expect(stylesheet['href']).to end_with("/card/#{Card::LoaderEndpoint::VERSIONS.last}/loader.css")
       expect(stylesheet['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last, 'css'))
-      expect(example.at_css('oots-justificatif').attributes.keys).to eq(%w[demarche jeton])
-      expect(example.at_css('oots-justificatif input[type="file"]')).to be_present
+      expect(example.at_css('oots-request-card').attributes.keys).to eq(%w[procedure token-route])
+      expect(example.at_css('oots-request-card input[type="file"]')).to be_present
       expect(section('page').at_css('pre').text).to include('<noscript>')
     end
 
     # CA11
     it 'names no attribute of the element but its five, and says the field and the policy' do
-      expect(section('page').css('table tbody th code').map(&:text)).to eq(%w[demarche jeton exigence lang echange])
-      expect(main_text).not_to include('pays=')
-      expect(section('page').css('table code').map(&:text)).not_to include('pays')
+      expect(section('page').css('table tbody th code').map(&:text)).to eq(%w[procedure token-route requirement lang exchange])
+      expect(main_text).not_to include('country=')
+      expect(section('page').css('table code').map(&:text)).not_to include('country')
       expect(section('page').text.squish).to include(
-        'dix secondes', 'script-src', 'style-src', 'frame-src', 'frame-ancestors', 'oots_echange'
+        'dix secondes', 'script-src', 'style-src', 'frame-src', 'frame-ancestors', 'oots_exchange'
       )
     end
 
     # CA3
     it 'gives the three events as optional' do
       expect(section('page').text.squish).to include('Facultatif : écouter les événements')
-      expect(section('page').css('pre').last.text).to include('oots:etat', 'oots:recu', 'oots:sans-document')
+      expect(section('page').css('pre').last.text).to include('oots:state', 'oots:received', 'oots:no-document')
     end
 
     # CA4
     it 'leads to the description of the contract rather than listing its fields' do
       expect(section('api').css('a').pluck('href')).to include(api_documentation_path)
-      expect(section('api').text).not_to include('codeDemarche', 'idExigence', 'idTypeJustificatif')
+      expect(section('api').text).not_to include('procedureCode', 'requirementId', 'evidenceTypeId')
     end
 
     # CA8
@@ -94,10 +94,10 @@ RSpec.describe 'Developers::Integrations' do
 
       expect(server.text.squish).to include("Ce jeton d'appel donne accès au document")
       expect(server.css('pre').map(&:text).join).to include(
-        "app.post('/oots/jeton'", 'echangeDuDossier(req.body.echange, courante.reference)',
-        'if (lu.corps.reference !== reference) return { refus: 403 }'
+        "app.post('/oots/token'", 'exchangeOfCase(req.body.exchange, current.reference)',
+        'if (read.body.reference !== reference) return { refusal: 403 }'
       )
-      expect(server.text.squish).to include('jamais depuis la page', 'documentARetirerAvant')
+      expect(server.text.squish).to include('jamais depuis la page', 'heldUntil')
     end
 
     # CA14
@@ -115,7 +115,7 @@ RSpec.describe 'Developers::Integrations' do
         "formulaire d'accès", 'ne réessaie pas', 'passerelle_injoignable', 'exigence_hors_demarche',
         'type_non_publie', 'faux FranceConnect+', 'npm install', 'rattaché par'
       )
-      expect(main_text).not_to match(/oots-france verifier(?! --cles)/)
+      expect(main_text).not_to match(/oots-france check(?! --keys)/)
     end
   end
 

@@ -17,7 +17,7 @@ INTERVALLE = 1
 end
 
 Étantdonné('ce portail publie ses clés de signature') do
-  expect(Faraday.get("#{FAKE_REQUESTER_URL}/auth/cles_publiques").status).to eq(200)
+  expect(Faraday.get("#{FAKE_REQUESTER_URL}/auth/public_keys").status).to eq(200)
 end
 
 Quand('le portail demande un justificatif pour la démarche {string}') do |procedure|
@@ -36,23 +36,23 @@ Quand(
   'le portail demande pour la démarche {string} le statut étudiant de Martin Jacques, né à {string}, en nommant le format {string}',
 ) do |procedure, place, format|
   @response = demande(procedure, format:, evidence_type: EVIDENCE_TYPE_CLASSIFICATIONS.fetch('FR - Student status (MESRI)'),
-    beneficiaire: ETUDIANT.merge('lieuNaissance' => place))
+    beneficiaire: ETUDIANT.merge('placeOfBirth' => place))
 end
 
 # Read before any request, without a token: what the directories publish for
 # the procedure in the country, and whom a request would address.
 Quand('le portail lit la résolution de la démarche {string} pour la France') do |procedure|
-  @resolution = Faraday.get("#{oots_france_url}/api/v1/resolution", codeDemarche: procedure, codePays: 'FR')
+  @resolution = Faraday.get("#{oots_france_url}/api/v1/resolution", procedureCode: procedure, countryCode: 'FR')
 end
 
 Alors('la résolution nomme un fournisseur pour un type de justificatif de l\'exigence demandée') do
   expect(@resolution.status).to eq(200)
 
-  requirement = JSON.parse(@resolution.body)['exigences'].find { |entry| entry['id'] == REQUESTED_REQUIREMENT }
-  @resolved_type = requirement['combinaisons'].flat_map { |combination| combination['types'] }
-    .find { |type| type['statut'] == 'demandable' }
+  requirement = JSON.parse(@resolution.body)['requirements'].find { |entry| entry['id'] == REQUESTED_REQUIREMENT }
+  @resolved_type = requirement['evidenceTypeLists'].flat_map { |combination| combination['types'] }
+    .find { |type| type['status'] == 'requestable' }
 
-  expect(@resolved_type).to include('fournisseur' => include('nom' => be_present))
+  expect(@resolved_type).to include('provider' => include('name' => be_present))
 end
 
 Quand('le portail demande ce type de justificatif pour la démarche {string}') do |procedure|
@@ -76,13 +76,13 @@ end
 Alors('les deux requêtes ont la même conversation et deux échanges distincts') do
   expect(@premier['conversation']).to eq(SESSION_USAGER)
   expect(@second['conversation']).to eq(SESSION_USAGER)
-  expect(@second['echange']).not_to eq(@premier['echange'])
+  expect(@second['exchange']).not_to eq(@premier['exchange'])
 end
 
 Alors('le portail reçoit tout de suite l\'identifiant de l\'échange') do
   expect(@response.status).to eq(202)
 
-  @exchange_id = JSON.parse(@response.body)['echange']
+  @exchange_id = JSON.parse(@response.body)['exchange']
   expect(@exchange_id).to be_present
 end
 
@@ -115,18 +115,18 @@ end
 # be as unplaceable as one naming nothing.
 Alors('le justificatif reçu porte l\'échange et la conversation que le 202 avait rendus') do
   expect(@fake_requester.received_delivery)
-    .to eq('echange' => @exchange_id, 'conversation' => JSON.parse(@response.body)['conversation'])
+    .to eq('exchange' => @exchange_id, 'conversation' => JSON.parse(@response.body)['conversation'])
 end
 
 Alors('l\'échange passe à l\'état {string}') do |statut|
-  patiente_jusqu_a("l'échange porte l'état #{statut}") { etat_de_l_echange['statut'] == statut }
+  patiente_jusqu_a("l'échange porte l'état #{statut}") { etat_de_l_echange['status'] == statut }
 end
 
 # Chapter 4.5.2: the announcement is what sends the procedure portal back with a
 # new Evidence Request « at the time of availability », so the date has to reach
 # the caller and not merely the console.
 Alors('le portail apprend la date à laquelle le justificatif sera disponible') do
-  annoncee = etat_de_l_echange['dateDisponibilite']
+  annoncee = etat_de_l_echange['responseAvailableAt']
 
   expect(annoncee).to be_present
   expect(Time.zone.parse(annoncee)).to be > Time.current
@@ -222,10 +222,10 @@ REQUESTED_EVIDENCE_TYPE =
   'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/FR/869a6748-bfc5-4de6-a0b4-ec0420f6b6a4'.freeze
 
 def demande(procedure, conversation: nil, preview: false, beneficiaire: BENEFICIAIRE, format: nil, evidence_type: nil)
-  Faraday.post("#{oots_france_url}/api/v1/demandes", {
-    codeDemarche: procedure, codePays: 'FR', idConversation: conversation, previsualisation: preview,
-    idExigence: (REQUESTED_REQUIREMENT if procedure == ProcedureCode::SYSTEM_CHECK),
-    idTypeJustificatif: evidence_type, format:,
+  Faraday.post("#{oots_france_url}/api/v1/evidence_requests", {
+    procedureCode: procedure, countryCode: 'FR', conversationId: conversation, preview: preview,
+    requirementId: (REQUESTED_REQUIREMENT if procedure == ProcedureCode::SYSTEM_CHECK),
+    evidenceTypeId: evidence_type, format:,
   }.compact.to_json, contract_headers(beneficiaire))
 end
 
@@ -244,7 +244,7 @@ end
 
 def etat_de_l_echange
   token = @fake_requester.call_token(oots_france_url, requester_id: @requester_id)
-  JSON.parse(Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}", nil,
+  JSON.parse(Faraday.get("#{oots_france_url}/api/v1/evidence_requests/#{@exchange_id}", nil,
     'Authorization' => "Bearer #{token}").body)
 end
 
@@ -259,17 +259,17 @@ FAKE_REQUESTER_PROCEDURES = [ProcedureCode::SYSTEM_CHECK, ProcedureCode::BIRTH_R
                              ProcedureCode::STUDY_FINANCING].freeze
 FAKE_REQUESTER_EXEMPTION = "Essai du système d'OOTS-France, sans usager".freeze
 
-BENEFICIAIRE = { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Dupont', 'prenom' => 'Sophie',
-                 'dateNaissance' => '1965-11-25', 'lieuNaissance' => 'Nantes', 'sexe' => 'female' }.freeze
+BENEFICIAIRE = { 'levelOfAssurance' => 'Substantial', 'familyName' => 'Dupont', 'givenName' => 'Sophie',
+                 'dateOfBirth' => '1965-11-25', 'placeOfBirth' => 'Nantes', 'gender' => 'female' }.freeze
 
 # The student the API Particulier sandbox knows.
-ETUDIANT = { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Martin', 'prenom' => 'Jacques',
-             'dateNaissance' => '2004-01-01', 'lieuNaissance' => '75102', 'sexe' => 'male' }.freeze
+ETUDIANT = { 'levelOfAssurance' => 'Substantial', 'familyName' => 'Martin', 'givenName' => 'Jacques',
+             'dateOfBirth' => '2004-01-01', 'placeOfBirth' => '75102', 'gender' => 'male' }.freeze
 
 # The test identity `dk-substantial` of the fake FranceConnect+, whom France's
 # preview space confirms when the user identifies again with it.
-BENEFICIAIRE_PREVISUALISE = { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Sørensen', 'prenom' => 'Freja Marie',
-                              'dateNaissance' => '2001-04-17', 'lieuNaissance' => 'Aarhus', 'sexe' => 'female' }.freeze
+BENEFICIAIRE_PREVISUALISE = { 'levelOfAssurance' => 'Substantial', 'familyName' => 'Sørensen', 'givenName' => 'Freja Marie',
+                              'dateOfBirth' => '2001-04-17', 'placeOfBirth' => 'Aarhus', 'gender' => 'female' }.freeze
 
 def patiente_jusqu_a(description)
   limite = Time.current + DELAI_MAX

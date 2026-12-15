@@ -71,6 +71,6 @@ module Card
       nil
     end
 
-    def token = params[:jeton].presence
+    def token = params[:token].presence
   end
 end

@@ -5,7 +5,7 @@ module Card
   # (`Card::BaseController#throttle_resolutions`). A value only this
   # deployment can sign, valid for `VALIDITY` (OOTS-351, decision of 2026-12-08).
   module ResolutionVoucher
-    HEADER = 'Oots-Carte'.freeze
+    HEADER = 'Oots-Card'.freeze
     PURPOSE = :card_resolution
     VALIDITY = 1.minute
 

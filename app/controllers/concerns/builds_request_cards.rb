@@ -94,11 +94,11 @@ module BuildsRequestCards
   # of the combination: the requirement and each type with its provider.
   def named(wording, carried)
     {
-      'exigence' => wording.requirement_id, 'intitule' => wording.requirement,
-      'langue' => wording.requirement_language, 'combinaison' => wording.combination_id || carried.combination_id,
+      'requirement' => wording.requirement_id, 'label' => wording.requirement,
+      'language' => wording.requirement_language, 'evidence_type_list' => wording.combination_id || carried.combination_id,
       'types' => wording.lines.map do |line|
-        { 'id' => line.evidence_type_id, 'intitule' => line.evidence_type, 'langue' => line.evidence_type_language,
-          'fournisseur' => line.provider, 'fournisseurLangue' => line.provider_language }
+        { 'id' => line.evidence_type_id, 'label' => line.evidence_type, 'language' => line.evidence_type_language,
+          'provider' => line.provider, 'provider_language' => line.provider_language }
       end,
     }
   end
@@ -128,7 +128,7 @@ module BuildsRequestCards
 
   def card_block(type, followed, named:, carried:, position:, count:, queued:, failures:)
     evidence_type = CardRequestZoneComponent::Type.new(uuid: EvidenceType.new(id: type['id']).uuid,
-      name: type['intitule'], language: type['langue'])
+      name: type['label'], language: type['language'])
 
     CardRequestComponent.new(carried:, lines: named, exchange_id: followed&.exchange_id, outcome: followed&.wording,
       requirement_uuid: requirement_uuid_of(named), evidence_type:, position:, count:, queued:,
@@ -161,7 +161,7 @@ module BuildsRequestCards
   def named_types(named) = Array(named['types']).grep(Hash).select { |type| type['id'].is_a?(String) }
 
   # What a zone carries of the exchanges it follows, which its reload resumes on.
-  def following(carried, followed) = carried.with(echange: followed.map(&:exchange_id).join(' '))
+  def following(carried, followed) = carried.with(exchange: followed.map(&:exchange_id).join(' '))
 
   # Every exchange followed — none at all, or each with its memory and a state
   # read: one the card cannot place leaves the zone said by status, a block of
@@ -178,11 +178,11 @@ module BuildsRequestCards
     answers = followed.filter_map(&:request).select { |request| request.evidence_type_list_id == latest.evidence_type_list_id }
       .to_h { |request| [request.evidence_type_id, request.provider_classifications] }.compact_blank
 
-    carried.with(pays: latest.country_code, combinaison: latest.evidence_type_list_id, reponses: answers,
-      exigence: latest.requirement_id)
+    carried.with(country: latest.country_code, evidence_type_list: latest.evidence_type_list_id, answers:,
+      requirement: latest.requirement_id)
   end
 
-  def requirement_uuid_of(named) = named['exigence'].to_s.split('/').last.to_s
+  def requirement_uuid_of(named) = named['requirement'].to_s.split('/').last.to_s
 
   def held?(followed) = followed.any? { |each| each.wording.holds_country? }
 
@@ -192,7 +192,7 @@ module BuildsRequestCards
   end
 
   def call_tokens
-    tokens = params[:jetons]
+    tokens = params[:tokens]
     return {} unless tokens.respond_to?(:to_unsafe_h)
 
     tokens.to_unsafe_h.select { |exchange_id, token| exchange_id.match?(Card::Request::EXCHANGE_ID) && token.is_a?(String) }
@@ -242,7 +242,7 @@ module BuildsRequestCards
   # holds no key, and presents only a token that names the exchange it reads.
   def claims?(token, exchange_id)
     payload, = JWT.decode(token, nil, false)
-    payload.is_a?(Hash) && payload['echange'] == exchange_id
+    payload.is_a?(Hash) && payload['exchange'] == exchange_id
   rescue JWT::DecodeError
     false
   end

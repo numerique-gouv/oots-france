@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # An address of the requester contract Rails refuses to read before any
 # callback — a query string or a path decoding to bytes that are not UTF-8, or
-# parameters it cannot build: the caller still reads corps_illisible, as for a
+# parameters it cannot build: the caller still reads unreadable_body, as for a
 # null character in the same place.
 RSpec.describe 'An address of /api/v1 Rails refuses to read' do
   with_and_without_token = [{}, { 'Authorization' => 'Bearer un-jeton' }].freeze
@@ -15,11 +15,11 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
 
   shared_examples 'an unreadable request' do
     [{}, { 'Accept' => 'application/json' }].each do |headers|
-      it "answers 400 under corps_illisible#{' when JSON is asked for' if headers.any?}" do
+      it "answers 400 under unreadable_body#{' when JSON is asked for' if headers.any?}" do
         send(verb, address, headers:)
 
         expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
+        expect(response.parsed_body).to eq('code' => 'unreadable_body', 'error' => reason)
       end
     end
   end
@@ -33,7 +33,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
           expect { send(verb, address, headers:) }.not_to change(AuditEvent, :count)
         end
 
-        expect(lines.sole).to include('corps_illisible', verb.to_s.upcase)
+        expect(lines.sole).to include('unreadable_body', verb.to_s.upcase)
         expect(lines.sole).to be_valid_encoding
         expect(lines.sole).not_to include("\n", 'un-jeton')
       end
@@ -42,10 +42,10 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
 
   describe 'in the query string' do
     {
-      'POST /api/v1/demandes' => [:post, '/api/v1/demandes'],
-      'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%<id>s'],
-      'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%<id>s/previsualisation'],
-      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%<id>s/document'],
+      'POST /api/v1/evidence_requests' => [:post, '/api/v1/evidence_requests'],
+      'GET /api/v1/evidence_requests/:exchange_id' => [:get, '/api/v1/evidence_requests/%<id>s'],
+      'POST /api/v1/evidence_requests/:exchange_id/preview' => [:post, '/api/v1/evidence_requests/%<id>s/preview'],
+      'GET /api/v1/evidence_requests/:exchange_id/document' => [:get, '/api/v1/evidence_requests/%<id>s/document'],
     }.each do |route, (route_verb, path)|
       describe "on #{route}" do
         let(:verb) { route_verb }
@@ -58,7 +58,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
 
     describe 'on GET /api/v1/resolution' do
       let(:verb) { :get }
-      let(:address) { '/api/v1/resolution?codeDemarche=%FF&codePays=DE' }
+      let(:address) { '/api/v1/resolution?procedureCode=%FF&countryCode=DE' }
 
       it_behaves_like 'an unreadable request'
 
@@ -70,10 +70,10 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
 
   describe 'in the path' do
     {
-      'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%FF'],
-      'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%FF/previsualisation'],
-      'GET /api/v1/demandes/:exchange_id, the query string unreadable too' => [:get, '/api/v1/demandes/%FF?x=%FF'],
-      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%FF/document'],
+      'GET /api/v1/evidence_requests/:exchange_id' => [:get, '/api/v1/evidence_requests/%FF'],
+      'POST /api/v1/evidence_requests/:exchange_id/preview' => [:post, '/api/v1/evidence_requests/%FF/preview'],
+      'GET /api/v1/evidence_requests/:exchange_id, the query string unreadable too' => [:get, '/api/v1/evidence_requests/%FF?x=%FF'],
+      'GET /api/v1/evidence_requests/:exchange_id/document' => [:get, '/api/v1/evidence_requests/%FF/document'],
     }.each do |route, (route_verb, path)|
       describe "on #{route}" do
         let(:verb) { route_verb }
@@ -86,10 +86,10 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
 
     it 'reads a path in valid UTF-8 as usual' do
       register_reader
-      get '/api/v1/demandes/%C3%A9', headers: bearer(call_token)
+      get '/api/v1/evidence_requests/%C3%A9', headers: bearer(call_token)
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
   end
 
@@ -97,10 +97,10 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
     let(:reason) { I18n.t('controllers.renders_contract_refusals.unreadable_parameters') }
 
     {
-      'POST /api/v1/demandes' => [:post, '/api/v1/demandes'],
-      'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%<id>s'],
-      'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%<id>s/previsualisation'],
-      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%<id>s/document'],
+      'POST /api/v1/evidence_requests' => [:post, '/api/v1/evidence_requests'],
+      'GET /api/v1/evidence_requests/:exchange_id' => [:get, '/api/v1/evidence_requests/%<id>s'],
+      'POST /api/v1/evidence_requests/:exchange_id/preview' => [:post, '/api/v1/evidence_requests/%<id>s/preview'],
+      'GET /api/v1/evidence_requests/:exchange_id/document' => [:get, '/api/v1/evidence_requests/%<id>s/document'],
     }.each do |route, (route_verb, path)|
       describe "on #{route}" do
         let(:verb) { route_verb }
@@ -124,10 +124,10 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
 
     it 'refuses a query string nested deeper than Rails builds' do
       depth = ActionDispatch::ParamBuilder.default.param_depth_limit + 1
-      post "/api/v1/demandes?a#{'[a]' * depth}=1"
+      post "/api/v1/evidence_requests?a#{'[a]' * depth}=1"
 
       expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
+      expect(response.parsed_body).to eq('code' => 'unreadable_body', 'error' => reason)
     end
 
     # Only the query string is read back for its bytes: a form body that is
@@ -135,13 +135,13 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
     { 'of a conflicting shape' => 'a=1&a[b]=2', 'carrying bytes that are not UTF-8' => 'x=%FF' }.each do |kind, body|
       it "refuses a form body #{kind}, outside the exchange log" do
         lines = turned_away_lines do
-          expect { post '/api/v1/demandes', params: body, headers: { 'Content-Type' => 'application/x-www-form-urlencoded' } }
+          expect { post '/api/v1/evidence_requests', params: body, headers: { 'Content-Type' => 'application/x-www-form-urlencoded' } }
             .not_to change(AuditEvent, :count)
         end
 
         expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
-        expect(lines.sole).to include('corps_illisible')
+        expect(response.parsed_body).to eq('code' => 'unreadable_body', 'error' => reason)
+        expect(lines.sole).to include('unreadable_body')
       end
     end
   end
@@ -150,8 +150,8 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
   # take one, is refused before any token is read.
   describe 'in a body that is no JSON' do
     {
-      'POST /api/v1/demandes' => '/api/v1/demandes',
-      'POST /api/v1/demandes/:exchange_id/previsualisation' => '/api/v1/demandes/%<id>s/previsualisation',
+      'POST /api/v1/evidence_requests' => '/api/v1/evidence_requests',
+      'POST /api/v1/evidence_requests/:exchange_id/preview' => '/api/v1/evidence_requests/%<id>s/preview',
     }.each do |route, path|
       with_and_without_token.each do |token|
         it "writes the refusal on #{route} to the application log alone#{' under a token' if token.any?}" do
@@ -161,7 +161,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
           end
 
           expect(response).to have_http_status(:bad_request)
-          expect(lines.sole).to include('corps_illisible')
+          expect(lines.sole).to include('unreadable_body')
           expect(lines.sole).not_to include('un-jeton', 'pas du json')
         end
       end
@@ -174,15 +174,15 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
     before { allow(Settings).to receive(:evidence_request_enabled?).and_return(false) }
 
     {
-      '/api/v1/demandes?x=%FF' => :post,
-      '/api/v1/demandes?a=1&a[b]=2' => :post,
-      '/api/v1/demandes/%FF' => :get,
+      '/api/v1/evidence_requests?x=%FF' => :post,
+      '/api/v1/evidence_requests?a=1&a[b]=2' => :post,
+      '/api/v1/evidence_requests/%FF' => :get,
     }.each do |address, verb|
       it "refuses #{address} as unreadable" do
         send(verb, address)
 
         expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body['code']).to eq('corps_illisible')
+        expect(response.parsed_body['code']).to eq('unreadable_body')
       end
     end
   end

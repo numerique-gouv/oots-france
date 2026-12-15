@@ -11,25 +11,25 @@ end
 Alors('le portail lit l\'adresse de l\'espace de prévisualisation et sa description') do
   state = etat_de_l_echange
 
-  expect(state['adressePrevisualisation']).to start_with(oots_france_url)
-  expect(state['descriptionPrevisualisation']).to include(include('langue' => be_present, 'texte' => be_present))
+  expect(state['previewLocation']).to start_with(oots_france_url)
+  expect(state['previewDescriptions']).to include(include('language' => be_present, 'text' => be_present))
 end
 
 Quand('le portail confirme la prévisualisation avec son jeton et l\'adresse où reprendre la démarche') do
-  response = Faraday.post("#{oots_france_url}/api/v1/demandes/#{@exchange_id}/previsualisation",
-    { adresseRetour: "#{FAKE_REQUESTER_URL}/oots/callback" }.to_json, contract_headers(BENEFICIAIRE_PREVISUALISE))
+  response = Faraday.post("#{oots_france_url}/api/v1/evidence_requests/#{@exchange_id}/preview",
+    { returnUrl: "#{FAKE_REQUESTER_URL}/oots/callback" }.to_json, contract_headers(BENEFICIAIRE_PREVISUALISE))
 
   expect(response.status).to eq(202)
   @confirmation = JSON.parse(response.body)
 end
 
 Alors('le portail reçoit le lien à présenter à l\'usager') do
-  expect(@confirmation).to include('methodePrevisualisation' => 'GET',
-    'adressePrevisualisation' => start_with(oots_france_url))
+  expect(@confirmation).to include('previewMethod' => 'GET',
+    'previewLocation' => start_with(oots_france_url))
 end
 
 Quand('l\'usager ouvre l\'espace de prévisualisation par le lien que le portail lui présente') do
-  space_browser.follow_address(@confirmation.fetch('adressePrevisualisation'))
+  space_browser.follow_address(@confirmation.fetch('previewLocation'))
 end
 
 # The way back is known once the second request has reached the space, which
@@ -39,14 +39,14 @@ Quand('l\'usager est ramené au portail') do
   patiente_jusqu_a('l\'espace ramène l\'usager au portail') do
     next true if @fake_requester.received_return.present?
 
-    space_browser.follow_address(@confirmation.fetch('adressePrevisualisation'))
+    space_browser.follow_address(@confirmation.fetch('previewLocation'))
     @fake_requester.received_return.present?
   end
 end
 
 Alors('l\'usager arrive sur la page du portail, qui reçoit l\'échange et la conversation') do
   expect(@fake_requester.received_return)
-    .to eq('echange' => @exchange_id, 'conversation' => JSON.parse(@response.body)['conversation'])
+    .to eq('exchange' => @exchange_id, 'conversation' => JSON.parse(@response.body)['conversation'])
 end
 
 Alors('le journal des échanges contient la seconde requête et le retour de l\'usager') do
@@ -54,6 +54,6 @@ Alors('le journal des échanges contient la seconde requête et le retour de l\'
 
   expect(sent.count).to eq(2)
   expect(sent.pluck(:evidence_type_id).uniq).to eq([REQUESTED_EVIDENCE_TYPE])
-  expect(sent.last.preview_location).to eq(@confirmation.fetch('adressePrevisualisation'))
+  expect(sent.last.preview_location).to eq(@confirmation.fetch('previewLocation'))
   expect(journal.find_by!(event_type: 'return_to_procedure').preview_location).to start_with("#{oots_france_url}/retour/")
 end

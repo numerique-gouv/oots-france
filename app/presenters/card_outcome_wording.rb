@@ -10,9 +10,9 @@
 class CardOutcomeWording
   DELIVERED = 'delivered'.freeze
 
-  # The status `oots:sans-document` reports for every ending no correspondent
+  # The status `oots:no-document` reports for every ending no correspondent
   # decided, which the loader and the frame read as it is written here.
-  UNAVAILABLE = 'indisponible'.freeze
+  UNAVAILABLE = 'unavailable'.freeze
 
   # The states the page has something of its own to say about on the word of
   # the contract alone. An `unmatched` is said as a failure: chapter 4.10 §2.1
@@ -144,11 +144,11 @@ class CardOutcomeWording
 
   # Until when France holds the evidence, and the card offers to open it: absent
   # once the term has passed.
-  def document_term = answer.payload['documentARetirerAvant']
+  def document_term = answer.payload['heldUntil']
 
   # What became of the request when it ended without a document: the status
-  # the contract says, or `indisponible` for every ending no correspondent
-  # decided — the list `oots:sans-document` carries.
+  # the contract says, or `unavailable` for every ending no correspondent
+  # decided — the list `oots:no-document` carries.
   def issue
     return UNAVAILABLE if unreadable?
 

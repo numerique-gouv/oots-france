@@ -11,7 +11,7 @@ RSpec.describe 'GET /retour/:token' do
 
     expect(response).to have_http_status(:see_other)
     expect(response.location).to eq('https://demarche.example.fr/reprise?etape=3' \
-                                    "&echange=#{exchange.exchange_id}&conversation=#{exchange.conversation_id}")
+                                    "&exchange=#{exchange.exchange_id}&conversation=#{exchange.conversation_id}")
     expect(response.body).to be_empty
   end
 
@@ -31,7 +31,7 @@ RSpec.describe 'GET /retour/:token' do
     get "/retour/#{exchange.return_token}"
 
     expect(response.location).to eq('https://demarche.example.fr/documents' \
-                                    "?echange=#{exchange.exchange_id}&conversation=#{exchange.conversation_id}#exigence-1")
+                                    "?exchange=#{exchange.exchange_id}&conversation=#{exchange.conversation_id}#exigence-1")
   end
 
   it 'does so every time it is followed' do

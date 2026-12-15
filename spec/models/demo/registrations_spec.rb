@@ -35,7 +35,7 @@ RSpec.describe Demo::Registrations do
 
       expect(registrations).to all(be_valid)
       expect(registrations).to all(have_attributes(origins: ['https://oots.exemple.fr'],
-        jwks_url: 'https://oots.exemple.fr/demo/auth/cles_publiques',
+        jwks_url: 'https://oots.exemple.fr/demo/auth/public_keys',
         delivery_url: 'https://oots.exemple.fr/demo/oots/document'))
     end
   end
@@ -49,7 +49,7 @@ RSpec.describe Demo::Registrations do
       registration = described_class.register(Demo::Entrance::PUBLIC)
 
       expect(registration).to have_attributes(origins: ['http://localhost:3007'],
-        jwks_url: 'http://web:3007/demo/auth/cles_publiques', delivery_url: 'http://web:3007/demo/oots/document')
+        jwks_url: 'http://web:3007/demo/auth/public_keys', delivery_url: 'http://web:3007/demo/oots/document')
     end
   end
 end

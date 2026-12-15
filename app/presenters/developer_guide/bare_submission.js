@@ -1,23 +1,23 @@
-// La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
-// justificatif demandé : pour chacun, l'état relu et la référence comparée, puis
-// la récupération du justificatif quand l'état porte `documentARetirerAvant`
-// et que la route d'envoi ne l'a pas reçu.
-app.post('/dossier', express.json(), async (req, res) => {
-  const courante = session(req)
-  if (!courante) return res.sendStatus(401)
+// The submission of the case, whose `oots_exchange` carries the exchange of each
+// evidence requested: for each, the state read again and the reference
+// compared, then the evidence retrieved when the state carries `heldUntil` and
+// the delivery route did not receive it.
+app.post('/case', express.json(), async (req, res) => {
+  const current = session(req)
+  if (!current) return res.sendStatus(401)
 
-  for (const echange of [req.body?.oots_echange].flat().filter(texte)) {
-    const { refus, etat: lu } = await echangeDuDossier(echange, courante.reference)
-    if (refus) return res.sendStatus(refus)
-    if (!lu.documentARetirerAvant || recu(courante.reference, echange)) continue
+  for (const exchange of [req.body?.oots_exchange].flat().filter(text)) {
+    const { refusal, state: read } = await exchangeOfCase(exchange, current.reference)
+    if (refusal) return res.sendStatus(refusal)
+    if (!read.heldUntil || received(current.reference, exchange)) continue
 
     try {
-      const { format, contenu } = await retirer(echange)
-      joindre(courante.reference, { echange, conversation: lu.conversation, format, empreinte: empreinteDe(contenu) })
-    } catch (erreur) {
-      console.error('récupération du justificatif impossible :', erreur)
+      const { format, content } = await retrieve(exchange)
+      attach(current.reference, { exchange, conversation: read.conversation, format, digest: digestOf(content) })
+    } catch (error) {
+      console.error('récupération du justificatif impossible :', error)
       return res.sendStatus(502)
     }
   }
-  res.json(dossiers.get(courante.reference) ?? [])
+  res.json(cases.get(current.reference) ?? [])
 })

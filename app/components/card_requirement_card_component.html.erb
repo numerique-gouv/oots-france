@@ -41,9 +41,9 @@
             <%= form_with url: country_path, method: :patch, class: 'requirement-card__country fr-my-2w' do |form| %>
               <%= carried_fields(:country) %>
               <div class="fr-select-group fr-mb-0" data-card-card-target="countryGroup">
-                <%= form.label :pays, t('components.card_requirement_card.country_label'),
+                <%= form.label :country, t('components.card_requirement_card.country_label'),
                       class: 'fr-label', for: country_field %>
-                <%= form.select :pays, options_for_select(countries, country_code), {},
+                <%= form.select :country, options_for_select(countries, country_code), {},
                       class: 'fr-select', id: country_field,
                       data: { card_card_target: 'countrySelect', action: 'change->card-card#choose',
                               card_card_list_param: 'country' } %>
@@ -80,9 +80,9 @@
               <%= form_with url: combination_path, method: :patch, class: 'requirement-card__evidence-type' do |form| %>
                 <%= carried_fields(:combination) %>
                 <div class="fr-select-group fr-mb-0" data-card-card-target="combinationGroup">
-                  <%= form.label :combinaison, t('components.card_requirement_card.combination_label'),
+                  <%= form.label :evidence_type_list, t('components.card_requirement_card.combination_label'),
                         class: 'fr-label', for: combination_field, data: { card_card_announced: true } %>
-                  <%= form.select :combinaison, options_for_select(combinations, combination_id),
+                  <%= form.select :evidence_type_list, options_for_select(combinations, combination_id),
                         { prompt: (t('components.card_requirement_card.combination_prompt') unless combination_id) },
                         class: 'fr-select', id: combination_field,
                         data: { card_card_target: 'combinationSelect', action: 'change->card-card#choose',

@@ -3,7 +3,7 @@ module Admin
     # The token route the request card of each requirement names, as the server
     # of a service provider's portal exposes it (OOTS-351 RG6, RG7): `{}` asks a
     # beneficiary token sealed on the identity FranceConnect+ attested to the
-    # journey, under the SIRET of the entrance; `{ "echange": … }` a call token
+    # journey, under the SIRET of the entrance; `{ "exchange": … }` a call token
     # reading that exchange alone, and only for an exchange this journey opened
     # on this card — chapter 1 §4.2 makes the evidence available « to the
     # specific procedure end-user that issued the query for those evidences ».
@@ -39,7 +39,7 @@ module Admin
 
       private
 
-      def requirement_uuid = params[:exigence].to_s
+      def requirement_uuid = params[:requirement].to_s
 
       def verified_request? = super || (request.media_type == 'application/json' && from_the_page_itself?)
 
@@ -51,9 +51,9 @@ module Admin
 
       def answer
         body = asked or return head(:bad_request)
-        exchange = body['echange'].to_s.presence
+        exchange = body['exchange'].to_s.presence
         token = exchange ? call_token(exchange) : beneficiary_token
-        token ? render(json: { jeton: token }) : head(:forbidden)
+        token ? render(json: { token: }) : head(:forbidden)
       end
 
       # What the loader posted, `nil` when it is no JSON at all.

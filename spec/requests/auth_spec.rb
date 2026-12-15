@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'GET /auth/cles_publiques' do
+RSpec.describe 'GET /auth/public_keys' do
   let(:rsa) { OpenSSL::PKey::RSA.generate(2048) }
 
   before do
@@ -9,14 +9,14 @@ RSpec.describe 'GET /auth/cles_publiques' do
   end
 
   it 'serves the key set as JSON' do
-    get '/auth/cles_publiques'
+    get '/auth/public_keys'
 
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq('application/json')
   end
 
   it 'serves a key set a client can actually use to encrypt for us' do
-    get '/auth/cles_publiques'
+    get '/auth/public_keys'
 
     published = JWT::JWK.new(response.parsed_body['keys'].first)
     encrypted = JWE.encrypt('secret', published.verify_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
@@ -35,7 +35,7 @@ RSpec.describe 'GET /auth/cles_publiques' do
     let(:rsa) { OpenSSL::PKey::EC.generate('prime256v1') }
 
     it 'serves it rather than failing' do
-      get '/auth/cles_publiques'
+      get '/auth/public_keys'
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['keys'].first).to include('kty' => 'EC')
@@ -43,7 +43,7 @@ RSpec.describe 'GET /auth/cles_publiques' do
   end
 
   it 'never serves a private member' do
-    get '/auth/cles_publiques'
+    get '/auth/public_keys'
 
     expect(response.parsed_body['keys'].first.keys).not_to include(*PublicKeySet::SECRET_MEMBERS)
     expect(response.body).not_to include(JWT::JWK.new(rsa).export(include_private: true)[:d])
@@ -54,7 +54,7 @@ RSpec.describe 'GET /auth/cles_publiques' do
   describe 'the two keys' do
     let(:keys) { response.parsed_body['keys'] }
 
-    before { get '/auth/cles_publiques' }
+    before { get '/auth/public_keys' }
 
     it 'publishes one to encrypt for and one to verify with, under distinct kids' do
       expect(keys.pluck('use')).to eq(%w[enc sig])

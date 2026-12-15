@@ -53,17 +53,17 @@ module Demo
     # `compact_blank` and not `compact`: what FranceConnect+ did not return
     # reaches here as nil, and what it returned empty says as little. Either
     # way the claim is absent rather than blank — `BeneficiaryToken` refuses a
-    # blank `sexe` outright, and would refuse a blank `lieuNaissance` on the
+    # blank `gender` outright, and would refuse a blank `placeOfBirth` on the
     # request the token becomes.
     def claims(identity)
       {
-        'niveauGarantie' => identity.level_of_assurance,
-        'nomUsage' => identity.family_name,
-        'prenom' => identity.given_name,
-        'dateNaissance' => identity.birthdate,
-        'identifiantEidas' => identity.eidas_identifier,
-        'sexe' => identity.gender,
-        'lieuNaissance' => identity.place_of_birth,
+        'levelOfAssurance' => identity.level_of_assurance,
+        'familyName' => identity.family_name,
+        'givenName' => identity.given_name,
+        'dateOfBirth' => identity.birthdate,
+        'eidasIdentifier' => identity.eidas_identifier,
+        'gender' => identity.gender,
+        'placeOfBirth' => identity.place_of_birth,
       }.compact_blank
     end
 
@@ -117,6 +117,6 @@ module Demo
         I18n.t('clients.demo.beneficiary_token_writer.unreadable', url:, error: e.message)
     end
 
-    def key_set_url = "#{Settings.oots_france_url}/auth/cles_publiques"
+    def key_set_url = "#{Settings.oots_france_url}/auth/public_keys"
   end
 end

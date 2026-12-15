@@ -1,22 +1,22 @@
-// FranceConnect+ dit le niveau par `acr` ; le contrat l'attend dans le
-// vocabulaire des TDD, et refuse tout autre niveau.
-const NIVEAUX = new Map([['eidas2', 'Substantial'], ['eidas3', 'High']])
+// FranceConnect+ gives the level by `acr`; the contract expects it in the
+// vocabulary of the TDD, and refuses any other level.
+const LEVELS = new Map([['eidas2', 'Substantial'], ['eidas3', 'High']])
 
-// Ce que le contrat refuserait de toute façon, refusé avant de générer le jeton.
+// What the contract would refuse anyway, refused before the token is generated.
 const REFERENCE = /^[\x20-\x7E]{1,128}$/
-const texte = (valeur) => typeof valeur === 'string' && valeur !== ''
-// Un claim facultatif vide est un claim absent : le contrat refuse un `sexe` ou
-// un `lieuNaissance` vides.
-const facultatif = (valeur) => (typeof valeur === 'string' && valeur.trim() !== '' ? valeur : undefined)
+const text = (value) => typeof value === 'string' && value !== ''
+// A blank optional claim is an absent one: the contract refuses a blank
+// `gender` or `placeOfBirth`.
+const optional = (value) => (typeof value === 'string' && value.trim() !== '' ? value : undefined)
 
-async function jetonDuBeneficiaire({ identite, reference }) {
-  const signe = await new jose.SignJWT({
-    niveauGarantie: NIVEAUX.get(identite.acr),
-    nomUsage: identite.family_name,
-    prenom: identite.given_name,
-    dateNaissance: identite.birthdate,
-    sexe: facultatif(identite.gender),
-    lieuNaissance: facultatif(identite.birthplace),
+async function beneficiaryToken({ identity, reference }) {
+  const signed = await new jose.SignJWT({
+    levelOfAssurance: LEVELS.get(identity.acr),
+    familyName: identity.family_name,
+    givenName: identity.given_name,
+    dateOfBirth: identity.birthdate,
+    gender: optional(identity.gender),
+    placeOfBirth: optional(identity.birthplace),
     reference,
   })
     .setProtectedHeader({ alg: 'ES256', kid })
@@ -24,20 +24,20 @@ async function jetonDuBeneficiaire({ identite, reference }) {
     .setAudience(OOTS)
     .setJti(randomUUID())
     .setExpirationTime('4m')
-    .sign(cleSignature)
+    .sign(signingKey)
 
-  return new jose.CompactEncrypt(new TextEncoder().encode(signe))
+  return new jose.CompactEncrypt(new TextEncoder().encode(signed))
     .setProtectedHeader({ alg: 'RSA-OAEP-256', enc: 'A256GCM' })
-    .encrypt(await cleOots('enc', 'RSA-OAEP-256'))
+    .encrypt(await ootsKey('enc', 'RSA-OAEP-256'))
 }
 
-// Un jeton d'appel : signé, non chiffré, sans `jti`. Restreint par `echange`
-// quand il part vers le navigateur ; sans, pour ce que le serveur lit lui-même.
-function jetonDAppel(echange) {
-  return new jose.SignJWT(echange === undefined ? {} : { echange })
+// A call token: signed, not encrypted, without `jti`. Narrowed by `exchange`
+// when it goes to the browser; without, for what the server reads itself.
+function callToken(exchange) {
+  return new jose.SignJWT(exchange === undefined ? {} : { exchange })
     .setProtectedHeader({ alg: 'ES256', kid })
     .setIssuer(SIRET)
     .setAudience(OOTS)
     .setExpirationTime('4m')
-    .sign(cleSignature)
+    .sign(signingKey)
 }

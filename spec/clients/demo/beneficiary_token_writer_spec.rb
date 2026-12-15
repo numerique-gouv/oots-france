@@ -28,11 +28,11 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
 
     before do
       RequesterRegistration.register!(siret: '00000000000003', name: 'Université',
-        jwks_url: 'http://oots.test/demo/auth/cles_publiques', procedures: { '00' => nil })
+        jwks_url: 'http://oots.test/demo/auth/public_keys', procedures: { '00' => nil })
       allow(Settings).to receive(:private_key_jwk)
         .and_return(JWT::JWK.new(oots_france_key).export(include_private: true).transform_keys(&:to_s))
 
-      stub_request(:get, 'http://oots.test/demo/auth/cles_publiques')
+      stub_request(:get, 'http://oots.test/demo/auth/public_keys')
         .to_return(body: PublicKeySet.new(Settings.demo_signing_key_jwk, use: 'sig').to_h.to_json,
           headers: { 'Content-Type' => 'application/json' })
     end
@@ -58,13 +58,13 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
 
     it 'writes the four mandatory fields of the contract' do
       expect(claims).to include(
-        'niveauGarantie' => 'Substantial', 'nomUsage' => 'Sørensen',
-        'prenom' => 'Freja Marie', 'dateNaissance' => '2001-04-17',
+        'levelOfAssurance' => 'Substantial', 'familyName' => 'Sørensen',
+        'givenName' => 'Freja Marie', 'dateOfBirth' => '2001-04-17',
       )
     end
 
     it 'writes the optional ones only when the authentication returned them' do
-      expect(claims).to include('sexe' => 'female', 'lieuNaissance' => 'Aarhus')
+      expect(claims).to include('gender' => 'female', 'placeOfBirth' => 'Aarhus')
     end
 
     it 'omits what the authentication did not return' do
@@ -72,7 +72,7 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
       identity.place_of_birth = nil
       identity.eidas_identifier = nil
 
-      expect(claims.keys).not_to include('sexe', 'lieuNaissance', 'identifiantEidas')
+      expect(claims.keys).not_to include('gender', 'placeOfBirth', 'eidasIdentifier')
     end
 
     # The `sub` is a pseudonym of FranceConnect+'s own, per service provider: it
@@ -106,7 +106,7 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
   it 'encrypts for the key it reads from the publishing route' do
     token
 
-    expect(a_request(:get, "#{Settings.oots_france_url}/auth/cles_publiques")).to have_been_made
+    expect(a_request(:get, "#{Settings.oots_france_url}/auth/public_keys")).to have_been_made
   end
 
   # Les cinq formes qu'un jeu de clés publié peut prendre sans que rien soit
@@ -133,7 +133,7 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
       it "refuses to seal anything on #{cas}" do
         stub_published_key_set(corps)
 
-        expect { token }.to raise_error(UnusableKeySetError, /cles_publiques/)
+        expect { token }.to raise_error(UnusableKeySetError, /public_keys/)
       end
     end
 
@@ -142,19 +142,19 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
         { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: hors_courbe("\x01"), y: hors_courbe("\x02") }] }.to_json,
       )
 
-      expect { token }.to raise_error(UnusableKeySetError, /cles_publiques/)
+      expect { token }.to raise_error(UnusableKeySetError, /public_keys/)
     end
 
     # Injoignable et inexploitable sont deux choses distinctes à dire à
     # l'usager, et c'est l'appelant qui nomme la première.
     it 'lets an unreachable route travel on as itself' do
-      stub_request(:get, "#{Settings.oots_france_url}/auth/cles_publiques").to_timeout
+      stub_request(:get, "#{Settings.oots_france_url}/auth/public_keys").to_timeout
 
       expect { token }.to raise_error(Faraday::Error)
     end
 
     def stub_published_key_set(corps)
-      stub_request(:get, "#{Settings.oots_france_url}/auth/cles_publiques")
+      stub_request(:get, "#{Settings.oots_france_url}/auth/public_keys")
         .to_return(body: corps, headers: { 'Content-Type' => 'application/json' })
     end
   end

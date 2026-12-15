@@ -5,7 +5,7 @@ module Card
   # with — chapter 4.9 §5, « Provide a departure page for the user to navigate
   # to the Preview Space ».
   #
-  # The return address is the portal's page, with `oots_echange` naming every
+  # The return address is the portal's page, with `oots_exchange` naming every
   # exchange the card follows (OOTS-351 RG19): the portal resumes on it.
   #
   # Under the row's lock, and never twice.
@@ -35,7 +35,7 @@ module Card
         preview_address: answer.preview_location, preview_method: answer.preview_method,
         preview_body: answer.preview_body,
         preview_descriptions: context.state.preview_descriptions.map do |described|
-          { 'language' => described['langue'], 'text' => described['texte'] }
+          { 'language' => described['language'], 'text' => described['text'] }
         end,
       )
     end

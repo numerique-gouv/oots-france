@@ -1,7 +1,7 @@
-import { ErreurOots, ootsFrance } from '@oots-france/serveur'
+import { OotsError, ootsFrance } from '@oots-france/server'
 
 const oots = ootsFrance({
-  adresse: process.env.OOTS_FRANCE_URL,
+  url: process.env.OOTS_FRANCE_URL,
   siret: process.env.OOTS_SIRET,
-  cleSignature: process.env.OOTS_SIGNING_KEY,
+  signingKey: process.env.OOTS_SIGNING_KEY,
 })

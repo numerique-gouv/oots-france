@@ -1,7 +1,7 @@
 # Opens the call token a French service provider signs to read the state of
 # an exchange it opened: a JWS **signed by the requester**, not encrypted, since
 # it names nobody. The `iss` names the requester, the keys its registration
-# declares authenticate it, and the optional `echange` narrows it to one
+# declares authenticate it, and the optional `exchange` narrows it to one
 # exchange.
 #
 # The claims are those of the contract `docs/openapi.yml` describes, no TDD
@@ -37,7 +37,7 @@ class CallToken
     requester = requesters.find(announced_issuer(token))
     payload = verified_payload(token, requester)
 
-    Opened.new(requester:, exchange_id: payload['echange'])
+    Opened.new(requester:, exchange_id: payload['exchange'])
   # Narrow, because a `StandardError` here would also catch the call to the
   # requester's JWKS endpoint and blame their token for their server being down.
   rescue JWT::DecodeError, JSON::ParserError, OpenSSL::PKey::PKeyError, ArgumentError => e
@@ -76,8 +76,8 @@ class CallToken
   end
 
   def reject_unusable_exchange(payload)
-    return unless payload.key?('echange')
-    return if payload['echange'].is_a?(String) && payload['echange'].present?
+    return unless payload.key?('exchange')
+    return if payload['exchange'].is_a?(String) && payload['exchange'].present?
 
     raise InvalidTokenError, I18n.t('clients.call_token.exchange_unusable')
   end

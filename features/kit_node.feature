@@ -18,7 +18,7 @@ Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
     Quand le portail génère le jeton de l'usager
     Et ce jeton est présenté à la France pour la démarche "00"
     Alors la France accepte la demande
-    Et la France refuse le même jeton présenté une seconde fois, de code "jeton_invalide"
+    Et la France refuse le même jeton présenté une seconde fois, de code "invalid_token"
     Et le journal des échanges contient l'usager tel que FranceConnect+ l'a nommé
     Et le portail reçoit le justificatif pour le dossier de l'usager
     Et le portail lit l'état de l'échange, qui contient la référence "DOSSIER-A"

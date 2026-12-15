@@ -87,7 +87,7 @@ RSpec.describe 'Admin::ProConnect' do
       end
 
       it 'names the address on the login page once ProConnect brings the agent back' do
-        get admin_pro_connect_retour_deconnexion_path, params: { state: location_parameters.fetch('state') }
+        get admin_pro_connect_logout_callback_path, params: { state: location_parameters.fetch('state') }
 
         expect(response).to redirect_to(new_admin_session_path)
         expect(failed_page).to include(
@@ -99,7 +99,7 @@ RSpec.describe 'Admin::ProConnect' do
       end
 
       it 'says it once, and leaves the space closed' do
-        get admin_pro_connect_retour_deconnexion_path, params: { state: location_parameters.fetch('state') }
+        get admin_pro_connect_logout_callback_path, params: { state: location_parameters.fetch('state') }
         get new_admin_session_path
         get new_admin_session_path
 
@@ -184,7 +184,7 @@ RSpec.describe 'Admin::ProConnect' do
         stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce: departure.fetch('nonce')),
           key: OpenSSL::PKey::RSA.generate(2048)))
 
-        get admin_pro_connect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+        get admin_pro_connect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
         expect_refused(/Signature ProConnect invalide/)
       end
@@ -197,7 +197,7 @@ RSpec.describe 'Admin::ProConnect' do
         stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce: departure.fetch('nonce')),
           key: ProConnectStubs::CLIENT_SECRET, algorithm: 'HS256'))
 
-        get admin_pro_connect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+        get admin_pro_connect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
         expect_refused(/Signature ProConnect invalide/)
       end
@@ -206,7 +206,7 @@ RSpec.describe 'Admin::ProConnect' do
         stub_pro_connect
         departure = depart_for_pro_connect
 
-        get admin_pro_connect_retour_connexion_path,
+        get admin_pro_connect_login_callback_path,
           params: { error: 'access_denied', error_description: 'refus', state: departure.fetch('state') }
 
         expect_refused(/access_denied/)
@@ -216,7 +216,7 @@ RSpec.describe 'Admin::ProConnect' do
         stub_pro_connect
         depart_for_pro_connect
 
-        get admin_pro_connect_retour_connexion_path, params: { error: 'access_denied', state: 'x' * 32 }
+        get admin_pro_connect_login_callback_path, params: { error: 'access_denied', state: 'x' * 32 }
 
         expect_refused(/state du retour de ProConnect/)
         expect(Rails.logger).not_to have_received(:warn).with(/access_denied/)
@@ -225,7 +225,7 @@ RSpec.describe 'Admin::ProConnect' do
       it 'refuses a return that carries no state, before presenting its code' do
         stub_pro_connect
 
-        get admin_pro_connect_retour_connexion_path, params: { code: 'un-code' }
+        get admin_pro_connect_login_callback_path, params: { code: 'un-code' }
 
         expect_refused(/state du retour de ProConnect/)
         expect(a_request(:post, ProConnectStubs::TOKEN_ENDPOINT)).not_to have_been_made
@@ -237,7 +237,7 @@ RSpec.describe 'Admin::ProConnect' do
         departure = depart_for_pro_connect
         stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce: departure.fetch('nonce'))))
 
-        get admin_pro_connect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+        get admin_pro_connect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
         expect_refused(/même agent/)
       end
@@ -245,7 +245,7 @@ RSpec.describe 'Admin::ProConnect' do
       it 'refuses a return nothing departed for' do
         stub_pro_connect
 
-        get admin_pro_connect_retour_connexion_path, params: { code: 'un-code', state: 'x' * 32 }
+        get admin_pro_connect_login_callback_path, params: { code: 'un-code', state: 'x' * 32 }
 
         expect_refused(/state/)
       end

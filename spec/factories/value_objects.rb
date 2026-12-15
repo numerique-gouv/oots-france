@@ -137,7 +137,7 @@ FactoryBot.define do
   factory :evidence_requester do
     id { '00000000000002' }
     name { "Ministère de l'enseignement supérieur" }
-    jwks_url { 'http://localhost:4000/auth/cles_publiques' }
+    jwks_url { 'http://localhost:4000/auth/public_keys' }
     delivery_url { 'http://localhost:4000/oots/document' }
     procedure_codes { ProcedureCode::ADMITTED }
     type_id { IdentifierScheme::FRENCH }

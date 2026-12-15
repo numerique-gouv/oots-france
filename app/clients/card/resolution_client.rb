@@ -11,16 +11,16 @@ module Card
     end
 
     # `answers` by evidence type identifier, then by question identifier: the
-    # shape `classificationFournisseur` takes on this route.
+    # shape `providerClassification` takes on this route.
     #
     # `specification` and `outside_procedure`, as on the request: the
     # demonstration's cards set them, and no French procedure has to.
     def fetch(procedure_code:, country_code:, requirement_id: nil, answers: {}, specification: nil,
               outside_procedure: false)
       response = connection.get("#{Settings.oots_france_url}#{PATH}", {
-        codeDemarche: procedure_code, codePays: country_code, idExigence: requirement_id,
-        classificationFournisseur: answers.presence, specification: specification&.identifier,
-        exigenceHorsDemarche: (true if outside_procedure),
+        procedureCode: procedure_code, countryCode: country_code, requirementId: requirement_id,
+        providerClassification: answers.presence, specification: specification&.identifier,
+        requirementOutsideProcedure: (true if outside_procedure),
       }.compact, ResolutionVoucher::HEADER => ResolutionVoucher.issue)
 
       Demo::ContractAnswer.from(response, path: PATH)

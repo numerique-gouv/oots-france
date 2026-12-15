@@ -1,47 +1,47 @@
-// 1. Votre clé publique, où OOTS-France vérifie vos jetons.
-app.get('/auth/cles_publiques', oots.clesPubliques())
+// 1. Your public key, against which OOTS-France verifies your tokens.
+app.get('/auth/public_keys', oots.publicKeys())
 
-// Tient lieu du retour de FranceConnect+ : la connexion reste celle de votre
-// portail. `identite` porte les claims de l'ID Token et du UserInfo, dont `acr`.
-app.post('/connexion', express.json(), (req, res) => {
+// Stands for the return from FranceConnect+: the login stays your portal's.
+// `identity` carries the claims of the ID Token and the UserInfo, `acr` included.
+app.post('/login', express.json(), (req, res) => {
   const id = randomUUID()
-  sessions.set(id, { identite: req.body.identite, reference: req.body.reference })
+  sessions.set(id, { identity: req.body.identity, reference: req.body.reference })
   res.setHeader('Set-Cookie', `session=${id}; HttpOnly; SameSite=Lax; Path=/`)
   res.sendStatus(204)
 })
 
-// 2. Le jeton d'une session, que la page de votre portail demande avec le cookie de l'usager.
-app.post('/oots/jeton', oots.jeton(session))
+// 2. The token of a session, which your portal's page asks for with the user's cookie.
+app.post('/oots/token', oots.tokenRoute(session))
 
-// 3. Le justificatif, poussé par OOTS-France et vérifié avant que la fonction
-// soit appelée.
-app.post('/oots/document', limiteDeRemises, oots.reception(async ({ reference, echange, conversation, format, contenu }) => {
-  joindre(reference, { echange, conversation, format, empreinte: empreinteDe(contenu) })
+// 3. The evidence, pushed by OOTS-France and verified before the function is
+// called.
+app.post('/oots/document', deliveryLimit, oots.delivery(async ({ reference, exchange, conversation, format, content }) => {
+  attach(reference, { exchange, conversation, format, digest: digestOf(content) })
 }))
 
-// 4. La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
-// justificatif demandé. OOTS-France garde chaque justificatif vingt-quatre
-// heures, envoyé ou non : le serveur relit l'état, vérifie que l'échange est
-// celui du dossier de la session, et récupère le justificatif quand l'état porte
-// `documentARetirerAvant` et que la route d'envoi ne l'a pas reçu — sans
-// adresse de réception inscrite, ou quand l'envoi a échoué.
-app.post('/dossier', express.json(), async (req, res) => {
-  const courante = session(req)
-  if (!courante) return res.sendStatus(401)
+// 4. The submission of the case, whose `oots_exchange` carries the exchange of
+// each evidence requested. OOTS-France holds each evidence twenty-four hours,
+// delivered or not: the server reads the state again, checks the exchange is
+// one of the session's case, and retrieves the evidence when the state carries
+// `heldUntil` and the delivery route did not receive it — no delivery address
+// registered, or the delivery failed.
+app.post('/case', express.json(), async (req, res) => {
+  const current = session(req)
+  if (!current) return res.sendStatus(401)
 
-  for (const echange of [req.body?.oots_echange].flat().filter((valeur) => typeof valeur === 'string' && valeur !== '')) {
+  for (const exchange of [req.body?.oots_exchange].flat().filter((value) => typeof value === 'string' && value !== '')) {
     try {
-      const etat = await oots.etat(echange)
-      if (etat.reference !== courante.reference) return res.sendStatus(403)
-      if (!etat.documentARetirerAvant || recu(courante.reference, echange)) continue
+      const state = await oots.state(exchange)
+      if (state.reference !== current.reference) return res.sendStatus(403)
+      if (!state.heldUntil || received(current.reference, exchange)) continue
 
-      const { format, contenu } = await oots.retirer(echange)
-      joindre(courante.reference, { echange, conversation: etat.conversation, format, empreinte: empreinteDe(contenu) })
-    } catch (erreur) {
-      if (erreur instanceof ErreurOots && erreur.code === 'demande_inconnue') return res.sendStatus(403)
-      console.error('récupération du justificatif impossible :', erreur)
+      const { format, content } = await oots.retrieve(exchange)
+      attach(current.reference, { exchange, conversation: state.conversation, format, digest: digestOf(content) })
+    } catch (error) {
+      if (error instanceof OotsError && error.code === 'unknown_exchange') return res.sendStatus(403)
+      console.error('récupération du justificatif impossible :', error)
       return res.sendStatus(502)
     }
   }
-  res.json(dossiers.get(courante.reference) ?? [])
+  res.json(cases.get(current.reference) ?? [])
 })

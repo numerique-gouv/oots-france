@@ -51,10 +51,10 @@ RSpec.describe 'GET /api/v1/resolution' do
     resolve
 
     expect(response).to have_http_status(:ok)
-    expect(body).to include('codeDemarche' => '00', 'codePays' => 'DE')
-    expect(body['exigences'].pluck('id')).to eq([diploma.id, enrolment.id])
-    expect(body['exigences'].first['intitules']).to eq('EN' => 'Proof of diploma', 'FR' => 'Preuve de diplôme')
-    expect(body['exigences'].first['combinaisons'].pluck('id')).to eq(%w[10 20 30])
+    expect(body).to include('procedureCode' => '00', 'countryCode' => 'DE')
+    expect(body['requirements'].pluck('id')).to eq([diploma.id, enrolment.id])
+    expect(body['requirements'].first['descriptions']).to eq('EN' => 'Proof of diploma', 'FR' => 'Preuve de diplôme')
+    expect(body['requirements'].first['evidenceTypeLists'].pluck('id')).to eq(%w[10 20 30])
   end
 
   it 'reads the broker for the procedure in our jurisdiction, and for each requirement in the country' do
@@ -67,15 +67,15 @@ RSpec.describe 'GET /api/v1/resolution' do
   it 'leaves a requirement the country publishes nothing for without combination' do
     resolve
 
-    expect(body['exigences'].last['combinaisons']).to eq([])
+    expect(body['requirements'].last['evidenceTypeLists']).to eq([])
   end
 
   it 'names the provider of a requestable type, in its language, with the formats its service publishes' do
     resolve
 
     expect(type_entry(requestable)).to eq(
-      'id' => requestable.id, 'intitule' => 'Bachelorzeugnis', 'langue' => 'DE', 'statut' => 'demandable',
-      'fournisseur' => { 'nom' => 'Universität Heidelberg', 'langue' => 'DE' },
+      'id' => requestable.id, 'label' => 'Bachelorzeugnis', 'language' => 'DE', 'status' => 'requestable',
+      'provider' => { 'name' => 'Universität Heidelberg', 'language' => 'DE' },
       'formats' => ['application/pdf', 'application/json'],
     )
   end
@@ -84,19 +84,19 @@ RSpec.describe 'GET /api/v1/resolution' do
     resolve
 
     expect(type_entry(outdated)).to include(
-      'statut' => 'ligne_non_parlee', 'fournisseur' => { 'nom' => 'Altes Amt', 'langue' => 'DE' },
-      'lignesAnnoncees' => ['oots-edm:v1.0'],
+      'status' => 'line_not_spoken', 'provider' => { 'name' => 'Altes Amt', 'language' => 'DE' },
+      'announcedLines' => ['oots-edm:v1.0'],
     )
   end
 
   it 'renders the questions of a DSD:ERR:0005, the values of a code list read in clear' do
     resolve
 
-    expect(type_entry(asking)).to include('statut' => 'classification_requise')
+    expect(type_entry(asking)).to include('status' => 'classification_required')
     expect(type_entry(asking)['questions']).to eq([
-      { 'id' => question.id, 'libelles' => question.descriptions, 'type' => 'codelist',
-        'valeurs' => [{ 'code' => 'TC1', 'libelle' => 'Test case one' }] },
-      { 'id' => free_question.id, 'libelles' => free_question.descriptions, 'type' => 'string' },
+      { 'id' => question.id, 'descriptions' => question.descriptions, 'type' => 'codelist',
+        'values' => [{ 'code' => 'TC1', 'label' => 'Test case one' }] },
+      { 'id' => free_question.id, 'descriptions' => free_question.descriptions, 'type' => 'string' },
     ])
     expect(values).to have_received(:values).with(question.value_expression, language: 'EN')
   end
@@ -106,13 +106,13 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     resolve
 
-    expect(type_entry(asking)['questions'].first['valeurs']).to be_nil
+    expect(type_entry(asking)['questions'].first['values']).to be_nil
   end
 
   it 'names the provider once the questions are answered, asking the directory with the answers' do
-    resolve(classificationFournisseur: { asking.id => { question.id => 'TC1', free_question.id => '42' } })
+    resolve(providerClassification: { asking.id => { question.id => 'TC1', free_question.id => '42' } })
 
-    expect(type_entry(asking)).to include('statut' => 'demandable', 'fournisseur' => { 'nom' => 'Universität Heidelberg', 'langue' => 'DE' })
+    expect(type_entry(asking)).to include('status' => 'requestable', 'provider' => { 'name' => 'Universität Heidelberg', 'language' => 'DE' })
     expect(dsd).to have_received(:data_services)
       .with(evidence_type_classification: asking.id, country_code: 'DE', classifications: { question.id => 'TC1', free_question.id => '42' })
     expect(dsd).to have_received(:data_services)
@@ -123,15 +123,15 @@ RSpec.describe 'GET /api/v1/resolution' do
     resolve
 
     expect(type_entry(unpublished)).to eq(
-      'id' => unpublished.id, 'intitule' => 'Kein Anbieter', 'langue' => 'DE', 'statut' => 'aucun_fournisseur',
+      'id' => unpublished.id, 'label' => 'Kein Anbieter', 'language' => 'DE', 'status' => 'no_provider',
     )
   end
 
   it 'keeps the other types standing when the directory fails on one' do
     resolve
 
-    expect(type_entry(failing)).to include('statut' => 'annuaire_sans_reponse')
-    expect(type_entry(requestable)).to include('statut' => 'demandable')
+    expect(type_entry(failing)).to include('status' => 'directory_unanswered')
+    expect(type_entry(requestable)).to include('status' => 'requestable')
   end
 
   it 'answers a malformed question as a directory without usable answer' do
@@ -139,7 +139,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     resolve
 
-    expect(type_entry(asking)).to include('statut' => 'annuaire_sans_reponse')
+    expect(type_entry(asking)).to include('status' => 'directory_unanswered')
     expect(type_entry(asking)).not_to have_key('questions')
   end
 
@@ -149,13 +149,13 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     resolve
 
-    expect(type_entry(asking)).to include('statut' => 'annuaire_sans_reponse')
+    expect(type_entry(asking)).to include('status' => 'directory_unanswered')
   end
 
   it 'reads a country code written in lower case as the country' do
-    resolve(codePays: 'de')
+    resolve(countryCode: 'de')
 
-    expect(body['codePays']).to eq('DE')
+    expect(body['countryCode']).to eq('DE')
     expect(broker).to have_received(:evidence_type_lists).with(requirement_id: diploma.id, country_code: 'DE')
   end
 
@@ -167,11 +167,11 @@ RSpec.describe 'GET /api/v1/resolution' do
     expect(dsd).to have_received(:data_services).once
   end
 
-  it 'renders only the requirement idExigence names' do
-    resolve(idExigence: enrolment.id)
+  it 'renders only the requirement requirementId names' do
+    resolve(requirementId: enrolment.id)
 
-    expect(body['exigences'].pluck('id')).to eq([enrolment.id])
-    expect(body['exigences'].first['combinaisons']).to eq([])
+    expect(body['requirements'].pluck('id')).to eq([enrolment.id])
+    expect(body['requirements'].first['evidenceTypeLists']).to eq([])
   end
 
   # The two parameters the demonstration's cards set, which
@@ -192,14 +192,14 @@ RSpec.describe 'GET /api/v1/resolution' do
     it 'names without offering a type whose provider does not announce the line asked for' do
       resolve(specification: 'oots-edm:v2.0')
 
-      expect(type_entry(current)).to include('statut' => 'specification_non_annoncee',
-        'fournisseur' => { 'nom' => 'Altes Amt', 'langue' => 'DE' }, 'lignesAnnoncees' => ['oots-edm:v1.2'])
+      expect(type_entry(current)).to include('status' => 'unannounced_specification',
+        'provider' => { 'name' => 'Altes Amt', 'language' => 'DE' }, 'announcedLines' => ['oots-edm:v1.2'])
     end
 
     it 'offers the same type when the line asked for is the one it announces' do
       resolve(specification: 'oots-edm:v1.2')
 
-      expect(type_entry(current)).to include('statut' => 'demandable')
+      expect(type_entry(current)).to include('status' => 'requestable')
     end
 
     it 'resolves a requirement the procedure does not carry, read without a country' do
@@ -208,10 +208,10 @@ RSpec.describe 'GET /api/v1/resolution' do
       allow(broker).to receive(:requirement_evidence)
         .and_return(instance_double(EvidenceTypesResponseParser, requirement: outside))
 
-      resolve(idExigence: outside.id, exigenceHorsDemarche: 'true')
+      resolve(requirementId: outside.id, requirementOutsideProcedure: 'true')
 
       expect(response).to have_http_status(:ok)
-      expect(body['exigences'].pluck('id', 'intitules')).to eq([[outside.id, { 'EN' => '(TEST) Test Requirement' }]])
+      expect(body['requirements'].pluck('id', 'descriptions')).to eq([[outside.id, { 'EN' => '(TEST) Test Requirement' }]])
       expect(broker).not_to have_received(:requirements)
     end
   end
@@ -228,22 +228,22 @@ RSpec.describe 'GET /api/v1/resolution' do
 
       resolve
 
-      expect_refusal(:not_implemented, 'service_ferme')
+      expect_refusal(:not_implemented, 'service_closed')
     end
 
     it 'refuses a request missing the procedure or the country' do
-      get api_resolution_path, params: { codePays: 'DE' }
+      get api_resolution_path, params: { countryCode: 'DE' }
 
-      expect_refusal(:unprocessable_content, 'parametre_manquant', /codeDemarche/)
+      expect_refusal(:unprocessable_content, 'parameter_missing', /procedureCode/)
     end
 
-    %i[codeDemarche codePays idExigence].each do |name|
+    %i[procedureCode countryCode requirementId].each do |name|
       it "refuses #{name} repeated as a list, or nested as an object" do
         malformed_values = [%w[DE FR], { 'a' => 'b' }]
         malformed_values.each do |malformed|
           resolve(name => malformed)
 
-          expect_refusal(:unprocessable_content, 'parametre_invalide', /#{name}/)
+          expect_refusal(:unprocessable_content, 'parameter_invalid', /#{name}/)
         end
       end
     end
@@ -251,27 +251,27 @@ RSpec.describe 'GET /api/v1/resolution' do
     it 'refuses a specification France does not speak' do
       resolve(specification: 'oots-edm:v1.0')
 
-      expect_refusal(:unprocessable_content, 'specification_invalide', /oots-edm:v2.0/)
+      expect_refusal(:unprocessable_content, 'specification_invalid', /oots-edm:v2.0/)
     end
 
     it 'refuses a requirement outside the procedure the Evidence Broker does not know' do
       allow(broker).to receive(:requirement_evidence).and_raise(CommonServicesError.new('inconnue', code: 'EB:ERR:0002'))
 
-      resolve(idExigence: "#{sr}/requirements/99999999-9999-9999-9999-999999999999", exigenceHorsDemarche: 'true')
+      resolve(requirementId: "#{sr}/requirements/99999999-9999-9999-9999-999999999999", requirementOutsideProcedure: 'true')
 
-      expect_refusal(:unprocessable_content, 'exigence_inconnue')
+      expect_refusal(:unprocessable_content, 'unknown_requirement')
     end
 
-    it 'refuses exigenceHorsDemarche without the requirement it is about' do
-      resolve(exigenceHorsDemarche: 'true')
+    it 'refuses requirementOutsideProcedure without the requirement it is about' do
+      resolve(requirementOutsideProcedure: 'true')
 
-      expect_refusal(:unprocessable_content, 'parametre_manquant')
+      expect_refusal(:unprocessable_content, 'parameter_missing')
     end
 
     it 'refuses a country code no country carries' do
-      resolve(codePays: 'ZZ')
+      resolve(countryCode: 'ZZ')
 
-      expect_refusal(:unprocessable_content, 'pays_inconnu', /ZZ/)
+      expect_refusal(:unprocessable_content, 'unknown_country', /ZZ/)
     end
 
     [
@@ -281,10 +281,10 @@ RSpec.describe 'GET /api/v1/resolution' do
       { 'https://sr/type' => { 'pas-un-uuid' => 'TC1' } },
       { 'https://sr/type' => { '1254f10f-406e-4f28-b1ba-d107b93fa264' => '' } },
     ].each do |malformed|
-      it "refuses classificationFournisseur shaped as #{malformed}" do
-        resolve(classificationFournisseur: malformed)
+      it "refuses providerClassification shaped as #{malformed}" do
+        resolve(providerClassification: malformed)
 
-        expect_refusal(:unprocessable_content, 'classification_invalide')
+        expect_refusal(:unprocessable_content, 'provider_classification_invalid')
       end
     end
 
@@ -293,13 +293,13 @@ RSpec.describe 'GET /api/v1/resolution' do
 
       resolve
 
-      expect_refusal(:unprocessable_content, 'demarche_inconnue')
+      expect_refusal(:unprocessable_content, 'unknown_procedure')
     end
 
     it 'refuses a requirement the procedure does not carry' do
-      resolve(idExigence: "#{sr}/requirements/99999999-9999-9999-9999-999999999999")
+      resolve(requirementId: "#{sr}/requirements/99999999-9999-9999-9999-999999999999")
 
-      expect_refusal(:unprocessable_content, 'exigence_inconnue', /99999999/)
+      expect_refusal(:unprocessable_content, 'unknown_requirement', /99999999/)
     end
 
     it 'refuses a requirement the broker says it does not know' do
@@ -307,7 +307,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
       resolve
 
-      expect_refusal(:unprocessable_content, 'exigence_inconnue')
+      expect_refusal(:unprocessable_content, 'unknown_requirement')
     end
 
     it 'answers 502 on a published requirement this application cannot carry' do
@@ -315,7 +315,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
       resolve
 
-      expect_refusal(:bad_gateway, 'annuaire_incoherent')
+      expect_refusal(:bad_gateway, 'invalid_directory_entry')
     end
 
     it 'answers 502 when the broker cannot be reached for the combinations' do
@@ -323,7 +323,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
       resolve
 
-      expect_refusal(:bad_gateway, 'annuaires_injoignables', /injoignable/)
+      expect_refusal(:bad_gateway, 'common_services_refused', /injoignable/)
     end
 
     it 'answers 502 when the broker cannot be reached' do
@@ -331,7 +331,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
       resolve
 
-      expect_refusal(:bad_gateway, 'annuaires_injoignables', /injoignable/)
+      expect_refusal(:bad_gateway, 'common_services_refused', /injoignable/)
     end
   end
 
@@ -358,12 +358,12 @@ RSpec.describe 'GET /api/v1/resolution' do
     it 'answers 429 past the limit, with the delay to wait' do
       resolve
 
-      expect_refusal(:too_many_requests, 'trop_de_requetes', /Retry-After/)
+      expect_refusal(:too_many_requests, 'too_many_requests', /Retry-After/)
       expect(response.headers['Retry-After']).to eq('60')
     end
 
     it 'counts each client address on its own' do
-      get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE' }, headers: { 'X-Forwarded-For' => '203.0.113.7' }
+      get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE' }, headers: { 'X-Forwarded-For' => '203.0.113.7' }
 
       expect(response).to have_http_status(:ok)
     end
@@ -378,26 +378,26 @@ RSpec.describe 'GET /api/v1/resolution' do
     it 'refuses past the limit whatever the query string carries' do
       get '/api/v1/resolution?x=%FF'
 
-      expect_refusal(:too_many_requests, 'trop_de_requetes')
+      expect_refusal(:too_many_requests, 'too_many_requests')
     end
 
     it 'leaves the request card uncounted, its server asking for every user at once' do
-      get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE' },
+      get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE' },
         headers: { Card::ResolutionVoucher::HEADER => Card::ResolutionVoucher.issue }
 
       expect(response).to have_http_status(:ok)
     end
 
     it 'counts a call whose card voucher this deployment did not sign' do
-      get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE' },
-        headers: { Card::ResolutionVoucher::HEADER => 'carte' }
+      get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE' },
+        headers: { Card::ResolutionVoucher::HEADER => 'card' }
 
-      expect_refusal(:too_many_requests, 'trop_de_requetes')
+      expect_refusal(:too_many_requests, 'too_many_requests')
     end
 
     it 'leaves the token-bearing routes alone' do
       resolve
-      post '/api/v1/demandes'
+      post '/api/v1/evidence_requests'
 
       expect(response).to have_http_status(:unauthorized)
     end
@@ -415,7 +415,7 @@ RSpec.describe 'GET /api/v1/resolution' do
   describe 'against the request' do
     it 'names the provider the request resolves, and formats it accepts' do
       answers = { question.id => 'TC1', free_question.id => '42' }
-      resolve(classificationFournisseur: { asking.id => answers })
+      resolve(providerClassification: { asking.id => answers })
       named = type_entry(asking)
 
       resolved = EvidenceRequest::ResolveProvider.call(
@@ -424,25 +424,25 @@ RSpec.describe 'GET /api/v1/resolution' do
       )
 
       expect(resolved).to be_success
-      expect(resolved.provider.label).to eq(named['fournisseur']['nom'])
+      expect(resolved.provider.label).to eq(named['provider']['name'])
       expect(resolved.data_service.distribution_format).to eq('application/json')
     end
   end
 
   def resolve(overrides = {})
-    get api_resolution_path, params: { codeDemarche: '00', codePays: 'DE', **overrides }
+    get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE', **overrides }
   end
 
   def body = response.parsed_body
 
   def type_entry(type)
-    body['exigences'].flat_map { |requirement| requirement['combinaisons'] }
+    body['requirements'].flat_map { |requirement| requirement['evidenceTypeLists'] }
       .flat_map { |combination| combination['types'] }.find { |entry| entry['id'] == type.id }
   end
 
   def expect_refusal(status, code, reason = anything)
     expect(response).to have_http_status(status)
-    expect(body).to match('code' => code, 'erreur' => reason)
+    expect(body).to match('code' => code, 'error' => reason)
   end
 
   def evidence_type(prefix, title)

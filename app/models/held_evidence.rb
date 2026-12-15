@@ -1,6 +1,6 @@
 # The evidence France keeps for a French service provider for `RETENTION`
 # after it arrived, whether it was pushed to the provider's delivery address or
-# not: `GET /api/v1/demandes/:exchange_id/document` hands it over until then, to
+# not: `GET /api/v1/evidence_requests/:exchange_id/document` hands it over until then, to
 # the provider's server as often as it asks, and to the user's request card.
 # `reached_requester_at` says when it reached the provider — pushed, or first
 # withdrawn by its server —, which decides whether a withdrawal
@@ -13,7 +13,7 @@
 # deployment's own decision, which `docs/journal_des_echanges.md` records.
 class HeldEvidence < ApplicationRecord
   # A constant and not a setting: the contract, `/raccorder` and the refusal
-  # `document_efface` publish it, and a deployment changing it would make all
+  # `evidence_erased` publish it, and a deployment changing it would make all
   # three lie.
   RETENTION = 24.hours
 

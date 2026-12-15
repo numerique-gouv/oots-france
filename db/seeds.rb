@@ -138,7 +138,7 @@ if Rails.env.development?
     { status: 'sent', country_code: 'NL', procedure_code: 'S1',
       specification: EdmSpecification::V2_0, events: %w[request_sent] },
     # La démarche de démonstration, qui est un requêteur comme un autre : elle
-    # appelle `POST /api/v1/demandes` sous son propre SIRET, et
+    # appelle `POST /api/v1/evidence_requests` sous son propre SIRET, et
     # l'échange qu'elle ouvre se relit au journal sous celui-là. Le pays
     # sollicité est `FR` — la démonstration fait discuter la France avec la
     # France.
@@ -1191,7 +1191,7 @@ if Rails.env.development?
   demo_address = "#{Settings.oots_france_url}/demo"
   provider = RequesterRegistration.find_or_initialize_by(siret: agent.siret)
   provider.update!(
-    name: 'Fournisseur de service de démonstration', jwks_url: "#{demo_address}/auth/cles_publiques",
+    name: 'Fournisseur de service de démonstration', jwks_url: "#{demo_address}/auth/public_keys",
     delivery_url: "#{demo_address}/oots/document", origins: [Settings.oots_france_url], agent_emails: [agent.email],
   )
   provider.replace_procedures!('T1' => nil, 'T3' => nil)
@@ -1213,11 +1213,11 @@ if Rails.env.development?
   portal = RequesterRegistration.find_or_initialize_by(siret: FakePortalController::SIRET)
   portal.update!(
     name: 'Faux portail de démarche', jwks_url: "#{demo_address}#{Demo::Registrations::KEYS_PATH}",
-    delivery_url: "#{demo_address}/faux_portail/document",
+    delivery_url: "#{demo_address}/fake_portal/document",
     origins: [Settings.oots_france_url.sub('//localhost', '//127.0.0.1')],
   )
   portal.replace_procedures!(ProcedureCode::ADMITTED.index_with(nil))
 
   puts "Faux portail inscrit sous #{portal.siret}, origine #{portal.origins.join(', ')} : " \
-       "#{Settings.oots_france_url.sub('//localhost', '//127.0.0.1')}/faux_portail"
+       "#{Settings.oots_france_url.sub('//localhost', '//127.0.0.1')}/fake_portal"
 end

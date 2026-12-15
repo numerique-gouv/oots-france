@@ -57,7 +57,7 @@
             <%= t('developers.show.quick_start.key.kit_html',
                   directory: new_window_link('kits/node', DeveloperGuide::KIT_DIRECTORY)) %>
           </p>
-          <%= render 'developers/code', code: 'npx oots-france cle   # écrit la clé dans .env, sous OOTS_SIGNING_KEY' %>
+          <%= render 'developers/code', code: 'npx oots-france key   # écrit la clé dans .env, sous OOTS_SIGNING_KEY' %>
         <% end %>
       </div>
     </li>
@@ -86,7 +86,7 @@
                   DeveloperGuide::FRANCE_CONNECT_SANDBOX)) %>
         </p>
         <%= render 'developers/kit' do %>
-          <%= render 'developers/code', code: 'npx oots-france verifier --cles https://portail.example.fr/auth/cles_publiques' %>
+          <%= render 'developers/code', code: 'npx oots-france check --keys https://portail.example.fr/auth/public_keys' %>
         <% end %>
       </div>
     </li>

@@ -1,9 +1,9 @@
 require 'rails_helper'
 
-RSpec.describe 'GET /demo/auth/cles_publiques' do
+RSpec.describe 'GET /demo/auth/public_keys' do
   subject(:published) { response.parsed_body['keys'].first }
 
-  before { get '/demo/auth/cles_publiques' }
+  before { get '/demo/auth/public_keys' }
 
   # CA4, first half: OOTS-France reads a requester's key set as any correspondent
   # would, holding no session of this console. A route the operator's login
@@ -24,7 +24,7 @@ RSpec.describe 'GET /demo/auth/cles_publiques' do
     expect(published.keys).not_to include(*PublicKeySet::SECRET_MEMBERS)
   end
 
-  # Distinct from `/auth/cles_publiques`, which publishes what a service provider
+  # Distinct from `/auth/public_keys`, which publishes what a service provider
   # encrypts a beneficiary token *for*. Two interfaces, two keys, and a
   # demonstration sharing one would prove nothing about either.
   #

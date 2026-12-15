@@ -17,7 +17,7 @@ x-kit-node: &kit-node
   network_mode: "service:web"
   depends_on:
     - web
-  command: "sh -c '{ grep -qs OOTS_SIGNING_KEY .env || oots-france cle; } && exec node --env-file-if-exists=.env serveur.js'"
+  command: "sh -c '{ grep -qs OOTS_SIGNING_KEY .env || oots-france key; } && exec node --env-file-if-exists=.env server.js'"
 
 x-oots: &configuration-base
   build:
@@ -157,7 +157,7 @@ services:
     depends_on:
       - web
 
-  # The two example servers of the Node kit, `kits/node/exemples/`, which the
+  # The two example servers of the Node kit, `kits/node/examples/`, which the
   # end-to-end suite registers as French service providers. Under a profile of
   # their own: `make up` does not start them, `e2e.yml` names them.
   #
@@ -166,19 +166,19 @@ services:
   # they reach OOTS-France at and the `aud` it expects — and `web:4100` and
   # `web:4200` the addresses the worker delivers to.
   #
-  # Each draws its key with `oots-france cle` at its first start, into a `.env`
+  # Each draws its key with `oots-france key` at its first start, into a `.env`
   # inside the container: stable for the container's life, gone with it.
-  kit-node-avec:
+  kit-node-with-the-kit:
     <<: *kit-node
-    working_dir: /kit/exemples/avec-le-kit
+    working_dir: /kit/examples/with-the-kit
     environment:
       OOTS_FRANCE_URL: http://localhost:${PORT_OOTS_FRANCE}
       OOTS_SIRET: "00000000000005"
       PORT: "4100"
 
-  kit-node-sans:
+  kit-node-without-the-kit:
     <<: *kit-node
-    working_dir: /kit/exemples/sans-le-kit
+    working_dir: /kit/examples/without-the-kit
     environment:
       OOTS_FRANCE_URL: http://localhost:${PORT_OOTS_FRANCE}
       OOTS_SIRET: "00000000000006"

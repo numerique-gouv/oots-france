@@ -3,7 +3,7 @@ require 'rails_helper'
 # OOTS-357: the evidence France holds for a French service provider; OOTS-394:
 # held twenty-four hours, handed over at every withdrawal, and opened by the
 # user's request card under the call token narrowed to its exchange.
-RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
+RSpec.describe 'GET /api/v1/evidence_requests/:exchange_id/document' do
   include ActiveSupport::Testing::TimeHelpers
 
   let(:exchange) { create(:exchange, :sent) }
@@ -16,7 +16,7 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
 
   def withdraw(exchange, token: call_token)
     exchange_id = exchange.is_a?(Exchange) ? exchange.exchange_id : exchange
-    get "/api/v1/demandes/#{exchange_id}/document", headers: token ? bearer(token) : {}
+    get "/api/v1/evidence_requests/#{exchange_id}/document", headers: token ? bearer(token) : {}
   end
 
   describe 'evidence held' do
@@ -48,17 +48,17 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
 
     # CA7, read through the contract the description holds it to.
     it 'says in the state before when to withdraw it' do
-      get "/api/v1/demandes/#{exchange.exchange_id}", headers: bearer(call_token)
+      get "/api/v1/evidence_requests/#{exchange.exchange_id}", headers: bearer(call_token)
 
-      expect(response.parsed_body).to include('statut' => 'delivered', 'documentARetirerAvant' => be_present)
+      expect(response.parsed_body).to include('status' => 'delivered', 'heldUntil' => be_present)
     end
 
     # CA10 of OOTS-394.
-    it 'keeps documentARetirerAvant in the state once withdrawn' do
+    it 'keeps heldUntil in the state once withdrawn' do
       withdraw(exchange)
-      get "/api/v1/demandes/#{exchange.exchange_id}", headers: bearer(call_token)
+      get "/api/v1/evidence_requests/#{exchange.exchange_id}", headers: bearer(call_token)
 
-      expect(response.parsed_body).to include('statut' => 'delivered', 'documentARetirerAvant' => be_present)
+      expect(response.parsed_body).to include('status' => 'delivered', 'heldUntil' => be_present)
     end
 
     # CA8 of OOTS-394.
@@ -76,11 +76,11 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
     [{}, :narrowed].each do |narrowing|
       it "answers 410 past the term, the sweep not having run#{' (narrowed token)' if narrowing == :narrowed}" do
         travel_to(24.hours.from_now + 1.second) do
-          withdraw(exchange, token: narrowing == :narrowed ? call_token(echange: exchange.exchange_id) : call_token)
+          withdraw(exchange, token: narrowing == :narrowed ? call_token(exchange: exchange.exchange_id) : call_token)
         end
 
         expect(response).to have_http_status(:gone)
-        expect(response.parsed_body).to include('code' => 'document_efface', 'erreur' => be_present)
+        expect(response.parsed_body).to include('code' => 'evidence_erased', 'error' => be_present)
         expect(AuditEvent.count).to eq(0)
       end
     end
@@ -93,14 +93,14 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
       withdraw(exchange, token: call_token(iss: '00000000000003'))
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
       expect(HeldEvidence.count).to eq(1)
     end
 
     # CA5, CA6 and CA11 of OOTS-394: the token a card presents opens its
     # exchange's document, the bytes that arrived, and journals nothing.
     it 'hands the evidence over to a token narrowed to the exchange, and journals nothing' do
-      withdraw(exchange, token: call_token(echange: exchange.exchange_id))
+      withdraw(exchange, token: call_token(exchange: exchange.exchange_id))
 
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq('application/pdf')
@@ -112,17 +112,17 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
     it 'answers 404 to a token narrowed to another exchange' do
       other = create(:exchange, :sent).tap { it.hold_evidence!(part) }
 
-      withdraw(other, token: call_token(echange: exchange.exchange_id))
+      withdraw(other, token: call_token(exchange: exchange.exchange_id))
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
 
     it 'answers 401 without a token, and keeps the evidence' do
       withdraw(exchange, token: nil)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(HeldEvidence.count).to eq(1)
     end
 
@@ -134,7 +134,7 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
 
     it 'journals none of its refusals' do
       withdraw(exchange, token: nil)
-      withdraw(exchange, token: call_token(echange: 'un-autre-echange'))
+      withdraw(exchange, token: call_token(exchange: 'un-autre-echange'))
 
       expect(AuditEvent.count).to eq(0)
     end
@@ -143,38 +143,38 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
   # CA8, RG8.
   describe 'no evidence held' do
     %i[pending sent preview_required deferred].each do |status|
-      it "answers 404 document_pas_arrive while the exchange is #{status}" do
+      it "answers 404 evidence_not_arrived while the exchange is #{status}" do
         exchange.update_columns(status: status.to_s)
 
         withdraw(exchange)
 
         expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body['code']).to eq('document_pas_arrive')
+        expect(response.parsed_body['code']).to eq('evidence_not_arrived')
       end
     end
 
     %w[delivered failed declined unmatched].each do |status|
-      it "answers 404 document_non_garde for an exchange #{status} without holding" do
+      it "answers 404 evidence_not_held for an exchange #{status} without holding" do
         exchange.update_columns(status:)
 
         withdraw(exchange)
 
         expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body['code']).to eq('document_non_garde')
+        expect(response.parsed_body['code']).to eq('evidence_not_held')
       end
     end
 
-    it 'answers 404 demande_inconnue for an exchange it never opened' do
+    it 'answers 404 unknown_exchange for an exchange it never opened' do
       withdraw('un-echange-inconnu')
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
 
-    it 'answers 404 demande_inconnue for an exchange France answers' do
+    it 'answers 404 unknown_exchange for an exchange France answers' do
       withdraw(create(:exchange, :received))
 
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
   end
 
@@ -184,6 +184,6 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
     withdraw(exchange, token: nil)
 
     expect(response).to have_http_status(:not_implemented)
-    expect(response.parsed_body['code']).to eq('service_ferme')
+    expect(response.parsed_body['code']).to eq('service_closed')
   end
 end

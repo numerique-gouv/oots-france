@@ -18,8 +18,8 @@ class CardQuestions
   attr_reader :wording
 
   def question(entry, answers)
-    language, label = chosen_text(entry['libelles'])
-    options = Array(entry['valeurs']).grep(Hash).map { |value| [value['libelle'].presence || value['code'], value['code']] }
+    language, label = chosen_text(entry['descriptions'])
+    options = Array(entry['values']).grep(Hash).map { |value| [value['label'].presence || value['code'], value['code']] }
 
     CardRequirementCardComponent::Question.new(id: entry['id'], control: control(entry, options), label:, language:,
       options:, value: answers[entry['id']])
