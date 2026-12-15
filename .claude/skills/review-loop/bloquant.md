@@ -2,7 +2,7 @@
 
 Lu à l'étape 4 de la boucle, avant de classer le premier finding d'une passe.
 
-Les agents de `pr-review-toolkit` ne qualifient pas eux-mêmes leurs findings de bloquant/non-bloquant — cette classification est **entièrement à la charge de qui exécute la boucle**, à l'étape 4, à la lecture du code (ou du texte) cité, jamais au résumé qu'un agent en fait. C'est le point le plus facile à mal faire de tout ce skill : classer trop large fait boucler la revue sur du confort, classer trop étroit laisse passer du vrai. En cas de doute réel après application des règles ci-dessous, traiter comme non-bloquant plutôt que bloquant — le motif ne fait ensuite pas boucler, mais reste regardable dans le fichier de revue.
+Les agents de `pr-review-toolkit` ne qualifient pas eux-mêmes leurs findings de bloquant ou non-bloquant : **c'est à qui exécute la boucle de classer**, à l'étape 4, à la lecture du code (ou du texte) cité, jamais au résumé qu'un agent en fait. C'est l'endroit du skill où l'on se trompe le plus : classer trop large fait boucler la revue sur du confort, classer trop étroit laisse passer du vrai. En cas de doute réel après application des règles ci-dessous, traiter comme non-bloquant plutôt que bloquant — le motif ne fait ensuite pas boucler, mais reste regardable dans le fichier de revue.
 
 - **Bloquant**, seulement dans du **code** (jamais dans un commentaire, jamais dans de la documentation — voir plus bas) :
   - un bug de correctness ;
