@@ -37,11 +37,12 @@ RSpec.describe 'Developers::Integrations' do
       example = page_example
       loader = example.css('script').sole
       stylesheet = example.at_css('head link[rel="stylesheet"]')
+      version = Card::LoaderEndpoint::CURRENT_VERSION
 
-      expect(loader['src']).to end_with("/card/#{Card::LoaderEndpoint::VERSIONS.last}/loader.js")
-      expect(loader['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last))
-      expect(stylesheet['href']).to end_with("/card/#{Card::LoaderEndpoint::VERSIONS.last}/loader.css")
-      expect(stylesheet['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last, 'css'))
+      expect(loader['src']).to end_with("/card/#{version}/loader.js")
+      expect(loader['integrity']).to eq(Card::LoaderEndpoint.integrity(version))
+      expect(stylesheet['href']).to end_with("/card/#{version}/loader.css")
+      expect(stylesheet['integrity']).to eq(Card::LoaderEndpoint.integrity(version, 'css'))
       expect(example.at_css('oots-request-card').attributes.keys).to eq(%w[procedure token-route])
       expect(example.at_css('oots-request-card input[type="file"]')).to be_present
       expect(section('page').at_css('pre').text).to include('<noscript>')

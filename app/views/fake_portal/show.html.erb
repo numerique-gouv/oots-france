@@ -12,10 +12,11 @@
     <%# No icon of its own: the browser asks for none. %>
     <link rel="icon" href="data:,">
     <%= stylesheet_link_tag 'dsfr.min' %>
-    <link rel="stylesheet" href="<%= Settings.oots_france_url %><%= card_loader_path(version: 'v1.0.8', extension: 'css') %>"
-          integrity="<%= Card::LoaderEndpoint.integrity('v1.0.8', 'css') %>" crossorigin="anonymous">
-    <%= tag.script src: "#{Settings.oots_france_url}#{card_loader_path(version: 'v1.0.8', extension: 'js')}",
-          integrity: Card::LoaderEndpoint.integrity('v1.0.8'), crossorigin: 'anonymous', defer: true %>
+    <% version = Card::LoaderEndpoint::CURRENT_VERSION %>
+    <link rel="stylesheet" href="<%= Settings.oots_france_url %><%= card_loader_path(version:, extension: 'css') %>"
+          integrity="<%= Card::LoaderEndpoint.integrity(version, 'css') %>" crossorigin="anonymous">
+    <%= tag.script src: "#{Settings.oots_france_url}#{card_loader_path(version:, extension: 'js')}",
+          integrity: Card::LoaderEndpoint.integrity(version), crossorigin: 'anonymous', defer: true %>
   </head>
   <body>
     <main class="fr-container fr-my-4w">

@@ -12,6 +12,10 @@ module Card
   class LoaderEndpoint
     VERSIONS = %w[v1.0.8].freeze
 
+    # The newest one: a new loader is served beside the old ones, and a portal
+    # starting today takes it.
+    CURRENT_VERSION = VERSIONS.last
+
     TYPES = { 'js' => 'text/javascript; charset=utf-8', 'css' => 'text/css; charset=utf-8' }.freeze
 
     HEADERS = { 'access-control-allow-origin' => '*', 'cache-control' => 'public, max-age=31536000, immutable' }.freeze
