@@ -5,7 +5,7 @@ description: Arrête toute la flotte d'agents d'une session d'orchestration — 
 
 # stop-et-consigne
 
-Une session d'orchestration s'arrête le jour où l'utilisateur ferme sa machine, et tout ce qui doit lui survivre tient sur le disque : ce que chaque agent tenait, ce que chaque arbre contient, ce qu'un successeur **à contexte vide** doit lire pour repartir. Tu relèves, tu arrêtes, tu écris, tu rends la main — tu ne reprends rien et tu ne relances rien.
+Une session d'orchestration s'arrête le jour où l'utilisateur ferme sa machine, et tout ce qui doit lui survivre tient sur le disque : ce que chaque agent tenait, ce que chaque arbre contient, ce qu'un successeur **à contexte vide** doit lire pour repartir. Tu relèves, tu arrêtes, tu écris, tu rends compte ; tu ne reprends rien et tu ne relances rien.
 
 Le travail appartient aux ouvriers, dont chacun tient sa propre passation ([`ouvrier/passation.md`](../../agents/ouvrier/passation.md)) : tu ne la récris pas, tu dis à quel volet elle s'arrête. Et la reprise se fait **à neuf** — pas un message à un agent qui dort, un successeur qui lit l'arbre.
 
@@ -57,7 +57,7 @@ Le déclencheur va dans `<principal>/.claude/local_tasks/AAAA-MM-JJ-reprise-orch
 
 **Fini quand** les deux fichiers existent et qu'aucun n'a eu besoin d'une seconde écriture.
 
-## 5. Rendre la main, en disant ce que l'utilisateur doit taper
+## 5. Rendre compte, en disant ce que l'utilisateur doit taper
 
 Trois lignes : ce qui est arrêté, le chemin du fichier de reprise, et **`/goal clear` si un objectif de session est posé**. Un objectif survit à l'arrêt de la flotte et réveille la session par son hook `Stop` pour lui demander de reprendre le travail : le 2026-09-11 il a frappé quatre fois en seize secondes après la consignation, et la séquence ne s'est achevée que par un `/exit` tapé à la main. Le modèle ne retire pas ce hook ; l'utilisateur, si.
 

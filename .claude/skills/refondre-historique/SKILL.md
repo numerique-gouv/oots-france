@@ -23,7 +23,7 @@ BASE=$(git merge-base origin/main HEAD)
 git diff sauvegarde-<sujet> HEAD        # DOIT être vide
 ```
 
-Le `-c tag.gpgsign=false` n'est pas décoratif : `tag.gpgsign` est activé, et un tag signé exige un message, si bien que `git tag -f <nom> HEAD` échoue sur `fatal: no tag message?`. Une sauvegarde est un repère local et jetable, elle n'a rien à signer.
+Garde `-c tag.gpgsign=false` : `tag.gpgsign` est activé, et un tag signé exige un message, si bien que `git tag -f <nom> HEAD` échoue sur `fatal: no tag message?`. Une sauvegarde est un repère local et jetable, elle n'a rien à signer.
 
 **La vérification qui compte porte sur l'arbre final, pas sur chaque commit** : `git diff` entre la sauvegarde et le nouveau HEAD doit être vide, sans quoi la refonte a perdu ou ajouté quelque chose. Ce skill refond une branche sur sa base ; il ne sert pas à pousser un rebase sur `main`, où ce diff n'est jamais vide — `ouvrier/conflit.md` pousse lui-même. Vérifier en plus que ce qui doit s'analyser s'analyse à *chacun* des commits (`sh -n`, `ruby -c`, selon) — un historique relisible est un historique bissectable, et reconstruire à la main des états intermédiaires est précisément ce qui peut produire un commit qui ne tient pas debout tout seul. Si `rebase` refuse des fichiers pourtant propres, c'est le bac à sable : rejouer avec `git -c core.checkStat=minimal`.
 
@@ -33,9 +33,9 @@ Le `-c tag.gpgsign=false` n'est pas décoratif : `tag.gpgsign` est activé, et u
 git push --force-with-lease
 ```
 
-`--force-with-lease` et jamais `--force` nu : il refuse si quelqu'un a poussé sur la branche entre-temps, ce qui est exactement le cas où il ne faut surtout pas écraser. **Si une seule vérification échoue, ne pas pousser** : rendre la main en disant laquelle, la sauvegarde étant encore en place.
+`--force-with-lease` et jamais `--force` nu : il refuse si quelqu'un a poussé sur la branche entre-temps, ce qui est exactement le cas où il ne faut surtout pas écraser. **Si une seule vérification échoue, ne pas pousser** : s'arrêter en disant laquelle, la sauvegarde étant encore en place.
 
-L'arbre étant identique au bit près, la CI d'avant la refonte dit déjà ce que celle d'après dira — mais elle le dit d'un SHA qui n'est plus dans la PR. Ce n'est pas la même affirmation, et l'écart n'est pas théorique : une suite qui monte une stack Domibus échoue parfois sans que le code y soit pour rien. Le force-push a lancé une nouvelle CI : `Skill(skill: "ci-en-fond")`, et ne rendre la main qu'une fois verte — « livré » se dirait sinon d'un état que personne n'a vu vert.
+L'arbre étant identique au bit près, la CI d'avant la refonte dit déjà ce que celle d'après dira — mais elle le dit d'un SHA qui n'est plus dans la PR. Les deux affirmations diffèrent : une suite qui monte une stack Domibus échoue parfois sans que le code y soit pour rien. Le force-push a lancé une nouvelle CI : `Skill(skill: "ci-en-fond")`, et attendre qu'elle soit verte avant de rendre son verdict, sinon « livré » décrit un état que personne n'a vu vert.
 
 ## 4. Laisser de quoi revenir en arrière, ou solder
 

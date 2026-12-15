@@ -32,7 +32,7 @@ Précédent : <lien vers l'audit d'avant, ou « premier »>.
 **Pilier** : contexte | contraintes | entropie
 **Preuve** : <session, agent, horodatage, ou fichier:ligne, ou PR, ou la mesure — relevé dans cette passe>
 **Remède** : <écrire | déplacer | raccourcir | mécaniser | corriger | fusionner | retirer | rapatrier | mesurer> — <où, en une phrase>
-**Impact attendu** : <mesure> — base <valeur, date> — attendu <sens ou seuil> — remesure le <date> — si non : <geste local>
+**Impact attendu** : <mesure> ; base <valeur, date> ; attendu <sens ou seuil> ; remesure le <date> ; si non : <geste local>
 **Appliqué** : oui, commit « … » | proposé, attend une réponse
 
 ## Mémoires rapatriées

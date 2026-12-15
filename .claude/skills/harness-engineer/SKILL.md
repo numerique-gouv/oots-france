@@ -17,4 +17,4 @@ Agent(
 )
 ```
 
-Quand il rend la main, relaie son compte rendu : le lien de la PR et ce qu'il dit attendre de l'utilisateur. Le merge reste à l'utilisateur.
+Quand il a fini, relaie son compte rendu : le lien de la PR et ce qu'il dit attendre de l'utilisateur. Le merge reste à l'utilisateur.

@@ -33,7 +33,7 @@ Décision(s) à rendre, que les TDD ne tranchent pas :
   1. <la question, en une phrase>
      Options : <a> / <b>
      Je recommande <a>, parce que <une phrase>.
-     Si je me trompe, ça coûte : <ce qui ne se déferait pas, ou la PR entière>
+     Si je me trompe, ça coûte : <ce qu'on ne pourrait pas corriger après coup, ou la PR entière>
 Ce que les TDD tranchent déjà : <une à trois phrases>
 Où j'ai cherché : <les chapitres et artefacts lus, muets sur ce point>
 ```
