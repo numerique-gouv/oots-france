@@ -81,19 +81,19 @@ RSpec.describe 'Le câblage des annuaires centraux' do
   # under the same `requirement-id`, or the refusal of one sinking the other.
   # `docs/test_e2e.md` describes this same pair against the live directory.
   describe 'une démarche qui repose sur deux exigences' do
-    let(:publiante) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/ffffffff-ffff-ffff-ffff-ffffffffffff' }
-    let(:muette) { requirement }
+    let(:publishing_requirement) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/ffffffff-ffff-ffff-ffff-ffffffffffff' }
+    let(:silent_requirement) { requirement }
 
     before do
       stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_deux_fr')
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_deux_fr', requirement: publiante)
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', requirement: muette)
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_deux_fr', requirement: publishing_requirement)
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', requirement: silent_requirement)
     end
 
     it 'interroge chaque exigence sous son propre identifiant' do
       directory.required_evidence_for_procedure('00', 'FR')
 
-      [publiante, muette].each do |asked|
+      [publishing_requirement, silent_requirement].each do |asked|
         expect(a_request(:get, "#{base}/eb/rest/search")
           .with(query: hash_including('requirement-id' => asked, 'country-code' => 'FR'))).to have_been_made
       end
@@ -102,7 +102,7 @@ RSpec.describe 'Le câblage des annuaires centraux' do
     it 'garde les deux exigences, celle qui ne publie rien comprise' do
       resolved = directory.required_evidence_for_procedure('00', 'FR')
 
-      expect(resolved.map { |required| required.requirement.id }).to eq([publiante, muette])
+      expect(resolved.map { |required| required.requirement.id }).to eq([publishing_requirement, silent_requirement])
       expect(resolved.map(&:published?)).to eq([true, false])
     end
 
@@ -117,7 +117,7 @@ RSpec.describe 'Le câblage des annuaires centraux' do
       )
 
       expect(resolved).to be_success
-      expect(resolved.requirement.id).to eq(publiante)
+      expect(resolved.requirement.id).to eq(publishing_requirement)
       expect(resolved.evidence_type.id)
         .to eq('https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/FR/869a6748-bfc5-4de6-a0b4-ec0420f6b6a4')
     end
@@ -125,7 +125,7 @@ RSpec.describe 'Le câblage des annuaires centraux' do
     # L'inverse du précédent : sans personne pour le compenser, le refus est la
     # réponse, et il reste un refus d'annuaire plutôt qu'un pays sans type.
     it 'relève le refus quand aucune des deux exigences ne publie' do
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', requirement: publiante)
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', requirement: publishing_requirement)
 
       expect { directory.required_evidence_for_procedure('00', 'FR') }
         .to raise_error(EvidenceTypeNotFound, /FR/)

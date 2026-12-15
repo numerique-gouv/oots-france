@@ -7,8 +7,8 @@ RSpec.describe 'Admin::Demo::Documents' do
   # The one requirement `eb_requirements_fr` holds, and the two of
   # `eb_requirements_t1_fr`, which is the procedure of the demonstration.
   let(:requirement) { '00000000-0000-0000-0000-000000000000' }
-  let(:premiere) { 'ffffffff-ffff-ffff-ffff-ffffffffffff' }
-  let(:seconde) { '2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
+  let(:first_requirement) { 'ffffffff-ffff-ffff-ffff-ffffffffffff' }
+  let(:second_requirement) { '2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
 
   before do
     sign_in
@@ -228,10 +228,10 @@ RSpec.describe 'Admin::Demo::Documents' do
     it 'places one card per requirement the procedure rests on, in its order' do
       get documents_path
 
-      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{premiere}", "exigence-#{seconde}"])
+      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{first_requirement}", "exigence-#{second_requirement}"])
       expect(cards.first.attributes.transform_values(&:value)).to eq(
-        'procedure' => 'T1', 'requirement' => requirement_uri(premiere), 'lang' => 'fr',
-        'specification' => 'oots-edm:v2.0', 'token-route' => admin_demo_card_token_path(requirement: premiere, version: 'v2.0', procedure: 'T1'),
+        'procedure' => 'T1', 'requirement' => requirement_uri(first_requirement), 'lang' => 'fr',
+        'specification' => 'oots-edm:v2.0', 'token-route' => admin_demo_card_token_path(requirement: first_requirement, version: 'v2.0', procedure: 'T1'),
       )
     end
 
@@ -265,9 +265,9 @@ RSpec.describe 'Admin::Demo::Documents' do
     # CA16: a card resumes on the exchanges it opened in this journey, and on
     # no other.
     it 'hands each card the exchanges it opened in this journey, in their order' do
-      registered_request('premier', journey_id:, requirement_uuid: premiere)
-      registered_request('ailleurs', journey_id: 'un-autre-parcours', requirement_uuid: premiere)
-      registered_request('second', journey_id:, requirement_uuid: premiere)
+      registered_request('premier', journey_id:, requirement_uuid: first_requirement)
+      registered_request('ailleurs', journey_id: 'un-autre-parcours', requirement_uuid: first_requirement)
+      registered_request('second', journey_id:, requirement_uuid: first_requirement)
 
       get documents_path
 
@@ -277,7 +277,7 @@ RSpec.describe 'Admin::Demo::Documents' do
     # A new identification opens a journey: its cards start again.
     it 'resumes on nothing once the user has identified anew' do
       get documents_path
-      registered_request('premier', journey_id:, requirement_uuid: premiere)
+      registered_request('premier', journey_id:, requirement_uuid: first_requirement)
 
       identify_demo_user
 

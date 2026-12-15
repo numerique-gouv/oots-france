@@ -206,12 +206,12 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
   # Repository URL entire, which is also what the second Evidence Broker query
   # of chapter 3.2.4 §4.3 takes.
   describe 'the requirement the caller may name' do
-    let(:exigence) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
+    let(:requirement) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
 
     it 'passes on the one it was given' do
-      demand(parameters.merge(requirementId: exigence))
+      demand(parameters.merge(requirementId: requirement))
 
-      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requirement_id: exigence))
+      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requirement_id: requirement))
     end
 
     # Optional throughout: a caller naming none is answered the first
@@ -227,12 +227,12 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
     # so an unknown one is the only refusal there is.
     it 'refuses one the procedure does not rest on, naming it' do
       allow(EvidenceRequest::Fetch).to receive(:call)
-        .and_return(failure(:unknown_requirement, "L'exigence « #{exigence} » n'est pas une exigence de la démarche"))
+        .and_return(failure(:unknown_requirement, "L'exigence « #{requirement} » n'est pas une exigence de la démarche"))
 
-      demand(parameters.merge(requirementId: exigence))
+      demand(parameters.merge(requirementId: requirement))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['error']).to include(exigence)
+      expect(response.parsed_body['error']).to include(requirement)
     end
   end
 
@@ -326,14 +326,14 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
   # set to ask for a requirement the Evidence Broker does not tie to the
   # procedure.
   describe 'a requirement asked for outside its procedure' do
-    let(:exigence) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
-    let(:outside) { parameters.merge(procedureCode: 'T1', requirementId: exigence, requirementOutsideProcedure: true) }
+    let(:requirement) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
+    let(:outside) { parameters.merge(procedureCode: 'T1', requirementId: requirement, requirementOutsideProcedure: true) }
 
     it 'passes the flag on' do
       demand(outside)
 
       expect(EvidenceRequest::Fetch).to have_received(:call)
-        .with(hash_including(outside_procedure: true, requirement_id: exigence, procedure_code: 'T1'))
+        .with(hash_including(outside_procedure: true, requirement_id: requirement, procedure_code: 'T1'))
     end
 
     it 'leaves it down when the caller does not set it' do
@@ -367,12 +367,12 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
 
     it 'reports the refusals of the Evidence Broker as the caller fault, naming the requirement' do
       allow(EvidenceRequest::Fetch).to receive(:call)
-        .and_return(failure(:unknown_requirement, "Exigence « #{exigence} » inconnue de l'Evidence Broker"))
+        .and_return(failure(:unknown_requirement, "Exigence « #{requirement} » inconnue de l'Evidence Broker"))
 
       demand(outside)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['error']).to include(exigence)
+      expect(response.parsed_body['error']).to include(requirement)
     end
   end
 
@@ -945,7 +945,7 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
 
     # CA3: the token travels in the header, and nowhere else.
     it 'refuses a token passed in the body rather than the header' do
-      demand(parameters.merge(beneficiaire: requester_token), token: nil)
+      demand(parameters.merge(beneficiary: requester_token), token: nil)
 
       expect(response).to have_http_status(:unauthorized)
       expect(response.parsed_body['code']).to eq('invalid_token')

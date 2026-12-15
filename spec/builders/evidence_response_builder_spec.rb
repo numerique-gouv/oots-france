@@ -241,9 +241,9 @@ RSpec.describe EvidenceResponseBuilder do
   def namespaced_attribute(node, name, namespace) = node.attribute_with_ns(name, namespace)&.value
 
   def sequential_uuids
-    compteur = 3
+    counter = 3
     instance_double(UuidGenerator).tap do |generator|
-      allow(generator).to receive(:next) { format('1a2b3c4d-0000-4000-8000-%012d', compteur += 1) }
+      allow(generator).to receive(:next) { format('1a2b3c4d-0000-4000-8000-%012d', counter += 1) }
     end
   end
   # CA6 of OOTS-200. `R-EDM-RESP-S015` and `-S033` anchor on the objects of the

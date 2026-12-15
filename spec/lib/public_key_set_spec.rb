@@ -43,10 +43,10 @@ RSpec.describe PublicKeySet do
     end
 
     it 'is stable across calls for the same key' do
-      premier = described_class.new(private_jwk).to_h
+      first = described_class.new(private_jwk).to_h
       second = described_class.new(private_jwk.dup).to_h
 
-      expect(premier).to eq(second)
+      expect(first).to eq(second)
     end
 
     it 'differs between two keys' do

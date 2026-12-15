@@ -5,9 +5,9 @@ require 'rails_helper'
 RSpec.describe 'Admin::Demo::Cards' do
   # The two requirements `eb_requirements_t1_fr` lists for `T1`, and one the
   # catalogue holds beside them, which Finland serves.
-  let(:premiere) { 'ffffffff-ffff-ffff-ffff-ffffffffffff' }
-  let(:seconde) { '2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
-  let(:ajoutee) { '00000000-0000-0000-0000-000000000000' }
+  let(:first_requirement) { 'ffffffff-ffff-ffff-ffff-ffffffffffff' }
+  let(:second_requirement) { '2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
+  let(:added_requirement) { '00000000-0000-0000-0000-000000000000' }
   let(:procedure) { 'T1' }
 
   before do
@@ -34,10 +34,10 @@ RSpec.describe 'Admin::Demo::Cards' do
       expect(added_label.text.squish).to eq('Justificatif à ajouter')
       expect(added_label['class']).to include('fr-sr-only')
       offered = options.pluck('value')
-      expect(offered).to include(ajoutee)
-      expect(offered).not_to include(premiere, seconde)
-      expect(options.find { |option| option['value'] == ajoutee }.text).to eq('(TEST) Test Requirement')
-      expect(response.parsed_body.at_css("main form[action='#{cartes_path}'] [type=submit]")['value']).to eq('Ajouter')
+      expect(offered).to include(added_requirement)
+      expect(offered).not_to include(first_requirement, second_requirement)
+      expect(options.find { |option| option['value'] == added_requirement }.text).to eq('(TEST) Test Requirement')
+      expect(response.parsed_body.at_css("main form[action='#{cards_path}'] [type=submit]")['value']).to eq('Ajouter')
     end
 
     context 'when the Evidence Broker lists nothing for the procedure' do
@@ -89,18 +89,18 @@ RSpec.describe 'Admin::Demo::Cards' do
     # OOTS-395 RG7: a request card like the others, asking outside the
     # procedure, its cross outside the frame.
     it 'adds the card under those of the procedure, outside it, with a cross of its own' do
-      post cartes_path, params: { requirement: ajoutee }
+      post cards_path, params: { requirement: added_requirement }
 
-      expect(response).to redirect_to(documents_path(anchor: "exigence-#{ajoutee}"))
+      expect(response).to redirect_to(documents_path(anchor: "exigence-#{added_requirement}"))
       get documents_path
 
-      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{premiere}", "exigence-#{seconde}", "exigence-#{ajoutee}"])
-      expect(cards.last['requirement']).to eq(requirement_uri(ajoutee))
+      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{first_requirement}", "exigence-#{second_requirement}", "exigence-#{added_requirement}"])
+      expect(cards.last['requirement']).to eq(requirement_uri(added_requirement))
       expect(cards.pluck('requirement-outside-procedure')).to eq([nil, nil, 'true'])
       expect(cards.map { |card| card.parent.css('button').map { |button| button['title'] } })
         .to eq([[], [], ['Retirer ce document']])
       expect(cards.last.parent.at_css('button').text.squish).to eq('Retirer ce document')
-      expect(options.pluck('value')).not_to include(ajoutee)
+      expect(options.pluck('value')).not_to include(added_requirement)
     end
 
     # The form was rendered while the catalogue answered; the click may land
@@ -110,7 +110,7 @@ RSpec.describe 'Admin::Demo::Cards' do
         .with(query: hash_excluding('procedure-id' => 'T1')).to_timeout
       allow(Rails.logger).to receive(:warn).and_call_original
 
-      post cartes_path, params: { requirement: ajoutee }
+      post cards_path, params: { requirement: added_requirement }
 
       expect(response).to redirect_to(documents_path)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -126,7 +126,7 @@ RSpec.describe 'Admin::Demo::Cards' do
       expect(options.first.to_h).to include('value' => '', 'disabled' => 'disabled', 'selected' => 'selected')
       expect(response.parsed_body.at_css('main select#exigence-a-ajouter')['required']).to be_present
 
-      post cartes_path, params: { requirement: '' }
+      post cards_path, params: { requirement: '' }
 
       expect(response).to redirect_to(documents_path)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -137,7 +137,7 @@ RSpec.describe 'Admin::Demo::Cards' do
     it 'adds nothing of a requirement the catalogue no longer holds, and logs it' do
       allow(Rails.logger).to receive(:warn).and_call_original
 
-      post cartes_path, params: { requirement: '12345678-1234-1234-1234-123456789012' }
+      post cards_path, params: { requirement: '12345678-1234-1234-1234-123456789012' }
 
       expect(response).to redirect_to(documents_path)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -146,7 +146,7 @@ RSpec.describe 'Admin::Demo::Cards' do
 
     # No form renders a value that is no UUID, and no directory is asked about it.
     it 'refuses a value that is no UUID, asking no directory' do
-      post cartes_path, params: { requirement: '../x' }
+      post cards_path, params: { requirement: '../x' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -157,16 +157,16 @@ RSpec.describe 'Admin::Demo::Cards' do
     # on the card already there.
     it 'adds no second card of a requirement the page already carries' do
       get documents_path
-      post cartes_path, params: { requirement: premiere }
+      post cards_path, params: { requirement: first_requirement }
 
-      expect(response).to redirect_to(documents_path(anchor: "exigence-#{premiere}"))
+      expect(response).to redirect_to(documents_path(anchor: "exigence-#{first_requirement}"))
 
-      post cartes_path, params: { requirement: ajoutee }
-      post cartes_path, params: { requirement: ajoutee }
+      post cards_path, params: { requirement: added_requirement }
+      post cards_path, params: { requirement: added_requirement }
 
-      expect(response).to redirect_to(documents_path(anchor: "exigence-#{ajoutee}"))
+      expect(response).to redirect_to(documents_path(anchor: "exigence-#{added_requirement}"))
       get documents_path
-      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{premiere}", "exigence-#{seconde}", "exigence-#{ajoutee}"])
+      expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{first_requirement}", "exigence-#{second_requirement}", "exigence-#{added_requirement}"])
     end
   end
 
@@ -175,33 +175,33 @@ RSpec.describe 'Admin::Demo::Cards' do
   describe 'DELETE /admin/demo/v2.0/T1/cartes/:exigence' do
     before do
       get documents_path
-      post cartes_path, params: { requirement: ajoutee }
-      registered_request('echange-ajoute', journey_id:, requirement_uuid: ajoutee)
+      post cards_path, params: { requirement: added_requirement }
+      registered_request('echange-ajoute', journey_id:, requirement_uuid: added_requirement)
     end
 
     it 'takes the card off, leaving its request and asking the contract nothing' do
-      delete carte_path(ajoutee)
+      delete card_path(added_requirement)
 
       expect(response).to redirect_to(documents_path)
       get documents_path
-      expect(response.parsed_body.css("main #exigence-#{ajoutee}")).to be_empty
-      expect(Demo::Request.where(requirement_uuid: ajoutee).count).to eq(1)
+      expect(response.parsed_body.css("main #exigence-#{added_requirement}")).to be_empty
+      expect(Demo::Request.where(requirement_uuid: added_requirement).count).to eq(1)
       expect(a_request(:any, %r{/api/v1/evidence_requests})).not_to have_been_made
     end
 
     it 'brings it back on the exchange it opened, when added again' do
-      delete carte_path(ajoutee)
-      post cartes_path, params: { requirement: ajoutee }
+      delete card_path(added_requirement)
+      post cards_path, params: { requirement: added_requirement }
       get documents_path
 
-      expect(response.parsed_body.at_css("main #exigence-#{ajoutee} oots-request-card")['exchange']).to eq('echange-ajoute')
+      expect(response.parsed_body.at_css("main #exigence-#{added_requirement} oots-request-card")['exchange']).to eq('echange-ajoute')
     end
 
     it 'leaves the cards of the procedure where they are' do
-      delete carte_path(premiere)
+      delete card_path(first_requirement)
 
       get documents_path
-      expect(response.parsed_body.css("main #exigence-#{premiere}")).to be_present
+      expect(response.parsed_body.css("main #exigence-#{first_requirement}")).to be_present
     end
   end
 
@@ -209,19 +209,19 @@ RSpec.describe 'Admin::Demo::Cards' do
   # the procedure of the page it left from.
   it 'opens the next journey without them, under the procedure it departs from' do
     get documents_path
-    post cartes_path, params: { requirement: ajoutee }
+    post cards_path, params: { requirement: added_requirement }
 
     identify_demo_user(procedure: 'R1')
 
     expect(response).to redirect_to(admin_demo_documents_path(version: 'v2.0', procedure: 'R1'))
-    expect(Demo::Card.where(requirement_uuid: ajoutee)).to be_empty
+    expect(Demo::Card.where(requirement_uuid: added_requirement)).to be_empty
   end
 
   def documents_path(**) = admin_demo_documents_path(version: 'v2.0', procedure:, **)
 
-  def cartes_path = admin_demo_cards_path(version: 'v2.0', procedure:)
+  def cards_path = admin_demo_cards_path(version: 'v2.0', procedure:)
 
-  def carte_path(uuid) = admin_demo_card_path(requirement: uuid, version: 'v2.0', procedure:)
+  def card_path(uuid) = admin_demo_card_path(requirement: uuid, version: 'v2.0', procedure:)
 
   def added_label = response.parsed_body.at_css("main label[for='exigence-a-ajouter']")
 
