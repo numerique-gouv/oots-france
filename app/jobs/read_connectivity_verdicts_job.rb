@@ -6,6 +6,8 @@
 # Row by row, and no row carries the others away — for the reason
 # `ExpireExchangesJob` gives.
 class ReadConnectivityVerdictsJob < ApplicationJob
+  include RowSweep
+
   queue_as :default
 
   def perform
@@ -16,6 +18,8 @@ class ReadConnectivityVerdictsJob < ApplicationJob
     ConnectivityTest.overdue.find_each do |test|
       guarded(test) { expire(test) }
     end
+
+    fail_if_rows_failed
   end
 
   private
@@ -29,7 +33,7 @@ class ReadConnectivityVerdictsJob < ApplicationJob
   def guarded(test)
     yield
   rescue StandardError => e
-    Rails.logger.error(LogLine.t('jobs.read_connectivity_verdicts_job.failed',
+    row_failed(LogLine.t('jobs.read_connectivity_verdicts_job.failed',
       party: test.party_name, error: "#{e.class}: #{e.message}"))
   end
 end

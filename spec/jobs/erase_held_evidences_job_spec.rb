@@ -111,9 +111,38 @@ RSpec.describe EraseHeldEvidencesJob do
     allow(trail).to receive(:evidence_erased).and_call_original
     allow(trail).to receive(:evidence_erased).with(hash_including(exchange:)).and_raise(ArgumentError)
 
-    travel(24.hours + 1.minute) { described_class.perform_now }
+    travel(24.hours + 1.minute) { expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed) }
 
     expect(HeldEvidence.pluck(:exchange_id)).to eq([exchange.id])
     expect(other.reload.held_evidence).to be_nil
+  end
+
+  # RG3 of OOTS-425: the count, not the mere fact of a failure.
+  it 'counts every row that failed' do
+    create(:exchange, :sent).tap { it.hold_evidence!(part) }
+    allow(EvidenceRequest::EraseHeld).to receive(:call).and_raise(ArgumentError)
+    allow(Rails.logger).to receive(:error)
+
+    travel(24.hours + 1.minute) do
+      expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed,
+        "2 lignes n'ont pas pu être traitées : leur cause est au journal applicatif.")
+    end
+
+    expect(Rails.logger).to have_received(:error).with(include('Effacement impossible')).twice
+  end
+
+  # CA3 and CA4 of OOTS-425: the count reaches GoodJob, the cause only the log.
+  it 'fails the run with the count alone, and logs the row with its cause' do
+    allow(EvidenceRequest::EraseHeld).to receive(:call).and_raise(ArgumentError, 'Dupont Jean 1980-01-01')
+    allow(Rails.logger).to receive(:error)
+
+    travel(24.hours + 1.minute) do
+      expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed) { |error|
+        expect(error.message).to eq("1 ligne n'a pas pu être traitée : sa cause est au journal applicatif.")
+      }
+    end
+
+    expect(Rails.logger).to have_received(:error)
+      .with(include('Effacement impossible pour le justificatif gardé', 'Dupont Jean 1980-01-01'))
   end
 end

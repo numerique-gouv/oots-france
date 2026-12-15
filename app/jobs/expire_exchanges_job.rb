@@ -9,12 +9,15 @@
 # lock that keeps a response arriving at the same instant from being
 # overwritten, and `update_all` would take none, nor run the validations.
 class ExpireExchangesJob < ApplicationJob
+  include RowSweep
+
   queue_as :default
 
   def perform
     Exchange.expired.find_each do |exchange|
       expire(exchange)
     end
+    fail_if_rows_failed
   end
 
   private
@@ -32,15 +35,10 @@ class ExpireExchangesJob < ApplicationJob
   # `NormalisesCountryCode` upcasing a string whose encoding has been corrupted
   # raises `ArgumentError`, which no narrower net would hold.
   #
-  # The cost is paid in visibility: what used to surface as a failed execution
-  # in GoodJob's dashboard is now a log line, this deployment having no error
-  # reporting behind it. Hence the class beside the message — a bad row and a
-  # bug do not call for the same answer, and the log is where they are told
-  # apart.
+  # The class goes beside the message: a bad row and a bug do not call for the
+  # same answer, and the log is where they are told apart.
   rescue StandardError => e
-    Rails.logger.error(
-      LogLine.t('jobs.expire_exchanges_job.failed',
-        id: exchange.exchange_id, error: "#{e.class}: #{e.message}"),
-    )
+    row_failed(LogLine.t('jobs.expire_exchanges_job.failed',
+      id: exchange.exchange_id, error: "#{e.class}: #{e.message}"))
   end
 end
