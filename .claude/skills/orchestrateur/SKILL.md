@@ -35,7 +35,7 @@ Le travail appartient à l'[ouvrier](../../agents/ouvrier.md), dont le contrat �
 
 ## 1 bis. Faire écrire un ticket — le besoin passe par `spec-nerd`, ses questions par toi
 
-C'est un `spec-nerd` qui fait un ticket d'un besoin dit en une phrase, jamais toi. Il lit les chapitres, cherche le ticket voisin qui existe déjà, fait relire par le contradicteur, pose le statut.
+Un `spec-nerd` écrit le ticket d'un besoin dit en une phrase, jamais toi. Il lit les chapitres, cherche le ticket voisin qui existe déjà, fait relire par le contradicteur, pose le statut.
 
 ```
 Agent(subagent_type: "spec-nerd",
@@ -68,7 +68,7 @@ Les worktrees isolés empêchent deux ouvriers de se corrompre l'arbre ; **ils n
 
 ## 3. Combien d'ouvriers — la machine et les jetons
 
-`Skill(skill: "mesurer-les-jetons")` avant chaque lot **et avant chaque relance d'un ouvrier**, celles du § 5 comprises, puis `nproc`, `free -h`, `docker stats --no-stream`, `df -h /`, `cat /proc/pressure/memory /proc/pressure/io`. Un `avg60` qui monte annonce la lenteur avant qu'elle n'arrive ; sur cette VM, c'est celui du disque qui monte le premier. Les ordres de grandeur sont dans [`couts.md`](couts.md), et se remesurent avant de servir. Puis :
+`Skill(skill: "mesurer-les-jetons")` avant chaque lot **et avant chaque relance d'un ouvrier**, celles du § 5 comprises, puis `nproc`, `free -h`, `docker stats --no-stream`, `df -h /`, `cat /proc/pressure/memory /proc/pressure/io`. Un `avg60` qui monte prévient de la lenteur avant qu'elle n'arrive ; sur cette VM, celui du disque monte en premier. Les ordres de grandeur sont dans [`couts.md`](couts.md), et se remesurent avant de servir. Puis :
 
 - **aucun** tant que la prévision de la fenêtre de cinq heures (`mesurer-les-jetons` § 3) rend `À SEC` ou une ligne `lancer` à zéro : l'ouvrier serait coupé en plein tour, et repris à froid. Dis à l'utilisateur l'heure où elle sera vide, ce qu'elle coupera, et l'heure de sa réinitialisation, où tu lanceras ; sinon **trois** au plus en régime ordinaire, et jamais plus que la ligne `lancer` n'en admet, quand le reste de la semaine couvre le lot, reliquats compris — compte ~2 M devant toi par ouvrier, plus le `spec-nerd` du lot, qui vaut autant qu'un ticket ;
 - **deux** quand, passé le premier jour, la semaine se dépense plus vite qu'elle ne s'écoule (ligne `rythme` de `mesurer-les-jetons` § 2) : à cette allure, elle sera vide avant la réinitialisation ; ou quand les tickets promettent plusieurs passes de revue, parce que la revue coûte plus que le code : regarde le nombre d'ouvriers **en phase de revue** ;

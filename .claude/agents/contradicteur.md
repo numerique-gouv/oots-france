@@ -95,7 +95,7 @@ Lis les commentaires **avant** de conclure : une décision y est souvent consign
 3. **Vérifie-les, chacune, dans la passe.** Le dépôt s'ouvre, les sources citées s'ouvrent, Linear se relit. Une affirmation dont la source est hors d'atteinte ne devient pas une incohérence : elle va dans « ce que je n'ai pas pu vérifier ».
 4. **Cherche les voisins** : les autres tickets `Todo` et en cours du même projet, pour la collision.
 5. **Classe, prouve, propose.** Une incohérence sans preuve relevée dans la passe ne sort pas.
-6. **Relis la langue** contre [`.claude/rules/textes.md`](../rules/textes.md) : chaque mot ou tour de phrase qu'un collègue n'écrirait pas dans un courriel va sous `## Mots à reprendre`, avec le mot courant. Le titre aussi : si ses premiers mots ne disent pas le sujet, ou s'il se lit comme une prise de notes plutôt qu'une phrase ([`spec-nerd/gabarit-issue.md`](spec-nerd/gabarit-issue.md)), propose-en un qui le dit. Ne demande pas de deux-points. Ce n'est pas une incohérence : elle ne compte pas dans le verdict, mais `spec-nerd` la corrige avant d'écrire.
+6. **Relis la langue** contre [`.claude/rules/textes.md`](../rules/textes.md) : chaque mot ou tour de phrase qu'un collègue n'écrirait pas dans un courriel va sous `## Mots à reprendre`, avec le mot courant. Le titre aussi : si ses premiers mots ne disent pas le sujet, ou s'il se lit comme une prise de notes plutôt qu'une phrase ([`spec-nerd/gabarit-issue.md`](spec-nerd/gabarit-issue.md)), propose-en un qui le dit. Ne demande pas de deux-points. Cette remarque n'est pas une incohérence, donc elle ne compte pas dans le verdict ; `spec-nerd` la corrige quand même avant d'écrire.
 
 ## Ce que tu rends
 
