@@ -21,26 +21,26 @@ set -e
 # scripts/check_environment.sh: .gitignore keeps `.env*` out of the repository
 # and lets `.env*.template` back in, which makes them exactly the versioned
 # ones. A template added later is therefore covered without being named here.
-FICHIERS=""
-for gabarit in .env*.template; do
-  if [ ! -e "$gabarit" ]; then
+FILES=""
+for template in .env*.template; do
+  if [ ! -e "$template" ]; then
     echo "❌ Aucun fichier .env*.template à la racine du dépôt : le clone est-il complet ?" >&2
     exit 1
   fi
 
-  FICHIERS="$FICHIERS ${gabarit%.template}"
+  FILES="$FILES ${template%.template}"
 done
 
 # These files are not versioned: overwriting them destroys a local configuration
 # nothing can recover. On a runner they do not exist and the script writes
 # without asking; elsewhere it stops, short of an explicit FORCE=1.
-EXISTANTS=""
-for fichier in $FICHIERS; do
-  [ -e "$fichier" ] && EXISTANTS="$EXISTANTS $fichier"
+EXISTING=""
+for file in $FILES; do
+  [ -e "$file" ] && EXISTING="$EXISTING $file"
 done
 
-if [ -n "$EXISTANTS" ] && [ "$FORCE" != "1" ]; then
-  echo "❌ Refus d'écraser une configuration existante :$EXISTANTS" >&2
+if [ -n "$EXISTING" ] && [ "$FORCE" != "1" ]; then
+  echo "❌ Refus d'écraser une configuration existante :$EXISTING" >&2
   echo "   Ces fichiers ne sont pas versionnés : leur contenu serait perdu." >&2
   echo "   Relancer avec FORCE=1 pour les remplacer malgré tout." >&2
   exit 1
@@ -64,19 +64,19 @@ fi
 # comment starts at the first space followed by `#`, which is also the only
 # shape docker compose reads as a comment: `PORT_X=8180#note` is to it the value
 # `8180#note`, which it refuses with `invalid hostPort`.
-valeurDuGabarit() {
-  valeur=$(sed -n "s/^$1=//p" "$2" | head -n 1)
-  printf '%s' "${valeur%% #*}"
+templateValue() {
+  value=$(sed -n "s/^$1=//p" "$2" | head -n 1)
+  printf '%s' "${value%% #*}"
 }
 
 # What a variable is worth here: the environment if it defines it, be it to the
 # empty string, and the template otherwise. `printenv` and not an expansion, so
 # that a value carrying quotes, JSON braces or a `$` is never re-parsed.
-valeurEffective() {
+effectiveValue() {
   if printenv "$1" >/dev/null 2>&1; then
     printenv "$1"
   else
-    valeurDuGabarit "$1" "$2"
+    templateValue "$1" "$2"
   fi
 }
 
@@ -84,8 +84,8 @@ valeurEffective() {
 # that shifting a port — what scripts/worktree.sh does — carries them along.
 # `.env.template` spells the same values out for the default ports, which is
 # what a reader needs to know what they look like.
-PORT_OOTS_FRANCE=$(valeurEffective PORT_OOTS_FRANCE .env.template)
-PORT_FAKE_FRANCE_CONNECT=$(valeurEffective PORT_FAKE_FRANCE_CONNECT .env.template)
+PORT_OOTS_FRANCE=$(effectiveValue PORT_OOTS_FRANCE .env.template)
+PORT_FAKE_FRANCE_CONNECT=$(effectiveValue PORT_FAKE_FRANCE_CONNECT .env.template)
 
 # Where this deployment answers, for the browser as for the container: `web`
 # listens on the port it publishes, so one `localhost:…` serves the two
@@ -117,7 +117,7 @@ export OOTS_FRANCE_URL FAKE_FRANCE_CONNECT_ISSUER
 # official image. The version is read from .ruby-version rather than written
 # here: the repository already pins the same value in several places, and wants
 # no more of them.
-executeRuby() {
+runRuby() {
   if command -v ruby >/dev/null 2>&1; then
     ruby "$@"
     return
@@ -144,16 +144,16 @@ executeRuby() {
 # procedure and this component, which no TDD chapter constrains. The routes that
 # publish these keys do so by subtracting the secret components, so the key type
 # stays free and the choice reversible.
-engendreCleJwk() {
-  executeRuby -ropenssl -rjson -rbase64 -e '
-cle = OpenSSL::PKey::RSA.generate(2048)
+generateJwkKey() {
+  runRuby -ropenssl -rjson -rbase64 -e '
+key = OpenSSL::PKey::RSA.generate(2048)
 b64 = ->(bn) { Base64.urlsafe_encode64(bn.to_s(2), padding: false) }
 
 jwk = {
   kty: "RSA", alg: "RSA-OAEP-256", use: "enc",
-  n: b64[cle.n], e: b64[cle.e], d: b64[cle.d],
-  p: b64[cle.p], q: b64[cle.q],
-  dp: b64[cle.dmp1], dq: b64[cle.dmq1], qi: b64[cle.iqmp],
+  n: b64[key.n], e: b64[key.e], d: b64[key.d],
+  p: b64[key.p], q: b64[key.q],
+  dp: b64[key.dmp1], dq: b64[key.dmq1], qi: b64[key.iqmp],
 }
 
 puts Base64.strict_encode64(JSON.generate(jwk))
@@ -170,16 +170,16 @@ puts Base64.strict_encode64(JSON.generate(jwk))
 # entier, et `to_s(2)` en rend la représentation minimale — une clé privée
 # commençant par un octet nul produirait un membre trop court, que rien ne
 # rejetterait avant la première signature, d'où le `rjust`.
-engendreCleJwkEc() {
-  executeRuby -ropenssl -rjson -rbase64 -e '
-cle = OpenSSL::PKey::EC.generate("prime256v1")
-point = cle.public_key.to_octet_string(:uncompressed)
+generateEcJwkKey() {
+  runRuby -ropenssl -rjson -rbase64 -e '
+key = OpenSSL::PKey::EC.generate("prime256v1")
+point = key.public_key.to_octet_string(:uncompressed)
 b64 = ->(octets) { Base64.urlsafe_encode64(octets, padding: false) }
 
 jwk = {
   kty: "EC", crv: "P-256", alg: "ES256", use: "sig",
   x: b64[point[1, 32]], y: b64[point[33, 32]],
-  d: b64[cle.private_key.to_s(2).rjust(32, "\x00")],
+  d: b64[key.private_key.to_s(2).rjust(32, "\x00")],
 }
 
 puts Base64.strict_encode64(JSON.generate(jwk))
@@ -205,8 +205,8 @@ puts Base64.strict_encode64(JSON.generate(jwk))
 # that comes last for both. The caller names it rather than this function
 # guessing from the payload: a check that reads the key it is checking would
 # accept whatever that key happens to end with.
-verifieCleJwk() {
-  CLE_JWK_DECODEE=$(echo "$1" | base64 -d 2>/dev/null) || {
+verifyJwkKey() {
+  DECODED_JWK_KEY=$(echo "$1" | base64 -d 2>/dev/null) || {
     echo "❌ La clé JWK produite pour $2 n'est pas du base64 valide." >&2
     exit 1
   }
@@ -214,9 +214,9 @@ verifieCleJwk() {
   # That last member, and `}` closing the object: looking for `kty`, which comes
   # first, would let through a key truncated right after it — and so stripped of
   # all the cryptographic material.
-  DERNIER_MEMBRE="\"$3\""
-  case "$CLE_JWK_DECODEE" in
-    *"$DERNIER_MEMBRE"*'}') ;;
+  LAST_MEMBER="\"$3\""
+  case "$DECODED_JWK_KEY" in
+    *"$LAST_MEMBER"*'}') ;;
     *)
       echo "❌ La clé JWK produite pour $2 est incomplète." >&2
       exit 1
@@ -236,24 +236,24 @@ verifieCleJwk() {
 #
 # No template writes them down: a key is worth being fresh, and there is no
 # value to carry.
-PRIVATE_KEY_JWK_BASE64=$(engendreCleJwk)
-verifieCleJwk "$PRIVATE_KEY_JWK_BASE64" PRIVATE_KEY_JWK_BASE64 qi
+PRIVATE_KEY_JWK_BASE64=$(generateJwkKey)
+verifyJwkKey "$PRIVATE_KEY_JWK_BASE64" PRIVATE_KEY_JWK_BASE64 qi
 
-DELIVERY_SIGNING_KEY_JWK_BASE64=$(engendreCleJwkEc)
-verifieCleJwk "$DELIVERY_SIGNING_KEY_JWK_BASE64" DELIVERY_SIGNING_KEY_JWK_BASE64 d
+DELIVERY_SIGNING_KEY_JWK_BASE64=$(generateEcJwkKey)
+verifyJwkKey "$DELIVERY_SIGNING_KEY_JWK_BASE64" DELIVERY_SIGNING_KEY_JWK_BASE64 d
 
-FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64=$(engendreCleJwk)
-verifieCleJwk "$FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64" FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64 qi
+FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64=$(generateJwkKey)
+verifyJwkKey "$FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64" FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64 qi
 
-DEMO_SIGNING_KEY_JWK_BASE64=$(engendreCleJwkEc)
-verifieCleJwk "$DEMO_SIGNING_KEY_JWK_BASE64" DEMO_SIGNING_KEY_JWK_BASE64 d
+DEMO_SIGNING_KEY_JWK_BASE64=$(generateEcJwkKey)
+verifyJwkKey "$DEMO_SIGNING_KEY_JWK_BASE64" DEMO_SIGNING_KEY_JWK_BASE64 d
 
 export PRIVATE_KEY_JWK_BASE64 DELIVERY_SIGNING_KEY_JWK_BASE64 FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64
 export DEMO_SIGNING_KEY_JWK_BASE64
 
 # A line stripped of its indentation, so that the continuation of an end-of-line
 # comment reads like the comment it continues.
-deblanchi() {
+stripIndent() {
   printf '%s' "${1#"${1%%[![:space:]]*}"}"
 }
 
@@ -270,31 +270,31 @@ deblanchi() {
 # downstream would catch, scripts/check_environment.sh reading the templates
 # through the same character class and not considering such a line a
 # declaration either.
-ecrisDepuisLeGabarit() {
-  fichier="${1%.template}"
-  : > "$fichier"
-  enAttente=""
+writeFromTemplate() {
+  file="${1%.template}"
+  : > "$file"
+  pending=""
 
-  while IFS= read -r ligne || [ -n "$ligne" ]; do
-    nu=$(deblanchi "$ligne")
+  while IFS= read -r line || [ -n "$line" ]; do
+    bare=$(stripIndent "$line")
 
-    if [ -z "$nu" ]; then
-      enAttente="oui"
+    if [ -z "$bare" ]; then
+      pending="oui"
       continue
     fi
 
-    case "$nu" in
+    case "$bare" in
       '#'*) continue ;;
     esac
 
-    cle="${ligne%%=*}"
-    case "$ligne" in
+    key="${line%%=*}"
+    case "$line" in
       *=*) ;;
-      *) cle="" ;;
+      *) key="" ;;
     esac
-    case "$cle" in
+    case "$key" in
       '' | *[!A-Z_0-9]*)
-        echo "❌ $1 : « $ligne » n'est ni de la prose ni une déclaration." >&2
+        echo "❌ $1 : « $line » n'est ni de la prose ni une déclaration." >&2
         echo "   Une déclaration s'écrit NOM=valeur, sans espace autour du \`=\`," >&2
         echo "   en majuscules, chiffres et tirets bas ; une ligne de prose commence" >&2
         echo "   par un \`#\`. Toute autre forme serait écartée sans que rien ne le dise." >&2
@@ -302,16 +302,16 @@ ecrisDepuisLeGabarit() {
         ;;
     esac
 
-    valeur=$(valeurEffective "$cle" "$1")
+    value=$(effectiveValue "$key" "$1")
 
-    [ -z "$enAttente" ] || printf '\n' >> "$fichier"
-    enAttente=""
-    printf '%s=%s\n' "$cle" "$valeur" >> "$fichier"
+    [ -z "$pending" ] || printf '\n' >> "$file"
+    pending=""
+    printf '%s=%s\n' "$key" "$value" >> "$file"
   done < "$1"
 }
 
-for gabarit in .env*.template; do
-  ecrisDepuisLeGabarit "$gabarit"
+for template in .env*.template; do
+  writeFromTemplate "$template"
 done
 
 # The pair judged at the top, once the file it belongs in exists.
@@ -324,4 +324,4 @@ done
 # rule that writes them, and it costs a `grep` per variable.
 REMEDY="Corriger la ligne fautive du template, ou scripts/ci/prepare_environment.sh." scripts/check_environment.sh
 
-echo "Fichiers$FICHIERS écrits."
+echo "Fichiers$FILES écrits."
