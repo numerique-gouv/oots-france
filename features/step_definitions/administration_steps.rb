@@ -82,7 +82,7 @@ Alors('la page offre les tuiles {string}') do |tiles|
   expect(page.all('.fr-tile__title').map { |tile| tile.text.strip }).to eq(tiles.split(' et '))
 end
 
-HEADER_ENTRIES = %w[directories journal jobs demo].map { |entry| I18n.t("layouts.entete.#{entry}") }.freeze
+HEADER_ENTRIES = %w[directories journal jobs demo].map { |entry| I18n.t("layouts.header.#{entry}") }.freeze
 
 Alors("l'en-tête offre les liens {string} seulement") do |links|
   offered = links.split(/, | et /)
@@ -147,7 +147,7 @@ Quand("l'administrateur suit l'entrée « Démo » du menu") do
   stub_code_list
   stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_t1_fr')
   visit admin_root_path
-  click_link I18n.t('layouts.entete.demo')
+  click_link I18n.t('layouts.header.demo')
 end
 
 # The screen the line is chosen on, in the order France prefers them.
@@ -205,7 +205,7 @@ end
 
 Quand("il filtre sur l'échange {word}") do |nationality|
   fill_in I18n.t('admin.journal.attributes.exchange_id'), with: exchange_named(nationality).exchange_id
-  click_button I18n.t('admin.journal.filtre.submit')
+  click_button I18n.t('admin.journal.filter.submit')
 end
 
 # The listing abbreviates both identifiers — two UUIDs a row would leave no

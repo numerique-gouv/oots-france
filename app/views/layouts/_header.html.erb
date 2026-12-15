@@ -1,8 +1,8 @@
 <%= render SiteHeaderComponent.new(
       logo_text: t('layouts.logo_html'),
       title: t('layouts.application.name'),
-      badge: t('layouts.entete.badge'),
-      tagline: t('layouts.entete.tagline'),
+      badge: t('layouts.header.badge'),
+      tagline: t('layouts.header.tagline'),
       href: root_path,
     ) do |header| %>
   <% if presentation_page? %>
@@ -13,38 +13,38 @@
          concerned: "#{anchor_base}#concerne", available_evidence: available_evidence_index_path,
          connecting: onboarding_path, developers: developers_path,
          faq: "#{anchor_base}#faq" }.each do |section, path| %>
-      <% header.with_direct_link_simple(title: t("layouts.entete.navigation.#{section}"), path:) %>
+      <% header.with_direct_link_simple(title: t("layouts.header.navigation.#{section}"), path:) %>
     <% end %>
     <% if Demo::Entrance::PUBLIC.open? %>
-      <% header.with_direct_link_simple(title: t('layouts.entete.navigation.demo'), path: demonstration_root_path) %>
+      <% header.with_direct_link_simple(title: t('layouts.header.navigation.demo'), path: demonstration_root_path) %>
     <% end %>
   <% end %>
   <%# The tools of the public site, and of the service provider's space until
       its agent signs in: the space sits between the contact and the console. %>
   <% if presentation_page? || (provider_space_page? && provider_agent.nil?) %>
-    <% header.with_tool_link(title: t('layouts.entete.contact'), path: team_mail_address,
+    <% header.with_tool_link(title: t('layouts.header.contact'), path: team_mail_address,
          html_attributes: { class: 'fr-icon-mail-line' }) %>
-    <% header.with_tool_link(title: t('layouts.entete.provider_space'), path: provider_space_root_path,
+    <% header.with_tool_link(title: t('layouts.header.provider_space'), path: provider_space_root_path,
          html_attributes: { class: 'fr-icon-building-line', 'aria-current': ('page' if provider_space_page?) }.compact) %>
-    <% header.with_tool_link(title: t('layouts.entete.admin_space'), path: admin_root_path,
+    <% header.with_tool_link(title: t('layouts.header.admin_space'), path: admin_root_path,
          html_attributes: { class: 'fr-btn--account' }) %>
   <% end %>
   <% if provider_space_page? && provider_agent %>
     <% header.with_custom_tool_link do %>
       <%= tag.p provider_agent.email, class: 'fr-btn fr-icon-account-circle-line',
-            title: t('layouts.entete.signed_in_as', email: provider_agent.email) %>
+            title: t('layouts.header.signed_in_as', email: provider_agent.email) %>
     <% end %>
     <% header.with_custom_tool_link do %>
-      <%= button_to t('layouts.entete.sign_out'), provider_space_session_path, method: :delete, class: 'fr-btn' %>
+      <%= button_to t('layouts.header.sign_out'), provider_space_session_path, method: :delete, class: 'fr-btn' %>
     <% end %>
   <% end %>
   <% if admin_section? %>
-    <% header.with_direct_link_simple(title: t('layouts.entete.directories'), path: admin_common_services_root_path) %>
+    <% header.with_direct_link_simple(title: t('layouts.header.directories'), path: admin_common_services_root_path) %>
     <% if named_administrator? %>
-      <% header.with_direct_link_simple(title: t('layouts.entete.journal'), path: admin_journal_root_path) %>
-      <% header.with_direct_link_simple(title: t('layouts.entete.jobs'), path: admin_jobs_path) %>
+      <% header.with_direct_link_simple(title: t('layouts.header.journal'), path: admin_journal_root_path) %>
+      <% header.with_direct_link_simple(title: t('layouts.header.jobs'), path: admin_jobs_path) %>
     <% end %>
-    <% header.with_direct_link_simple(title: t('layouts.entete.demo'), path: admin_demo_root_path) %>
+    <% header.with_direct_link_simple(title: t('layouts.header.demo'), path: admin_demo_root_path) %>
 
     <%# The agent signed in, as the DSFR header shows an account: an icon and a
         name among the quick access links. Not a link, there being no account
@@ -52,7 +52,7 @@
     <% if signed_in_email %>
       <% header.with_custom_tool_link do %>
         <%= tag.p signed_in_email, class: 'fr-btn fr-icon-account-circle-line',
-              title: t('layouts.entete.signed_in_as', email: signed_in_email) %>
+              title: t('layouts.header.signed_in_as', email: signed_in_email) %>
       <% end %>
     <% end %>
     <%# `button_to`, because the application embarks neither Turbo nor
@@ -60,7 +60,7 @@
         custom tool link rather than `with_tool_link`, whose component renders an
         `<a>` and nothing else. %>
     <% header.with_custom_tool_link do %>
-      <%= button_to t('layouts.entete.sign_out'), admin_session_path, method: :delete, class: 'fr-btn' %>
+      <%= button_to t('layouts.header.sign_out'), admin_session_path, method: :delete, class: 'fr-btn' %>
     <% end %>
   <% end %>
 <% end %>

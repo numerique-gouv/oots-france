@@ -47,7 +47,7 @@
   <body>
     <%= dsfr_skiplink(label: t('layouts.application.skiplink'),
       links: [link_to(t('layouts.application.skiplink_content'), '#contenu')]) %>
-    <%= render 'layouts/entete' %>
+    <%= render 'layouts/header' %>
     <% if public_demonstration? %>
       <div class="fr-notice fr-notice--info">
         <div class="fr-container">
@@ -74,7 +74,7 @@
       </div>
     <% end %>
 
-    <%= render 'layouts/pied_de_page' %>
+    <%= render 'layouts/footer' %>
 
     <%# No theme switcher is offered: `data-fr-scheme="system"` follows the one
         the system sets, with no JavaScript. That is what lets us leave out the

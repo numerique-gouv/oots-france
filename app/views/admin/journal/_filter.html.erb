@@ -5,7 +5,7 @@
     alignment would lift the field in error above its neighbours. %>
 <%= form_with url: url, method: :get, class: 'fr-mb-4w' do |form| %>
   <fieldset class="fr-fieldset">
-    <legend class="fr-fieldset__legend"><%= t('admin.journal.filtre.legend') %></legend>
+    <legend class="fr-fieldset__legend"><%= t('admin.journal.filter.legend') %></legend>
 
     <div class="fr-fieldset__element">
       <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--top">
@@ -14,7 +14,7 @@
             <%= form.label :event_type, t('admin.journal.attributes.event_type'), class: 'fr-label' %>
             <%= form.select :event_type,
                   AuditEvent::EVENT_TYPES.map { |type| [t("admin.journal.event_types.#{type}"), type] },
-                  { include_blank: t('admin.journal.filtre.all'), selected: filter.event_type },
+                  { include_blank: t('admin.journal.filter.all'), selected: filter.event_type },
                   class: 'fr-select',
                   **field_error_attributes(filter.errors, :event_type) %>
             <%= field_error_messages(filter.errors, :event_type) %>
@@ -23,7 +23,7 @@
 
         <div class="fr-col-12 fr-col-md-3">
           <div class="<%= field_group_class('fr-input-group', filter.errors, :country_code) %>">
-            <% country_hint = t('admin.filtre.country_hint') %>
+            <% country_hint = t('admin.journal.filter.country_hint') %>
             <%= form.label :country_code, t('admin.journal.attributes.country_code'), class: 'fr-label' %>
             <%= form.text_field :country_code, value: filter.country_code,
                   class: 'fr-input', maxlength: 2, placeholder: 'FI',
@@ -81,7 +81,7 @@
       <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--top">
         <div class="fr-col-12 fr-col-md-3">
           <div class="<%= field_group_class('fr-input-group', filter.errors, :depuis) %>">
-            <%= form.label :depuis, t('admin.journal.filtre.since'), class: 'fr-label' %>
+            <%= form.label :depuis, t('admin.journal.filter.since'), class: 'fr-label' %>
             <%= form.date_field :depuis, value: filter.depuis, class: 'fr-input',
                   **field_error_attributes(filter.errors, :depuis) %>
             <%= field_error_messages(filter.errors, :depuis) %>
@@ -90,7 +90,7 @@
 
         <div class="fr-col-12 fr-col-md-3">
           <div class="<%= field_group_class('fr-input-group', filter.errors, :jusqu_a) %>">
-            <%= form.label :jusqu_a, t('admin.journal.filtre.until'), class: 'fr-label' %>
+            <%= form.label :jusqu_a, t('admin.journal.filter.until'), class: 'fr-label' %>
             <%= form.date_field :jusqu_a, value: filter.jusqu_a, class: 'fr-input',
                   **field_error_attributes(filter.errors, :jusqu_a) %>
             <%= field_error_messages(filter.errors, :jusqu_a) %>
@@ -98,8 +98,8 @@
         </div>
 
         <div class="fr-col-12 fr-col-md fr-mt-md-4w">
-          <button type="submit" class="fr-btn fr-mr-2w"><%= t('admin.journal.filtre.submit') %></button>
-          <%= link_to t('admin.journal.filtre.reset'), url, class: 'fr-btn fr-btn--secondary' %>
+          <button type="submit" class="fr-btn fr-mr-2w"><%= t('admin.journal.filter.submit') %></button>
+          <%= link_to t('admin.journal.filter.reset'), url, class: 'fr-btn fr-btn--secondary' %>
         </div>
       </div>
     </div>

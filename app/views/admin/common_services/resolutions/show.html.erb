@@ -6,7 +6,7 @@
 
 <p class="fr-text--lead fr-col-12 fr-col-md-8"><%= t('admin.common_services.resolutions.show.lead') %></p>
 
-<%= render 'admin/erreurs', errors: @question.errors %>
+<%= render 'admin/errors', errors: @question.errors %>
 
 <%# `dsfr-view-components` ships no form component. %>
 <%= form_with url: admin_common_services_resolution_path, method: :get, class: 'fr-mb-4w' do |form| %>
