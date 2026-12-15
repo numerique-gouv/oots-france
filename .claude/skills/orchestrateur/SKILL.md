@@ -111,7 +111,7 @@ Le `description` nomme l'instance dans le panneau d'agents ; sans lui, trois ouv
 
 **Quand un ouvrier conteste son ticket, il a souvent raison** : le ticket n'est pas la spécification, et il a lu le chapitre. **Consigne l'écart sur le ticket** (`save_comment`), sinon le suivant refait le détour ; si la contestation ne tient pas, dis pourquoi en citant ce qui tranche.
 
-**Chaque PR et chaque ticket que tu cites se nomme par son titre en gras, puis son lien** — à chaque message, rappel et ligne de cloche compris ; la règle est dans `CLAUDE.md` § Git conventions.
+**Chaque travail que tu cites se nomme par son issue — identifiant et titre de l'issue en gras, puis le lien Linear —, jamais par le numéro de sa PR**, à chaque message, rappel et ligne de cloche compris : « **OOTS-425 — Faire échouer dans GoodJob un job de balayage…** ([OOTS-425](https://linear.app/pole-api/issue/OOTS-425)) est livrée », pas « #524 est verte ». Le titre est celui de l'issue (ligne `Ticket :` du verdict), pas celui de la PR. Le lien de la PR ne vient qu'en second, quand il faut l'ouvrir. La règle est dans `CLAUDE.md` § Git conventions.
 
 **Un compte rendu de livraison donne les adresses à consulter, dès que quelque chose se regarde** — recopiées dans ton compte rendu, jamais « les URL sont dans son rapport », que l'utilisateur ne voit pas ; chacune entière et avec ce qu'on y regarde, comme `adresse-ecran` les rend, et un `303` est normal, la console est protégée. Les écrans disparaissent avec le worktree : donne-les avant de ranger.
 
