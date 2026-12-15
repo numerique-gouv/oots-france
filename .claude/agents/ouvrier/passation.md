@@ -2,7 +2,7 @@
 
 Lu à chaque frontière de volet, avant d'ouvrir le suivant.
 
-Ce qui te protège est continu, et tient en deux gestes après **chaque** volet livré, avant d'ouvrir le suivant :
+Après **chaque** volet livré, fais deux gestes, avant d'ouvrir le suivant :
 
 1. **pousse** — un commit qui n'existe que dans ton worktree est un commit qu'un `git worktree remove` malheureux emporte ;
 2. **mets ta passation à jour** — pas à la fin, à chaque frontière.
