@@ -114,10 +114,10 @@ RSpec.describe CommonServicesInstance do
 
   context 'when the environment names the instance' do
     around do |example|
-      ENV['URL_BASE_DATA_SERVICE_DIRECTORY'] = 'http://web:4001/dsd'
+      ENV['DATA_SERVICE_DIRECTORY_BASE_URL'] = 'http://web:4001/dsd'
       example.run
     ensure
-      ENV.delete('URL_BASE_DATA_SERVICE_DIRECTORY')
+      ENV.delete('DATA_SERVICE_DIRECTORY_BASE_URL')
     end
 
     it 'answers that address' do
@@ -209,7 +209,7 @@ RSpec.describe CommonServicesInstance do
     it 'refuses an environment chapter 3.4 does not name, naming the variable' do
       allow(Settings).to receive(:common_services_environment).and_return('uat')
 
-      expect { certificates('FR') }.to raise_error(ConfigurationError, /ENVIRONNEMENT_SERVICES_COMMUNS/)
+      expect { certificates('FR') }.to raise_error(ConfigurationError, /COMMON_SERVICES_ENVIRONMENT/)
     end
 
     it 'are those declared for Italy in production, the deployment exchanging there' do

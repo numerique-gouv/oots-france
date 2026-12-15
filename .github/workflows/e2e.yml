@@ -41,10 +41,10 @@ jobs:
     # the first, put on the gateway's pushes by the second, and checked by the
     # application against the file.
     env:
-      MOT_DE_PASSE_API_REST: 'Ci-OotsFrance-2026!'
-      MOT_DE_PASSE_KEYSTORE_TRUSTSTORE: test123
+      DOMIBUS_PASSWORD: 'Ci-OotsFrance-2026!'
+      KEYSTORE_TRUSTSTORE_PASSWORD: test123
       PORT_OOTS_FRANCE: 3000
-      MOT_DE_PASSE_NOTIFICATION_DOMIBUS: 'Push-OotsFrance-2026!'
+      GATEWAY_NOTIFICATION_PASSWORD: 'Push-OotsFrance-2026!'
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,8 +144,8 @@ jobs:
         # keystore just loaded kept, the notification block written once.
         run: |
           set -o pipefail
-          env -u MOT_DE_PASSE_API_REST -u MOT_DE_PASSE_KEYSTORE_TRUSTSTORE \
-            -u PORT_OOTS_FRANCE -u MOT_DE_PASSE_NOTIFICATION_DOMIBUS \
+          env -u DOMIBUS_PASSWORD -u KEYSTORE_TRUSTSTORE_PASSWORD \
+            -u PORT_OOTS_FRANCE -u GATEWAY_NOTIFICATION_PASSWORD \
             scripts/configure_domibus.sh | tee rejeu.log
           grep -q 'keystore et truststore conservés, PMode conservé' rejeu.log
           BLOCS=$(docker compose exec -T domibus \

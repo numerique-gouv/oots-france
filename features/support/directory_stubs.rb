@@ -24,5 +24,5 @@ require Rails.root.join('spec/support/directory_snapshots')
 World(Fixtures, DirectoryStubs, DirectorySnapshots)
 
 Before('not @bout_en_bout') do
-  ENV['URL_BASE_EVIDENCE_BROKER'] ||= "#{DirectoryStubs::ACCEPTANCE}/eb/"
+  ENV['EVIDENCE_BROKER_BASE_URL'] ||= "#{DirectoryStubs::ACCEPTANCE}/eb/"
 end

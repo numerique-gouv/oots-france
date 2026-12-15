@@ -10,7 +10,7 @@ RSpec.describe 'scripts/check_secrets.sh' do
   let(:secrets) do
     root.join('scripts/secret_variables').readlines.filter_map { |line| line[/\A([A-Z_0-9]+)\s/, 1] }
   end
-  let(:public_token) { template_value('JETON_API_PARTICULIER') }
+  let(:public_token) { template_value('API_PARTICULIER_TOKEN') }
 
   def template_value(name)
     root.glob('.env*.template').each do |template|
@@ -50,23 +50,23 @@ RSpec.describe 'scripts/check_secrets.sh' do
 
   # CA21.
   it 'admet le jeton public du staging à côté de l’adresse du staging' do
-    output, status = verdict_with('JETON_API_PARTICULIER' => public_token)
+    output, status = verdict_with('API_PARTICULIER_TOKEN' => public_token)
 
     expect(status).to be_success, output
   end
 
   it 'refuse le jeton public à côté de toute autre adresse' do
-    output, status = verdict_with('JETON_API_PARTICULIER' => public_token,
-      'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr')
+    output, status = verdict_with('API_PARTICULIER_TOKEN' => public_token,
+      'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr')
 
     expect(status).not_to be_success
-    expect(output).to include('JETON_API_PARTICULIER porte encore la valeur de développement')
+    expect(output).to include('API_PARTICULIER_TOKEN porte encore la valeur de développement')
   end
 
   # CA9.
   it 'admet le jeton public à côté du staging écrit avec une barre finale' do
-    output, status = verdict_with('JETON_API_PARTICULIER' => public_token,
-      'URL_API_PARTICULIER' => "#{template_value('URL_API_PARTICULIER')}/")
+    output, status = verdict_with('API_PARTICULIER_TOKEN' => public_token,
+      'API_PARTICULIER_URL' => "#{template_value('API_PARTICULIER_URL')}/")
 
     expect(status).to be_success, output
   end
@@ -74,50 +74,50 @@ RSpec.describe 'scripts/check_secrets.sh' do
   describe 'le faux FranceConnect+ sur un déploiement de production' do
     # CA5.
     it 'le refuse sur les annuaires de production' do
-      output, status = verdict_with('JETON_API_PARTICULIER' => public_token, 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod')
+      output, status = verdict_with('API_PARTICULIER_TOKEN' => public_token, 'COMMON_SERVICES_ENVIRONMENT' => 'prod')
 
       expect(status).not_to be_success
       expect(output).to include('le faux FranceConnect+ est déclaré sur un déploiement de production',
-        'ENVIRONNEMENT_SERVICES_COMMUNS=prod', 'vider URL_FAUX_FRANCE_CONNECT.')
+        'COMMON_SERVICES_ENVIRONMENT=prod', 'vider FAKE_FRANCE_CONNECT_ISSUER.')
     end
 
     it 'le refuse à côté d’une autre API Particulier' do
-      output, status = verdict_with('JETON_API_PARTICULIER' => 'jeton-datapass',
-        'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr')
+      output, status = verdict_with('API_PARTICULIER_TOKEN' => 'jeton-datapass',
+        'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr')
 
       expect(status).not_to be_success
-      expect(output).to include('le faux FranceConnect+ est déclaré', 'URL_API_PARTICULIER hors du staging')
+      expect(output).to include('le faux FranceConnect+ est déclaré', 'API_PARTICULIER_URL hors du staging')
     end
 
     it 'lit les annuaires de production quelle que soit leur casse' do
-      output, status = verdict_with('JETON_API_PARTICULIER' => public_token, 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'PROD')
+      output, status = verdict_with('API_PARTICULIER_TOKEN' => public_token, 'COMMON_SERVICES_ENVIRONMENT' => 'PROD')
 
       expect(status).not_to be_success
-      expect(output).to include('ENVIRONNEMENT_SERVICES_COMMUNS=prod')
+      expect(output).to include('COMMON_SERVICES_ENVIRONMENT=prod')
     end
 
     it 'nomme les deux marqueurs à la fois' do
-      output, status = verdict_with('JETON_API_PARTICULIER' => 'jeton-datapass', 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
-        'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr')
+      output, status = verdict_with('API_PARTICULIER_TOKEN' => 'jeton-datapass', 'COMMON_SERVICES_ENVIRONMENT' => 'prod',
+        'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr')
 
       expect(status).not_to be_success
-      expect(output).to include('ENVIRONNEMENT_SERVICES_COMMUNS=prod, URL_API_PARTICULIER hors du staging')
+      expect(output).to include('COMMON_SERVICES_ENVIRONMENT=prod, API_PARTICULIER_URL hors du staging')
     end
 
     # RG7: the secret of the fake is read in the code, and an example that
     # finds it proves the reading — an empty one would never be refused.
     it 'refuse le vrai déclaré avec le secret du faux' do
-      output, status = verdict_with({ 'JETON_API_PARTICULIER' => public_token }
-        .merge(only_the_real_france_connect, 'SECRET_CLIENT_VRAI_FRANCE_CONNECT' => FranceConnectInstance::FAKE_CLIENT_SECRET))
+      output, status = verdict_with({ 'API_PARTICULIER_TOKEN' => public_token }
+        .merge(only_the_real_france_connect, 'REAL_FRANCE_CONNECT_CLIENT_SECRET' => FranceConnectInstance::FAKE_CLIENT_SECRET))
 
       expect(status).not_to be_success
-      expect(output).to include('SECRET_CLIENT_VRAI_FRANCE_CONNECT porte le secret que app/models/france_connect_instance.rb publie')
+      expect(output).to include('REAL_FRANCE_CONNECT_CLIENT_SECRET porte le secret que app/models/france_connect_instance.rb publie')
     end
 
     it 'admet la production qui ne déclare que le vrai' do
-      output, status = verdict_with({ 'JETON_API_PARTICULIER' => 'jeton-datapass',
-                                      'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
-                                      'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr' }
+      output, status = verdict_with({ 'API_PARTICULIER_TOKEN' => 'jeton-datapass',
+                                      'COMMON_SERVICES_ENVIRONMENT' => 'prod',
+                                      'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr' }
         .merge(only_the_real_france_connect))
 
       expect(status).to be_success, output
@@ -127,11 +127,11 @@ RSpec.describe 'scripts/check_secrets.sh' do
   # CA14: the password of the owner of the database is written once, and so
   # named once.
   it 'refuse toujours une autre valeur de développement, le mot de passe de la base sous son seul nom' do
-    output, status = verdict_with('JETON_API_PARTICULIER' => public_token,
-      'MOT_DE_PASSE_BASE_DE_DONNEES' => template_value('MOT_DE_PASSE_BASE_DE_DONNEES'))
+    output, status = verdict_with('API_PARTICULIER_TOKEN' => public_token,
+      'DATABASE_PASSWORD' => template_value('DATABASE_PASSWORD'))
 
     expect(status).not_to be_success
-    expect(output).to include('.env : MOT_DE_PASSE_BASE_DE_DONNEES porte encore la valeur de développement')
+    expect(output).to include('.env : DATABASE_PASSWORD porte encore la valeur de développement')
     expect(output.scan('porte encore la valeur de développement').size).to eq(1)
   end
 end

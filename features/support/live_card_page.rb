@@ -6,7 +6,7 @@
 # itself — the identification, the preview space, the way back — stays with it
 # and may have rewritten them.
 #
-# No Capybara server: the stack serves the page, at `URL_OOTS_FRANCE`, and the
+# No Capybara server: the stack serves the page, at `OOTS_FRANCE_URL`, and the
 # card from the loop address beside it (`Demo::CardOrigin`).
 module LiveCardPage
   CARD_FRAME = 'oots-justificatif iframe'.freeze

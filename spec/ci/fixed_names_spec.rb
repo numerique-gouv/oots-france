@@ -34,11 +34,11 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
     # CA13: one line of `.env`, reaching the image that creates the owner and
     # every service of the application, under the name the application reads.
     it 'take the one password `.env` gives, on both sides' do
-      line = '${MOT_DE_PASSE_BASE_DE_DONNEES:?à renseigner dans .env, cf. .env.template}'
+      line = '${DATABASE_PASSWORD:?à renseigner dans .env, cf. .env.template}'
 
       expect(image.fetch('POSTGRES_PASSWORD')).to eq(line)
       %w[web worker test].each do |service|
-        expect(composition.dig('services', service, 'environment')).to include("MOT_DE_PASSE_BASE_DE_DONNEES=#{line}")
+        expect(composition.dig('services', service, 'environment')).to include("DATABASE_PASSWORD=#{line}")
       end
     end
 

@@ -1857,7 +1857,7 @@ fr:
       identifier: "Identifiant du justificatif : %{id}"
       unknown_subject: "Sujet de justificatif d'un type que le document ne sait pas décrire : « %{type} »."
     evidence_request_builder:
-      return_location_too_long: "L'adresse de retour compte %{length} caractères, quand le slot ReturnLocation en admet %{limit} (chapitre 4.5.1 des TDD) : URL_OOTS_FRANCE est trop longue."
+      return_location_too_long: "L'adresse de retour compte %{length} caractères, quand le slot ReturnLocation en admet %{limit} (chapitre 4.5.1 des TDD) : OOTS_FRANCE_URL est trop longue."
       unknown_subject: "Sujet de justificatif d'un type que la requête ne sait pas écrire : « %{type} »."
     evidence_subject_builder:
       unknown_subject: "Sujet de justificatif d'un type que la réponse ne sait pas écrire : « %{type} »."
@@ -1914,7 +1914,7 @@ fr:
       no_record: "Aucun enregistrement NAPTR pour « %{name} »."
       unreadable_record: "Enregistrement NAPTR illisible pour « %{name} » : %{record}."
       insecure_record: "Enregistrement NAPTR pour « %{name} » hors https : %{uri}."
-      unknown_environment: "Aucun truststore de la Commission pour l'environnement des annuaires « %{environment} » : ENVIRONNEMENT_SERVICES_COMMUNS vaut acc ou prod."
+      unknown_environment: "Aucun truststore de la Commission pour l'environnement des annuaires « %{environment} » : COMMON_SERVICES_ENVIRONMENT vaut acc ou prod."
     common_services_query:
       unreachable: "Annuaire injoignable (%{url}) : %{error}."
       not_cached: "Réponse d'annuaire non mise en cache (%{url}) : %{error}"
@@ -2237,7 +2237,7 @@ fr:
       # seule chose que l'exploitant ait à corriger.
       france_connect_algorithm: "La clé de la démarche déclare l'algorithme « %{algorithm} » : FranceConnect+ n'accepte que %{expected}."
       france_connect_algorithm_absent: "La clé de la démarche ne déclare aucun algorithme : FranceConnect+ n'accepte que %{expected}, et une clé JWK n'en porte un que si on l'y écrit."
-      france_connect_key_unreadable: "CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64 ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
+      france_connect_key_unreadable: "FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64 ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
       # Le vrai FranceConnect+ se déclare par ses trois variables, le faux par
       # sa seule adresse, et la démarche en veut au moins un. Les deux refus
       # nomment toutes les variables en cause d'un coup : en corriger une pour

@@ -248,7 +248,7 @@ def etat_de_l_echange
     'Authorization' => "Bearer #{token}").body)
 end
 
-def oots_france_url = ENV.fetch('URL_OOTS_FRANCE')
+def oots_france_url = ENV.fetch('OOTS_FRANCE_URL')
 
 # Where the fake requester listens: a name of the docker network, the evidence
 # being delivered by the worker, which runs in another container.

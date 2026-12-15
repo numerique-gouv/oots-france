@@ -323,8 +323,8 @@ RSpec.describe EvidenceProvision::Answer do
       # On a deployment the configuration names the provider France publishes
       # at the Data Service Directory, scheme included.
       it 'answers under the scheme the configuration declares' do
-        with_environment('IDENTIFIANT_FOURNISSEUR_FRANCAIS' => PUBLISHED_ID,
-          'TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => PUBLISHED_SCHEME) do
+        with_environment('FRENCH_PROVIDER_ID' => PUBLISHED_ID,
+          'FRENCH_PROVIDER_ID_SCHEME' => PUBLISHED_SCHEME) do
           answer
         end
 

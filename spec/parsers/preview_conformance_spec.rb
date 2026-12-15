@@ -56,7 +56,7 @@ RSpec.describe PreviewConformance do
     end
 
     context 'when this deployment runs in https' do
-      before { stub_const('ENV', ENV.to_h.merge('URL_OOTS_FRANCE' => 'https://oots.example')) }
+      before { stub_const('ENV', ENV.to_h.merge('OOTS_FRANCE_URL' => 'https://oots.example')) }
 
       it 'refuses a ReturnLocation in http, under R-EDM-REQ-C120' do
         expect { carrying(preview_slots('https://oots.example/p', 'http://portail.example')).validate! }

@@ -194,7 +194,7 @@ Ce que le faux rend, refuse, vérifie et enchaîne vient du [code source de Fran
 
 Un **processus fils**, lancé par le `BeforeAll` de `features/support/env.rb` et arrêté par l'`AfterAll` : il tourne à côté des scénarios, aucune étape ne le monte, et ce que le scénario lui commande — la rotation de ses clés de signature, le vieillissement d'un code d'autorisation — passe par une surface HTTP, hors de son processus. C'est ce qui permettra à la pile locale de le lancer elle-même sans que le scénario en démarre un second.
 
-Le lancement tient à deux conditions. `URL_FAUX_FRANCE_CONNECT` doit être renseignée — le profil par défaut tourne sur un runner nu, sans `.env` : il n'en démarre donc aucun — et **rien ne doit déjà répondre à cette adresse**, auquel cas le scénario pilote celui qui tourne. Le coût est de l'ordre de la seconde : un WEBrick et un bundle à charger, aucune image, aucun réseau sortant.
+Le lancement tient à deux conditions. `FAKE_FRANCE_CONNECT_ISSUER` doit être renseignée — le profil par défaut tourne sur un runner nu, sans `.env` : il n'en démarre donc aucun — et **rien ne doit déjà répondre à cette adresse**, auquel cas le scénario pilote celui qui tourne. Le coût est de l'ordre de la seconde : un WEBrick et un bundle à charger, aucune image, aucun réseau sortant.
 
 ### Les identités de test
 
@@ -233,7 +233,7 @@ L'identifiant interne d'une identité saisie sans identifiant ne sort jamais du 
 
 ### Déclarer le faux, le vrai, ou les deux
 
-La démarche ne connaît FranceConnect+ **que par son document de découverte** : déclarer l'un ou l'autre est un changement de variables d'environnement, et rien dans le code. Le faux du dépôt se déclare par sa seule adresse, `URL_FAUX_FRANCE_CONNECT`, ses identifiants étant les constantes `FranceConnectInstance::FAKE_CLIENT_ID` et `FAKE_CLIENT_SECRET` ; le vrai par trois, `URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT` et `SECRET_CLIENT_VRAI_FRANCE_CONNECT` ; l'adresse est chaque fois l'*issuer* dont la découverte est déduite. **L'accueil de la démarche offre un bouton d'identification par FranceConnect+ déclaré**, et un déploiement peut donc les porter tous les deux : montrer le parcours sur des identités de test et l'éprouver contre le bac à sable ne demande plus de le reconfigurer entre les deux.
+La démarche ne connaît FranceConnect+ **que par son document de découverte** : déclarer l'un ou l'autre est un changement de variables d'environnement, et rien dans le code. Le faux du dépôt se déclare par sa seule adresse, `FAKE_FRANCE_CONNECT_ISSUER`, ses identifiants étant les constantes `FranceConnectInstance::FAKE_CLIENT_ID` et `FAKE_CLIENT_SECRET` ; le vrai par trois, `REAL_FRANCE_CONNECT_ISSUER`, `REAL_FRANCE_CONNECT_CLIENT_ID` et `REAL_FRANCE_CONNECT_CLIENT_SECRET` ; l'adresse est chaque fois l'*issuer* dont la découverte est déduite. **L'accueil de la démarche offre un bouton d'identification par FranceConnect+ déclaré**, et un déploiement peut donc les porter tous les deux : montrer le parcours sur des identités de test et l'éprouver contre le bac à sable ne demande plus de le reconfigurer entre les deux.
 
 Un jeu renseigné à moitié refuse le démarrage en nommant les variables manquantes, et une configuration qui n'en renseigne aucun aussi : une carte qui mène à un refus certain mentirait, et aucune carte sans un mot laisserait la démonstration sans porte d'entrée.
 
@@ -270,13 +270,13 @@ Le test vérifie ces points avant de commencer et échoue sur un message explici
 
 | Variable | Valeur attendue |
 | --- | --- |
-| `AVEC_REQUETE_PIECE_JUSTIFICATIVE` | `true`, sinon l'API répond `501` |
-| `URL_FAUX_FRANCE_CONNECT` | l'adresse à laquelle le faux FranceConnect+ répond, de la forme `<schéma>://<hôte>[:<port>]/api/v2` ; c'est son *issuer*, celle dont il compose chaque endpoint de sa découverte, et celle que la démarche appelle. Le port qu'il **écoute** est `PORT_FAUX_FRANCE_CONNECT` quand la composition le lui passe, et celui de cette adresse sinon — les deux ne diffèrent que derrière un frontal qui termine TLS. Laissée vide, le service refuse de démarrer et les scénarios d'identification échouent |
-| `URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT`, `SECRET_CLIENT_VRAI_FRANCE_CONNECT` | **vides** : le bac à sable exige un domaine déclaré, que ni la pile locale ni l'intégration continue n'ont |
-| `URL_PROCONNECT`, `IDENTIFIANT_CLIENT_PROCONNECT`, `SECRET_CLIENT_PROCONNECT` | **vides**, comme `.env.oots.template` les écrit : la console s'ouvre sans ProConnect ; `DOMAINES_AGENTS_PROCONNECT` à `numerique.gouv.fr` |
-| `URL_BASE_EVIDENCE_BROKER`, `URL_BASE_DATA_SERVICE_DIRECTORY` | **vides**, faute de quoi elles remplacent la découverte DNS |
-| `ENVIRONNEMENT_SERVICES_COMMUNS` | `acc` : le segment d'environnement du nom NAPTR à résoudre, le pays d'une requête qui n'en nomme pas étant la France ; une requête qui en nomme un résout celui de ce pays. Il nomme aussi le truststore de l'instance de la Commission, `config/certificats/services_communs_acc.pem` ; les réponses d'une instance qu'un État membre tient se vérifient contre les certificats que `CommonServicesInstance` déclare pour elle |
-| `URL_API_PARTICULIER`, `JETON_API_PARTICULIER` | les valeurs de `.env.oots.template` : le bac à sable d'API Particulier et son jeton public, que les scénarios du statut étudiant joignent pour de bon — la pile doit sortir sur Internet ([README](../README.md)) |
+| `EVIDENCE_REQUEST_ENABLED` | `true`, sinon l'API répond `501` |
+| `FAKE_FRANCE_CONNECT_ISSUER` | l'adresse à laquelle le faux FranceConnect+ répond, de la forme `<schéma>://<hôte>[:<port>]/api/v2` ; c'est son *issuer*, celle dont il compose chaque endpoint de sa découverte, et celle que la démarche appelle. Le port qu'il **écoute** est `PORT_FAKE_FRANCE_CONNECT` quand la composition le lui passe, et celui de cette adresse sinon — les deux ne diffèrent que derrière un frontal qui termine TLS. Laissée vide, le service refuse de démarrer et les scénarios d'identification échouent |
+| `REAL_FRANCE_CONNECT_ISSUER`, `REAL_FRANCE_CONNECT_CLIENT_ID`, `REAL_FRANCE_CONNECT_CLIENT_SECRET` | **vides** : le bac à sable exige un domaine déclaré, que ni la pile locale ni l'intégration continue n'ont |
+| `PROCONNECT_ISSUER`, `PROCONNECT_CLIENT_ID`, `PROCONNECT_CLIENT_SECRET` | **vides**, comme `.env.oots.template` les écrit : la console s'ouvre sans ProConnect ; `PROCONNECT_AGENT_DOMAINS` à `numerique.gouv.fr` |
+| `EVIDENCE_BROKER_BASE_URL`, `DATA_SERVICE_DIRECTORY_BASE_URL` | **vides**, faute de quoi elles remplacent la découverte DNS |
+| `COMMON_SERVICES_ENVIRONMENT` | `acc` : le segment d'environnement du nom NAPTR à résoudre, le pays d'une requête qui n'en nomme pas étant la France ; une requête qui en nomme un résout celui de ce pays. Il nomme aussi le truststore de l'instance de la Commission, `config/certificats/services_communs_acc.pem` ; les réponses d'une instance qu'un État membre tient se vérifient contre les certificats que `CommonServicesInstance` déclare pour elle |
+| `API_PARTICULIER_URL`, `API_PARTICULIER_TOKEN` | les valeurs de `.env.oots.template` : le bac à sable d'API Particulier et son jeton public, que les scénarios du statut étudiant joignent pour de bon — la pile doit sortir sur Internet ([README](../README.md)) |
 
 > [!NOTE]
 > **La France sert sur le type demandé, et non sur la démarche** (`EvidenceProvision::ChooseAnswer`, `ServedEvidenceType`) : elle déclare six types et en sert cinq : une requête pour « FR - Test Evidence Type », « FR - Test Evidence Type for abroad » ou « FR - Test with preview, without reauthentication » reçoit le justificatif de démonstration sous n'importe quelle démarche, sauf `R1`, toujours différée ; une requête pour « FR - Student status (MESRI) » reçoit le statut étudiant que le bac à sable d'API Particulier rend pour l'identité de la requête — en `application/json` si elle demande le JSON, en attestation `application/pdf` si elle ne demande que le PDF —, ou une liste vide s'il ne la connaît pas ; une requête pour « FR - Test without evidence match (TC18) » reçoit une réponse de succès à liste vide, aucun document ne correspondant à personne — au second échange, une fois que l'usager reconnu a lu sur l'espace de prévisualisation qu'aucun ne lui correspond, et au premier si la requête ne permet pas la prévisualisation ; tout autre type — « FR - Test Evidence Type not held », ou celui d'un autre État membre — reçoit `EDM:ERR:0004` (`ObjectNotFoundException`), ce qui est le comportement attendu tant qu'aucun fournisseur n'est branché pour ce type.
@@ -287,7 +287,7 @@ Le test vérifie ces points avant de commencer et échoue sur un message explici
 
 | Symptôme | Piste |
 | --- | --- |
-| `501 service_ferme` | `AVEC_REQUETE_PIECE_JUSTIFICATIVE` ne vaut pas `true` |
+| `501 service_ferme` | `EVIDENCE_REQUEST_ENABLED` ne vaut pas `true` |
 | « `URL_BASE_…` est renseignée » au démarrage du scénario | un `.env.oots` antérieur au retrait du double nomme encore le faux annuaire : vider les deux variables |
 | `502` avec « Annuaire injoignable » | l'acceptation ne répond pas, ou le HTTPS sortant et la résolution NAPTR sont filtrés sur le réseau qui joue le test |
 | `500` avec « Truststore des annuaires illisible » | `config/certificats/services_communs_acc.pem` manque ou ne se lit pas |
@@ -304,10 +304,10 @@ Le test vérifie ces points avant de commencer et échoue sur un message explici
 | `504` alors que le journal des messages montre un `ACKNOWLEDGED` **et** un `RECEIVED` | l'échange AS4 a abouti, mais le message entrant est parti à un autre plugin : vérifier que son `pluginType` vaut bien `backendWSPlugin` |
 | `Unknown column 'PROCESSING_DETAIL' in 'field list'` | la base ne vient pas de l'image MySQL du même tag que Domibus — voir [versions_domibus.md](versions_domibus.md) |
 | Un message jamais acquitté, sans erreur explicite | les alias du keystore et du truststore ne sont pas le nom de la partie — `scripts/ci/diagnose_domibus.sh` les affiche |
-| `SEND_FAILURE` et un statut `BROKEN` **après un redémarrage** de la passerelle, alors que tout fonctionnait avant | le `MOT_DE_PASSE_KEYSTORE_TRUSTSTORE` du `.env` et celui passé aux scripts divergent. Tant que la passerelle tourne, elle se sert du keystore et du truststore téléversés ; au redémarrage elle les relit depuis le disque avec le mot de passe du `.env`, et ne les ouvre plus |
+| `SEND_FAILURE` et un statut `BROKEN` **après un redémarrage** de la passerelle, alors que tout fonctionnait avant | le `KEYSTORE_TRUSTSTORE_PASSWORD` du `.env` et celui passé aux scripts divergent. Tant que la passerelle tourne, elle se sert du keystore et du truststore téléversés ; au redémarrage elle les relit depuis le disque avec le mot de passe du `.env`, et ne les ouvre plus |
 | `500` avec `Point d'accès inexistant : AP_FR_01` | le PMode n'est pas chargé, ou les identifiants du Plugin User ne correspondent pas |
 | « Le faux FranceConnect+ n'a pas répondu sur … » au démarrage du run | le service `fake-france-connect` n'est pas monté — `docker compose logs fake-france-connect` dit pourquoi —, ou le run a tenté d'en démarrer un à lui et le port était déjà pris |
-| Les scénarios d'identification échouent tous sur le premier `Étant donné` | `URL_FAUX_FRANCE_CONNECT` n'est pas renseignée dans le `.env.oots` du conteneur `web` |
+| Les scénarios d'identification échouent tous sur le premier `Étant donné` | `FAKE_FRANCE_CONNECT_ISSUER` n'est pas renseignée dans le `.env.oots` du conteneur `web` |
 | La zone de la démarche attend puis abandonne, sans rien dans les journaux de l'application | la passerelle a été configurée sur un autre port que celui que `web` écoute : elle pousse ses notifications sur `web:<PORT_OOTS_FRANCE>`, et rien n'écoute en face. `scripts/ci/diagnose_domibus.sh` signale l'écart ; le remède est dans [domibus_context.md](domibus_context.md#comment-oots-france-utilise-domibus) |
 | Un `500` du faux portant « n'est pas géré par le gem jwe » | la clé publiée par `/demo/franceconnect/cles_publiques` déclare `ECDH-ES` : engendrer une clé `RSA-OAEP-256`, comme le fait `scripts/ci/prepare_environment.sh` |
 

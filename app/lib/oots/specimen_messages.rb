@@ -31,7 +31,7 @@ module Oots
 
     # The two addresses of the second request France sends as a requester:
     # the one a correspondent returned, and France's own return address. Fixed
-    # here and not read from `URL_OOTS_FRANCE`, which the local loop and the
+    # here and not read from `OOTS_FRANCE_URL`, which the local loop and the
     # continuous integration set to `http://` — `R-EDM-REQ-C005` and `C120` ask
     # for `https://` whatever the deployment runs on.
     FOREIGN_PREVIEW_LOCATION = 'https://ap.example.de/preview/2d7c4b1a-8e3f-4a6b-9c5d-0e1f2a3b4c5d?session=abc'.freeze

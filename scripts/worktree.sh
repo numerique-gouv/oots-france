@@ -232,7 +232,7 @@ decale_ports() {
 }
 
 # The URLs the application announces of itself aim at these same published ports
-# — URL_OOTS_FRANCE and the fake FranceConnect+'s issuer first of all. Leaving
+# — OOTS_FRANCE_URL and the fake FranceConnect+'s issuer first of all. Leaving
 # them on the main checkout's would point the worktree at a neighbour's stack.
 #
 # Two hosts are rewritten, and for one reason: `web` listens on the very port it
@@ -263,7 +263,7 @@ done
 #
 # Only .env has its `PORT_` shifted, because it alone publishes them on the host.
 # Those of the other files designate a port inside the docker network —
-# `PORT_BASE_DE_DONNEES` is the 5432 the container listens on, which shifting
+# `DATABASE_PORT` is the 5432 the container listens on, which shifting
 # would aim into the void.
 for source in "$RACINE"/.env* "$RACINE/docker-compose.override.yml"; do
   # These two guards must stay outside the pipeline below: in the `case` that

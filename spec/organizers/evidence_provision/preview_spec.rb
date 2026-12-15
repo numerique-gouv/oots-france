@@ -66,7 +66,7 @@ RSpec.describe 'The preview France offers as a provider' do
     end
 
     # CA6, with a deployment in http as the suite runs: the address is under
-    # `URL_OOTS_FRANCE`, carries a UUID v4 and nothing a return could collide with.
+    # `OOTS_FRANCE_URL`, carries a UUID v4 and nothing a return could collide with.
     it 'issues an address of this deployment, unpredictable and short' do
       expect(location)
         .to match(%r{\A#{Settings.oots_france_url}/previsualisation/v2\.0/\h{8}-\h{4}-4\h{3}-[89ab]\h{3}-\h{12}\z})

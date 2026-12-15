@@ -13,14 +13,14 @@ default: &default
   adapter: postgresql
   encoding: unicode
   max_connections: <%= ENV.fetch('RAILS_MAX_THREADS', 5) %>
-  host: <%= ENV.fetch('HOTE_BASE_DE_DONNEES', 'localhost') %>
-  port: <%= ENV.fetch('PORT_BASE_DE_DONNEES', 5432) %>
+  host: <%= ENV.fetch('DATABASE_HOST', 'localhost') %>
+  port: <%= ENV.fetch('DATABASE_PORT', 5432) %>
 <% if ENV['CONNEXION_APPLICATIVE_BASE_DE_DONNEES'] %>
-  username: <%= ENV.fetch('UTILISATEUR_APPLICATIF_BASE_DE_DONNEES') %>
-  password: <%= ENV.fetch('MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES') %>
+  username: <%= ENV.fetch('APPLICATION_DATABASE_USERNAME') %>
+  password: <%= ENV.fetch('APPLICATION_DATABASE_PASSWORD') %>
 <% else %>
   username: oots_france
-  password: <%= ENV.fetch('MOT_DE_PASSE_BASE_DE_DONNEES', 'oots_france') %>
+  password: <%= ENV.fetch('DATABASE_PASSWORD', 'oots_france') %>
 <% end %>
 
 development:

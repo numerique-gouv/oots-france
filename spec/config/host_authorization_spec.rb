@@ -14,7 +14,7 @@ RSpec.describe 'The hosts production admits' do
   end
 
   around do |example|
-    with_environment('URL_OOTS_FRANCE' => 'https://oots.example') do
+    with_environment('OOTS_FRANCE_URL' => 'https://oots.example') do
       example.run
     end
   end
@@ -23,7 +23,7 @@ RSpec.describe 'The hosts production admits' do
     expect(request('GET', '/', 'autre.example').status).to eq(403)
   end
 
-  it 'serves the host of URL_OOTS_FRANCE' do
+  it 'serves the host of OOTS_FRANCE_URL' do
     expect(request('GET', '/', 'oots.example').status).to eq(200)
   end
 

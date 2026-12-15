@@ -484,7 +484,7 @@ RSpec.describe IncomingMessage::Process do
   describe 'a request this installation is not configured to answer' do
     before do
       allow(EvidenceProvision::Answer).to receive(:call!)
-        .and_raise(ConfigurationError, 'IDENTIFIANT_EXPEDITEUR_DOMIBUS manque')
+        .and_raise(ConfigurationError, 'DOMIBUS_SENDER_ID manque')
     end
 
     # Asserted together for the reason the two failures above are: the half that

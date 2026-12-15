@@ -178,7 +178,7 @@ if [ -z "$NOUVEAU_KEYSTORE" ] && [ ! -f "$KEYSTORE" ]; then
   exit 1
 fi
 
-MOT_DE_PASSE_KEYSTORE_TRUSTSTORE=$(lisVariable MOT_DE_PASSE_KEYSTORE_TRUSTSTORE .env)
+KEYSTORE_TRUSTSTORE_PASSWORD=$(lisVariable KEYSTORE_TRUSTSTORE_PASSWORD .env)
 
 # keytool is not always installed on the host machine; failing that, it is run
 # from a Docker image carrying a JRE.
@@ -286,7 +286,7 @@ if [ -n "$NOUVEAU_KEYSTORE" ]; then
   fi
   openssl pkcs12 -export -name "$PARTIE" -inkey "$CLE" \
     -in "$CERTIFICAT" -certfile "$CHAINE" \
-    -out "$TEMPORAIRE/gateway_keystore.p12" -passout "pass:$MOT_DE_PASSE_KEYSTORE_TRUSTSTORE"
+    -out "$TEMPORAIRE/gateway_keystore.p12" -passout "pass:$KEYSTORE_TRUSTSTORE_PASSWORD"
   openssl x509 -in "$CERTIFICAT" -noout -subject -enddate | sed 's/^/  /'
 fi
 
@@ -299,8 +299,8 @@ cp "$TRUSTSTORE" "$TEMPORAIRE/publie.jks"
 lanceKeytool -importkeystore -noprompt \
   -srckeystore publie.jks -srcstoretype JKS -srcstorepass "$MOT_DE_PASSE_TRUSTSTORE_PUBLIE" \
   -destkeystore gateway_truststore.p12 -deststoretype PKCS12 \
-  -deststorepass "$MOT_DE_PASSE_KEYSTORE_TRUSTSTORE" > /dev/null
-lanceKeytool -list -keystore gateway_truststore.p12 -storepass "$MOT_DE_PASSE_KEYSTORE_TRUSTSTORE" \
+  -deststorepass "$KEYSTORE_TRUSTSTORE_PASSWORD" > /dev/null
+lanceKeytool -list -keystore gateway_truststore.p12 -storepass "$KEYSTORE_TRUSTSTORE_PASSWORD" \
   | grep -c ', trustedCertEntry' | sed 's/^/  certificats : /'
 
 # What is replaced is kept alongside, so that a publication that breaks the

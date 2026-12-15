@@ -23,19 +23,19 @@
 #                               else 8180) composes http://localhost:<port>/domibus
 #   DOMIBUS_ADMIN               console admin account (admin)
 #   DOMIBUS_MOT_DE_PASSE_ADMIN  console password (123456) — in no file
-#   MOT_DE_PASSE_API_REST       the password of the Plugin User to create
+#   DOMIBUS_PASSWORD       the password of the Plugin User to create
 #                               (.env.oots) — 16 to 32 characters,
 #                               with an upper case, a lower case, a digit and a
 #                               special character, failing which Domibus refuses
 #                               it
-#   MOT_DE_PASSE_NOTIFICATION_DOMIBUS
+#   GATEWAY_NOTIFICATION_PASSWORD
 #                               the password the gateway puts on the
 #                               notifications it pushes at us (.env.oots), which
 #                               the application checks against that same file
-#   IDENTIFIANT_EXPEDITEUR_DOMIBUS
+#   DOMIBUS_SENDER_ID
 #                               our access point (.env.oots): the party the PMode
 #                               declares and the alias of our key
-#   MOT_DE_PASSE_KEYSTORE_TRUSTSTORE
+#   KEYSTORE_TRUSTSTORE_PASSWORD
 #                               the stores' password (.env), the one the gateway
 #                               reopens them with
 #   PORT_OOTS_FRANCE            the port `web` listens on (.env), out of which the
@@ -104,12 +104,12 @@ fi
 COMPTE_PLUGIN=oots_ci
 COMPTE_NOTIFICATION=domibus_push
 
-exige MOT_DE_PASSE_NOTIFICATION_DOMIBUS .env.oots
+exige GATEWAY_NOTIFICATION_PASSWORD .env.oots
 
 if [ -z "$ETAPE" ]; then
-  exige MOT_DE_PASSE_API_REST .env.oots
-  exige MOT_DE_PASSE_KEYSTORE_TRUSTSTORE .env
-  exige IDENTIFIANT_EXPEDITEUR_DOMIBUS .env.oots
+  exige DOMIBUS_PASSWORD .env.oots
+  exige KEYSTORE_TRUSTSTORE_PASSWORD .env
+  exige DOMIBUS_SENDER_ID .env.oots
   if [ -z "${URL_DOMIBUS:-}" ]; then
     PORT_DOMIBUS=$(valeurDe PORT_DOMIBUS .env)
     URL_DOMIBUS="http://localhost:${PORT_DOMIBUS:-8180}/domibus"
@@ -121,7 +121,7 @@ DOMIBUS_MOT_DE_PASSE_ADMIN="${DOMIBUS_MOT_DE_PASSE_ADMIN:-123456}"
 FICHIER_PMODE="${FICHIER_PMODE:-}"
 REPERTOIRE_KEYSTORE_TRUSTSTORE="${REPERTOIRE_KEYSTORE_TRUSTSTORE:-}"
 PMODE_EXEMPLE="$(dirname "$0")/../exemples/configuration_PMode_Domibus.xml"
-PARTIE="${IDENTIFIANT_EXPEDITEUR_DOMIBUS:-}"
+PARTIE="${DOMIBUS_SENDER_ID:-}"
 
 # The plugin's properties file, and the keystore docker-compose.yml forces the
 # gateway onto, are reached from inside the container, and not from the host:
@@ -399,14 +399,14 @@ choisisStores() {
   STORES_ENGENDRES=$(mktemp -d)
   REPERTOIRE_KEYSTORE_TRUSTSTORE="$STORES_ENGENDRES"
   echo "  aucune clé $PARTIE : génération du keystore et du truststore dans $REPERTOIRE_KEYSTORE_TRUSTSTORE"
-  DESTINATION="$REPERTOIRE_KEYSTORE_TRUSTSTORE" MOT_DE_PASSE_KEYSTORE_TRUSTSTORE="$MOT_DE_PASSE_KEYSTORE_TRUSTSTORE" \
+  DESTINATION="$REPERTOIRE_KEYSTORE_TRUSTSTORE" KEYSTORE_TRUSTSTORE_PASSWORD="$KEYSTORE_TRUSTSTORE_PASSWORD" \
     "$(dirname "$0")/generate_certificates.sh" > /dev/null
 
   # generate_certificates.sh names its key itself: under another access point
   # its stores would be uploaded over the gateway's — over the PKI's key, when
   # only the name changed — before the check that follows the upload refuses them.
   if ! entrees=$(openssl pkcs12 -in "$REPERTOIRE_KEYSTORE_TRUSTSTORE/gateway_keystore.p12" -nokeys \
-    -passin "pass:$MOT_DE_PASSE_KEYSTORE_TRUSTSTORE"); then
+    -passin "pass:$KEYSTORE_TRUSTSTORE_PASSWORD"); then
     echo "❌ openssl ne sait pas lire le keystore engendré : rien n'est téléversé." >&2
     exit 1
   fi
@@ -439,7 +439,7 @@ chargeStore() {
   # password. The store itself is the only real file here.
   storeCode=$(appelAvecCode \
     -F "file=@$storeFichier" \
-    --form-string "password=$MOT_DE_PASSE_KEYSTORE_TRUSTSTORE" \
+    --form-string "password=$KEYSTORE_TRUSTSTORE_PASSWORD" \
     --form-string "allowChangingDiskStoreProps=true" \
     "$URL_DOMIBUS/rest/internal/admin/$storeNom/save")
   if [ "$storeCode" != "200" ]; then
@@ -504,7 +504,7 @@ print('oui' if any(u.get('userName') == sys.argv[1] for u in utilisateurs) else 
   codeUtilisateur=$(appelAvecCode \
     -X PUT "$URL_DOMIBUS/rest/internal/admin/plugin/users" \
     -H 'Content-Type: application/json' \
-    -d "[{\"userName\":\"$COMPTE_PLUGIN\",\"password\":\"$MOT_DE_PASSE_API_REST\",\"authRoles\":\"ROLE_ADMIN\",\"authenticationType\":\"BASIC\",\"status\":\"NEW\",\"active\":true,\"suspended\":false,\"domain\":\"default\",\"originalUser\":null,\"certificateId\":null}]")
+    -d "[{\"userName\":\"$COMPTE_PLUGIN\",\"password\":\"$DOMIBUS_PASSWORD\",\"authRoles\":\"ROLE_ADMIN\",\"authenticationType\":\"BASIC\",\"status\":\"NEW\",\"active\":true,\"suspended\":false,\"domain\":\"default\",\"originalUser\":null,\"certificateId\":null}]")
   if [ "$codeUtilisateur" != "204" ]; then
     echo "❌ Création du Plugin User refusée ($codeUtilisateur) : $(messageDomibus)" >&2
     echo "   Mot de passe non conforme ? 16 à 32 caractères, majuscule, minuscule, chiffre et spécial." >&2
@@ -567,7 +567,7 @@ testeLaPasserelle() {
   # test.
   echo "→ Vérification de l'accès à l'annuaire des parties"
   codePartie=$(curl -sS -o /dev/null -w '%{http_code}' \
-    -u "$COMPTE_PLUGIN:$MOT_DE_PASSE_API_REST" \
+    -u "$COMPTE_PLUGIN:$DOMIBUS_PASSWORD" \
     "$URL_DOMIBUS/ext/party?name=$PARTIE" || true)
   if [ "$codePartie" != "200" ]; then
     echo "❌ L'annuaire des parties répond $codePartie au Plugin User $COMPTE_PLUGIN." >&2
@@ -677,7 +677,7 @@ cat >> "$PROPRIETES_PLUGIN" <<'FIN_BLOC'
 wsplugin.push.enabled=true
 wsplugin.push.alert.active=true
 wsplugin.push.auth.username=$COMPTE_NOTIFICATION
-wsplugin.push.auth.password=$MOT_DE_PASSE_NOTIFICATION_DOMIBUS
+wsplugin.push.auth.password=$GATEWAY_NOTIFICATION_PASSWORD
 wsplugin.push.rules.oots=Notification des messages arrivant pour nous et des remises en échec
 wsplugin.push.rules.oots.endpoint=$URL_NOTIFICATION
 wsplugin.push.rules.oots.retry=60;5;CONSTANT

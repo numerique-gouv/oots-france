@@ -81,10 +81,10 @@ RSpec.describe DeclarationSubmitting::PublishEvidenceType do
   end
 
   context 'when the deployment names no LCM party' do
-    before { allow(Settings).to receive(:lcm_party).and_raise(ConfigurationError, 'IDENTIFIANT_PARTIE_LCM manque') }
+    before { allow(Settings).to receive(:lcm_party).and_raise(ConfigurationError, 'LCM_PARTY manque') }
 
     it 'names the variable, and sends nothing' do
-      expect(outcome.error).to include(key: :invalid_configuration, errors: ['IDENTIFIANT_PARTIE_LCM manque'])
+      expect(outcome.error).to include(key: :invalid_configuration, errors: ['LCM_PARTY manque'])
       expect(gateway).not_to have_received(:submit)
     end
   end

@@ -150,14 +150,14 @@ if $PROGRAM_NAME == __FILE__
   # deployment that uses the real FranceConnect+ gives: `env_file` posts the
   # variable all the same. Without this, `URI.parse('')` yields no host to
   # answer for and no port to fall back on.
-  %w[URL_FAUX_FRANCE_CONNECT URL_OOTS_FRANCE].each do |variable|
+  %w[FAKE_FRANCE_CONNECT_ISSUER OOTS_FRANCE_URL].each do |variable|
     next unless ENV.fetch(variable, '').empty?
 
     abort("#{variable} est vide : le faux FranceConnect+ ne peut pas démarrer. " \
           'Voir docs/test_e2e.md — un déploiement qui parle au vrai FranceConnect+ ne lance pas ce service.')
   end
 
-  issuer = ENV.fetch('URL_FAUX_FRANCE_CONNECT')
+  issuer = ENV.fetch('FAKE_FRANCE_CONNECT_ISSUER')
 
   # The one place where the address and the port are arbitrated. A deployment
   # behind a front sets the port, its issuer naming the front's; everything that
@@ -168,10 +168,10 @@ if $PROGRAM_NAME == __FILE__
   # this file: `environment:` posts the variable whatever `.env` holds. And
   # `Integer` rather than the string itself, because WEBrick is handed a port
   # and a typo must fail here, named, rather than bind something nobody meant.
-  declare = ENV.fetch('PORT_FAUX_FRANCE_CONNECT', '')
+  declare = ENV.fetch('PORT_FAKE_FRANCE_CONNECT', '')
   port = declare.empty? ? URI.parse(issuer).port : Integer(declare)
 
   FakeFranceConnect::Server.new(
-    issuer: issuer, procedure_url: ENV.fetch('URL_OOTS_FRANCE'),
+    issuer: issuer, procedure_url: ENV.fetch('OOTS_FRANCE_URL'),
   ).run(port: port)
 end

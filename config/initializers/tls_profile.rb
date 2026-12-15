@@ -97,7 +97,7 @@ end
 
 # Every TLS context this process opens, which is wider than the four Common
 # Services connections §3.7 governs: `DomibusClient` reaches the gateway over
-# `URL_BASE_DOMIBUS`, which is an `https://` URL in a real deployment, so the
+# `DOMIBUS_BASE_URL`, which is an `https://` URL in a real deployment, so the
 # profile applies there too. That is accepted rather than worked around,
 # because per-connection is not a granularity `Net::HTTP` offers, and because
 # what the profile does to that connection is a hardening: three suites added

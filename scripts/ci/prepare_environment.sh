@@ -85,13 +85,13 @@ valeurEffective() {
 # `.env.template` spells the same values out for the default ports, which is
 # what a reader needs to know what they look like.
 PORT_OOTS_FRANCE=$(valeurEffective PORT_OOTS_FRANCE .env.template)
-PORT_FAUX_FRANCE_CONNECT=$(valeurEffective PORT_FAUX_FRANCE_CONNECT .env.template)
+PORT_FAKE_FRANCE_CONNECT=$(valeurEffective PORT_FAKE_FRANCE_CONNECT .env.template)
 
 # Where this deployment answers, for the browser as for the container: `web`
 # listens on the port it publishes, so one `localhost:…` serves the two
 # audiences — the browser following the redirection FranceConnect+ hands it, and
 # the procedure calling its own contract.
-URL_OOTS_FRANCE="${URL_OOTS_FRANCE-http://localhost:$PORT_OOTS_FRANCE}"
+OOTS_FRANCE_URL="${OOTS_FRANCE_URL-http://localhost:$PORT_OOTS_FRANCE}"
 
 # The fake FranceConnect+, sole FranceConnect+ of the local stack: the browser
 # follows the European flow there and `web` fetches the discovery document, the
@@ -102,15 +102,15 @@ URL_OOTS_FRANCE="${URL_OOTS_FRANCE-http://localhost:$PORT_OOTS_FRANCE}"
 #
 # `${VAR-…}` and not `${VAR:-…}`: emptying it is how a deployment says it offers
 # no fake, and a default must not fill it back in.
-URL_FAUX_FRANCE_CONNECT="${URL_FAUX_FRANCE_CONNECT-http://localhost:$PORT_FAUX_FRANCE_CONNECT/api/v2}"
+FAKE_FRANCE_CONNECT_ISSUER="${FAKE_FRANCE_CONNECT_ISSUER-http://localhost:$PORT_FAKE_FRANCE_CONNECT/api/v2}"
 
 # The account the application's containers run under: whoever prepares the
 # environment, so that what the stack writes into the mounted repository is
 # theirs — the runner of `e2e.yml` is not uid 1000, a server's account rarely is.
-UTILISATEUR_CONTENEURS="${UTILISATEUR_CONTENEURS-$(id -u):$(id -g)}"
+CONTAINER_USER="${CONTAINER_USER-$(id -u):$(id -g)}"
 
-export PORT_OOTS_FRANCE PORT_FAUX_FRANCE_CONNECT UTILISATEUR_CONTENEURS
-export URL_OOTS_FRANCE URL_FAUX_FRANCE_CONNECT
+export PORT_OOTS_FRANCE PORT_FAKE_FRANCE_CONNECT CONTAINER_USER
+export OOTS_FRANCE_URL FAKE_FRANCE_CONNECT_ISSUER
 
 # The continuous integration runner installs Ruby for itself; a development
 # machine has only Git and Docker as prerequisites, hence the fallback on the
@@ -236,20 +236,20 @@ verifieCleJwk() {
 #
 # No template writes them down: a key is worth being fresh, and there is no
 # value to carry.
-CLE_PRIVEE_JWK_EN_BASE64=$(engendreCleJwk)
-verifieCleJwk "$CLE_PRIVEE_JWK_EN_BASE64" CLE_PRIVEE_JWK_EN_BASE64 qi
+PRIVATE_KEY_JWK_BASE64=$(engendreCleJwk)
+verifieCleJwk "$PRIVATE_KEY_JWK_BASE64" PRIVATE_KEY_JWK_BASE64 qi
 
-CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64=$(engendreCleJwkEc)
-verifieCleJwk "$CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64" CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 d
+DELIVERY_SIGNING_KEY_JWK_BASE64=$(engendreCleJwkEc)
+verifieCleJwk "$DELIVERY_SIGNING_KEY_JWK_BASE64" DELIVERY_SIGNING_KEY_JWK_BASE64 d
 
-CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64=$(engendreCleJwk)
-verifieCleJwk "$CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64" CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64 qi
+FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64=$(engendreCleJwk)
+verifieCleJwk "$FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64" FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64 qi
 
-CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64=$(engendreCleJwkEc)
-verifieCleJwk "$CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64" CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 d
+DEMO_SIGNING_KEY_JWK_BASE64=$(engendreCleJwkEc)
+verifieCleJwk "$DEMO_SIGNING_KEY_JWK_BASE64" DEMO_SIGNING_KEY_JWK_BASE64 d
 
-export CLE_PRIVEE_JWK_EN_BASE64 CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64
-export CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64
+export PRIVATE_KEY_JWK_BASE64 DELIVERY_SIGNING_KEY_JWK_BASE64 FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64
+export DEMO_SIGNING_KEY_JWK_BASE64
 
 # A line stripped of its indentation, so that the continuation of an end-of-line
 # comment reads like the comment it continues.

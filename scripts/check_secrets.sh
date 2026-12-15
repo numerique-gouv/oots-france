@@ -132,20 +132,20 @@ gabaritDe() {
 # template carries, read there rather than copied here, so that the exception
 # follows the template; next to any other address, the token is refused.
 jetonPublicDuStaging() {
-  [ "$1" = JETON_API_PARTICULIER ] && ! apiParticulierReelle "$2" "$3"
+  [ "$1" = API_PARTICULIER_TOKEN ] && ! apiParticulierReelle "$2" "$3"
 }
 
 # An address read as `Settings.api_particulier_url` reads it: a final slash
 # names the same API.
 apiParticulierReelle() {
-  installee=$(valeur URL_API_PARTICULIER "$1")
-  staging=$(valeur URL_API_PARTICULIER "$2")
+  installee=$(valeur API_PARTICULIER_URL "$1")
+  staging=$(valeur API_PARTICULIER_URL "$2")
   [ "${installee%/}" != "${staging%/}" ]
 }
 
 # Its address alone declares it: its credentials are constants of the code.
 fauxFranceConnectDeclare() {
-  [ -n "$(valeur URL_FAUX_FRANCE_CONNECT "$1")" ]
+  [ -n "$(valeur FAKE_FRANCE_CONNECT_ISSUER "$1")" ]
 }
 
 # The secret the fake knows the demonstration procedure by, read where the
@@ -157,7 +157,7 @@ secretDuFauxFranceConnect() {
 # Case ignored, as `Settings::Contract` ignores it: a DNS name does, so `PROD`
 # resolves the directories of production as surely as `prod`.
 annuairesDeProduction() {
-  [ "$(valeur ENVIRONNEMENT_SERVICES_COMMUNS "$1" | tr '[:upper:]' '[:lower:]')" = prod ]
+  [ "$(valeur COMMON_SERVICES_ENVIRONMENT "$1" | tr '[:upper:]' '[:lower:]')" = prod ]
 }
 
 for nom in $NOMS; do
@@ -190,8 +190,8 @@ for nom in $NOMS; do
   # as both or neither — left empty, `web` and `worker` connect as the owner.
   # Emptied on one side only, it is neither, and the check below says so.
   if [ -z "$installee" ]; then
-    if [ "$nom" = "MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES" ] &&
-       [ -z "$(valeur UTILISATEUR_APPLICATIF_BASE_DE_DONNEES "$fichier")" ]; then
+    if [ "$nom" = "APPLICATION_DATABASE_PASSWORD" ] &&
+       [ -z "$(valeur APPLICATION_DATABASE_USERNAME "$fichier")" ]; then
       continue
     fi
 
@@ -210,9 +210,9 @@ if contient .env.oots "$INSTALLES"; then
   # refuses it at boot — the `docker compose up -d web worker` that ends
   # « Mettre à jour » — where this script is what docs/deploiement.md sends an
   # operator to as that sequence begins.
-  if [ -z "$(valeur UTILISATEUR_APPLICATIF_BASE_DE_DONNEES .env.oots)" ] &&
-     [ -n "$(valeur MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES .env.oots)" ]; then
-    signale "❌ .env.oots : MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES est posé sans UTILISATEUR_APPLICATIF_BASE_DE_DONNEES."
+  if [ -z "$(valeur APPLICATION_DATABASE_USERNAME .env.oots)" ] &&
+     [ -n "$(valeur APPLICATION_DATABASE_PASSWORD .env.oots)" ]; then
+    signale "❌ .env.oots : APPLICATION_DATABASE_PASSWORD est posé sans APPLICATION_DATABASE_USERNAME."
   fi
 
   # The real FranceConnect+ declared with the secret the code publishes for the
@@ -220,9 +220,9 @@ if contient .env.oots "$INSTALLES"; then
   # can present themselves to the real portal as this deployment. The issuer is
   # what says the real one is declared at all — an empty one declares nothing,
   # and its credentials are then read by nobody.
-  if [ -n "$(valeur URL_VRAI_FRANCE_CONNECT .env.oots)" ] &&
-     [ "$(valeur SECRET_CLIENT_VRAI_FRANCE_CONNECT .env.oots)" = "$(secretDuFauxFranceConnect)" ]; then
-    signale "❌ .env.oots : SECRET_CLIENT_VRAI_FRANCE_CONNECT porte le secret que app/models/france_connect_instance.rb publie pour le faux FranceConnect+."
+  if [ -n "$(valeur REAL_FRANCE_CONNECT_ISSUER .env.oots)" ] &&
+     [ "$(valeur REAL_FRANCE_CONNECT_CLIENT_SECRET .env.oots)" = "$(secretDuFauxFranceConnect)" ]; then
+    signale "❌ .env.oots : REAL_FRANCE_CONNECT_CLIENT_SECRET porte le secret que app/models/france_connect_instance.rb publie pour le faux FranceConnect+."
   fi
 
   # The fake FranceConnect+ on a deployment of production, which
@@ -233,13 +233,13 @@ if contient .env.oots "$INSTALLES"; then
   if fauxFranceConnectDeclare .env.oots; then
     PRODUCTION=""
     if annuairesDeProduction .env.oots; then
-      PRODUCTION="ENVIRONNEMENT_SERVICES_COMMUNS=prod"
+      PRODUCTION="COMMON_SERVICES_ENVIRONMENT=prod"
     fi
     if apiParticulierReelle .env.oots .env.oots.template; then
-      PRODUCTION="${PRODUCTION:+$PRODUCTION, }URL_API_PARTICULIER hors du staging"
+      PRODUCTION="${PRODUCTION:+$PRODUCTION, }API_PARTICULIER_URL hors du staging"
     fi
     if [ -n "$PRODUCTION" ]; then
-      signale "❌ .env.oots : le faux FranceConnect+ est déclaré sur un déploiement de production ($PRODUCTION) : vider URL_FAUX_FRANCE_CONNECT."
+      signale "❌ .env.oots : le faux FranceConnect+ est déclaré sur un déploiement de production ($PRODUCTION) : vider FAKE_FRANCE_CONNECT_ISSUER."
     fi
   fi
 

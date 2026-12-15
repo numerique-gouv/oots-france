@@ -11,7 +11,7 @@ module RecognisesAdministrator
   private
 
   # The agent the sign-in identified, admitted again at every request rather
-  # than once at the sign-in: a domain taken out of `DOMAINES_AGENTS_PROCONNECT`,
+  # than once at the sign-in: a domain taken out of `PROCONNECT_AGENT_DOMAINS`,
   # or an invitation withdrawn, closes the sessions it had opened at their next
   # page.
   def administrator_signed_in?

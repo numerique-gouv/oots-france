@@ -8,27 +8,27 @@
 # Assigned at load time rather than from a `before(:suite)` hook: a spec that
 # manipulates the environment restores it in an `ensure`, and a hook leaves a
 # window where the order of two files decides whether the value is there.
-ENV['IDENTIFIANT_EXPEDITEUR_DOMIBUS'] ||= 'AP_FR_01'
-ENV['IDENTIFIANT_FOURNISSEUR_FRANCAIS'] ||= '00000000000001'
-ENV['TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS'] ||= 'urn:cef.eu:names:identifier:EAS:0009'
-ENV['NOM_FOURNISSEUR_FRANCAIS'] ||= 'Direction interministérielle du numérique'
-ENV['URL_OOTS_FRANCE'] ||= 'http://localhost:3000'
+ENV['DOMIBUS_SENDER_ID'] ||= 'AP_FR_01'
+ENV['FRENCH_PROVIDER_ID'] ||= '00000000000001'
+ENV['FRENCH_PROVIDER_ID_SCHEME'] ||= 'urn:cef.eu:names:identifier:EAS:0009'
+ENV['FRENCH_PROVIDER_NAME'] ||= 'Direction interministérielle du numérique'
+ENV['OOTS_FRANCE_URL'] ||= 'http://localhost:3000'
 # API Particulier, which no example reaches: `ApiParticulierStubs` answers
 # for it. Its staging, which keeps the suite outside production for
 # `Settings::Contract`, the fake FranceConnect+ being declared below.
-ENV['URL_API_PARTICULIER'] ||= 'https://staging.particulier.api.gouv.fr'
-ENV['JETON_API_PARTICULIER'] ||= 'jeton-api-particulier'
+ENV['API_PARTICULIER_URL'] ||= 'https://staging.particulier.api.gouv.fr'
+ENV['API_PARTICULIER_TOKEN'] ||= 'jeton-api-particulier'
 # The fake FranceConnect+, as a development machine declares it. Only
 # `Settings` reads it: what an example sees of the declarations is what
 # `FranceConnectStubs` pins on it, so that the number of cards a page offers
 # never depends on the `.env.oots` of the machine.
-ENV['URL_FAUX_FRANCE_CONNECT'] ||= 'http://franceconnect.test/api/v2'
+ENV['FAKE_FRANCE_CONNECT_ISSUER'] ||= 'http://franceconnect.test/api/v2'
 # The domain a development machine admits. Which ProConnect is declared, the
 # examples say for themselves through `ProConnectStubs`.
-ENV['DOMAINES_AGENTS_PROCONNECT'] ||= 'numerique.gouv.fr'
-ENV['CLE_CHIFFREMENT_JOURNAL'] ||= 'journal_cle_de_chiffrement_pour_la_suite_de_tests'
-ENV['CLE_CHIFFREMENT_DETERMINISTE_JOURNAL'] ||= 'journal_cle_deterministe_pour_la_suite_de_tests'
-ENV['SEL_DERIVATION_CLES_JOURNAL'] ||= 'journal_sel_de_derivation_pour_la_suite_de_tests'
+ENV['PROCONNECT_AGENT_DOMAINS'] ||= 'numerique.gouv.fr'
+ENV['AUDIT_TRAIL_PRIMARY_KEY'] ||= 'journal_cle_de_chiffrement_pour_la_suite_de_tests'
+ENV['AUDIT_TRAIL_DETERMINISTIC_KEY'] ||= 'journal_cle_deterministe_pour_la_suite_de_tests'
+ENV['AUDIT_TRAIL_KEY_DERIVATION_SALT'] ||= 'journal_sel_de_derivation_pour_la_suite_de_tests'
 
 # The two keys this deployment signs with: the beneficiary token the
 # demonstration procedure emits, and the delivery of the evidence. Drawn rather
@@ -53,5 +53,5 @@ ActiveRecord::Encryption.configure(**Settings.audit_trail_encryption)
 # in for. A `.env.oots` naming another environment, or an instance directly — a
 # caching proxy is the case the two variables exist for — would make the suite
 # red for a reason no code in it caused.
-ENV['ENVIRONNEMENT_SERVICES_COMMUNS'] = CommonServicesInstance::ACCEPTANCE
+ENV['COMMON_SERVICES_ENVIRONMENT'] = CommonServicesInstance::ACCEPTANCE
 Settings::COMMON_SERVICES_BASE_URLS.each_value { |name| ENV.delete(name) }
