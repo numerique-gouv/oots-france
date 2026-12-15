@@ -95,6 +95,7 @@ Lis les commentaires **avant** de conclure : une décision y est souvent consign
 3. **Vérifie-les, chacune, dans la passe.** Le dépôt s'ouvre, les sources citées s'ouvrent, Linear se relit. Une affirmation dont la source est hors d'atteinte ne devient pas une incohérence : elle va dans « ce que je n'ai pas pu vérifier ».
 4. **Cherche les voisins** : les autres tickets `Todo` et en cours du même projet, pour la collision.
 5. **Classe, prouve, propose.** Une incohérence sans preuve relevée dans la passe ne sort pas.
+6. **Relis la langue** contre [`.claude/rules/textes.md`](../rules/textes.md) : chaque mot ou tour de phrase qu'un collègue n'écrirait pas dans un courriel va sous `## Mots à reprendre`, avec le mot courant. Ce n'est pas une incohérence : elle ne compte pas dans le verdict, mais `spec-nerd` la corrige avant d'écrire.
 
 ## Ce que tu rends
 
@@ -109,6 +110,9 @@ Lis les commentaires **avant** de conclure : une décision y est souvent consign
 **Ce que le ticket dit** : <citation exacte, RG<n> ou CA<n> nommée>
 **Ce qui est vrai** : <la preuve — citation, `fichier:ligne`, état Linear, lien ; relevée dans cette passe>
 **Correction proposée** : <la phrase de remplacement, ou ce qu'il faut décider et par qui>
+
+## Mots à reprendre
+<une ligne par mot : « le mot du ticket » → « le mot courant », où il est. « Aucun » s'il n'y en a pas.>
 
 ## Ce que j'ai vérifié sans rien trouver
 <une ligne par contrôle joué : les sources ouvertes, les symboles cherchés, les voisins relus. C'est ce qui dit à `spec-nerd` ce qu'il n'a pas à refaire.>

@@ -4,7 +4,7 @@
     relire-le-jet.py <jet.md> [--base <commit>]
 
 Run it from the repository root, on the draft file, before the first contradicteur pass
-and after every correction. It is a reading aid, not a gate: it prints five sections and
+and after every correction. It is a reading aid, not a gate: it prints six sections and
 spec-nerd decides what each item is worth.
 
     FORME    what gabarit-issue.md fixes: title, header, sections, numbering, RG <-> CA
@@ -15,6 +15,8 @@ spec-nerd decides what each item is worth.
              line is given, whether the file is that long
     VOISINS  every ticket the draft cites — to reopen with get_issue in the pass
     BASE     what moved on main since the base commit, on the cited paths and overall
+    LANGUE   every word or turn of phrase that .claude/rules/textes.md lists as not what a
+             colleague would write, with the line it sits on
 
 It reads the draft, the .schematron tree and git; it never touches Linear, so VOISINS is a
 list, not a verdict. It always exits 0.
@@ -165,6 +167,36 @@ def depot(texte):
     return constats, ouverts
 
 
+def tics():
+    """The words textes.md refuses, read from it so that the rule has one place: the rare verbs
+    of its first case, conjugated, and the turns of phrase quoted in its third."""
+    chemin = os.path.join(racine_principale(), ".claude", "rules", "textes.md")
+    if not os.path.exists(chemin):
+        return []
+    motifs = []
+    for ligne in open(chemin, encoding="utf-8"):
+        if ligne.startswith("- **A rare verb"):
+            for verbe in re.findall(r"\*([a-zé]+)\*", ligne):
+                if verbe.endswith("er"):
+                    motifs.append(rf"\b{verbe[:-2]}(e|es|ent|er|é|ée|és|ées|ait|aient|ant|ons|ez)\b")
+                else:
+                    motifs.append(rf"\b{verbe[:-3]}\w*")
+        elif ligne.startswith("- **A sentence turned around"):
+            for tour in re.findall(r"« ([^»]+?)…? »", ligne):
+                motifs.append(re.escape(tour.rstrip("… ")))
+    return [re.compile(m, re.IGNORECASE) for m in motifs]
+
+
+def langue(texte):
+    motifs = tics()
+    constats = []
+    for numero, ligne in enumerate(texte.splitlines(), 1):
+        for motif in motifs:
+            for m in motif.finditer(ligne):
+                constats.append(f"ligne {numero} : « {m.group(0)} » — {ligne.strip()[:100]}")
+    return constats
+
+
 def base_bougee(base, chemins):
     if not base:
         return ["aucune base : le jet ne porte pas « Spécifié contre `main` à `<commit>` », et rien ne dira ce qui a bougé sous lui"]
@@ -202,6 +234,7 @@ def main():
     section("DÉPÔT — chemins cités", d + [f"`{c}` existe — ce que le jet en dit se relit dedans" for c in ouverts], "aucun chemin du dépôt cité")
     section("VOISINS — tickets cités, à rouvrir par get_issue dans la passe", voisins, "aucun ticket cité")
     section("BASE — ce qui a bougé sous le jet", base_bougee(base, ouverts), "")
+    section("LANGUE — mots que .claude/rules/textes.md refuse : prends le mot courant", langue(texte), "rien de relevé")
 
 
 if __name__ == "__main__":
