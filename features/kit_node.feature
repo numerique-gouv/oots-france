@@ -2,9 +2,9 @@
 @bout_en_bout
 Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
 
-  Le kit serveur Node publie la clé d'un portail de démarche français, scelle
-  ses jetons, reçoit le justificatif, ou le retire de la France, qui le garde
-  vingt-quatre heures dans tous les cas, quand il ne l'a pas reçu faute
+  Le kit serveur Node publie la clé d'un portail de démarche français, génère
+  ses jetons, reçoit le justificatif, ou le récupère auprès de la France, qui
+  le garde vingt-quatre heures dans tous les cas, quand il ne l'a pas reçu faute
   d'adresse de réception, ou parce que celle-ci l'a refusé ; l'exemple « sans le kit » fait la même
   chose avec la seule bibliothèque jose. Ces scénarios jouent les deux serveurs
   d'exemple, chacun inscrit comme fournisseur de service, à travers une vraie
@@ -15,7 +15,7 @@ Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
   Plan du scénario: le portail bâti <serveur> reçoit le justificatif du dossier de l'usager
     Étant donné un portail de démarche français bâti <serveur>, inscrit comme fournisseur de service
     Et un usager connecté sur ce portail sous une identité FranceConnect+ de niveau "eidas2", pour le dossier "DOSSIER-A"
-    Quand le portail scelle le jeton de l'usager
+    Quand le portail génère le jeton de l'usager
     Et ce jeton est présenté à la France pour la démarche "00"
     Alors la France accepte la demande
     Et la France refuse le même jeton présenté une seconde fois, de code "jeton_invalide"
@@ -30,29 +30,29 @@ Fonctionnalité: Raccorder un portail de démarche par le kit serveur Node
       | avec le kit |
       | sans le kit |
 
-  Plan du scénario: le portail bâti <serveur> ne scelle un jeton d'appel que pour un échange du dossier de la session
+  Plan du scénario: le portail bâti <serveur> ne génère un jeton d'appel que pour un échange du dossier de la session
     Étant donné un portail de démarche français bâti <serveur>, inscrit comme fournisseur de service
     Et un usager connecté sur ce portail sous une identité FranceConnect+ de niveau "eidas2", pour le dossier "DOSSIER-B"
     Et un jeton de l'usager présenté à la France pour la démarche "R1"
-    Quand le portail scelle un jeton pour l'échange que la France a ouvert
+    Quand le portail génère un jeton pour l'échange que la France a ouvert
     Alors ce jeton contient l'échange, et la France répond l'état de cet échange à qui le présente
-    Et le portail refuse de sceller un jeton pour cet échange à la session d'un autre dossier, de statut "403"
-    Et le portail refuse de sceller un jeton pour cet échange sans session, de statut "401"
+    Et le portail refuse de générer un jeton pour cet échange à la session d'un autre dossier, de statut "403"
+    Et le portail refuse de générer un jeton pour cet échange sans session, de statut "401"
 
     Exemples:
       | serveur     |
       | avec le kit |
       | sans le kit |
 
-  Plan du scénario: le portail bâti <serveur> retire le justificatif que la France garde pour lui <inscription>
+  Plan du scénario: le portail bâti <serveur> récupère le justificatif que la France garde pour lui <inscription>
     Étant donné un portail de démarche français bâti <serveur>, inscrit comme fournisseur de service <inscription>
     Et un usager connecté sur ce portail sous une identité FranceConnect+ de niveau "eidas2", pour le dossier "DOSSIER-C"
     Et un jeton de l'usager présenté à la France pour la démarche "00"
-    Alors l'état de l'échange, lu par le portail, contient l'instant avant lequel retirer le justificatif
-    Et la France répond le justificatif à qui présente le jeton que le portail scelle pour cet échange
+    Alors l'état de l'échange, lu par le portail, contient l'instant avant lequel récupérer le justificatif
+    Et la France répond le justificatif à qui présente le jeton que le portail génère pour cet échange
     Quand l'usager envoie son dossier au portail
-    Alors le portail a retiré le justificatif pour le dossier de l'usager
-    Et l'état de l'échange, lu par le portail, contient encore l'instant avant lequel retirer le justificatif
+    Alors le portail a récupéré le justificatif pour le dossier de l'usager
+    Et l'état de l'échange, lu par le portail, contient encore l'instant avant lequel récupérer le justificatif
 
     Exemples:
       | serveur     | inscription                                              |
