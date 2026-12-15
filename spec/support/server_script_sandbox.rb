@@ -27,6 +27,8 @@ module ServerScriptSandbox
         [ -z "$FAUX_VOLUME_ILLISIBLE" ] || exit 1
         [ ! -f "$FAUX_JOURNAL.bascule" ] || { echo "${FAUX_VERSION_ARBRE-19}"; exit 0; }
         [ -z "${FAUX_VERSION_CLUSTER-19}" ] || printf '%s\n' ${FAUX_VERSION_CLUSTER-19} ;;
+      *"-c mv '"*montee*docker*)
+        [ -z "$FAUX_SIGNAL_PENDANT_BASCULE" ] || kill -"$FAUX_SIGNAL_PENDANT_BASCULE" "$PPID" ;;
       *"-c mv '"*avant-montee*)
         [ -z "$FAUX_ECART_ECHOUE" ] || exit 1
         touch "$FAUX_JOURNAL.bascule" ;;
@@ -47,7 +49,11 @@ module ServerScriptSandbox
         case " $FAUX_EN_ROUTE " in *" $service "*) echo conteneur ;; esac ;;
       *'compose ps '*) [ -z "$FAUX_EN_ROUTE" ] || printf '%s\n' $FAUX_EN_ROUTE ;;
       *pg_isready* | *'mysqladmin ping'*) exit 0 ;;
+      *'rm -f '*-postgres-montee)
+        [ -z "$FAUX_SIGNAL_PENDANT_NETTOYAGE" ] || ! grep -q pg_dump "$FAUX_JOURNAL" \
+          || kill -"$FAUX_SIGNAL_PENDANT_NETTOYAGE" "$PPID" ;;
       *pg_dump*)
+        [ -z "$FAUX_SIGNAL_PENDANT_EXPORT" ] || kill -"$FAUX_SIGNAL_PENDANT_EXPORT" "$PPID"
         echo 'CREATE TABLE audit_events ();'
         [ -n "$FAUX_DUMP_TRONQUE" ] || printf '%s\n' '-- PostgreSQL database dump complete' '--' '' '\unrestrict cle' '' ;;
       *mysqldump*)
