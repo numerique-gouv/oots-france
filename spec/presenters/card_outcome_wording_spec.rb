@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe DemoOutcomeWording do
+RSpec.describe CardOutcomeWording do
   subject(:wording) { described_class.new(answer:, request:) }
 
   let(:request) { Card::Request.new(exchange_id: 'echange-1') }
@@ -116,17 +116,11 @@ RSpec.describe DemoOutcomeWording do
       expect(wording.outcome).to eq(:unconfirmed)
     end
 
-    # The evidence in hand settles it, whichever process wrote last.
-    it 'is delivered as soon as the evidence has been filed, whatever the state says' do
-      allow(request).to receive(:evidence?).and_return(true)
-
-      expect(wording.outcome).to eq(:delivered)
-    end
-
-    it 'is still pending when the state says delivered and nothing has been filed' do
+    # The card never holds the document: the state says it was delivered.
+    it 'is delivered when the state says so' do
       payload['statut'] = 'delivered'
 
-      expect(wording.outcome).to eq(:pending)
+      expect(wording.outcome).to eq(:delivered)
     end
 
     # Chapter 4.4 §3.3.2: the Unavailable Response settles the exchange, and the
@@ -164,10 +158,10 @@ RSpec.describe DemoOutcomeWording do
         expect(wording.outcome).to eq(:pending)
       end
 
-      # The document in hand settles it whatever the clock says: an answer that
-      # arrived is not a wait that ran out.
+      # A delivery settles it whatever the clock says: an answer that arrived
+      # is not a wait that ran out.
       it 'never gives up on a request the document has come back on' do
-        allow(request).to receive(:evidence?).and_return(true)
+        payload['statut'] = 'delivered'
 
         expect(wording.outcome).to eq(:delivered)
       end
@@ -236,7 +230,7 @@ RSpec.describe DemoOutcomeWording do
     end
 
     it 'holds it once the document is in hand' do
-      allow(request).to receive(:evidence?).and_return(true)
+      payload['statut'] = 'delivered'
 
       expect(wording).to be_holds_country
     end

@@ -1,7 +1,6 @@
 # A request whose correspondent asked for a preview, as a portal keeps it: the
-# link it presented, and whether the user came back from it. The demonstration
-# procedure and the request card keep the same, and `DemoOutcomeWording` reads
-# either.
+# link it presented, and whether the user came back from it, which
+# `CardOutcomeWording` reads.
 module ReturnsFromPreview
   extend ActiveSupport::Concern
 

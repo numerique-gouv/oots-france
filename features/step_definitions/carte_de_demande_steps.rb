@@ -26,11 +26,11 @@ end
 
 Étantdonné("l'usager sur la page du portail de test") do
   visit fake_portal_path
-  within_card { expect(page).to have_button(I18n.t('components.demo_request_zone.submit')) }
+  within_card { expect(page).to have_button(I18n.t('components.card_request_zone.submit')) }
 end
 
 Quand("l'usager demande le document depuis la carte") do
-  within_card { click_button I18n.t('components.demo_request_zone.submit') }
+  within_card { click_button I18n.t('components.card_request_zone.submit') }
 end
 
 Quand("l'usager choisit le pays {string} dans la carte") do |country_code|
@@ -108,8 +108,8 @@ def receive_document_on_card(**language)
   @card_locale = language.fetch(:lang, :fr)
   visit fake_portal_path(**language)
   within_card do
-    click_button I18n.t('components.demo_request_zone.submit', locale: @card_locale)
-    expect(page).to have_css('[data-demo-request-block][data-state="delivered"] a[download]')
+    click_button I18n.t('components.card_request_zone.submit', locale: @card_locale)
+    expect(page).to have_css('[data-card-request-block][data-state="delivered"] a[download]')
   end
 end
 
@@ -142,7 +142,7 @@ def click_document_link(key)
 end
 
 Quand("l'usager ouvre le document depuis la carte sans l'obtenir") do
-  click_document_link('components.demo_request_zone.open')
+  click_document_link('components.card_request_zone.open')
 end
 
 Quand("l'usager enregistre le document depuis la carte sans l'obtenir") do
@@ -151,14 +151,14 @@ end
 
 Alors("la carte de demande offre encore d'ouvrir et d'enregistrer le document") do
   within_card do
-    expect(page).to have_link(I18n.t('components.demo_request_zone.open', locale: @card_locale))
+    expect(page).to have_link(I18n.t('components.card_request_zone.open', locale: @card_locale))
     expect(page).to have_link(I18n.t('components.card_request.download', locale: @card_locale))
   end
 end
 
 Alors("la carte de demande n'offre plus d'ouvrir ni d'enregistrer le document") do
   within_card do
-    expect(page).to have_no_link(I18n.t('components.demo_request_zone.open'))
+    expect(page).to have_no_link(I18n.t('components.card_request_zone.open'))
     expect(page).to have_no_link(I18n.t('components.card_request.download'))
   end
 end
@@ -171,7 +171,7 @@ end
 # showing it moves nothing: the focus stays on the link the user chose.
 Alors('la carte de demande annonce le message sans ôter le focus du lien choisi') do
   within_card do
-    expect(page).to have_css('[aria-live] [data-demo-request-target="unloaded"]', text: unloaded_message)
+    expect(page).to have_css('[aria-live] [data-card-request-target="unloaded"]', text: unloaded_message)
     expect(page.evaluate_script('document.activeElement.textContent').strip).to eq(@chosen_link)
   end
 end

@@ -4,13 +4,13 @@
     way to learn what became of a click it does not hold. `refused-click` marks
     a refusal of the contract, which only the answer to the click carries: the
     controller keeps it on screen while the zone's other blocks are polled. %>
-<%= tag.div class: 'demo-request__block', data: { demo_request_block: evidence_type.uuid, state:, refused_click: refused_click?, **block_data } do %>
+<%= tag.div class: 'card-request__block', data: { card_request_block: evidence_type.uuid, state:, refused_click: refused_click?, **block_data } do %>
   <% if headed? %>
     <%# The type this block asks for, its rank among the others of its
         combination first, and its name in the language the directory published
         it in (RGAA 8.7). %>
-    <h4 class="fr-h6 fr-mb-1w demo-request__type">
-      <span class="fr-text--sm demo-request__rank"><%= t('components.demo_request_zone.rank', position:, count:) %></span>
+    <h4 class="fr-h6 fr-mb-1w card-request__type">
+      <span class="fr-text--sm card-request__rank"><%= t('components.card_request_zone.rank', position:, count:) %></span>
       <%= render(DirectoryValueComponent.new(lang: evidence_type.language)) { evidence_type.name } %>
     </h4>
   <% end %>
@@ -19,38 +19,38 @@
         before it, so that the card never presents two preview links at once.
         Chapter 4.4 §4.2.2 leaves the order of the flows free (« sequentially
         and/or in parallel »). %>
-    <p class="fr-mb-0 demo-request__state">
+    <p class="fr-mb-0 card-request__state">
       <span class="fr-icon-time-line" aria-hidden="true"></span>
-      <%= t('components.demo_request_zone.queued') %>
+      <%= t('components.card_request_zone.queued') %>
     </p>
   <% elsif delivered? %>
     <%# Chapter 1 §4.2: the evidence is « made available to the specific
         procedure end-user that issued the query », and the user « cannot modify
         its content in any way » — so it is offered exactly as it arrived. %>
     <% if evidence_download_name %>
-      <div class="demo-request__actions">
-        <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
-              class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: evidence_link_data %>
+      <div class="card-request__actions">
+        <%= helpers.new_window_link t('components.card_request_zone.open'), evidence_path,
+              class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: { action: 'card-request#open' } %>
         <%= link_to t('components.card_request.download'), evidence_path, download: evidence_download_name,
               class: 'fr-btn fr-btn--tertiary fr-btn--icon-left fr-icon-download-line',
-              data: { action: 'demo-request#download' } %>
+              data: { action: 'card-request#download' } %>
       </div>
     <% elsif evidence_path %>
-      <%= helpers.new_window_link t('components.demo_request_zone.open'), evidence_path,
-            class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: evidence_link_data %>
+      <%= helpers.new_window_link t('components.card_request_zone.open'), evidence_path,
+            class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: { action: 'card-request#open' } %>
     <% end %>
     <% if fetched_evidence? %>
       <%# Said by the controller when a click obtains no document, the links left
           in place for another try. %>
-      <%= tag.p class: 'fr-mb-0 demo-request__state', hidden: true, data: { demo_request_target: 'unloaded' } do %>
-        <span class="fr-icon-error-warning-line demo-request__failed" aria-hidden="true"></span>
+      <%= tag.p class: 'fr-mb-0 card-request__state', hidden: true, data: { card_request_target: 'unloaded' } do %>
+        <span class="fr-icon-error-warning-line card-request__failed" aria-hidden="true"></span>
         <%= t('components.card_request.unloaded') %>
       <% end %>
     <% end %>
 
-    <p class="fr-mb-0 demo-request__state">
-      <span class="fr-icon-check-line demo-request__check" aria-hidden="true"></span>
-      <%= t('components.demo_request_zone.delivered') %>
+    <p class="fr-mb-0 card-request__state">
+      <span class="fr-icon-check-line card-request__check" aria-hidden="true"></span>
+      <%= t('components.card_request_zone.delivered') %>
     </p>
   <% elsif preview? %>
     <%# The departure page of chapter 4.9 §5 — « Provide a departure page for the
@@ -64,13 +64,13 @@
         The link opens in this window, and in the whole of it where the page is
         framed: the user leaves the procedure, and comes back to it by the
         return address (chapter 4.9 §2 step 29). %>
-    <div class="fr-callout fr-mb-0 demo-request__preview">
-      <p class="fr-callout__title"><%= t('components.demo_request_zone.preview_title') %></p>
+    <div class="fr-callout fr-mb-0 card-request__preview">
+      <p class="fr-callout__title"><%= t('components.card_request_zone.preview_title') %></p>
       <% if preview_description.present? %>
-        <%= tag.p(preview_description, class: 'fr-callout__text demo-request__description',
+        <%= tag.p(preview_description, class: 'fr-callout__text card-request__description',
               lang: preview_description_language.presence) %>
       <% else %>
-        <p class="fr-callout__text"><%= t('components.demo_request_zone.preview_lead') %></p>
+        <p class="fr-callout__text"><%= t('components.card_request_zone.preview_lead') %></p>
       <% end %>
 
       <%# A form and not a link where the correspondent asked for a `POST`
@@ -78,15 +78,15 @@
           authenticity token, which would be this application's and nothing the
           correspondent knows of. %>
       <% if preview_form? %>
-        <%= tag.form action: preview_address, method: 'post', target: '_top', class: 'demo-request__departure' do %>
+        <%= tag.form action: preview_address, method: 'post', target: '_top', class: 'card-request__departure' do %>
           <% preview_fields.each do |name, value| %>
             <%= hidden_field_tag name, value, id: nil %>
           <% end %>
-          <%= tag.button t('components.demo_request_zone.preview_link'), type: 'submit',
+          <%= tag.button t('components.card_request_zone.preview_link'), type: 'submit',
                 class: 'fr-btn fr-btn--icon-right fr-icon-arrow-right-line' %>
         <% end %>
       <% else %>
-        <%= link_to t('components.demo_request_zone.preview_link'), preview_address, target: '_top',
+        <%= link_to t('components.card_request_zone.preview_link'), preview_address, target: '_top',
               class: 'fr-btn fr-btn--icon-right fr-icon-arrow-right-line' %>
       <% end %>
     </div>
@@ -103,8 +103,8 @@
     <% if offered? %>
       <%= button_to submit_label, button_path, params: carried_params,
             class: 'fr-btn fr-btn--icon-left fr-icon-arrow-down-circle-line',
-            form: { class: 'demo-request__button', hidden: pending?,
-                    data: { demo_request_target: 'button' } } %>
+            form: { class: 'card-request__button', hidden: pending?,
+                    data: { card_request_target: 'button' } } %>
     <% end %>
 
     <%# Rendered beside the button and hidden, rather than waited for: a click
@@ -114,21 +114,21 @@
         one — the controller leaves it standing rather than building it again —
         and the wording is the server's throughout: no sentence lives in the
         Stimulus controller. %>
-    <%= tag.p class: 'fr-mb-0 demo-request__state demo-request__state--waiting',
-          hidden: !pending?, data: { demo_request_target: 'loading' } do %>
-      <span class="demo-request__spinner" aria-hidden="true"></span>
-      <%= t('components.demo_request_zone.loading') %>
+    <%= tag.p class: 'fr-mb-0 card-request__state card-request__state--waiting',
+          hidden: !pending?, data: { card_request_target: 'loading' } do %>
+      <span class="card-request__spinner" aria-hidden="true"></span>
+      <%= t('components.card_request_zone.loading') %>
     <% end %>
 
     <%# What the browser raises on its own when it gets no answer it can use — a
         network that dropped, or something that answered without the header this
         application sets. The server cannot say that it cannot be reached, so the
         sentence is rendered here, hidden, and the controller shows it. %>
-    <%= tag.p class: 'fr-mb-0 demo-request__state demo-request__state--waiting',
-          hidden: true, data: { demo_request_target: 'disconnected' } do %>
-      <span class="fr-icon-error-warning-line demo-request__failed" aria-hidden="true"></span>
-      <%= t('components.demo_request_zone.disconnected_html',
-            reload: link_to(t('components.demo_request_zone.reload'), reload_path)) %>
+    <%= tag.p class: 'fr-mb-0 card-request__state card-request__state--waiting',
+          hidden: true, data: { card_request_target: 'disconnected' } do %>
+      <span class="fr-icon-error-warning-line card-request__failed" aria-hidden="true"></span>
+      <%= t('components.card_request_zone.disconnected_html',
+            reload: link_to(t('components.card_request_zone.reload'), reload_path)) %>
     <% end %>
   <% end %>
 
@@ -141,7 +141,7 @@
         refused is what the contract said — a sentence of the default locale, a
         directory's English, an HTTP client's error —, whose language nobody
         recorded. %>
-    <div class="demo-request__failure" data-demo-request-target="failure">
+    <div class="card-request__failure" data-card-request-target="failure">
       <%= helpers.dsfr_alert(type: failure_type, title: failure_title) do %>
         <%= failure_body %>
         <% if edm_error_code %>

@@ -47,9 +47,5 @@ module Card
       returned = find_by(exchange_id:)
       returned.update!(returned_at: Time.current) if returned&.preview_link? && !returned.returned?
     end
-
-    # The evidence never reaches the card: the state of the exchange says it
-    # was delivered, and `CardOutcomeWording` reads that.
-    def evidence? = false
   end
 end

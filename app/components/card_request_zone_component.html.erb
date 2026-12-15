@@ -9,11 +9,11 @@
     a refusal and a document both stop the asking. The controller replaces
     nothing while the answer says what the zone already says: the waiting is one
     waiting, and one announcement. %>
-<div class="demo-request__body" data-polling="<%= polling? %>" data-outcome="<%= outcome %>">
+<div class="card-request__body" data-polling="<%= polling? %>" data-outcome="<%= outcome %>">
   <% if complete? %>
-    <p class="fr-mb-0 demo-request__state demo-request__complete">
-      <span class="fr-icon-check-line demo-request__check" aria-hidden="true"></span>
-      <%= t('components.demo_request_zone.all_delivered') %>
+    <p class="fr-mb-0 card-request__state card-request__complete">
+      <span class="fr-icon-check-line card-request__check" aria-hidden="true"></span>
+      <%= t('components.card_request_zone.all_delivered') %>
     </p>
   <% end %>
   <% blocks.each do |block| %>

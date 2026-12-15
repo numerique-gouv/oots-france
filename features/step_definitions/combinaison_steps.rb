@@ -149,12 +149,12 @@ Alors('la carte nomme, ligne par ligne :') do |table|
 end
 
 Alors('la ligne de {string} pose la question {string}') do |title, question|
-  within_card { expect(card_line(title)).to have_css('[data-demo-card-question]', text: question) }
+  within_card { expect(card_line(title)).to have_css('[data-card-card-question]', text: question) }
 end
 
 Alors('la ligne de {string} affiche {string}') do |title, sentence|
   within_card do
-    resolution = -> { said_by(card_line(title).find('[data-demo-card-target~="resolution"]')) }
+    resolution = -> { said_by(card_line(title).find('[data-card-card-target~="resolution"]')) }
 
     wait_until(-> { "La ligne de #{title} affiche « #{resolution.call} »." }) { resolution.call.include?(sentence) }
   end
@@ -179,8 +179,8 @@ Alors("la zone affiche, dans l'ordre :") do |table|
     expect(page).to have_css(ZONE_BLOCK, count: table.hashes.size)
     table.hashes.each_with_index do |row, index|
       block = all(ZONE_BLOCK)[index]
-      expect(said_by(block.find('.demo-request__rank'))).to eq(row.fetch('rang'))
-      expect(said_by(block.find('.demo-request__type'))).to end_with(row.fetch('type'))
+      expect(said_by(block.find('.card-request__rank'))).to eq(row.fetch('rang'))
+      expect(said_by(block.find('.card-request__type'))).to end_with(row.fetch('type'))
       expect(block).to have_text(row.fetch('état'))
     end
   end
@@ -189,8 +189,8 @@ end
 Alors("la zone n'affiche ni rang ni attente d'un document précédent") do
   within_card do
     expect(page).to have_css(ZONE_BLOCK, count: 1)
-    expect(page).to have_no_css('.demo-request__rank')
-    expect(page).to have_no_text(I18n.t('components.demo_request_zone.queued'))
+    expect(page).to have_no_css('.card-request__rank')
+    expect(page).to have_no_text(I18n.t('components.card_request_zone.queued'))
   end
 end
 
@@ -209,13 +209,13 @@ Alors('la carte ne présente aucun lien vers un espace de prévisualisation') do
 end
 
 Alors('la zone affiche {string} au-dessus de ses blocs') do |sentence|
-  within_card { expect(page).to have_css("#{BODY} > .demo-request__complete:first-child", text: sentence) }
+  within_card { expect(page).to have_css("#{BODY} > .card-request__complete:first-child", text: sentence) }
 end
 
 # The document route of the contract, under the exchange its type was asked
 # in.
 Alors('le bloc de {string} ouvre le justificatif de son type') do |title|
-  link = within_card { zone_block(title).find_link(I18n.t('components.demo_request_zone.open'))[:href] }
+  link = within_card { zone_block(title).find_link(I18n.t('components.card_request_zone.open'))[:href] }
 
   expect(URI(link).path).to eq("#{DemoContractStubs::PATH}/#{asked_exchange(title)}/document")
 end
@@ -228,9 +228,9 @@ Alors("le bloc de {string} n'affiche pas {string}") do |title, sentence|
   within_card { expect(zone_block(title)).to have_no_text(sentence) }
 end
 
-CARD_LINE = '[data-demo-card-line]'.freeze
-ZONE_BLOCK = '[data-demo-request-block]'.freeze
-PREVIEW_ACCESS = '.demo-request__preview a, .demo-request__preview form'.freeze
+CARD_LINE = '[data-card-card-line]'.freeze
+ZONE_BLOCK = '[data-card-request-block]'.freeze
+PREVIEW_ACCESS = '.card-request__preview a, .card-request__preview form'.freeze
 PREVIEW_SPACE = 'https://ap.example/preview'.freeze
 
 def stub_greek_combination
@@ -270,9 +270,9 @@ def greek_list(body, row)
   end
 end
 
-def card_line(title) = find("#{CARD_LINE}[data-demo-card-line='#{GREEK_COMBINED_TYPES.fetch(title)}']")
+def card_line(title) = find("#{CARD_LINE}[data-card-card-line='#{GREEK_COMBINED_TYPES.fetch(title)}']")
 
-def zone_block(title) = find('[data-demo-request-block]', text: title)
+def zone_block(title) = find('[data-card-request-block]', text: title)
 
 def state_readings(exchange)
   # A copy taken in one call: the server thread adds to the registry while it is

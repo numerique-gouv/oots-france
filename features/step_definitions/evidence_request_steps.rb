@@ -118,15 +118,6 @@ Alors('le justificatif reçu porte l\'échange et la conversation que le 202 ava
     .to eq('echange' => @exchange_id, 'conversation' => JSON.parse(@response.body)['conversation'])
 end
 
-Alors('l\'échange passe au code d\'erreur {string}') do |code|
-  # Read through the application, not from the database: the scenarios run in a
-  # different Rails environment from the server, and therefore against a
-  # different database.
-  patiente_jusqu_a("l'échange porte #{code}") do
-    etat_de_l_echange['codeErreur'] == code
-  end
-end
-
 Alors('l\'échange passe à l\'état {string}') do |statut|
   patiente_jusqu_a("l'échange porte l'état #{statut}") { etat_de_l_echange['statut'] == statut }
 end

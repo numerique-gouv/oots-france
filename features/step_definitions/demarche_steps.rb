@@ -178,7 +178,7 @@ end
 Quand('l\'usager confirme la demande de la carte {string}') do |carte|
   @journal_avant = ServerAuditEvent.maximum(:id).to_i
   live_documents_page
-  within_live_card(carte) { find('.demo-request__button button:not([disabled])', match: :first).click }
+  within_live_card(carte) { find('.card-request__button button:not([disabled])', match: :first).click }
 end
 
 # The next document of a combination: its block offers the only button of the
@@ -188,7 +188,7 @@ Quand('l\'usager demande le document suivant de la carte {string}') do |carte|
   @depart_de_la_requete = nil
   live_documents_page
   within_live_card(carte) do
-    find('.demo-request__button button:not([disabled])', match: :first, wait: LiveCardPage::PATIENCE).click
+    find('.card-request__button button:not([disabled])', match: :first, wait: LiveCardPage::PATIENCE).click
   end
 end
 
@@ -207,7 +207,7 @@ end
 Quand('l\'usager choisit {string} sur la carte {string}') do |type, carte|
   live_documents_page
   within_live_card(carte) do
-    field = find_field(I18n.t('components.demo_requirement_card.combination_label'), wait: LiveCardPage::PATIENCE)
+    field = find_field(I18n.t('components.card_requirement_card.combination_label'), wait: LiveCardPage::PATIENCE)
     awaiting_the_card_answer(field) { field.find('option', exact_text: type).select_option }
   end
 end
@@ -222,7 +222,7 @@ end
 # directories publish and Brussels may rewrite without telling us.
 Alors('la page des justificatifs affiche que la demande de l\'usager est en cours') do
   live_documents_page
-  zones = live_frames.map { |frame| within_frame(frame) { live_card_document.at_css('.demo-request__body') } }
+  zones = live_frames.map { |frame| within_frame(frame) { live_card_document.at_css('.card-request__body') } }
 
   expect(zones.compact.pluck('data-polling')).to include('true')
 end
@@ -460,7 +460,7 @@ Alors('la page des justificatifs affiche {string}') do |texte|
 end
 
 Alors('la page des justificatifs affiche qu\'aucun document n\'a été envoyé à la démarche') do
-  attend_sur_la_page_des_justificatifs(I18n.t('components.demo_request_zone.declined_title'))
+  attend_sur_la_page_des_justificatifs(I18n.t('components.card_request_zone.declined_title'))
 end
 
 RELOAD_EVERY = 15
@@ -483,7 +483,7 @@ end
 # correspondent asked for a `POST`.
 def acces_a_la_previsualisation
   live_frames.flat_map do |frame|
-    within_frame(frame) { live_card_document.css('.demo-request__preview a, .demo-request__preview form').to_a }
+    within_frame(frame) { live_card_document.css('.card-request__preview a, .card-request__preview form').to_a }
   end
 end
 

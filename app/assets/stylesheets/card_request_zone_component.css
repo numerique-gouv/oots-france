@@ -19,17 +19,17 @@
  * Colours come from the DSFR's own tokens and never from a literal — the layout
  * sets `data-fr-scheme="system"`, so the dark theme is reachable.
  */
-.demo-request {
+.card-request {
   flex: 1 1 100%;
 }
 
-.demo-request__body {
+.card-request__body {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
-.demo-request__block {
+.card-request__block {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -43,13 +43,13 @@
  * DSFR's `fr-btns-group` gives each button a bottom margin, which would lift
  * them above it.
  */
-.demo-request__actions {
+.card-request__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
 }
 
-.demo-request__button {
+.card-request__button {
   flex: 1 1 100%;
 }
 
@@ -57,17 +57,17 @@
  * A block among the others of its combination: its rank above the name of its
  * type, on a line of its own.
  */
-.demo-request__type {
+.card-request__type {
   flex: 1 1 100%;
 }
 
-.demo-request__rank {
+.card-request__rank {
   display: block;
   font-weight: normal;
   color: var(--text-mention-grey);
 }
 
-.demo-request__button .fr-btn {
+.card-request__button .fr-btn {
   width: 100%;
   justify-content: center;
 }
@@ -81,7 +81,7 @@
  * the `fr-btn` class, which this is not: wearing it would take the ground and
  * the colour of a button along with the metrics.
  */
-.demo-request__state--waiting {
+.card-request__state--waiting {
   flex: 1 1 100%;
   justify-content: center;
   min-height: 2.5rem;
@@ -89,36 +89,36 @@
   line-height: 1.5rem;
 }
 
-.demo-request__state {
+.card-request__state {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   color: var(--text-mention-grey);
 }
 
-.demo-request__failure {
+.card-request__failure {
   flex: 1 1 100%;
 }
 
-.demo-request__check {
+.card-request__check {
   color: var(--text-default-success);
 }
 
-.demo-request__failed {
+.card-request__failed {
   color: var(--text-default-error);
 }
 
-.demo-request__spinner {
+.card-request__spinner {
   flex: none;
   inline-size: 1.25rem;
   block-size: 1.25rem;
   border: 2px solid var(--border-default-grey);
   border-block-start-color: var(--border-active-blue-france);
   border-radius: 50%;
-  animation: demo-request-spin 0.8s linear infinite;
+  animation: card-request-spin 0.8s linear infinite;
 }
 
-@keyframes demo-request-spin {
+@keyframes card-request-spin {
   to { transform: rotate(1turn); }
 }
 
@@ -127,11 +127,11 @@
  * something is under way, and only motion sickness is at issue here.
  */
 @media (prefers-reduced-motion: reduce) {
-  .demo-request__spinner {
-    animation: demo-request-pulse 1.5s ease-in-out infinite;
+  .card-request__spinner {
+    animation: card-request-pulse 1.5s ease-in-out infinite;
   }
 
-  @keyframes demo-request-pulse {
+  @keyframes card-request-pulse {
     50% { opacity: 0.3; }
   }
 }
