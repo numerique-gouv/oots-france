@@ -1,6 +1,6 @@
 # The public entrance of the demonstration procedure, walked by a visitor who
 # holds no session of the console. The walk itself is the console's, and its
-# steps in `demarche_steps.rb` serve both actors.
+# steps in `procedure_steps.rb` serve both actors.
 Étantdonné('un visiteur sans session de l\'espace d\'administration') do
   @navigateur = DemoBrowser.new(procedure_url)
   @racine = '/demonstration'
