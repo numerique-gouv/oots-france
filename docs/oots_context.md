@@ -96,7 +96,7 @@ Ce dépôt est le prototype **OOTS France**, développé jusqu'à fin 2024 par l
 
 Application **Ruby on Rails** qui tient les deux rôles nationaux d'OOTS en s'appuyant sur un Domibus adjacent. Le code et les commentaires sont en anglais, parce que le vocabulaire des TDD l'est ; la documentation et les scénarios Cucumber restent en français (voir [CLAUDE.md](../CLAUDE.md#language-english-code-french-prose)).
 
-**En résumé** : le protocole OOTS fonctionne de bout en bout pour la démarche de test « vérification système » (`codeDemarche=00`) — construction et lecture des messages ebMS/RegRep, dialogue avec Domibus dans les deux sens, et envoi du justificatif au demandeur. Ce qui reste à faire, ce sont les raccordements au monde extérieur : Common Services, fournisseurs de données nationaux, Preview Space.
+**En résumé** : le protocole OOTS fonctionne de bout en bout pour la démarche de test « vérification système » (`codeDemarche=00`) — construction et lecture des messages ebMS/RegRep, dialogue avec Domibus dans les deux sens, et envoi du justificatif au demandeur. Ce qui reste à faire, ce sont les raccordements au monde réel, que [Ce que ne fait pas encore ce dépôt](#ce-que-ne-fait-pas-encore-ce-dépôt) nomme.
 
 ### Côté Evidence Requester (la France demande un justificatif)
 
@@ -131,10 +131,11 @@ La [démarche de démonstration](espace_administration.md#la-démarche-de-démon
 ### Cartographie du code
 
 ```
-app/models/          Objets de valeur du domaine (ActiveModel, sans base) et
-                     Exchange, l'état d'un aller-retour, dont la machine
-                     déclare les transitions légales ; Declaration, ce que
-                     la France publie aux annuaires, lu d'eux
+app/models/          Objets de valeur du domaine (ActiveModel), dont
+                     Declaration, ce que la France publie aux annuaires, lu
+                     d'eux. Enregistrements tenus en base, que CLAUDE.md
+                     § Layered design énumère ; Exchange, l'état d'un
+                     aller-retour, en déclare les transitions légales
 app/gateways/        Ce qu'on demande à un annuaire et ce que devient son
                      refus : directories/ tient l'annuaire des requêteurs et
                      la façade des annuaires centraux
@@ -147,7 +148,8 @@ app/parsers/         Lecture Nokogiri des messages entrants, par URI d'espace de
 app/clients/         Frontières HTTP : Domibus, jeu de clés du requêteur,
                      retransmission du justificatif, FranceConnect+
 app/interactors/     Étapes unitaires ; app/organizers/ les enchaîne
-app/jobs/            Travaux de fond GoodJob : traitement d'un message, ramassage
+app/jobs/            Travaux de fond GoodJob : traitement d'un message, et les
+                     travaux récurrents que config/schedule.yml planifie
 app/errors/          Hiérarchie d'exceptions et codes EDM
 app/controllers/     Requête, état d'un échange, récupération du justificatif gardé,
                      JWKS, notifications de la passerelle, admin/ pour l'espace
@@ -158,8 +160,19 @@ app/views/           Les pages HTML : le site public (accueil, justificatifs
                      d'intégration, espace du fournisseur de service,
                      démonstration), la prévisualisation, la carte de demande
                      qu'encadre un portail, et l'espace d'administration
+app/helpers/         Aides de vue des pages
 app/components/      ViewComponent, pour ce que le DSFR ne fournit pas
 app/filters/         Ce qu'une page dérive de ses paramètres de requête
+app/forms/           Ce qu'un formulaire a saisi, vérifié avant que rien n'agisse
+app/assets/          Feuilles de style et images que Propshaft sert
+app/javascript/      Contrôleurs Stimulus des pages et de la carte de demande,
+                     servis par importmap ; card_loader/, le chargeur
+                     versionné de la carte, que Card::LoaderEndpoint sert tel
+                     quel ; api_documentation.js, qui monte Swagger UI sur
+                     /api/docs, servi par Propshaft
+app/middleware/      Ce que Rack appelle hors des contrôleurs : les pages
+                     d'erreur du site (exceptions_app), et le middleware qui
+                     refuse, sous le contrat requêteur, un chemin illisible
 app/lib/             Settings (seule porte sur l'environnement), horloge, UUID,
                      jeu de clés publiques, production des messages spécimens
 spec/                RSpec, miroir de app/, avec fabriques FactoryBot et les
@@ -173,7 +186,7 @@ kits/node/           Le kit serveur Node d'un fournisseur de service, client du
 
 ## Ce que ne fait pas encore ce dépôt
 
-Les manques portent sur les raccordements au reste du système, pas sur le protocole lui-même : fournisseurs de données nationaux, Preview Space côté requêteur, réconciliation d'identité, persistance et journalisation, homologation de sécurité. État macro chapitre par chapitre, avec le projet qui porte chaque manque : [reste_à_faire.md](reste_à_faire.md).
+Les manques portent sur les raccordements au monde réel, pas sur le protocole lui-même : l'identité de l'usager, que la France n'authentifie pas elle-même ; les fournisseurs de données nationaux, un seul justificatif réel étant fourni ; le point d'accès, qui est encore une passerelle de démonstration ; et l'homologation de sécurité. État macro chapitre par chapitre, avec le projet qui porte chaque manque : [reste_à_faire.md](reste_à_faire.md).
 
 Une partie du dépôt échappe à cet inventaire parce qu'elle ne relève d'aucun chapitre : l'**espace d'administration**, par lequel l'équipe qui exploite le service suit l'état des échanges et les jobs de fond. Il observe, et n'écrit que ce que demandent la démarche de démonstration, les tests de connectivité, la publication d'un justificatif français et la trace de qui lit le journal — voir [espace_administration.md](espace_administration.md).
 
