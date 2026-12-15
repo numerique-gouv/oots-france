@@ -464,7 +464,7 @@ function exchangesOf(root) {
 }
 
 function erased(response) {
-  return response.json().then((body) => body?.code === 'document_efface', () => false)
+  return response.json().then((body) => body?.code === 'evidence_erased', () => false)
 }
 
 function withdrawLinks(block) {

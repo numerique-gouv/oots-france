@@ -77,12 +77,12 @@ RSpec.describe ContractDescription do
   end
 
   describe 'the refusals' do
-    let(:refusals) { RendersContractRefusals::REFUSALS.values }
+    let(:refusals) { RendersContractRefusals::REFUSALS.transform_keys(&:to_s) }
 
     # RG2: only the parameter `specification` makes these two answered, and
-    # `justificatif_non_choisi` is the failure of a chain no route of the
+    # `evidence_type_unchosen` is the failure of a chain no route of the
     # contract runs.
-    let(:undescribed) { %w[specification_invalide specification_non_annoncee justificatif_non_choisi] }
+    let(:undescribed) { %w[specification_invalid unannounced_specification evidence_type_unchosen] }
 
     it 'gives a refusal its two fields' do
       expect(document.dig('components', 'schemas', 'Refus')).to include(
@@ -91,7 +91,7 @@ RSpec.describe ContractDescription do
     end
 
     it 'names each code under the status the code table binds it to' do
-      bound = refusals.to_h { |refusal| [refusal.code, Rack::Utils.status_code(refusal.status)] }
+      bound = refusals.transform_values { |status| Rack::Utils.status_code(status) }
 
       described_refusals.each do |status, codes|
         codes.each { |code| expect(bound[code]).to eq(status), "#{code} décrit sous #{status}, rendu sous #{bound[code].inspect}" }
@@ -101,7 +101,7 @@ RSpec.describe ContractDescription do
     it 'names every code the contract may answer under one route at least' do
       described = described_refusals.flat_map(&:last)
 
-      expect(refusals.map(&:code) - undescribed - described).to be_empty
+      expect(refusals.keys - undescribed - described).to be_empty
       expect(described & undescribed).to be_empty
     end
 
@@ -109,8 +109,8 @@ RSpec.describe ContractDescription do
     it 'names what POST /api/v1/demandes refuses under 401 and 403' do
       responses = document.dig('paths', '/api/v1/demandes', 'post', 'responses')
 
-      expect(refusal_codes_of(responses['401'])).to eq(%w[jeton_invalide])
-      expect(refusal_codes_of(responses['403'])).to contain_exactly('requeteur_inconnu', 'demarche_non_inscrite')
+      expect(refusal_codes_of(responses['401'])).to eq(%w[invalid_token])
+      expect(refusal_codes_of(responses['403'])).to contain_exactly('unknown_requester', 'procedure_not_registered')
     end
   end
 
@@ -171,7 +171,7 @@ RSpec.describe ContractDescription do
       # OOTS-395 RG14: the status of a line the demonstration asks for is not
       # described, as the parameter that leads to it is not.
       expect(schemas.dig('TypeResolu', 'properties', 'statut', 'enum'))
-        .to match_array(ResolutionAnswer::STATUSES.except(:unannounced_specification).values)
+        .to match_array((ResolutionAnswer::STATUSES - %i[unannounced_specification]).map(&:to_s))
     end
   end
 
@@ -212,7 +212,7 @@ RSpec.describe ContractDescription do
     end
 
     it 'fails on a refusal code the status does not name' do
-      expect { check({ code: 'pays_inconnu', erreur: 'x' }, status: 404) }.to failing
+      expect { check({ code: 'unknown_country', erreur: 'x' }, status: 404) }.to failing
     end
 
     it 'judges the answer to a request carrying another field the operation does not describe' do

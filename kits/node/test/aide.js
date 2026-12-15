@@ -84,7 +84,7 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
         })
         faux.jetonsDAppel.push(payload)
       } catch {
-        return repondre(res, 401, { code: 'jeton_invalide', erreur: 'jeton refusé' })
+        return repondre(res, 401, { code: 'invalid_token', erreur: 'jeton refusé' })
       }
       if (faux.refus) return repondre(res, faux.refus.statut, { code: faux.refus.code, erreur: 'refus du faux' })
       if (faux.corpsBrut !== undefined) {
@@ -96,7 +96,7 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
       if (demande[2]) return retirer(res, echange)
 
       const etat = faux.etats.get(echange)
-      if (!etat) return repondre(res, 404, { code: 'demande_inconnue', erreur: 'inconnue' })
+      if (!etat) return repondre(res, 404, { code: 'unknown_exchange', erreur: 'inconnue' })
       return repondre(res, 200, etat)
     }
 
@@ -106,7 +106,7 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
   faux.fermer = serveur.fermer
 
   function retirer(res, echange) {
-    if (faux.effaces.has(echange)) return repondre(res, 410, { code: 'document_efface', erreur: 'effacé' })
+    if (faux.effaces.has(echange)) return repondre(res, 410, { code: 'evidence_erased', erreur: 'effacé' })
     const garde = faux.gardes.get(echange)
     if (garde) {
       faux.retraits.push(echange)
@@ -114,8 +114,8 @@ export async function fauxOots({ clePubliqueDuFournisseur }) {
       res.setHeader('Content-Type', garde.format)
       return res.end(garde.contenu)
     }
-    if (faux.etats.has(echange)) return repondre(res, 404, { code: 'document_non_garde', erreur: 'non gardé' })
-    return repondre(res, 404, { code: 'demande_inconnue', erreur: 'inconnue' })
+    if (faux.etats.has(echange)) return repondre(res, 404, { code: 'evidence_not_held', erreur: 'non gardé' })
+    return repondre(res, 404, { code: 'unknown_exchange', erreur: 'inconnue' })
   }
 
   return faux

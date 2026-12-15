@@ -50,7 +50,7 @@ Alors('la résolution nomme un fournisseur pour un type de justificatif de l\'ex
 
   requirement = JSON.parse(@resolution.body)['exigences'].find { |entry| entry['id'] == REQUESTED_REQUIREMENT }
   @resolved_type = requirement['combinaisons'].flat_map { |combination| combination['types'] }
-    .find { |type| type['statut'] == 'demandable' }
+    .find { |type| type['statut'] == 'requestable' }
 
   expect(@resolved_type).to include('fournisseur' => include('nom' => be_present))
 end

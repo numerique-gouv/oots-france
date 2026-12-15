@@ -1016,7 +1016,7 @@ fr:
             %{team} : elle inscrit votre démarche avec l'adresse de votre clé publique et vous
             communique l'adresse de l'acceptation. La démarche de test <code>00</code> est inscrite
             d'office pour tous les fournisseurs de service. Sans inscription, vos demandes sont
-            refusées avec <code>403 requeteur_inconnu</code>. Vous pourrez ensuite modifier votre
+            refusées avec <code>403 unknown_requester</code>. Vous pourrez ensuite modifier votre
             raccordement, par exemple l'adresse de réception (facultative), dans l'%{space}, ouvert
             aux agents désignés par l'équipe.
           team: Écrivez à l'équipe OOTS-France
@@ -1311,7 +1311,7 @@ fr:
               concernée déclare sa dispense, avec sa base légale, dans l'espace du fournisseur de
               service ; elle peut alors envoyer <code>previsualisation</code> à <code>false</code>.
               Sans dispense déclarée, la demande est refusée avec
-              <code>422 dispense_non_declaree</code>. Même dispensée, la prévisualisation reste
+              <code>422 exemption_not_declared</code>. Même dispensée, la prévisualisation reste
               imposée par l'administration étrangère si l'identité ne correspond pas à une seule
               personne (%{flow}) : la carte l'affiche alors normalement.
           reauthentication_html: >-
@@ -1329,25 +1329,25 @@ fr:
             meaning: Signification
             action: Que faire
           rows:
-            jeton_invalide:
+            invalid_token:
               meaning: Jeton expiré, déjà utilisé, mal signé ou chiffré avec une autre clé.
               action: En générer un nouveau ; vérifier que votre clé publique est accessible à l'adresse inscrite.
-            requeteur_inconnu:
+            unknown_requester:
               meaning: Le SIRET du jeton ne correspond à aucun fournisseur de service inscrit.
               action: Écrire à l'équipe pour faire inscrire votre démarche.
-            demarche_non_inscrite:
+            procedure_not_registered:
               meaning: La démarche demandée ne fait pas partie de votre inscription.
               action: Écrire à l'équipe pour l'ajouter.
-            dispense_non_declaree:
+            exemption_not_declared:
               meaning: Prévisualisation à false pour une démarche sans dispense déclarée.
               action: Déclarer la dispense dans votre espace, ou laisser la prévisualisation.
-            justificatif_inconnu:
+            unknown_evidence_type:
               meaning: Ce type de justificatif n'est pas publié par l'Evidence Broker pour cette exigence dans ce pays.
               action: Vérifier ce que renvoie GET /api/v1/resolution.
-            document_efface:
+            evidence_erased:
               meaning: Le justificatif est arrivé il y a plus de 24 heures.
               action: Proposer à l'usager votre champ de fichier habituel.
-            annuaires_injoignables:
+            common_services_refused:
               meaning: "Les annuaires européens ne répondent pas : la panne ne vient pas de chez vous."
               action: Proposer à l'usager votre champ de fichier habituel ; réessayer plus tard.
           body_html: >-
@@ -1886,12 +1886,12 @@ fr:
       refused: "l'adresse de réception, sur %{host}, a répondu %{status}"
     jwks_fetcher:
       # Le champ `erreur` d'une demande refusée sous
-      # `cles_requeteur_injoignables` quand l'hôte de l'adresse des clés est
+      # `requester_keys_unreachable` quand l'hôte de l'adresse des clés est
       # interne.
       internal_host: "l'adresse des clés que l'inscription déclare désigne un hôte interne (%{host})"
     requester_key_set:
       # Le champ `erreur` d'une demande refusée sous
-      # `cles_requeteur_injoignables`, selon ce que l'adresse des clés a rendu :
+      # `requester_keys_unreachable`, selon ce que l'adresse des clés a rendu :
       # un corps qui n'est pas du JSON, un statut d'erreur (l'hôte et le
       # statut), ou rien (l'hôte et le texte de l'erreur de transport). Jamais
       # le chemin ni la requête de l'adresse.
@@ -1900,7 +1900,7 @@ fr:
       unreachable: "l'adresse des clés que l'inscription déclare, sur %{host}, n'a pas répondu : %{error}"
     refuse_redirection:
       # Motif d'une remise refusée, au journal applicatif, et champ `erreur`
-      # d'une demande refusée sous `cles_requeteur_injoignables`, quand l'adresse
+      # d'une demande refusée sous `requester_keys_unreachable`, quand l'adresse
       # appelée répond une redirection : le statut seul, ni l'adresse ni le corps.
       redirected: "l'adresse a répondu %{status}, une redirection qu'OOTS-France ne suit pas"
     domibus_parties_client:

@@ -41,7 +41,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters)
 
       expect(response).to have_http_status(:not_implemented)
-      expect(response.parsed_body).to include('code' => 'service_ferme', 'erreur' => be_present)
+      expect(response.parsed_body).to include('code' => 'service_closed', 'erreur' => be_present)
       expect(EvidenceRequest::Authenticate).not_to have_received(:call)
     end
 
@@ -61,7 +61,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         end
 
         expect(response).to have_http_status(:not_implemented)
-        expect(lines.sole).to include('service_ferme', verb.to_s.upcase)
+        expect(lines.sole).to include('service_closed', verb.to_s.upcase)
       end
     end
   end
@@ -77,10 +77,10 @@ RSpec.describe 'POST /api/v1/demandes' do
       end
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(response.headers['WWW-Authenticate']).to eq('Bearer')
       expect(lines.sole).to eq(LogLine.t('controllers.renders_contract_refusals.turned_away',
-        code: 'jeton_invalide', verb: 'POST', path: '/api/v1/demandes',
+        code: 'invalid_token', verb: 'POST', path: '/api/v1/demandes',
         reason: I18n.t('controllers.renders_contract_refusals.token_missing')))
     end
 
@@ -346,7 +346,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(outside.except(:idExigence))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['code']).to eq('parametre_manquant')
+      expect(response.parsed_body['code']).to eq('parameter_missing')
       expect(response.parsed_body['erreur']).to include('idExigence')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused')
@@ -359,7 +359,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(outside.merge(codeDemarche: 'Z9'))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['code']).to eq('demarche_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_procedure')
       expect(response.parsed_body['erreur']).to include('Procedures')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused', procedure_code: 'Z9')
@@ -595,7 +595,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state('un-echange-inconnu')
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body).to include('code' => 'demande_inconnue', 'erreur' => be_present)
+      expect(response.parsed_body).to include('code' => 'unknown_exchange', 'erreur' => be_present)
     end
 
     # RG6 of OOTS-349: a reading spends nothing, and the beneficiary token is not asked.
@@ -630,7 +630,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange, token: call_token(iss: '00000000000003'))
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
 
     # CA3 of OOTS-349.
@@ -638,7 +638,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(create(:exchange, :received))
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
 
     # CA4 of OOTS-349.
@@ -646,7 +646,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange, token: nil)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(response.parsed_body.keys).not_to include('statut', 'codeErreur')
       expect(response.headers['WWW-Authenticate']).to eq('Bearer')
     end
@@ -661,7 +661,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         read_state(exchange, token: call_token(**instance_exec(&claims)))
 
         expect(response).to have_http_status(:unauthorized)
-        expect(response.parsed_body['code']).to eq('jeton_invalide')
+        expect(response.parsed_body['code']).to eq('invalid_token')
         expect(response.headers['WWW-Authenticate']).to eq('Bearer error="invalid_token"')
       end
     end
@@ -671,7 +671,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange, token: requester_token)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
     end
 
     # CA5 of OOTS-349.
@@ -679,7 +679,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange, token: call_token(iss: '00000000000009'))
 
       expect(response).to have_http_status(:forbidden)
-      expect(response.parsed_body['code']).to eq('requeteur_inconnu')
+      expect(response.parsed_body['code']).to eq('unknown_requester')
     end
 
     it 'answers 501 when the querying is not enabled, before the token is opened' do
@@ -688,7 +688,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange, token: nil)
 
       expect(response).to have_http_status(:not_implemented)
-      expect(response.parsed_body['code']).to eq('service_ferme')
+      expect(response.parsed_body['code']).to eq('service_closed')
     end
 
     it 'answers 502 when the keys of the requester cannot be read' do
@@ -697,7 +697,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+      expect(response.parsed_body['code']).to eq('requester_keys_unreachable')
     end
 
     # CA9 of OOTS-404.
@@ -708,7 +708,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+      expect(response.parsed_body['code']).to eq('requester_keys_unreachable')
     end
 
     # CA4 of OOTS-403.
@@ -720,7 +720,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+      expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
         'erreur' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
     end
 
@@ -734,7 +734,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       read_state(other, token:)
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
 
     it 'journals none of its refusals' do
@@ -749,14 +749,14 @@ RSpec.describe 'POST /api/v1/demandes' do
   # person reads the sentence.
   describe 'the code each refusal carries' do
     {
-      unknown_requester: ['requeteur_inconnu', :forbidden],
-      invalid_token: ['jeton_invalide', :unauthorized],
-      unknown_procedure: ['demarche_inconnue', :unprocessable_content],
-      unknown_country: ['pays_inconnu', :unprocessable_content],
-      unknown_requirement: ['exigence_inconnue', :unprocessable_content],
-      common_services_refused: ['annuaires_injoignables', :bad_gateway],
-      procedure_not_registered: ['demarche_non_inscrite', :forbidden],
-      exemption_not_declared: ['dispense_non_declaree', :unprocessable_content],
+      unknown_requester: ['unknown_requester', :forbidden],
+      invalid_token: ['invalid_token', :unauthorized],
+      unknown_procedure: ['unknown_procedure', :unprocessable_content],
+      unknown_country: ['unknown_country', :unprocessable_content],
+      unknown_requirement: ['unknown_requirement', :unprocessable_content],
+      common_services_refused: ['common_services_refused', :bad_gateway],
+      procedure_not_registered: ['procedure_not_registered', :forbidden],
+      exemption_not_declared: ['exemption_not_declared', :unprocessable_content],
     }.each do |key, (code, status)|
       it "answers #{key} as #{code}, #{status}" do
         allow(EvidenceRequest::Fetch).to receive(:call).and_return(failure(key, 'motif'))
@@ -775,7 +775,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body['code']).to eq('passerelle_refusee')
+      expect(response.parsed_body['code']).to eq('gateway_refused')
     end
 
     it 'answers a body that is no JSON under a code of its own, outside the exchange log' do
@@ -784,45 +784,42 @@ RSpec.describe 'POST /api/v1/demandes' do
       end
 
       expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body['code']).to eq('corps_illisible')
+      expect(response.parsed_body['code']).to eq('unreadable_body')
       expect(AuditEvent.count).to eq(0)
-      expect(lines.sole).to include('corps_illisible')
+      expect(lines.sole).to include('unreadable_body')
     end
 
     it 'answers a text carrying a null character as an unreadable body, outside the exchange log' do
       lines = turned_away_lines { demand(parameters.merge(codeDemarche: "R\u00001")) }
 
       expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body['code']).to eq('corps_illisible')
+      expect(response.parsed_body['code']).to eq('unreadable_body')
       expect(AuditEvent.count).to eq(0)
-      expect(lines.sole).to include('corps_illisible')
+      expect(lines.sole).to include('unreadable_body')
     end
 
     it 'answers a query string carrying a null character as an unreadable body' do
       post '/api/v1/demandes?codeDemarche=R%001&codePays=XX', params: {}, as: :json, headers: bearer('un-jeton')
 
       expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body['code']).to eq('corps_illisible')
+      expect(response.parsed_body['code']).to eq('unreadable_body')
     end
 
     it 'answers an exchange identifier carrying a null character as an unreadable request' do
       get '/api/v1/demandes/a%00b'
 
       expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body['code']).to eq('corps_illisible')
+      expect(response.parsed_body['code']).to eq('unreadable_body')
     end
 
     it 'gives every reason a status Rack knows' do
-      expect(RendersContractRefusals::REFUSALS.values.map(&:status))
+      expect(RendersContractRefusals::REFUSALS.values)
         .to all(satisfy { |status| Rack::Utils::SYMBOL_TO_STATUS_CODE.key?(status) })
     end
 
-    # CA17: one reason, one code.
-    it 'names no two reasons by the same code' do
-      codes = RendersContractRefusals::REFUSALS.values.map(&:code)
-
-      expect(codes).to all(match(/\A[a-z]+(_[a-z]+)*\z/))
-      expect(codes).to eq(codes.uniq)
+    # CA17: one reason, one code, which is its key.
+    it 'writes each code in snake case' do
+      expect(RendersContractRefusals::REFUSALS.keys.map(&:to_s)).to all(match(/\A[a-z]+(_[a-z]+)*\z/))
     end
 
     # Every failure the chain may end on has its code: a key absent from the
@@ -843,7 +840,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters.except(name))
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body['code']).to eq('parametre_manquant')
+        expect(response.parsed_body['code']).to eq('parameter_missing')
         expect(response.parsed_body['erreur']).to include(name.to_s)
         expect(EvidenceRequest::Fetch).not_to have_received(:call)
       end
@@ -854,7 +851,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(codePays: 'ZZ'))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['code']).to eq('pays_inconnu')
+      expect(response.parsed_body['code']).to eq('unknown_country')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
   end
@@ -865,14 +862,14 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(codePays: 33))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['code']).to eq('parametre_invalide')
+      expect(response.parsed_body['code']).to eq('parameter_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
     it 'refuses a flag sent as a list rather than reading it absent' do
       demand(parameters.merge(previsualisation: [false]))
 
-      expect(response.parsed_body['code']).to eq('parametre_invalide')
+      expect(response.parsed_body['code']).to eq('parameter_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
   end
@@ -898,7 +895,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(previsualisation: 'false'))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['code']).to eq('parametre_invalide')
+      expect(response.parsed_body['code']).to eq('parameter_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
   end
@@ -938,11 +935,11 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(reference: 'dossier-2026/42'))
     end
 
-    it 'refuses a reference of 129 characters as jeton_invalide, opening nothing' do
+    it 'refuses a reference of 129 characters as invalid_token, opening nothing' do
       demand(parameters, token: requester_token(reference: 'a' * 129))
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
@@ -951,18 +948,18 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(beneficiaire: requester_token), token: nil)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
     # The header is read before anything is decrypted, and what it announces is
     # quoted in the refusal: neither the log nor the answer may choke on it.
-    it 'refuses as jeton_invalide a header announcing a null character' do
+    it 'refuses as invalid_token a header announcing a null character' do
       header = JWE::Base64.jwe_encode({ alg: "RSA\u0000", enc: 'A256GCM' }.to_json)
       lines = turned_away_lines { demand(parameters, token: "#{header}.a.b.c.d") }
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(lines.sole).not_to include("\u0000")
     end
 
@@ -971,7 +968,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       header = JWE::Base64.jwe_encode({ alg: "RSA\nfaux", enc: 'A256GCM' }.to_json)
       lines = turned_away_lines { demand(parameters, token: "#{header}.a.b.c.d") }
 
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(lines.sole).not_to include("\n")
       expect(lines.sole).to be_valid_encoding
     end
@@ -979,13 +976,13 @@ RSpec.describe 'POST /api/v1/demandes' do
     # CA2 of OOTS-388: the issuer, the signature and the keys are read before
     # the token is spent, and their refusals name nobody.
     {
-      'from a SIRET nobody registered' => ['requeteur_inconnu', lambda {
+      'from a SIRET nobody registered' => ['unknown_requester', lambda {
         demand(parameters, token: requester_token(iss: '00000000000009'))
       }],
-      'signed with a key the registration does not publish' => ['jeton_invalide', lambda {
+      'signed with a key the registration does not publish' => ['invalid_token', lambda {
         demand(parameters, token: requester_token(signing_key: OpenSSL::PKey::EC.generate('prime256v1')))
       }],
-      'whose keys cannot be read' => ['cles_requeteur_injoignables', lambda {
+      'whose keys cannot be read' => ['requester_keys_unreachable', lambda {
         allow(requester_key_fetcher).to receive(:call).and_raise(Faraday::ConnectionFailed, 'connexion refusée')
         demand(parameters, token: requester_token)
       }],
@@ -1009,7 +1006,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         expect { demand(parameters, token:) }.not_to change(AuditEvent, :count)
       end
 
-      expect(lines.sole).to include('jeton_invalide')
+      expect(lines.sole).to include('invalid_token')
     end
 
     # CA8 of OOTS-388: once the token is spent, the caller is known, and its
@@ -1017,7 +1014,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'journals the refusal of a request it has authenticated, under the requester' do
       lines = turned_away_lines { demand(parameters.except(:codePays), token: requester_token) }
 
-      expect(response.parsed_body['code']).to eq('parametre_manquant')
+      expect(response.parsed_body['code']).to eq('parameter_missing')
       expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused', evidence_requester_id: siret)
       expect(lines).to be_empty
     end
@@ -1043,11 +1040,11 @@ RSpec.describe 'POST /api/v1/demandes' do
       'without jti' => -> { { jti: nil } },
       'without aud' => -> { { aud: nil } },
     }.each do |what, claims|
-      it "refuses a token #{what} as jeton_invalide" do
+      it "refuses a token #{what} as invalid_token" do
         demand(parameters, token: requester_token(**instance_exec(&claims)))
 
         expect(response).to have_http_status(:unauthorized)
-        expect(response.parsed_body['code']).to eq('jeton_invalide')
+        expect(response.parsed_body['code']).to eq('invalid_token')
         expect(EvidenceRequest::Fetch).not_to have_received(:call)
       end
     end
@@ -1060,7 +1057,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters, token:)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(EvidenceRequest::Fetch).to have_received(:call).once
     end
 
@@ -1071,7 +1068,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.except(:codePays), token:)
       demand(parameters, token:)
 
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
@@ -1090,7 +1087,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters, token: requester_token)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+      expect(response.parsed_body['code']).to eq('requester_keys_unreachable')
     end
 
     # OOTS-404: only the body of a `2XX` is a key set, and what is not one is
@@ -1111,7 +1108,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters, token: requester_token)
 
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+        expect(response.parsed_body['code']).to eq('requester_keys_unreachable')
         expect(EvidenceRequest::Fetch).not_to have_received(:call)
         expect(a_request(:any, /ailleurs\.example/)).not_to have_been_made
       end
@@ -1122,7 +1119,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
         demand(parameters, token: requester_token)
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+        expect(response.parsed_body['code']).to eq('requester_keys_unreachable')
 
         demand(parameters, token: requester_token)
         expect(response).to have_http_status(:accepted)
@@ -1134,7 +1131,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
         demand(parameters, token: requester_token)
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+        expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
           'erreur' => a_string_including("n'est pas un document JSON"))
 
         demand(parameters, token: requester_token)
@@ -1142,7 +1139,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       end
 
       # CA15: the token's own JSON is still the token's fault.
-      it 'refuses a token whose payload is not JSON as jeton_invalide' do
+      it 'refuses a token whose payload is not JSON as invalid_token' do
         stub_request(:get, keys).to_return(status: 200, body: key_set)
         header = Base64.urlsafe_encode64({ alg: 'ES256', kid: JWT::JWK.new(requester_signing_key).kid }.to_json, padding: false)
         signed = [header, Base64.urlsafe_encode64('pas du json', padding: false), 'signature'].join('.')
@@ -1151,7 +1148,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters, token:)
 
         expect(response).to have_http_status(:unauthorized)
-        expect(response.parsed_body['code']).to eq('jeton_invalide')
+        expect(response.parsed_body['code']).to eq('invalid_token')
       end
     end
 
@@ -1171,7 +1168,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters, token: requester_token)
 
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+        expect(response.parsed_body['code']).to eq('requester_keys_unreachable')
         expect(a_request(:any, /2130706433|127\.0\.0\.1/)).not_to have_been_made
       end
 
@@ -1182,7 +1179,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters, token: requester_token)
 
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+        expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
           'erreur' => a_string_including("l'adresse des clés que l'inscription déclare désigne un hôte interne"))
         expect(a_request(:get, 'https://mairie.example/cles')).not_to have_been_made
       end
@@ -1194,7 +1191,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters, token: requester_token)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body['code']).to eq('cles_requeteur_injoignables')
+      expect(response.parsed_body['code']).to eq('requester_keys_unreachable')
     end
 
     # OOTS-403: what a provider puts in the path or the query of its address is
@@ -1215,7 +1212,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters, token: requester_token)
 
         expect(response).to have_http_status(:bad_gateway)
-        expect(response.parsed_body).to include('code' => 'cles_requeteur_injoignables',
+        expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
           'erreur' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
       end
 
@@ -1238,18 +1235,18 @@ RSpec.describe 'POST /api/v1/demandes' do
 
         demand(parameters, token: requester_token)
 
-        refusal = lines.grep(/cles_requeteur_injoignables/).sole
+        refusal = lines.grep(/requester_keys_unreachable/).sole
         expect(refusal).to include('mairie.example', '500')
         expect(refusal).not_to include('/oots/cles', 's3cr3t')
       end
     end
 
     # CA18.
-    it 'refuses a SIRET nobody registered as requeteur_inconnu' do
+    it 'refuses a SIRET nobody registered as unknown_requester' do
       demand(parameters, token: requester_token(iss: '00000000000009'))
 
       expect(response).to have_http_status(:forbidden)
-      expect(response.parsed_body['code']).to eq('requeteur_inconnu')
+      expect(response.parsed_body['code']).to eq('unknown_requester')
     end
   end
 
@@ -1268,14 +1265,14 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(codeDemarche: 'R1'))
 
       expect(response).to have_http_status(:forbidden)
-      expect(response.parsed_body['code']).to eq('demarche_non_inscrite')
+      expect(response.parsed_body['code']).to eq('procedure_not_registered')
     end
 
     it 'refuses to waive the preview under a procedure that declares no exemption, and sends nothing' do
       demand(parameters.merge(codeDemarche: 'T1', previsualisation: false))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['code']).to eq('dispense_non_declaree')
+      expect(response.parsed_body['code']).to eq('exemption_not_declared')
     end
   end
 

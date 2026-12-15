@@ -87,12 +87,12 @@ async function verifierClePubliee(url, kid) {
 }
 
 const DIAGNOSTICS = {
-  service_ferme: () => "le contrat du requêteur est fermé sur ce déploiement : rien n'est à corriger de votre côté.",
-  requeteur_inconnu: (siret) =>
+  service_closed: () => "le contrat du requêteur est fermé sur ce déploiement : rien n'est à corriger de votre côté.",
+  unknown_requester: (siret) =>
     `OOTS-France ne connaît pas le SIRET ${siret} : vérifiez OOTS_SIRET, ou faites inscrire ce SIRET.`,
-  cles_requeteur_injoignables: () =>
+  requester_keys_unreachable: () =>
     "OOTS-France ne lit pas vos clés à l'adresse que déclare votre inscription : elle doit être joignable depuis OOTS-France.",
-  jeton_invalide: () =>
+  invalid_token: () =>
     "OOTS-France ne vérifie pas votre jeton : la clé publiée à l'adresse de votre inscription n'est pas celle " +
     `de ${VARIABLE}, ou OOTS_FRANCE_URL n'est pas exactement l'adresse du déploiement.`,
 }
@@ -101,7 +101,7 @@ async function verifierInscription(oots, adresse, siret) {
   try {
     await oots.etat(randomUUID())
   } catch (erreur) {
-    if (erreur instanceof ErreurOots && erreur.code === 'demande_inconnue') {
+    if (erreur instanceof ErreurOots && erreur.code === 'unknown_exchange') {
       return reussite(`Inscription : OOTS-France connaît le SIRET ${siret} et vérifie un jeton signé de votre clé.`)
     }
     if (erreur instanceof ErreurOots) {

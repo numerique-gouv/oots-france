@@ -76,7 +76,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm(parameters.merge(classificationFournisseur: { question.id => { 'valeur' => 'TC03' } }))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['code']).to eq('classification_invalide')
+      expect(response.parsed_body['code']).to eq('provider_classification_invalid')
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
@@ -94,7 +94,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm(token: nil)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body).to include('code' => 'jeton_invalide', 'erreur' => be_present)
+      expect(response.parsed_body).to include('code' => 'invalid_token', 'erreur' => be_present)
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
@@ -105,7 +105,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body).to eq('code' => 'jeton_invalide', 'erreur' => 'déjà présenté')
+      expect(response.parsed_body).to eq('code' => 'invalid_token', 'erreur' => 'déjà présenté')
     end
 
     # RG9 of OOTS-345: another requester's exchange is as unknown as one that
@@ -117,7 +117,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
@@ -132,7 +132,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm(awaiting: create(:exchange, :delivered))
 
       expect(response).to have_http_status(:conflict)
-      expect(response.parsed_body['code']).to eq('previsualisation_non_attendue')
+      expect(response.parsed_body['code']).to eq('preview_not_awaited')
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
@@ -143,7 +143,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm
 
       expect(response).to have_http_status(:conflict)
-      expect(response.parsed_body['code']).to eq('previsualisation_non_attendue')
+      expect(response.parsed_body['code']).to eq('preview_not_awaited')
     end
 
     it 'answers 404 for an exchange France did not ask for' do
@@ -165,7 +165,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
     confirm
 
     expect(response).to have_http_status(:not_implemented)
-    expect(response.parsed_body['code']).to eq('service_ferme')
+    expect(response.parsed_body['code']).to eq('service_closed')
   end
 
   # CA13 of OOTS-67: on 1.2, a POST sends the return address in its body.

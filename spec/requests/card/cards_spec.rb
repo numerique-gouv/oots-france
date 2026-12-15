@@ -73,7 +73,7 @@ RSpec.describe 'The page of the request card' do
     end
 
     it 'names without a button a type whose provider does not announce the line asked (OOTS-395 RG12)' do
-      stub_resolution(resolution_body([card_type(statut: 'specification_non_annoncee')]))
+      stub_resolution(resolution_body([card_type(statut: 'unannounced_specification')]))
 
       get card_path(card_parameters(specification: 'oots-edm:v1.2'))
 
@@ -83,7 +83,7 @@ RSpec.describe 'The page of the request card' do
 
     it 'offers no button while a question waits for its answer (OOTS-351 RG14)' do
       question = { id: 'q-1', libelles: { 'EN' => 'Which university?' }, type: 'string' }
-      stub_resolution(resolution_body([card_type(statut: 'classification_requise', fournisseur: nil, questions: [question])]))
+      stub_resolution(resolution_body([card_type(statut: 'classification_required', fournisseur: nil, questions: [question])]))
 
       get card_path(card_parameters)
 
@@ -95,7 +95,7 @@ RSpec.describe 'The page of the request card' do
       boolean = { id: 'q-oui', libelles: { 'EN' => 'Graduated?' }, type: 'boolean' }
       codelist = { id: 'q-liste', libelles: { 'EN' => 'Which level?' }, type: 'codelist',
                    valeurs: [{ code: 'L', libelle: 'Licence' }, { code: 'M', libelle: 'Master' }] }
-      stub_resolution(resolution_body([card_type(statut: 'classification_requise', fournisseur: nil,
+      stub_resolution(resolution_body([card_type(statut: 'classification_required', fournisseur: nil,
         questions: [boolean, codelist])]))
 
       get card_path(card_parameters(reponses: { CardContractStubs::DIPLOMA => { 'q-liste' => 'M' } }))
@@ -107,18 +107,18 @@ RSpec.describe 'The page of the request card' do
     end
 
     it 'says a country declaring no provider apart from one that could not answer (OOTS-351 RG24)' do
-      stub_resolution(resolution_body([card_type(statut: 'aucun_fournisseur')]))
+      stub_resolution(resolution_body([card_type(statut: 'no_provider')]))
       get card_path(card_parameters)
       expect(rendered_text).to include('France ne déclare aucun fournisseur pour ce justificatif')
       expect(response.body).to include('data-card-issue="indisponible"')
 
-      stub_resolution(resolution_body([card_type(statut: 'annuaire_sans_reponse', fournisseur: nil)]))
+      stub_resolution(resolution_body([card_type(statut: 'directory_unanswered', fournisseur: nil)]))
       get card_path(card_parameters)
       expect(rendered_text).to include("France n'a pas pu répondre pour ce justificatif")
     end
 
     it 'says OOTS unavailable where the resolution refuses the procedure (OOTS-351 RG34)' do
-      stub_resolution({ code: 'demarche_inconnue', erreur: 'Démarche inconnue' }, status: 422)
+      stub_resolution({ code: 'unknown_procedure', erreur: 'Démarche inconnue' }, status: 422)
 
       get card_path(card_parameters)
 

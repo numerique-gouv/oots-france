@@ -9,14 +9,8 @@
 # portal to choose; the name of a type and of a provider travels in one, with
 # that language beside it.
 class ResolutionAnswer
-  STATUSES = {
-    requestable: 'demandable',
-    line_not_spoken: 'ligne_non_parlee',
-    unannounced_specification: 'specification_non_annoncee',
-    classification_required: 'classification_requise',
-    no_provider: 'aucun_fournisseur',
-    directory_unanswered: 'annuaire_sans_reponse',
-  }.freeze
+  STATUSES = %i[requestable line_not_spoken unannounced_specification classification_required no_provider
+                directory_unanswered].freeze
 
   def initialize(procedure_code:, country_code:, requirements:, combinations:, outcomes:)
     @procedure_code = procedure_code
@@ -51,7 +45,7 @@ class ResolutionAnswer
 
     {
       id: type.id, intitule: type.label, langue: type.label_language,
-      statut: STATUSES.fetch(outcome.status),
+      statut: outcome.status.to_s,
       **provider_entry(outcome),
       **questions_entry(outcome),
     }

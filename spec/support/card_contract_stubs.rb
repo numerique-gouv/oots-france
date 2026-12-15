@@ -9,10 +9,10 @@ module CardContractStubs
   PORTAL_PAGE = "#{PORTAL_ORIGIN}/candidature/pieces?etape=3".freeze
   RESOLUTION_PATH = '/api/v1/resolution'.freeze
 
-  def card_type(id = DIPLOMA, intitule: 'Diploma', statut: 'demandable', fournisseur: 'Ministère de l’Éducation',
+  def card_type(id = DIPLOMA, intitule: 'Diploma', statut: 'requestable', fournisseur: 'Ministère de l’Éducation',
                 questions: nil)
     entry = { id:, intitule:, langue: 'EN', statut: }
-    entry[:fournisseur] = { nom: fournisseur, langue: 'FR' } if fournisseur && statut != 'aucun_fournisseur'
+    entry[:fournisseur] = { nom: fournisseur, langue: 'FR' } if fournisseur && statut != 'no_provider'
     entry[:questions] = questions if questions
     entry
   end

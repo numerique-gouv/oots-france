@@ -20,7 +20,7 @@ end
 end
 
 Étantdonné('un pays {string} qui ne déclare aucun fournisseur pour le justificatif') do |country_code|
-  stub_resolution(resolution_body([card_type(statut: 'aucun_fournisseur')], country: country_code),
+  stub_resolution(resolution_body([card_type(statut: 'no_provider')], country: country_code),
     query: { 'codePays' => country_code })
 end
 

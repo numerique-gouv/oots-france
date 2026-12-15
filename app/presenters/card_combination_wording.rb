@@ -5,11 +5,9 @@
 #
 # `answered` is the resolution made on the user's answers, `asked` the one made
 # without them: the contract hands the questions of a type only while it is
-# `classification_requise`, and a line answered keeps showing its questions.
+# `classification_required`, and a line answered keeps showing its questions.
 class CardCombinationWording
-  STATUSES = ResolutionAnswer::STATUSES
-
-  NAMED = %i[requestable line_not_spoken unannounced_specification].freeze
+  NAMED = %w[requestable line_not_spoken unannounced_specification].freeze
 
   # One evidence type of the combination, as the resolution names it.
   class Line
@@ -33,15 +31,15 @@ class CardCombinationWording
 
     def status = entry['statut']
 
-    # Named, and so offered — `ligne_non_parlee` and `specification_non_annoncee`
+    # Named, and so offered — `line_not_spoken` and `unannounced_specification`
     # name a provider the card then says it cannot ask.
     def nameable?
-      provider.present? && evidence_type.present? && STATUSES.values_at(*NAMED).include?(status)
+      provider.present? && evidence_type.present? && NAMED.include?(status)
     end
 
-    def unspoken? = STATUSES.values_at(:line_not_spoken, :unannounced_specification).include?(status)
+    def unspoken? = %w[line_not_spoken unannounced_specification].include?(status)
 
-    def published_nothing? = status == STATUSES[:no_provider]
+    def published_nothing? = status == 'no_provider'
 
     def questions = Array(asked_entry['questions']).grep(Hash)
 

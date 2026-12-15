@@ -80,7 +80,7 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
         end
 
         expect(response).to have_http_status(:gone)
-        expect(response.parsed_body).to include('code' => 'document_efface', 'erreur' => be_present)
+        expect(response.parsed_body).to include('code' => 'evidence_erased', 'erreur' => be_present)
         expect(AuditEvent.count).to eq(0)
       end
     end
@@ -93,7 +93,7 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
       withdraw(exchange, token: call_token(iss: '00000000000003'))
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
       expect(HeldEvidence.count).to eq(1)
     end
 
@@ -115,14 +115,14 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
       withdraw(other, token: call_token(echange: exchange.exchange_id))
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
 
     it 'answers 401 without a token, and keeps the evidence' do
       withdraw(exchange, token: nil)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body['code']).to eq('jeton_invalide')
+      expect(response.parsed_body['code']).to eq('invalid_token')
       expect(HeldEvidence.count).to eq(1)
     end
 
@@ -143,38 +143,38 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
   # CA8, RG8.
   describe 'no evidence held' do
     %i[pending sent preview_required deferred].each do |status|
-      it "answers 404 document_pas_arrive while the exchange is #{status}" do
+      it "answers 404 evidence_not_arrived while the exchange is #{status}" do
         exchange.update_columns(status: status.to_s)
 
         withdraw(exchange)
 
         expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body['code']).to eq('document_pas_arrive')
+        expect(response.parsed_body['code']).to eq('evidence_not_arrived')
       end
     end
 
     %w[delivered failed declined unmatched].each do |status|
-      it "answers 404 document_non_garde for an exchange #{status} without holding" do
+      it "answers 404 evidence_not_held for an exchange #{status} without holding" do
         exchange.update_columns(status:)
 
         withdraw(exchange)
 
         expect(response).to have_http_status(:not_found)
-        expect(response.parsed_body['code']).to eq('document_non_garde')
+        expect(response.parsed_body['code']).to eq('evidence_not_held')
       end
     end
 
-    it 'answers 404 demande_inconnue for an exchange it never opened' do
+    it 'answers 404 unknown_exchange for an exchange it never opened' do
       withdraw('un-echange-inconnu')
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
 
-    it 'answers 404 demande_inconnue for an exchange France answers' do
+    it 'answers 404 unknown_exchange for an exchange France answers' do
       withdraw(create(:exchange, :received))
 
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
   end
 
@@ -184,6 +184,6 @@ RSpec.describe 'GET /api/v1/demandes/:exchange_id/document' do
     withdraw(exchange, token: nil)
 
     expect(response).to have_http_status(:not_implemented)
-    expect(response.parsed_body['code']).to eq('service_ferme')
+    expect(response.parsed_body['code']).to eq('service_closed')
   end
 end

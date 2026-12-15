@@ -27,7 +27,7 @@ Une fois `make up` lancé, l'application écoute sur `http://localhost:<PORT_OOT
 
 ```sh
 $ curl -X POST http://localhost:3000/api/v1/demandes -H 'Content-Type: application/json' -d '{}'
-{"code":"jeton_invalide","erreur":"Le jeton doit être porté dans l'en-tête Authorization: Bearer."}
+{"code":"invalid_token","erreur":"Le jeton doit être porté dans l'en-tête Authorization: Bearer."}
 ```
 
 > [!NOTE]

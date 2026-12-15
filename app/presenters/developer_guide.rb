@@ -44,8 +44,7 @@ class DeveloperGuide
   # Each refusal by its code and its status, as the contract renders it.
   def refusals
     REFUSALS.map do |key|
-      refusal = RendersContractRefusals::REFUSALS.fetch(key)
-      [refusal.code, Rack::Utils.status_code(refusal.status)]
+      [key.to_s, Rack::Utils.status_code(RendersContractRefusals::REFUSALS.fetch(key))]
     end
   end
 

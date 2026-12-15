@@ -13,7 +13,7 @@
 # deployment's own decision, which `docs/journal_des_echanges.md` records.
 class HeldEvidence < ApplicationRecord
   # A constant and not a setting: the contract, `/raccorder` and the refusal
-  # `document_efface` publish it, and a deployment changing it would make all
+  # `evidence_erased` publish it, and a deployment changing it would make all
   # three lie.
   RETENTION = 24.hours
 

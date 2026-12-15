@@ -41,7 +41,7 @@ module EvidenceRequest
     end
 
     # A document that no longer reads is erased rather than refused for ever,
-    # and the caller reads `document_efface`, as past the term.
+    # and the caller reads `evidence_erased`, as past the term.
     def erase_unreadable(exchange, held)
       held.destroy!
       audit_trail.evidence_erased(exchange:, evidence: nil, reason: HeldEvidence::UNREADABLE)

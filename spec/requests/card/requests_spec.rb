@@ -63,7 +63,7 @@ RSpec.describe 'The click on the request card' do
   end
 
   it 'keeps nothing of a request the contract refused, and says OOTS unavailable (OOTS-351 RG23, RG44)' do
-    stub_evidence_request(status: 502, body: { code: 'passerelle_refusee', erreur: 'Refusée' }.to_json)
+    stub_evidence_request(status: 502, body: { code: 'gateway_refused', erreur: 'Refusée' }.to_json)
 
     click(jeton: 'jeton-du-portail')
 

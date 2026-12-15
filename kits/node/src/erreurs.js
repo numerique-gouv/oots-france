@@ -1,6 +1,6 @@
 // What OOTS-France answered instead of a state: `statut` is the HTTP status,
-// `code` the stable name OOTS-France gives its refusal (`demande_inconnue`,
-// `requeteur_inconnu`…), or `reponse_illisible` where the kit could not read
+// `code` the stable name OOTS-France gives its refusal (`unknown_exchange`,
+// `unknown_requester`…), or `reponse_illisible` where the kit could not read
 // the answer as a state.
 export class ErreurOots extends Error {
   constructor(statut, code, message) {

@@ -80,7 +80,7 @@ RSpec.describe 'Developers' do
       acceptance = section('environnements').at_css('tbody tr').text.squish
 
       expect(first_step.css('a').pluck('href')).to include(ApplicationHelper::TEAM_MAIL_ADDRESS, provider_space_root_path)
-      expect(first_step.text.squish).to include("La démarche de test 00 est inscrite d'office", "inscrite d'office pour tous les fournisseurs de service", '403 requeteur_inconnu')
+      expect(first_step.text.squish).to include("La démarche de test 00 est inscrite d'office", "inscrite d'office pour tous les fournisseurs de service", '403 unknown_requester')
       expect(fourth_step).to include(
         'FR - Test with preview, without reauthentication', 'previsualisation à false', 'dispense de prévisualisation',
         '(TEST) Test Requirement', 'la démarche 00'

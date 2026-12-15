@@ -4,7 +4,7 @@ app.post('/oots/jeton', express.json({ limit: '16kb' }), async (req, res) => {
   if (!texte(courante.reference)) return res.status(500).json({ code: 'reference_manquante' })
   if (!REFERENCE.test(courante.reference)) return res.status(500).json({ code: 'reference_invalide' })
   if (req.body === null || typeof req.body !== 'object' || Array.isArray(req.body)) {
-    return res.status(400).json({ code: 'corps_illisible' })
+    return res.status(400).json({ code: 'unreadable_body' })
   }
   res.setHeader('Cache-Control', 'no-store')
 
@@ -16,7 +16,7 @@ app.post('/oots/jeton', express.json({ limit: '16kb' }), async (req, res) => {
     }
     return res.json({ jeton: await jetonDuBeneficiaire({ identite, reference: courante.reference }) })
   }
-  if (!texte(req.body.echange)) return res.status(400).json({ code: 'corps_illisible' })
+  if (!texte(req.body.echange)) return res.status(400).json({ code: 'unreadable_body' })
 
   // Le jeton d'un échange n'est généré que pour un échange du dossier de la
   // session : le serveur relit son état et compare la référence.

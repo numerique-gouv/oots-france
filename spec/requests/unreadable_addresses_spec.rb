@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # An address of the requester contract Rails refuses to read before any
 # callback — a query string or a path decoding to bytes that are not UTF-8, or
-# parameters it cannot build: the caller still reads corps_illisible, as for a
+# parameters it cannot build: the caller still reads unreadable_body, as for a
 # null character in the same place.
 RSpec.describe 'An address of /api/v1 Rails refuses to read' do
   with_and_without_token = [{}, { 'Authorization' => 'Bearer un-jeton' }].freeze
@@ -15,11 +15,11 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
 
   shared_examples 'an unreadable request' do
     [{}, { 'Accept' => 'application/json' }].each do |headers|
-      it "answers 400 under corps_illisible#{' when JSON is asked for' if headers.any?}" do
+      it "answers 400 under unreadable_body#{' when JSON is asked for' if headers.any?}" do
         send(verb, address, headers:)
 
         expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
+        expect(response.parsed_body).to eq('code' => 'unreadable_body', 'erreur' => reason)
       end
     end
   end
@@ -33,7 +33,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
           expect { send(verb, address, headers:) }.not_to change(AuditEvent, :count)
         end
 
-        expect(lines.sole).to include('corps_illisible', verb.to_s.upcase)
+        expect(lines.sole).to include('unreadable_body', verb.to_s.upcase)
         expect(lines.sole).to be_valid_encoding
         expect(lines.sole).not_to include("\n", 'un-jeton')
       end
@@ -89,7 +89,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
       get '/api/v1/demandes/%C3%A9', headers: bearer(call_token)
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body['code']).to eq('demande_inconnue')
+      expect(response.parsed_body['code']).to eq('unknown_exchange')
     end
   end
 
@@ -127,7 +127,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
       post "/api/v1/demandes?a#{'[a]' * depth}=1"
 
       expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
+      expect(response.parsed_body).to eq('code' => 'unreadable_body', 'erreur' => reason)
     end
 
     # Only the query string is read back for its bytes: a form body that is
@@ -140,8 +140,8 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
         end
 
         expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body).to eq('code' => 'corps_illisible', 'erreur' => reason)
-        expect(lines.sole).to include('corps_illisible')
+        expect(response.parsed_body).to eq('code' => 'unreadable_body', 'erreur' => reason)
+        expect(lines.sole).to include('unreadable_body')
       end
     end
   end
@@ -161,7 +161,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
           end
 
           expect(response).to have_http_status(:bad_request)
-          expect(lines.sole).to include('corps_illisible')
+          expect(lines.sole).to include('unreadable_body')
           expect(lines.sole).not_to include('un-jeton', 'pas du json')
         end
       end
@@ -182,7 +182,7 @@ RSpec.describe 'An address of /api/v1 Rails refuses to read' do
         send(verb, address)
 
         expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body['code']).to eq('corps_illisible')
+        expect(response.parsed_body['code']).to eq('unreadable_body')
       end
     end
   end

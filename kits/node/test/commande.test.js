@@ -98,7 +98,7 @@ describe('oots-france verifier', () => {
     faux.requetes.length = 0
   })
 
-  it("dit tout en ordre quand OOTS-France répond demande_inconnue, sans rien demander d'autre qu'une lecture", async () => {
+  it("dit tout en ordre quand OOTS-France répond unknown_exchange, sans rien demander d'autre qu'une lecture", async () => {
     const { code, stdout } = await jouer(['verifier', '--cles', cles.adresse], { cwd: repertoire, env })
 
     assert.equal(code, 0, stdout)
@@ -108,7 +108,7 @@ describe('oots-france verifier', () => {
   })
 
   it("fait échouer la ligne du SIRET quand OOTS-France ne le connaît pas", async () => {
-    faux.refus = { statut: 403, code: 'requeteur_inconnu' }
+    faux.refus = { statut: 403, code: 'unknown_requester' }
 
     const { code, stdout } = await jouer(['verifier', '--cles', cles.adresse], { cwd: repertoire, env })
 
@@ -118,7 +118,7 @@ describe('oots-france verifier', () => {
   })
 
   it('dit le service fermé', async () => {
-    faux.refus = { statut: 501, code: 'service_ferme' }
+    faux.refus = { statut: 501, code: 'service_closed' }
 
     const { code, stdout } = await jouer(['verifier', '--cles', cles.adresse], { cwd: repertoire, env })
 
@@ -126,8 +126,8 @@ describe('oots-france verifier', () => {
     assert.match(stdout, /^ÉCHEC {2}Inscription : le contrat du requêteur est fermé/m)
   })
 
-  it('dit la clé publiée différente de celle qu\'OOTS-France lit, sur un jeton_invalide', async () => {
-    faux.refus = { statut: 401, code: 'jeton_invalide' }
+  it('dit la clé publiée différente de celle qu\'OOTS-France lit, sur un invalid_token', async () => {
+    faux.refus = { statut: 401, code: 'invalid_token' }
 
     const { code, stdout } = await jouer(['verifier', '--cles', cles.adresse], { cwd: repertoire, env })
 
@@ -135,7 +135,7 @@ describe('oots-france verifier', () => {
     assert.match(stdout, /^ÉCHEC {2}Inscription : OOTS-France ne vérifie pas votre jeton/m)
   })
 
-  it("ne dit pas l'inscription en ordre sur un 404 qui n'est pas demande_inconnue", async () => {
+  it("ne dit pas l'inscription en ordre sur un 404 qui n'est pas unknown_exchange", async () => {
     faux.refus = { statut: 404 }
 
     const { code, stdout } = await jouer(['verifier', '--cles', cles.adresse], { cwd: repertoire, env })

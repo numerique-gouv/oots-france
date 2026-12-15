@@ -38,7 +38,7 @@ app.post('/dossier', express.json(), async (req, res) => {
       const { format, contenu } = await oots.retirer(echange)
       joindre(courante.reference, { echange, conversation: etat.conversation, format, empreinte: empreinteDe(contenu) })
     } catch (erreur) {
-      if (erreur instanceof ErreurOots && erreur.code === 'demande_inconnue') return res.sendStatus(403)
+      if (erreur instanceof ErreurOots && erreur.code === 'unknown_exchange') return res.sendStatus(403)
       console.error('récupération du justificatif impossible :', erreur)
       return res.sendStatus(502)
     }

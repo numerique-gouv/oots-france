@@ -119,7 +119,7 @@ async function retirer(echange) {
   return { format: reponse.headers.get('content-type'), contenu: Buffer.from(await reponse.arrayBuffer()) }
 }
 
-// Seule `demande_inconnue` dit l'échange étranger ; tout autre refus, ou un état
+// Seule `unknown_exchange` dit l'échange étranger ; tout autre refus, ou un état
 // illisible, est une panne à journaliser.
 async function echangeDuDossier(echange, reference) {
   let lu
@@ -129,7 +129,7 @@ async function echangeDuDossier(echange, reference) {
     console.error("lecture de l'état impossible :", erreur)
     return { refus: 502 }
   }
-  if (lu.statut === 404 && lu.corps?.code === 'demande_inconnue') return { refus: 403 }
+  if (lu.statut === 404 && lu.corps?.code === 'unknown_exchange') return { refus: 403 }
   if (lu.statut !== 200 || !lu.corps) {
     console.error(`lecture de l'état refusée : ${lu.statut} ${lu.corps?.code ?? ''}`)
     return { refus: 502 }
@@ -170,7 +170,7 @@ app.post('/oots/jeton', express.json({ limit: '16kb' }), async (req, res) => {
   if (!texte(courante.reference)) return res.status(500).json({ code: 'reference_manquante' })
   if (!REFERENCE.test(courante.reference)) return res.status(500).json({ code: 'reference_invalide' })
   if (req.body === null || typeof req.body !== 'object' || Array.isArray(req.body)) {
-    return res.status(400).json({ code: 'corps_illisible' })
+    return res.status(400).json({ code: 'unreadable_body' })
   }
   res.setHeader('Cache-Control', 'no-store')
 
@@ -182,7 +182,7 @@ app.post('/oots/jeton', express.json({ limit: '16kb' }), async (req, res) => {
     }
     return res.json({ jeton: await jetonDuBeneficiaire({ identite, reference: courante.reference }) })
   }
-  if (!texte(req.body.echange)) return res.status(400).json({ code: 'corps_illisible' })
+  if (!texte(req.body.echange)) return res.status(400).json({ code: 'unreadable_body' })
 
   // Le jeton d'un échange n'est généré que pour un échange du dossier de la
   // session : le serveur relit son état et compare la référence.

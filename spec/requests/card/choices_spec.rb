@@ -30,7 +30,7 @@ RSpec.describe 'The choices made on the request card' do
     end
 
     it 'answers 502 where the resolution is refused' do
-      stub_resolution({ code: 'service_ferme' }, status: 501)
+      stub_resolution({ code: 'service_closed' }, status: 501)
 
       patch card_country_path, params: card_parameters(pays: 'DE')
 
@@ -52,7 +52,7 @@ RSpec.describe 'The choices made on the request card' do
 
   describe 'PATCH /carte/v1/classification_fournisseur' do
     it 'resolves again on the answers, and offers the button once the provider is named' do
-      stub_resolution(resolution_body([card_type(statut: 'classification_requise', fournisseur: nil,
+      stub_resolution(resolution_body([card_type(statut: 'classification_required', fournisseur: nil,
         questions: [question])]))
       stub_resolution(resolution_body([card_type]), query: { 'classificationFournisseur' =>
         { CardContractStubs::DIPLOMA => { 'q-1' => 'Sorbonne' } } })

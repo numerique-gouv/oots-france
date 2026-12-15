@@ -11,49 +11,47 @@
 module RendersContractRefusals
   extend ActiveSupport::Concern
 
-  Refusal = Data.define(:code, :status)
-
   REFUSALS = {
-    service_closed: Refusal.new('service_ferme', :not_implemented),
-    unreadable_body: Refusal.new('corps_illisible', :bad_request),
-    invalid_token: Refusal.new('jeton_invalide', :unauthorized),
-    requester_keys_unreachable: Refusal.new('cles_requeteur_injoignables', :bad_gateway),
-    unknown_requester: Refusal.new('requeteur_inconnu', :forbidden),
-    procedure_not_registered: Refusal.new('demarche_non_inscrite', :forbidden),
-    exemption_not_declared: Refusal.new('dispense_non_declaree', :unprocessable_content),
-    unknown_exchange: Refusal.new('demande_inconnue', :not_found),
-    evidence_erased: Refusal.new('document_efface', :gone),
-    evidence_not_arrived: Refusal.new('document_pas_arrive', :not_found),
-    evidence_not_held: Refusal.new('document_non_garde', :not_found),
-    parameter_missing: Refusal.new('parametre_manquant', :unprocessable_content),
-    parameter_invalid: Refusal.new('parametre_invalide', :unprocessable_content),
-    unknown_procedure: Refusal.new('demarche_inconnue', :unprocessable_content),
-    unknown_country: Refusal.new('pays_inconnu', :unprocessable_content),
-    unknown_requirement: Refusal.new('exigence_inconnue', :unprocessable_content),
-    provider_classification_invalid: Refusal.new('classification_invalide', :unprocessable_content),
-    common_services_refused: Refusal.new('annuaires_injoignables', :bad_gateway),
-    conversation_invalid: Refusal.new('conversation_invalide', :unprocessable_content),
-    specification_invalid: Refusal.new('specification_invalide', :unprocessable_content),
-    format_invalid: Refusal.new('format_invalide', :unprocessable_content),
-    no_evidence_type: Refusal.new('aucun_justificatif', :unprocessable_content),
-    unknown_evidence_type: Refusal.new('justificatif_inconnu', :unprocessable_content),
-    evidence_type_unchosen: Refusal.new('justificatif_non_choisi', :unprocessable_content),
-    format_not_published: Refusal.new('format_non_publie', :unprocessable_content),
-    no_provider: Refusal.new('fournisseur_introuvable', :unprocessable_content),
+    service_closed: :not_implemented,
+    unreadable_body: :bad_request,
+    invalid_token: :unauthorized,
+    requester_keys_unreachable: :bad_gateway,
+    unknown_requester: :forbidden,
+    procedure_not_registered: :forbidden,
+    exemption_not_declared: :unprocessable_content,
+    unknown_exchange: :not_found,
+    evidence_erased: :gone,
+    evidence_not_arrived: :not_found,
+    evidence_not_held: :not_found,
+    parameter_missing: :unprocessable_content,
+    parameter_invalid: :unprocessable_content,
+    unknown_procedure: :unprocessable_content,
+    unknown_country: :unprocessable_content,
+    unknown_requirement: :unprocessable_content,
+    provider_classification_invalid: :unprocessable_content,
+    common_services_refused: :bad_gateway,
+    conversation_invalid: :unprocessable_content,
+    specification_invalid: :unprocessable_content,
+    format_invalid: :unprocessable_content,
+    no_evidence_type: :unprocessable_content,
+    unknown_evidence_type: :unprocessable_content,
+    evidence_type_unchosen: :unprocessable_content,
+    format_not_published: :unprocessable_content,
+    no_provider: :unprocessable_content,
     # The directory waits on the user's answer to a question, which the caller
     # reads on the resolution: the state is upstream of the request, not a fault
     # in it.
-    provider_classification_required: Refusal.new('classification_requise', :bad_gateway),
-    invalid_directory_entry: Refusal.new('annuaire_incoherent', :bad_gateway),
-    unsupported_specification: Refusal.new('specification_non_parlee', :bad_gateway),
-    unannounced_specification: Refusal.new('specification_non_annoncee', :unprocessable_content),
-    gateway_refused: Refusal.new('passerelle_refusee', :bad_gateway),
-    invalid_configuration: Refusal.new('configuration_invalide', :internal_server_error),
-    bad_request: Refusal.new('requete_invalide', :unprocessable_content),
-    preview_not_awaited: Refusal.new('previsualisation_non_attendue', :conflict),
-    resume_location_invalid: Refusal.new('adresse_retour_invalide', :unprocessable_content),
-    provider_classifications_incomplete: Refusal.new('classification_incomplete', :unprocessable_content),
-    too_many_requests: Refusal.new('trop_de_requetes', :too_many_requests),
+    provider_classification_required: :bad_gateway,
+    invalid_directory_entry: :bad_gateway,
+    unsupported_specification: :bad_gateway,
+    unannounced_specification: :unprocessable_content,
+    gateway_refused: :bad_gateway,
+    invalid_configuration: :internal_server_error,
+    bad_request: :unprocessable_content,
+    preview_not_awaited: :conflict,
+    resume_location_invalid: :unprocessable_content,
+    provider_classifications_incomplete: :unprocessable_content,
+    too_many_requests: :too_many_requests,
   }.freeze
 
   included do
@@ -74,10 +72,10 @@ module RendersContractRefusals
   end
 
   def render_refusal(key, reason)
-    refusal = REFUSALS.fetch(key)
-    response.set_header('WWW-Authenticate', bearer_challenge) if refusal.status == :unauthorized
+    status = REFUSALS.fetch(key)
+    response.set_header('WWW-Authenticate', bearer_challenge) if status == :unauthorized
 
-    render json: { code: refusal.code, erreur: reason }, status: refusal.status
+    render json: { code: key, erreur: reason }, status:
   end
 
   def refuse_failure(result)
@@ -102,7 +100,7 @@ module RendersContractRefusals
   # the token, nor what a parser quoted of the body.
   def turn_away(key, reason)
     Rails.logger.info(LogLine.t('controllers.renders_contract_refusals.turned_away',
-      code: REFUSALS.fetch(key).code, verb: one_line(request.request_method), path: one_line(request.path),
+      code: key, verb: one_line(request.request_method), path: one_line(request.path),
       reason: one_line(reason)))
 
     render_refusal(key, printable(reason))

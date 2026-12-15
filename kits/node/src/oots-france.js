@@ -62,7 +62,7 @@ export function ootsFrance({ adresse, siret, cleSignature }) {
     try {
       lu = await etat(echange)
     } catch (erreur) {
-      if (erreur instanceof ErreurOots && erreur.code === 'demande_inconnue') return refuserEchange(res, echange)
+      if (erreur instanceof ErreurOots && erreur.code === 'unknown_exchange') return refuserEchange(res, echange)
       console.error("[oots-france] lecture de l'état impossible :", erreur)
       return refuser(res, 502, 'etat_illisible')
     }
@@ -103,9 +103,9 @@ export function ootsFrance({ adresse, siret, cleSignature }) {
           if (!session) return refuser(res, 401, 'session_absente')
 
           const corps = await lireObjetJson(req, LIMITE_DU_CORPS_DE_JETON)
-          if (corps === undefined) return refuser(res, 400, 'corps_illisible')
+          if (corps === undefined) return refuser(res, 400, 'unreadable_body')
           if (!('echange' in corps)) return await jetonDuBeneficiaireDeLaSession(res, session)
-          if (typeof corps.echange !== 'string' || corps.echange === '') return refuser(res, 400, 'corps_illisible')
+          if (typeof corps.echange !== 'string' || corps.echange === '') return refuser(res, 400, 'unreadable_body')
 
           exigerReference(session.reference)
           return await jetonPourEchange(res, corps.echange, session.reference)

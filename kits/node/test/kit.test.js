@@ -230,7 +230,7 @@ describe('le kit, contre OOTS-France', () => {
     })
 
     it("répond 502 quand l'état ne se lit pas", async () => {
-      faux.refus = { statut: 501, code: 'service_ferme' }
+      faux.refus = { statut: 501, code: 'service_closed' }
 
       assert.equal((await poster(`${serveur.adresse}/oots/jeton`, { echange: 'ech-1' })).statut, 502)
     })
@@ -302,7 +302,7 @@ describe('le kit, contre OOTS-France', () => {
     beforeEach(() => { mock.method(console, 'error', () => {}) })
     after(() => mock.restoreAll())
 
-    it("répond 502 à un 404 qui n'est pas demande_inconnue", async () => {
+    it("répond 502 à un 404 qui n'est pas unknown_exchange", async () => {
       faux.refus = { statut: 404 }
 
       assert.deepEqual(await poster(`${serveur.adresse}/oots/jeton`, { echange: 'ech-1' }), { statut: 502, corps: { code: 'etat_illisible' } })
@@ -332,7 +332,7 @@ describe('le kit, contre OOTS-France', () => {
 
     it('lève une ErreurOots qui porte le statut et le code du refus', async () => {
       await assert.rejects(oots.etat('inconnu'), (erreur) => erreur instanceof ErreurOots &&
-        erreur.statut === 404 && erreur.code === 'demande_inconnue')
+        erreur.statut === 404 && erreur.code === 'unknown_exchange')
     })
   })
 
@@ -355,19 +355,19 @@ describe('le kit, contre OOTS-France', () => {
       assert.deepEqual((await oots.retirer('ech-8')).contenu, Buffer.from('%PDF'))
     })
 
-    it('lève une ErreurOots document_efface passé le terme', async () => {
+    it('lève une ErreurOots evidence_erased passé le terme', async () => {
       faux.gardes.set('ech-10', { format: 'application/pdf', contenu: Buffer.from('%PDF') })
       faux.effaces.add('ech-10')
 
       await assert.rejects(oots.retirer('ech-10'), (erreur) => erreur instanceof ErreurOots &&
-        erreur.statut === 410 && erreur.code === 'document_efface')
+        erreur.statut === 410 && erreur.code === 'evidence_erased')
     })
 
-    it("lève une ErreurOots document_non_garde pour un échange qui n'en garde pas", async () => {
+    it("lève une ErreurOots evidence_not_held pour un échange qui n'en garde pas", async () => {
       faux.etats.set('ech-9', { echange: 'ech-9', statut: 'delivered' })
 
       await assert.rejects(oots.retirer('ech-9'), (erreur) => erreur instanceof ErreurOots &&
-        erreur.statut === 404 && erreur.code === 'document_non_garde')
+        erreur.statut === 404 && erreur.code === 'evidence_not_held')
     })
   })
 

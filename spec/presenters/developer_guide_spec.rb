@@ -31,9 +31,9 @@ RSpec.describe DeveloperGuide do
 
   it 'gives each refusal it names the code and the status the contract renders it with' do
     expect(guide.refusals).to eq([
-      ['jeton_invalide', 401], ['requeteur_inconnu', 403], ['demarche_non_inscrite', 403],
-      ['dispense_non_declaree', 422], ['justificatif_inconnu', 422], ['document_efface', 410],
-      ['annuaires_injoignables', 502],
+      ['invalid_token', 401], ['unknown_requester', 403], ['procedure_not_registered', 403],
+      ['exemption_not_declared', 422], ['unknown_evidence_type', 422], ['evidence_erased', 410],
+      ['common_services_refused', 502],
     ])
   end
 end

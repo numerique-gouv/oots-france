@@ -909,7 +909,7 @@ en:
             %{team}: they register your procedure with the address of your public key and send you
             the address of acceptance. The test procedure <code>00</code> is registered for every
             service provider by default. Without a registration, your requests are refused with
-            <code>403 requeteur_inconnu</code>. You can then change your settings, such as the
+            <code>403 unknown_requester</code>. You can then change your settings, such as the
             reception address (optional), in the %{space}, open to the agents the team appoints.
           team: Write to the OOTS-France team
           space: service provider space
@@ -1190,7 +1190,7 @@ en:
               for the execution of the specific procedure</em>”. Such a procedure declares its
               exemption, with its legal basis, in the service provider space; it can then send
               <code>previsualisation</code> set to <code>false</code>. Without a declared exemption,
-              the request is refused with <code>422 dispense_non_declaree</code>. Even when exempted,
+              the request is refused with <code>422 exemption_not_declared</code>. Even when exempted,
               the foreign administration still requires the preview if the identity does not match a
               single person (%{flow}): the card then shows it as usual.
           reauthentication_html: >-
@@ -1208,25 +1208,25 @@ en:
             meaning: Meaning
             action: What to do
           rows:
-            jeton_invalide:
+            invalid_token:
               meaning: Token expired, already used, badly signed or encrypted with another key.
               action: Generate a new one; check that your public key is reachable at the registered address.
-            requeteur_inconnu:
+            unknown_requester:
               meaning: The SIRET of the token matches no registered service provider.
               action: Write to the team to have your procedure registered.
-            demarche_non_inscrite:
+            procedure_not_registered:
               meaning: The requested procedure is not part of your registration.
               action: Write to the team to have it added.
-            dispense_non_declaree:
+            exemption_not_declared:
               meaning: Preview set to false for a procedure with no declared exemption.
               action: Declare the exemption in your space, or keep the preview.
-            justificatif_inconnu:
+            unknown_evidence_type:
               meaning: This evidence type is not published by the Evidence Broker for this requirement in this country.
               action: Check what GET /api/v1/resolution returns.
-            document_efface:
+            evidence_erased:
               meaning: The evidence arrived more than 24 hours ago.
               action: Offer the user your usual file field.
-            annuaires_injoignables:
+            common_services_refused:
               meaning: "The European directories do not answer: the failure is not on your side."
               action: Offer the user your usual file field; try again later.
           body_html: >-
