@@ -46,10 +46,44 @@ RSpec.describe ReadConnectivityVerdictsJob do
     allow(gateway).to receive(:message_status).with(passing.message_id, role: 'SENDING')
       .and_return(MessageStatusParser.new(built_envelope('domibus/statutAcquitte')))
 
-    described_class.perform_now
+    expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed)
 
     expect(passing.reload.outcome).to eq('acknowledged')
     expect(Rails.logger).to have_received(:error).with(include(failing.party_name))
+  end
+
+  # RG7 of OOTS-425: the overdue tests are closed before the run fails.
+  it 'closes the overdue tests before failing on a reading that failed' do
+    allow(Rails.logger).to receive(:error)
+    failing = create(:connectivity_test, :submitted)
+    overdue = create(:connectivity_test, requested_at: 16.minutes.ago)
+    allow(ConnectivityTesting::ReadVerdict).to receive(:call).with(test: failing).and_raise(ArgumentError)
+
+    expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed)
+
+    expect(overdue.reload.outcome).to eq('no_verdict')
+  end
+
+  # RG7 of OOTS-425: a closure that fails counts as much as a reading.
+  it 'closes the overdue tests behind one that fails, then fails the run' do
+    allow(Rails.logger).to receive_messages(warn: nil, error: nil)
+    failing, passing = create_list(:connectivity_test, 2, requested_at: 16.minutes.ago)
+    allow(ConnectivityTest).to receive(:overdue).and_return(ConnectivityTest.where(id: [failing.id, passing.id]))
+    allow(ConnectivityTest.overdue).to receive(:find_each).and_yield(failing).and_yield(passing)
+    allow(failing).to receive(:no_verdict!).and_raise(ArgumentError)
+
+    expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed)
+
+    expect(passing.reload.outcome).to eq('no_verdict')
+    expect(Rails.logger).to have_received(:error).with(include(failing.party_name))
+  end
+
+  # A gateway out of reach is the reading's own business: nothing fails.
+  it 'succeeds when the gateway cannot be read' do
+    create(:connectivity_test, :submitted)
+    allow(gateway).to receive(:message_status).and_raise(Faraday::ConnectionFailed, 'refused')
+
+    expect { described_class.perform_now }.not_to raise_error
   end
 
   # RG7 of OOTS-252: a connectivity test is not an exchange.

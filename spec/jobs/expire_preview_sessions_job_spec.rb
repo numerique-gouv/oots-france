@@ -31,9 +31,24 @@ RSpec.describe ExpirePreviewSessionsJob do
     allow(EvidenceProvision::ExpirePreview).to receive(:call).and_call_original
     allow(EvidenceProvision::ExpirePreview).to receive(:call).with(preview_session: broken).and_raise(ArgumentError)
 
-    travel(17.minutes) { described_class.perform_now }
+    allow(Rails.logger).to receive(:error)
+
+    travel(17.minutes) { expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed) }
 
     expect(session.reload.status).to eq('expired')
+    expect(Rails.logger).to have_received(:error).with(include(broken.id.to_s))
+  end
+
+  # RG6 of OOTS-425: the rows past T2 + T3 go before the run fails.
+  it 'destroys the rows past T2 + T3 before failing on one that fails' do
+    broken = create(:preview_session)
+    allow(EvidenceProvision::ExpirePreview).to receive(:call).and_call_original
+    allow(EvidenceProvision::ExpirePreview).to receive(:call).with(preview_session: broken).and_raise(ArgumentError)
+    broken.update_columns(issued_at: 40.minutes.from_now)
+
+    travel(57.minutes) { expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed) }
+
+    expect(PreviewSession.pluck(:id)).to eq([broken.id])
   end
 
   it 'leaves alone a link still within T2' do

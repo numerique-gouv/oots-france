@@ -3,11 +3,14 @@
 # sweep. The rows past T2 + T3 are destroyed last, once every expiry of this
 # run has answered what it owed.
 class ExpirePreviewSessionsJob < ApplicationJob
+  include RowSweep
+
   queue_as :default
 
   def perform
     PreviewSession.past_redirection.or(PreviewSession.past_decision).find_each { |session| expire(session) }
     PreviewSession.past_retention.delete_all
+    fail_if_rows_failed
   end
 
   private
@@ -16,8 +19,6 @@ class ExpirePreviewSessionsJob < ApplicationJob
   def expire(session)
     EvidenceProvision::ExpirePreview.call(preview_session: session)
   rescue StandardError => e
-    Rails.logger.error(
-      LogLine.t('jobs.expire_preview_sessions_job.failed', id: session.id, error: "#{e.class}: #{e.message}"),
-    )
+    row_failed(LogLine.t('jobs.expire_preview_sessions_job.failed', id: session.id, error: "#{e.class}: #{e.message}"))
   end
 end

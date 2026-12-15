@@ -2195,6 +2195,10 @@ fr:
       evidence_requesters:
         unknown: Le requêteur avec comme identifiant « %{id} » est inexistant.
   jobs:
+    row_sweep:
+      rows_failed:
+        one: "%{count} ligne n'a pas pu être traitée : sa cause est au journal applicatif."
+        other: "%{count} lignes n'ont pas pu être traitées : leur cause est au journal applicatif."
     read_connectivity_verdicts_job:
       overdue: "Test de connectivité vers %{party} sans verdict après quinze minutes (message %{id})"
       failed: "Lecture du test de connectivité vers %{party} impossible : %{error}"

@@ -41,7 +41,7 @@ RSpec.describe ExpireExchangesJob do
     doomed.update_column(:country_code, nil)
     next_in_line = create(:exchange, :sent, created_at: ResponseDeadline::REQUESTER.ago - 1.minute)
 
-    described_class.perform_now
+    expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed)
 
     expect(next_in_line.reload.status).to eq('failed')
     expect(doomed.reload.status).to eq('sent')
@@ -58,10 +58,12 @@ RSpec.describe ExpireExchangesJob do
     sweep = Exchange.where(id: [doomed.id, next_in_line.id])
     allow(Exchange).to receive(:expired).and_return(sweep)
     allow(sweep).to receive(:find_each).and_yield(doomed).and_yield(next_in_line)
+    allow(Rails.logger).to receive(:error)
 
-    described_class.perform_now
+    expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed)
 
     expect(next_in_line.reload.status).to eq('failed')
+    expect(Rails.logger).to have_received(:error).with(include(doomed.exchange_id, 'ArgumentError'))
   end
 
   # CA1 of OOTS-369. The batch is read before any row is locked, so the portal

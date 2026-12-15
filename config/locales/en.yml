@@ -1742,6 +1742,10 @@ en:
       evidence_requesters:
         unknown: The requester with the identifier "%{id}" does not exist.
   jobs:
+    row_sweep:
+      rows_failed:
+        one: "%{count} row could not be processed: its cause is in the application log."
+        other: "%{count} rows could not be processed: their cause is in the application log."
     read_connectivity_verdicts_job:
       overdue: "Connectivity test towards %{party} without a verdict after fifteen minutes (message %{id})"
       failed: "Cannot read the connectivity test towards %{party}: %{error}"
