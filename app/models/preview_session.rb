@@ -76,23 +76,16 @@ class PreviewSession < ApplicationRecord
 
   def self.retention = ResponseDeadline::PROVIDER_REDIRECTION + ResponseDeadline::PROVIDER_DECISION
 
-  # Under the segment of the line of the request it settles, which a reader of
-  # the address sees; the UUID stays the key. Chapter 4.9 §4 leaves the path
-  # free.
-  def self.location_for(token, specification)
-    "#{Settings.oots_france_url}/previsualisation/#{specification.segment}/#{token}"
-  end
-
   # `exchange_id` names the row the first request opened: on the 1.2 line, one
   # France minted, the header carrying none. No document where none matches
   # the user, and `unmatched` then says so — outside the subject, since it
   # holds of the evidence type or of the registry, and outlives it. No document
   # either where the registry is still to be asked, once the user has
   # identified: `lookup_pending` says so.
-  def self.issue(token:, exchange_id:, conversation_id:, specification:, first_request:, unmatched: false,
+  def self.issue(token:, location:, exchange_id:, conversation_id:, specification:, first_request:, unmatched: false,
                  lookup_pending: false, document: nil, evidence_id: nil, evidence_issued_at: nil)
     create!(
-      token:, location: location_for(token, specification), issued_at: Time.current,
+      token:, location:, issued_at: Time.current,
       exchange_id:, conversation_id:, specification:, first_request:, unmatched:, lookup_pending:,
       document: document && Base64.strict_encode64(document), evidence_id:,
       evidence_issued_at: evidence_issued_at&.iso8601(6)

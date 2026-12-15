@@ -21,7 +21,8 @@ module Demo
     # and spent on the call that follows.
     VALIDITY = BeneficiaryToken::LONGEST_VALIDITY
 
-    def initialize(key_fetcher: JwksFetcher.new, clock: Clock.new, uuid: UuidGenerator.new)
+    def initialize(key_set_url:, key_fetcher: JwksFetcher.new, clock: Clock.new, uuid: UuidGenerator.new)
+      @key_set_url = key_set_url
       @key_fetcher = key_fetcher
       @clock = clock
       @uuid = uuid
@@ -37,7 +38,7 @@ module Demo
 
     private
 
-    attr_reader :key_fetcher, :clock, :uuid
+    attr_reader :key_set_url, :key_fetcher, :clock, :uuid
 
     # The `kid` comes from `PublicKeySet` and not from the JWT gem: the route
     # rewrites it to the RFC 7638 thumbprint, and a header naming the gem's own
@@ -78,9 +79,6 @@ module Demo
     # Read from the route rather than derived from `Settings.private_key_jwk`.
     # Reading it is what makes the demonstration exercise the publishing route;
     # deriving it would sidestep that route, and leave a broken one invisible.
-    #
-    # The URL is resolved here, outside the rescue below: `Settings` raises on a
-    # deployment that named none, and that is ours to hear.
     def encryption_key
       url = key_set_url
 
@@ -116,7 +114,5 @@ module Demo
       raise UnusableKeySetError,
         I18n.t('clients.demo.beneficiary_token_writer.unreadable', url:, error: e.message)
     end
-
-    def key_set_url = "#{Settings.oots_france_url}/auth/public_keys"
   end
 end

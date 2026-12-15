@@ -6,28 +6,27 @@ module Demo
   #
   # Under every procedure a request admits, none exempted from the preview, no
   # agent named. Their origin is the deployment's own, where the procedure's
-  # pages are served. Their addresses are under it where it is served in HTTPS;
-  # without TLS — the local stack and continuous integration —, under the
-  # service of the stack, the evidence being delivered by the worker, in a
-  # container where `localhost` is the worker.
+  # pages are served. Their addresses are under `address`, which the caller
+  # composes them from (`PublicAddress.demo_registration`): the origin where it
+  # is served in HTTPS; without TLS — the local stack and continuous
+  # integration —, the service of the stack, the evidence being delivered by the
+  # worker, in a container where `localhost` is the worker.
   #
   # `register!` writes them or puts them back, and is played again at every
   # setup and update of a deployment.
   module Registrations
-    PATH = '/demo'.freeze
-    KEYS_PATH = "#{PATH}/auth/public_keys".freeze
-    DELIVERY_PATH = "#{PATH}/oots/document".freeze
-
     module_function
 
-    def register!
-      RequesterRegistration.transaction { Entrance::ALL.map { |entrance| register(entrance) } }
+    def register!(jwks_url:, delivery_url:)
+      RequesterRegistration.transaction do
+        Entrance::ALL.map { |entrance| register(entrance, jwks_url:, delivery_url:) }
+      end
     end
 
-    def register(entrance)
+    def register(entrance, jwks_url:, delivery_url:)
       registration = RequesterRegistration.find_or_initialize_by(siret: entrance.requester_id)
-      registration.assign_attributes(name: entrance.requester_name, jwks_url: "#{address}#{KEYS_PATH}",
-        delivery_url: "#{address}#{DELIVERY_PATH}", origins: [origin], agent_emails: [])
+      registration.assign_attributes(name: entrance.requester_name, jwks_url:, delivery_url:, origins: [origin],
+        agent_emails: [])
       registration.replace_procedures!(ProcedureCode::ADMITTED.index_with(nil))
       registration
     end

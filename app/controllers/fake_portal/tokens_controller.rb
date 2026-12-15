@@ -30,7 +30,8 @@ module FakePortal
     end
 
     def beneficiary_token
-      Demo::BeneficiaryTokenWriter.new.call(Demo::UserIdentity.new(IDENTITY), requester_id: FakePortalController::SIRET)
+      Demo::BeneficiaryTokenWriter.new(key_set_url: PublicAddress.key_set)
+        .call(Demo::UserIdentity.new(IDENTITY), requester_id: FakePortalController::SIRET)
     end
 
     def call_token(exchange_id) = Demo::CallTokenWriter.new.call(exchange_id, requester_id: FakePortalController::SIRET)

@@ -15,7 +15,7 @@ RSpec.describe Directories::EvidenceRequesters do
 
   # OOTS-395 RG7: the demonstration is a registration like any other.
   it 'resolves the demonstration from its registration' do
-    Demo::Registrations.register!
+    Demo::Registrations.register!(**PublicAddress.demo_registration(Demo::Registrations.address))
 
     expect(directory.find('00000000000003')).to have_attributes(
       name: 'Université de démonstration', procedure_codes: match_array(ProcedureCode::ADMITTED), preview_exemptions: [],

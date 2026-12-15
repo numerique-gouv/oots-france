@@ -277,7 +277,7 @@ if Rails.env.development?
       procedure_code: ProcedureCode::STUDY_FINANCING,
       specification: EdmSpecification::V2_0,
       message_error_code: EdmException::AUTHORIZATION.code,
-      preview_location: PreviewSession.location_for('9b2f6c1e-3d4a-4f8b-a1c2-5e6d7f8a9b0c', EdmSpecification::V2_0),
+      preview_location: PublicAddress.preview_session('9b2f6c1e-3d4a-4f8b-a1c2-5e6d7f8a9b0c', EdmSpecification::V2_0),
       decision: PreviewSession::ACCEPTED, student_status: true,
       events: %w[request_received error_sent preview_visited preview_identified preview_visited preview_decided
                  response_sent] },
@@ -290,7 +290,7 @@ if Rails.env.development?
       procedure_code: ProcedureCode::STUDY_FINANCING,
       specification: EdmSpecification::V2_0,
       message_error_code: EdmException::AUTHORIZATION.code,
-      preview_location: PreviewSession.location_for('3c8e1f2a-7b4d-4e6f-9a1b-2c3d4e5f6a7b', EdmSpecification::V2_0),
+      preview_location: PublicAddress.preview_session('3c8e1f2a-7b4d-4e6f-9a1b-2c3d4e5f6a7b', EdmSpecification::V2_0),
       decision: PreviewSession::UNMATCHED,
       events: %w[request_received error_sent preview_visited preview_identified preview_visited preview_decided
                  response_sent] },
@@ -873,7 +873,7 @@ if Rails.env.development?
         if event_type.in?(%w[error_received error_sent preview_visited]) || second
           exchange.preview_location
         elsif event_type == 'return_to_procedure'
-          exchange.return_location
+          PublicAddress.preview_return(exchange.return_token)
         end
 
       message_id = (format('%s@domibus.eu', SecureRandom.uuid) if event_type.in?(carries_message))
@@ -1177,7 +1177,7 @@ end
 # The two entrances of the demonstration procedure, registered as every
 # deployment registers them (`rails demo:register`), the test database aside.
 unless Rails.env.test?
-  Demo::Registrations.register!.each do |registration|
+  Demo::Registrations.register!(**PublicAddress.demo_registration(Demo::Registrations.address)).each do |registration|
     puts "Démarche de démonstration inscrite sous #{registration.siret} : #{registration.name}"
   end
 end
@@ -1188,11 +1188,10 @@ end
 # origin the deployment's, no exemption.
 if Rails.env.development?
   agent = ProviderAgent.demonstration
-  demo_address = "#{Settings.oots_france_url}/demo"
   provider = RequesterRegistration.find_or_initialize_by(siret: agent.siret)
   provider.update!(
-    name: 'Fournisseur de service de démonstration', jwks_url: "#{demo_address}/auth/public_keys",
-    delivery_url: "#{demo_address}/oots/document", origins: [Settings.oots_france_url], agent_emails: [agent.email],
+    name: 'Fournisseur de service de démonstration', **PublicAddress.demo_registration(Settings.oots_france_url),
+    origins: [Settings.oots_france_url], agent_emails: [agent.email],
   )
   provider.replace_procedures!('T1' => nil, 'T3' => nil)
 
@@ -1212,7 +1211,7 @@ if Rails.env.development?
   demo_address = Demo::Registrations.address
   portal = RequesterRegistration.find_or_initialize_by(siret: FakePortalController::SIRET)
   portal.update!(
-    name: 'Faux portail de démarche', jwks_url: "#{demo_address}#{Demo::Registrations::KEYS_PATH}",
+    name: 'Faux portail de démarche', jwks_url: PublicAddress.demo_key_set(demo_address),
     delivery_url: "#{demo_address}/fake_portal/document",
     origins: [Settings.oots_france_url.sub('//localhost', '//127.0.0.1')],
   )

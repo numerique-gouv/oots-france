@@ -32,7 +32,9 @@ module Demo
       accepted(claims, userinfo, signed_id_token)
     end
 
-    def client = context.client ||= FranceConnectClient.new(instance:, return_path: context.return_path)
+    def client = context.client ||= FranceConnectClient.new(instance:, redirect_uri:)
+
+    def redirect_uri = context.redirect_uri || PublicAddress.demo_france_connect_sign_in
 
     # The FranceConnect+ this return departed on, named by the session and
     # looked up among those the deployment declares — never taken from what

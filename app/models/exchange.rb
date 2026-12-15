@@ -328,12 +328,6 @@ class Exchange < ApplicationRecord
   # an address nobody was ever handed.
   def return_open? = preview_confirmed? && !pending? && preview_confirmed_at > ResponseDeadline::REQUESTER_DECISION.ago
 
-  # The *Return URL* of chapter 4.9 §5, as the second request carries it: an
-  # address of this deployment that sends the user back to `resume_location`.
-  def return_location
-    "#{Settings.oots_france_url}/retour/#{return_token}" if return_token.present?
-  end
-
   # A correspondent announcing a date has answered, and chapter 4.5.2 sends the
   # portal back with a new Evidence Request « at the time of availability ». So
   # a settled state and not a waiting one — nothing further arrives on this

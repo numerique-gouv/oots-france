@@ -273,7 +273,7 @@ module Oots
 
     def correspondent = @correspondent ||= CorrespondentMessages.new(specification)
 
-    # Under the segment of the line of the set, as `PreviewSession.location_for`
+    # Under the segment of the line of the set, as `PublicAddress.preview_session`
     # composes it.
     def preview_location = "https://oots.example.gouv.fr/previsualisation/#{specification.segment}/#{PREVIEW_TOKEN}"
 

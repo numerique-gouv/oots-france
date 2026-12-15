@@ -75,7 +75,7 @@ RSpec.describe EvidenceRequestBuilder do
     end
 
     let(:demonstration) do
-      Demo::Registrations.register(Demo::Entrance::CONSOLE)
+      Demo::Registrations.register(Demo::Entrance::CONSOLE, **PublicAddress.demo_registration(Demo::Registrations.address))
       Directories::EvidenceRequesters.new.find('00000000000003')
     end
 

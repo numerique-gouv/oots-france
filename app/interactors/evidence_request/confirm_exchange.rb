@@ -21,15 +21,11 @@ module EvidenceRequest
     private
 
     def addressed(exchange)
-      confirmed = context
+      return_location = PublicAddress.preview_return(exchange.return_token)
 
-      confirmed.preview_location = exchange.preview_location
-      confirmed.return_location = exchange.return_location
-      confirmed.preview_link = link(exchange)
-    end
-
-    def link(exchange)
-      PreviewLink.new(location: exchange.preview_location, return_location: exchange.return_location,
+      context.preview_location = exchange.preview_location
+      context.return_location = return_location
+      context.preview_link = PreviewLink.new(location: exchange.preview_location, return_location:,
         specification: exchange.specification, preview_method: exchange.preview_method)
     end
 

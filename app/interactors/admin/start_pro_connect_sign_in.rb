@@ -24,7 +24,10 @@ module Admin
 
     private
 
-    def client = context.client ||= ProConnectClient.new(instance: context.instance, entrance:)
+    def client
+      context.client ||= ProConnectClient.new(instance: context.instance, entrance:,
+        redirect_uri: PublicAddress.pro_connect_sign_in(entrance))
+    end
 
     def entrance = context.entrance || ProConnectEntrance::CONSOLE
   end

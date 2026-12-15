@@ -67,7 +67,7 @@ module Admin
       def reference = ::Demo::Request.reference(journey_id: journey.id, requirement_uuid:)
 
       def beneficiary_token
-        ::Demo::BeneficiaryTokenWriter.new.call(identity, requester_id:, reference:)
+        ::Demo::BeneficiaryTokenWriter.new(key_set_url: PublicAddress.key_set).call(identity, requester_id:, reference:)
       end
 
       def call_token(exchange_id)

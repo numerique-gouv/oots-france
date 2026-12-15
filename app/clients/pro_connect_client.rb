@@ -11,19 +11,25 @@ class ProConnectClient
   # where it arrives rather than as a `KeyError` far from here.
   GRANTED = %w[access_token id_token].freeze
 
-  def initialize(instance:, entrance: ProConnectEntrance::CONSOLE, connection: nil)
+  # `redirect_uri` and `post_logout_redirect_uri`: never derived from the
+  # request, ProConnect refusing an address it was not declared — the caller
+  # gives the ones the deployment declares for the entrance.
+  def initialize(instance:, entrance: ProConnectEntrance::CONSOLE, connection: nil, redirect_uri: nil,
+                 post_logout_redirect_uri: nil)
     @instance = instance
     @entrance = entrance
     @connection = connection
+    @redirect_uri = redirect_uri
+    @post_logout_redirect_uri = post_logout_redirect_uri
   end
 
+  # Raised rather than sent empty: the provider would refuse the request
+  # without saying which address was missing.
+  def redirect_uri = @redirect_uri || raise(ArgumentError, 'redirect_uri')
+
+  def post_logout_redirect_uri = @post_logout_redirect_uri || raise(ArgumentError, 'post_logout_redirect_uri')
+
   delegate :client_id, to: :instance
-
-  # Never derived from the request: ProConnect refuses an address it was not
-  # declared, and these are the ones the deployment declares to it.
-  def redirect_uri = url_for(entrance.sign_in_return_path)
-
-  def post_logout_redirect_uri = url_for(entrance.sign_out_return_path)
 
   # The required parameters and nothing else: « tout paramètre supplémentaire
   # dans l'URL génèrera une erreur Y000400 ».
@@ -68,8 +74,6 @@ class ProConnectClient
   rescue JSON::ParserError => e
     raise ProConnectError, I18n.t('clients.pro_connect_client.unreadable_grant', error: e.message)
   end
-
-  def url_for(path) = "#{Settings.oots_france_url}#{path}"
 
   def discovery_error = ProConnectError
 

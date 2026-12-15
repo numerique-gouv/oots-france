@@ -13,7 +13,7 @@ module FakePortal
     private
 
     def verify
-      Demo::DeliverySignatureVerifier.new.call(request.headers['Oots-Signature'], body: request.raw_post,
+      Demo::DeliverySignatureVerifier.new(key_set_url: PublicAddress.key_set).call(request.headers['Oots-Signature'], body: request.raw_post,
         exchange_id: params[:exchange], conversation_id: params[:conversation])
     end
   end

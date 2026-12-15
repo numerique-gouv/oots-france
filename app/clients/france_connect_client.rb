@@ -44,25 +44,25 @@ class FranceConnectClient
   # enabled. It is what says a European identity came through the bridge.
   ESSENTIAL_CLAIMS = { id_token: { amr: { essential: true } } }.to_json.freeze
 
-  # `return_path`: where the user comes back to, one of the addresses
-  # `config/routes.rb` publishes for FranceConnect+ — the demonstration
-  # procedure's unless the caller names another. France's preview space is the
-  # same service provider, and names its own.
-  def initialize(instance:, connection: nil, return_path: nil)
+  # `redirect_uri` and `post_logout_redirect_uri`: where the user comes back
+  # to, among the addresses the deployment declares to FranceConnect+ — never
+  # derived from the request, FranceConnect+ refusing an address it was not
+  # declared. The demonstration procedure and France's preview space are the
+  # same service provider, each with its own return.
+  def initialize(instance:, connection: nil, redirect_uri: nil, post_logout_redirect_uri: nil)
     @instance = instance
     @connection = connection
-    @return_path = return_path || Rails.application.routes.url_helpers.demo_franceconnect_login_callback_path
+    @redirect_uri = redirect_uri
+    @post_logout_redirect_uri = post_logout_redirect_uri
   end
+
+  # Raised rather than sent empty: the provider would refuse the request
+  # without saying which address was missing.
+  def redirect_uri = @redirect_uri || raise(ArgumentError, 'redirect_uri')
+
+  def post_logout_redirect_uri = @post_logout_redirect_uri || raise(ArgumentError, 'post_logout_redirect_uri')
 
   delegate :client_id, to: :instance
-
-  # Never derived from the request: FranceConnect+ refuses an address it was not
-  # declared.
-  def redirect_uri = url_for(@return_path)
-
-  def post_logout_redirect_uri
-    url_for(Rails.application.routes.url_helpers.demo_franceconnect_logout_callback_path)
-  end
 
   def authorization_url(state:, nonce:)
     with_query(endpoint('authorization_endpoint'), {
@@ -128,8 +128,6 @@ class FranceConnectClient
   rescue JSON::ParserError => e
     raise FranceConnectError, I18n.t('clients.france_connect_client.unreadable_grant', error: e.message)
   end
-
-  def url_for(path) = "#{Settings.oots_france_url}#{path}"
 
   def discovery_error = FranceConnectError
 

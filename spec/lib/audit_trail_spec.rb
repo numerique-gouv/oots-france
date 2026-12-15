@@ -851,9 +851,10 @@ RSpec.describe AuditTrail do
       expect(journalled).to have_attributes(event_type: 'request_sent',
         preview_location: 'https://ap.example.si/espace?returnurl=x')
 
-      audit_trail.return_to_procedure(exchange:, location: exchange.return_location)
+      returned = PublicAddress.preview_return(exchange.return_token)
+      audit_trail.return_to_procedure(exchange:, location: returned)
       expect(journalled).to have_attributes(event_type: 'return_to_procedure', exchange_id: exchange.exchange_id,
-        conversation_id: exchange.conversation_id, preview_location: exchange.return_location)
+        conversation_id: exchange.conversation_id, preview_location: returned)
     end
 
     # CA1 to CA3 of OOTS-254: on the 1.2 line the header names no exchange, and

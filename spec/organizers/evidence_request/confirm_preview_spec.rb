@@ -74,7 +74,7 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
   # request have the same content as the first request » — the subject
   # included, which nothing kept between the two.
   it 'repeats the first request, subject included, with the two addresses added' do
-    confirm
+    exchange = confirm.exchange.reload
     before, after = submissions.map { |envelope| body_of(envelope) }
 
     expect(slots_of(after).except('IssueDateTime', 'PreviewLocation', 'ReturnLocation'))
@@ -82,7 +82,7 @@ RSpec.describe EvidenceRequest::ConfirmPreview do
     expect(query_of(after)).to eq(query_of(before))
     expect(text_at(after, "//rim:Slot[@name='PreviewLocation']//rim:Value")).to eq(preview)
     expect(text_at(after, "//rim:Slot[@name='ReturnLocation']//rim:Value"))
-      .to start_with("#{Settings.oots_france_url}/retour/")
+      .to eq("#{Settings.oots_france_url}/retour/#{exchange.return_token}")
   end
 
   # CA12 of OOTS-269: the `EvidenceProviderClassification` slot is one of

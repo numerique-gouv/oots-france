@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Demo::BeneficiaryTokenWriter do
-  subject(:token) { described_class.new(clock:).call(identity, requester_id: '00000000000003') }
+  subject(:token) { described_class.new(key_set_url: PublicAddress.key_set, clock:).call(identity, requester_id: '00000000000003') }
 
   # Now, and not a date written down: the token carries an `exp`, and
   # `BeneficiaryToken` verifies it against the wall clock. A fixed instant makes

@@ -121,7 +121,7 @@ class PreviewSessionsController < ApplicationController
     instance = preview_france_connect
     return no_france_connect if instance.nil?
 
-    result = Demo::StartIdentification.call(instance:, return_path: preview_franceconnect_login_callback_path)
+    result = Demo::StartIdentification.call(instance:, redirect_uri: PublicAddress.preview_france_connect_sign_in)
     return identification_not_started(result) unless result.success?
 
     remember_departure(result, instance)
