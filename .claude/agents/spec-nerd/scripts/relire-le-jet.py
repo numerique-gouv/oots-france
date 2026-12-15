@@ -17,7 +17,9 @@ spec-nerd decides what each item is worth.
     VOISINS  every ticket the draft cites — to reopen with get_issue in the pass
     BASE     what moved on main since the base commit, on the cited paths and overall
     LANGUE   every word or turn of phrase that .claude/rules/textes.md lists as not what a
-             colleague would write, with the line it sits on
+             colleague would write, with the line it sits on; then the turns of its section
+             « The turns that read as Claude » that a regular expression finds, each tagged
+             `tournure (<nom>)` so that a count of the words alone stays possible
 
 It reads the draft, the .schematron tree and git; it never touches Linear, so VOISINS is a
 list, not a verdict. It always exits 0.
@@ -190,6 +192,29 @@ def tics():
     return [re.compile(m, re.IGNORECASE) for m in motifs]
 
 
+# The turns of textes.md § « The turns that read as Claude » that a regex finds. Measured on
+# README.md, docs/, config/locales/, CLAUDE.md and .claude/ on 2026-12-15 (commit 0679b591):
+# antithèse 75 lines, most of them the corrective shape; « n'est pas X, c'est Y » 8; « non pas » 2;
+# « ce que X ne fait pas, c'est » 1; tirets 76 sentences; « de qui / à qui » + verb 5; honnêtement 0.
+TOURNURES = [
+    ("antithèse", re.compile(r"\b(?:ne|n')\s*\S+(?:\s+\S+)?\s+(?:pas|plus|jamais)\b[^.:;!?]{0,80}\s:\s+(?:il|elle|ils|elles|on|c'est|ce sont)\b", re.I)),
+    ("antithèse", re.compile(r"\b(?:n'est|ne sont) pas\b[^.;:!?]{0,80},\s+(?:c'est|ce sont|mais)\b", re.I)),
+    ("antithèse", re.compile(r"\bnon pas\b", re.I)),
+    ("antithèse", re.compile(r"\bce qu(?:e|')\s*\S+.{0,40}\bne\b.{0,30}\bpas\b.{0,30},\s*c'est\b", re.I)),
+    ("honnêtement", re.compile(r"\bhonnêtement\b|\bpour être franc\b", re.I)),
+    ("de qui", re.compile(r"\b(?:de|à) qui (?:le |la |les |l')?(?:lance|lit|détient|ouvre|écrit|tient|travaille)\b", re.I)),
+]
+TIRETS = re.compile(r"(?<=[.!?])\s+")
+
+
+def tournures(ligne):
+    trouvees = [(nom, m.group(0)) for nom, motif in TOURNURES for m in motif.finditer(ligne)]
+    for phrase in TIRETS.split(ligne):
+        if phrase.count("—") >= 3:
+            trouvees.append(("tirets", phrase.strip()[:60]))
+    return trouvees
+
+
 def langue(texte):
     motifs = tics()
     constats = []
@@ -199,6 +224,8 @@ def langue(texte):
                 if PORTER_SUR.match(ligne, m.end()) and m.group(0).lower().startswith("port"):
                     continue
                 constats.append(f"ligne {numero} : « {m.group(0)} » — {ligne.strip()[:100]}")
+        for nom, extrait in tournures(ligne):
+            constats.append(f"ligne {numero} : tournure ({nom}) « {extrait[:80]} » — {ligne.strip()[:100]}")
     return constats
 
 
@@ -244,7 +271,7 @@ def main():
     section("DÉPÔT — chemins cités", d + [f"`{c}` existe — ce que le jet en dit se relit dedans" for c in ouverts], "aucun chemin du dépôt cité")
     section("VOISINS — tickets cités, à rouvrir par get_issue dans la passe", voisins, "aucun ticket cité")
     section("BASE — ce qui a bougé sous le jet", base_bougee(base, ouverts), "")
-    section("LANGUE — mots que .claude/rules/textes.md refuse : prends le mot courant", langue(texte), "rien de relevé")
+    section("LANGUE — mots et tournures que .claude/rules/textes.md refuse : prends le mot courant, dis la chose", langue(texte), "rien de relevé")
 
 
 if __name__ == "__main__":
