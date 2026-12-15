@@ -14,17 +14,17 @@ RSpec.describe DeveloperGuide do
   end
 
   it 'takes the newest loader the deployment serves, at its own address' do
-    stub_const('Card::LoaderEndpoint::VERSIONS', %w[v1.0.6 v1.0.7])
+    stub_const('Card::LoaderEndpoint::VERSIONS', %w[v1.0.7 v1.0.8])
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
 
     expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/card/v1.0.8/loader.js')
-    expect(guide.loader_integrity('css')).to eq(Card::LoaderEndpoint.integrity('v1.0.7', 'css'))
+    expect(guide.loader_integrity('css')).to eq(Card::LoaderEndpoint.integrity('v1.0.8', 'css'))
   end
 
   it 'names only routes the application serves, each with its sentence in both languages' do
     described_class::ROUTES.each do |route, call|
       verb, path = call.split
-      expect { Rails.application.routes.recognize_path(path.sub('{echange}', 'e'), method: verb) }.not_to raise_error
+      expect { Rails.application.routes.recognize_path(path.sub('{exchange}', 'e'), method: verb) }.not_to raise_error
       I18n.available_locales.each { |locale| expect(I18n.exists?("developers.routes.#{route}", locale)).to be(true) }
     end
   end

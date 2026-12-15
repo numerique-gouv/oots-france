@@ -146,7 +146,7 @@ RSpec.describe ContractDescription do
   # RG4, CA4.
   describe 'the delivery' do
     let(:delivery) { document.dig('webhooks', 'delivery', 'post') }
-    let(:charge) { schemer.schema('OotsSignaturePayload') }
+    let(:payload_schema) { schemer.schema('OotsSignaturePayload') }
 
     def signed_payload(exchange)
       JWT.decode(DeliverySignature.new.call('%PDF', exchange), nil, false).first
@@ -159,8 +159,8 @@ RSpec.describe ContractDescription do
     end
 
     it 'describes the payload DeliverySignature signs, with and without a reference' do
-      expect(charge.validate(signed_payload(build(:exchange, reference: 'DOSSIER-42'))).to_a).to be_empty
-      expect(charge.validate(signed_payload(build(:exchange, reference: nil))).to_a).to be_empty
+      expect(payload_schema.validate(signed_payload(build(:exchange, reference: 'DOSSIER-42'))).to_a).to be_empty
+      expect(payload_schema.validate(signed_payload(build(:exchange, reference: nil))).to_a).to be_empty
     end
   end
 

@@ -78,13 +78,13 @@ Alors('le portail reçoit le justificatif pour le dossier de l\'usager') do
   conversation = JSON.parse(@response.body)['conversation']
 
   patiente_jusqu_a('le justificatif soit envoyé au portail') do
-    JSON.parse(kit_get('/dossier', @kit_session).body)
+    JSON.parse(kit_get('/case', @kit_session).body)
       .any? { |received| received['exchange'] == @exchange_id && received['conversation'] == conversation }
   end
 end
 
 Alors('le portail lit l\'état de l\'échange, qui contient la référence {string}') do |reference|
-  answer = kit_get("/echanges/#{@exchange_id}", @kit_session)
+  answer = kit_get("/exchanges/#{@exchange_id}", @kit_session)
 
   expect(answer.status).to eq(200)
   expect(JSON.parse(answer.body)).to include('exchange' => @exchange_id, 'reference' => reference)
@@ -92,12 +92,12 @@ end
 
 Alors('l\'état de l\'échange, lu par le portail, contient l\'instant avant lequel récupérer le justificatif') do
   patiente_jusqu_a('la France garde le justificatif') do
-    JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)['heldUntil'].present?
+    JSON.parse(kit_get("/exchanges/#{@exchange_id}", @kit_session).body)['heldUntil'].present?
   end
 end
 
 Quand('l\'usager envoie son dossier au portail') do
-  @submission = Faraday.post("#{@kit_server[:url]}/dossier", { oots_exchange: [@exchange_id] }.to_json,
+  @submission = Faraday.post("#{@kit_server[:url]}/case", { oots_exchange: [@exchange_id] }.to_json,
     'Content-Type' => 'application/json', 'Cookie' => @kit_session)
 end
 
@@ -108,7 +108,7 @@ end
 
 # The withdrawal erases nothing: the term is the one the evidence arrived with.
 Alors('l\'état de l\'échange, lu par le portail, contient encore l\'instant avant lequel récupérer le justificatif') do
-  state = JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)
+  state = JSON.parse(kit_get("/exchanges/#{@exchange_id}", @kit_session).body)
 
   expect(state).to include('status' => 'delivered', 'heldUntil' => be_present)
 end
@@ -159,15 +159,15 @@ end
 
 # Stands for the return from FranceConnect+, which stays the portal's own.
 def kit_sign_in(acr, reference)
-  answer = Faraday.post("#{@kit_server[:url]}/connexion",
-    { identite: KIT_NODE_IDENTITY.merge('acr' => acr), reference: }.to_json, 'Content-Type' => 'application/json')
+  answer = Faraday.post("#{@kit_server[:url]}/login",
+    { identity: KIT_NODE_IDENTITY.merge('acr' => acr), reference: }.to_json, 'Content-Type' => 'application/json')
   expect(answer.status).to eq(204)
 
   answer.headers['set-cookie'].split(';').first
 end
 
 def kit_token_request(body, cookie)
-  Faraday.post("#{@kit_server[:url]}/oots/jeton", body.to_json,
+  Faraday.post("#{@kit_server[:url]}/oots/token", body.to_json,
     { 'Content-Type' => 'application/json', 'Cookie' => cookie }.compact)
 end
 
@@ -175,7 +175,7 @@ def kit_seal(body, cookie)
   answer = kit_token_request(body, cookie)
   expect(answer.status).to eq(200)
 
-  JSON.parse(answer.body).fetch('jeton')
+  JSON.parse(answer.body).fetch('token')
 end
 
 def kit_get(path, cookie) = Faraday.get("#{@kit_server[:url]}#{path}", nil, 'Cookie' => cookie)

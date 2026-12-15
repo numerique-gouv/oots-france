@@ -49,8 +49,8 @@ RSpec.describe 'Developers' do
       expect(section('demarrage').css('.developers-kit').map { it.text.squish })
         .to all(start_with('Avec le kit Node'))
       expect(section('demarrage').css('.developers-kit code').map(&:text))
-        .to eq(['npx oots-france cle   # écrit la clé dans .env, sous OOTS_SIGNING_KEY',
-                'npx oots-france verifier --cles https://portail.example.fr/auth/public_keys'])
+        .to eq(['npx oots-france key   # écrit la clé dans .env, sous OOTS_SIGNING_KEY',
+                'npx oots-france check --keys https://portail.example.fr/auth/public_keys'])
     end
 
     # CA4
@@ -94,7 +94,7 @@ RSpec.describe 'Developers' do
         "formulaire d'accès", 'ne réessaie pas', 'faux FranceConnect+', 'SIRET', 'npm install', 'une seule fois',
         'efface'
       )
-      expect(main_text).not_to match(/oots-france verifier(?! --cles)/)
+      expect(main_text).not_to match(/oots-france check(?! --keys)/)
     end
 
     it 'offers no form, and reads nothing over the network to render' do

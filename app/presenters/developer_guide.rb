@@ -2,14 +2,14 @@
 # the latest card loader it serves and the digests that pin it, the page a
 # portal writes around the card, and the excerpts of the two example servers.
 #
-# The excerpts are copies of `kits/node/exemples/*/serveur.js`, which the image
+# The excerpts are copies of `kits/node/examples/*/server.js`, which the image
 # leaves out: `spec/presenters/developer_guide_spec.rb` keeps them identical to
 # the code the kit's CI runs.
 class DeveloperGuide
   EXCERPTS = Rails.root.join('app/presenters/developer_guide')
 
   KIT_DIRECTORY = "#{ApplicationHelper::REPOSITORY_ADDRESS}/tree/main/kits/node".freeze
-  BARE_EXAMPLE = "#{ApplicationHelper::REPOSITORY_ADDRESS}/blob/main/kits/node/exemples/sans-le-kit/serveur.js".freeze
+  BARE_EXAMPLE = "#{ApplicationHelper::REPOSITORY_ADDRESS}/blob/main/kits/node/examples/without-the-kit/server.js".freeze
   JOSE = 'https://github.com/panva/jose'.freeze
   FRANCE_CONNECT_SANDBOX = 'https://docs.partenaires.franceconnect.gouv.fr/fs/devenir-fs/projet-bac-a-sable-fcplus/'.freeze
 
@@ -57,14 +57,14 @@ class DeveloperGuide
                 integrity="#{loader_integrity('js')}" crossorigin="anonymous" defer></script>
       </head>
 
-      <form method="post" action="/dossier" enctype="multipart/form-data">
-        <oots-request-card demarche="#{ProcedureCode::SYSTEM_CHECK}" jeton="/oots/jeton">
-          <label for="diplome">Diplôme</label>
-          <input type="file" id="diplome" name="diplome">
+      <form method="post" action="/case" enctype="multipart/form-data">
+        <oots-request-card procedure="#{ProcedureCode::SYSTEM_CHECK}" token-route="/oots/token">
+          <label for="diploma">Diplôme</label>
+          <input type="file" id="diploma" name="diploma">
         </oots-request-card>
         <noscript>
-          <label for="diplome-sans-script">Diplôme</label>
-          <input type="file" id="diplome-sans-script" name="diplome">
+          <label for="diploma-without-script">Diplôme</label>
+          <input type="file" id="diploma-without-script" name="diploma">
         </noscript>
         <button type="submit">Envoyer</button>
       </form>
@@ -73,16 +73,16 @@ class DeveloperGuide
 
   def events_example
     <<~JS
-      const carte = document.querySelector('oots-request-card')
+      const card = document.querySelector('oots-request-card')
 
-      carte.addEventListener('oots:state', (evenement) => {
-        // { echange, statut }, à chaque changement d'état
+      card.addEventListener('oots:state', (event) => {
+        // { exchange, status }, à chaque changement d'état
       })
-      carte.addEventListener('oots:received', (evenement) => {
-        // { echange, conversation, format }
+      card.addEventListener('oots:received', (event) => {
+        // { exchange, conversation, format }
       })
-      carte.addEventListener('oots:no-document', (evenement) => {
-        // { statut } : declined, unmatched, deferred, failed ou indisponible
+      card.addEventListener('oots:no-document', (event) => {
+        // { status } : declined, unmatched, deferred, failed ou unavailable
       })
     JS
   end
