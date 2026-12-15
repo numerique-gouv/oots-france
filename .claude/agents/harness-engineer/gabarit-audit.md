@@ -6,6 +6,7 @@ Lu à l'étape 5. L'audit va dans `.claude/audits/AAAA-MM-JJ-harnais.md` du chec
 # Harnais — passe du AAAA-MM-JJ
 
 Fenêtre : du … au …, <n> sessions, <n> sous-agents, <n> PR, <n> tickets touchés.
+Commit : <sha court d'origin/main, lu au début de la passe> — l'ancre que `orchestrateur/revue-periodique.sh` compte à partir d'elle.
 Précédent : <lien vers l'audit d'avant, ou « premier »>.
 
 ## Impact des passes précédentes

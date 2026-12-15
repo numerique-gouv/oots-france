@@ -17,7 +17,7 @@ Le travail appartient à l'[ouvrier](../../agents/ouvrier.md), dont le contrat �
 
 **Sans rien** : relève l'état (`list_issues` sur l'équipe `OOTS`, statut `Todo` — son paramètre `fields` n'accepte pas `identifier`, que `id` contient déjà), écarte ce que le § 1 écarte, ordonne par **priorité Linear** — cette équipe n'a ni estimation ni cycle. Le contenu donne l'admission, la priorité donne le rang.
 
-**Quoi qu'on te donne, commence par `.claude/local_tasks/`**, dont [`local-tasks.md`](local-tasks.md) dit le format et le circuit : une tâche dont la condition est remplie se fait dans le run et part dans `done/`. Puis **annonce la sélection avant de lancer** : quels tickets, dans quel ordre, une ligne chacun sur pourquoi ceux-là. C'est le seul moment où un mauvais choix se rattrape gratuitement.
+**Quoi qu'on te donne, commence par `.claude/local_tasks/`**, dont [`local-tasks.md`](local-tasks.md) dit le format et le circuit : une tâche dont la condition est remplie se fait dans le run et part dans `done/`. Puis lance `revue-periodique.sh` : une revue qu'il dit due se propose à l'utilisateur à chaque run, comme le dit [`revue-periodique.md`](revue-periodique.md). Puis **annonce la sélection avant de lancer** : quels tickets, dans quel ordre, une ligne chacun sur pourquoi ceux-là. C'est le seul moment où un mauvais choix se rattrape gratuitement.
 
 ## 1. Choisir : la colonne admet, le contenu tranche
 
