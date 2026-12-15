@@ -1,7 +1,7 @@
 // La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
 // justificatif demandé : pour chacun, l'état relu et la référence comparée, puis
-// le retrait du justificatif quand l'état porte `documentARetirerAvant` et que la
-// route de remise ne l'a pas reçu.
+// la récupération du justificatif quand l'état porte `documentARetirerAvant`
+// et que la route d'envoi ne l'a pas reçu.
 app.post('/dossier', express.json(), async (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)
@@ -15,7 +15,7 @@ app.post('/dossier', express.json(), async (req, res) => {
       const { format, contenu } = await retirer(echange)
       joindre(courante.reference, { echange, conversation: lu.conversation, format, empreinte: empreinteDe(contenu) })
     } catch (erreur) {
-      console.error('retrait du justificatif impossible :', erreur)
+      console.error('récupération du justificatif impossible :', erreur)
       return res.sendStatus(502)
     }
   }

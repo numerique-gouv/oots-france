@@ -172,13 +172,13 @@ describe('le kit, contre OOTS-France', () => {
       assert.equal((await faux.ouvrir(corps.jeton)).payload.niveauGarantie, 'High')
     })
 
-    it('refuse de sceller sous eidas1', async () => {
+    it('refuse de générer un jeton sous eidas1', async () => {
       session.identite.acr = 'eidas1'
 
       assert.deepEqual(await poster(`${serveur.adresse}/oots/jeton`, {}), { statut: 403, corps: { code: 'niveau_non_atteste' } })
     })
 
-    it('refuse de sceller sans référence de dossier', async () => {
+    it('refuse de générer un jeton sans référence de dossier', async () => {
       delete session.reference
 
       assert.deepEqual(await poster(`${serveur.adresse}/oots/jeton`, {}), { statut: 500, corps: { code: 'reference_manquante' } })
@@ -197,7 +197,7 @@ describe('le kit, contre OOTS-France', () => {
       }
     })
 
-    it('scelle un jeton neuf à chaque appel', async () => {
+    it('génère un jeton neuf à chaque appel', async () => {
       const premier = await faux.ouvrir((await poster(`${serveur.adresse}/oots/jeton`, {})).corps.jeton)
       const second = await faux.ouvrir((await poster(`${serveur.adresse}/oots/jeton`, {})).corps.jeton)
 
@@ -218,7 +218,7 @@ describe('le kit, contre OOTS-France', () => {
       assert.equal('echange' in faux.jetonsDAppel[0], false)
     })
 
-    it("refuse l'échange d'un autre dossier, et ne scelle rien", async () => {
+    it("refuse l'échange d'un autre dossier, et ne génère aucun jeton", async () => {
       faux.etats.set('ech-1', { echange: 'ech-1', statut: 'sent', reference: 'DOSSIER-7' })
 
       assert.deepEqual(await poster(`${serveur.adresse}/oots/jeton`, { echange: 'ech-1' }),
@@ -243,7 +243,7 @@ describe('le kit, contre OOTS-France', () => {
     })
   })
 
-  describe('jeton, refus de sceller', () => {
+  describe('jeton, refus de générer', () => {
     beforeEach(() => { mock.method(console, 'error', () => {}) })
     after(() => mock.restoreAll())
 
@@ -286,7 +286,7 @@ describe('le kit, contre OOTS-France', () => {
       assert.equal((await poster(`${serveur.adresse}/oots/jeton`, { echange: 'x'.repeat(17 * 1024) })).statut, 413)
     })
 
-    it("répond 502 quand le jeu de clés d'OOTS-France ne se lit pas, sans rien sceller", async () => {
+    it("répond 502 quand le jeu de clés d'OOTS-France ne se lit pas, sans générer de jeton", async () => {
       faux.statutDuJeuDeCles = 500
       const isole = ootsFrance({ adresse: faux.adresse, siret: SIRET, cleSignature: cle.jwk })
       const local = await demarrer(isole.jeton(() => session))
@@ -348,7 +348,7 @@ describe('le kit, contre OOTS-France', () => {
       assert.equal('echange' in faux.jetonsDAppel[0], false)
     })
 
-    it('rend le justificatif à un second retrait avant le terme', async () => {
+    it('rend le justificatif à une seconde récupération avant le terme', async () => {
       faux.gardes.set('ech-8', { format: 'application/pdf', contenu: Buffer.from('%PDF') })
       await oots.retirer('ech-8')
 
@@ -382,29 +382,29 @@ describe('le kit, contre OOTS-France', () => {
       return reponse.status
     }
 
-    it('appelle la fonction du fournisseur pour une remise intacte, puis répond 204', async () => {
+    it('appelle la fonction du fournisseur pour un envoi intact, puis répond 204', async () => {
       assert.equal(await remettre(), 204)
 
       assert.deepEqual(serveur.recues, [{ reference: 'DOSSIER-42', echange: 'ech-1', conversation: 'conv-1',
         format: 'application/pdf', contenu }])
     })
 
-    it("refuse une remise dont l'adresse nomme un autre échange que la signature", async () => {
+    it("refuse un envoi dont l'adresse nomme un autre échange que la signature", async () => {
       assert.equal(await remettre({ echange: 'ech-2' }), 401)
       assert.deepEqual(serveur.recues, [])
     })
 
-    it("refuse une remise dont l'adresse nomme une autre conversation que la signature", async () => {
+    it("refuse un envoi dont l'adresse nomme une autre conversation que la signature", async () => {
       assert.equal(await remettre({ conversation: 'conv-2' }), 401)
       assert.deepEqual(serveur.recues, [])
     })
 
-    it('refuse une remise dont le corps a changé depuis la signature', async () => {
+    it('refuse un envoi dont le corps a changé depuis la signature', async () => {
       assert.equal(await remettre({ corps: Buffer.from('%PDF-1.7 un autre') }), 401)
       assert.deepEqual(serveur.recues, [])
     })
 
-    it("refuse une remise signée d'une autre clé, sous le kid publié", async () => {
+    it("refuse un envoi signé d'une autre clé, sous le kid publié", async () => {
       const autre = await jose.generateKeyPair('ES256')
       const signature = await faux.remise({ contenu, echange: 'ech-1', conversation: 'conv-1', cle: autre.privateKey })
 
@@ -412,13 +412,13 @@ describe('le kit, contre OOTS-France', () => {
       assert.deepEqual(serveur.recues, [])
     })
 
-    it('refuse une remise sans signature', async () => {
+    it('refuse un envoi sans signature', async () => {
       const reponse = await fetch(`${serveur.adresse}/oots/document?echange=ech-1&conversation=conv-1`, { method: 'POST', body: contenu })
 
       assert.equal(reponse.status, 401)
     })
 
-    it("refuse une remise dont l'adresse ne nomme ni échange ni conversation", async () => {
+    it("refuse un envoi dont l'adresse ne nomme ni échange ni conversation", async () => {
       const signature = await faux.remise({ contenu })
       const reponse = await fetch(`${serveur.adresse}/oots/document`, {
         method: 'POST', headers: { 'Oots-Signature': signature }, body: contenu,
@@ -428,7 +428,7 @@ describe('le kit, contre OOTS-France', () => {
       assert.deepEqual(serveur.recues, [])
     })
 
-    it("refuse une remise signée dans un autre algorithme qu'ES256, ou pas signée", async () => {
+    it("refuse un envoi signé dans un autre algorithme qu'ES256, ou non signé", async () => {
       const charge = new TextEncoder().encode(JSON.stringify({ echange: 'ech-1', conversation: 'conv-1',
         empreinte: createHash('sha256').update(contenu).digest('hex') }))
       const hmac = await new jose.CompactSign(charge).setProtectedHeader({ alg: 'HS256', kid: faux.jeu.keys[0].kid })
@@ -440,7 +440,7 @@ describe('le kit, contre OOTS-France', () => {
       assert.deepEqual(serveur.recues, [])
     })
 
-    it('refuse une remise signée sous le kid de la clé de chiffrement', async () => {
+    it('refuse un envoi signé sous le kid de la clé de chiffrement', async () => {
       const signature = await faux.remise({ contenu, echange: 'ech-1', conversation: 'conv-1', kid: faux.jeu.keys[1].kid })
 
       assert.equal(await remettre({ signature }), 401)
@@ -448,7 +448,7 @@ describe('le kit, contre OOTS-France', () => {
 
     // On an instance of its own: a forced reading made by another test within
     // the minute would hold this one back.
-    it('accepte aussitôt une remise signée de la clé qui vient de tourner, sans relire le jeu à chaque kid inconnu', async () => {
+    it('accepte aussitôt un envoi signé de la clé qui vient de tourner, sans relire le jeu à chaque kid inconnu', async () => {
       const isole = ootsFrance({ adresse: faux.adresse, siret: SIRET, cleSignature: cle.jwk })
       const recues = []
       const local = await demarrer(isole.reception(async (remise) => { recues.push(remise) }))
@@ -474,7 +474,7 @@ describe('le kit, contre OOTS-France', () => {
       }
     })
 
-    it('répond 413 à une remise plus longue que la limite, sans appeler la fonction', async () => {
+    it('répond 413 à un envoi plus long que la limite, sans appeler la fonction', async () => {
       const isole = ootsFrance({ adresse: faux.adresse, siret: SIRET, cleSignature: cle.jwk })
       const recues = []
       const local = await demarrer(isole.reception(async (remise) => { recues.push(remise) }, { limite: 8 }))
@@ -491,7 +491,7 @@ describe('le kit, contre OOTS-France', () => {
       }
     })
 
-    it('répond 413 à une remise envoyée par morceaux, qui dépasse la limite sans l\'annoncer', async () => {
+    it('répond 413 à un envoi par morceaux, qui dépasse la limite sans l\'annoncer', async () => {
       const isole = ootsFrance({ adresse: faux.adresse, siret: SIRET, cleSignature: cle.jwk })
       const recues = []
       const local = await demarrer(isole.reception(async (remise) => { recues.push(remise) }, { limite: 8 }))

@@ -34,7 +34,7 @@ end
   @kit_session = kit_sign_in(acr, reference)
 end
 
-Quand('le portail scelle le jeton de l\'usager') do
+Quand('le portail génère le jeton de l\'usager') do
   @beneficiary_token = kit_seal({}, @kit_session)
 end
 
@@ -49,7 +49,7 @@ end
   @exchange_id = JSON.parse(@response.body)['echange']
 end
 
-Quand('le portail scelle un jeton pour l\'échange que la France a ouvert') do
+Quand('le portail génère un jeton pour l\'échange que la France a ouvert') do
   @call_token = kit_seal({ echange: @exchange_id }, @kit_session)
 end
 
@@ -77,7 +77,7 @@ end
 Alors('le portail reçoit le justificatif pour le dossier de l\'usager') do
   conversation = JSON.parse(@response.body)['conversation']
 
-  patiente_jusqu_a('le justificatif soit remis au portail') do
+  patiente_jusqu_a('le justificatif soit envoyé au portail') do
     JSON.parse(kit_get('/dossier', @kit_session).body)
       .any? { |received| received['echange'] == @exchange_id && received['conversation'] == conversation }
   end
@@ -90,7 +90,7 @@ Alors('le portail lit l\'état de l\'échange, qui contient la référence {stri
   expect(JSON.parse(answer.body)).to include('echange' => @exchange_id, 'reference' => reference)
 end
 
-Alors('l\'état de l\'échange, lu par le portail, contient l\'instant avant lequel retirer le justificatif') do
+Alors('l\'état de l\'échange, lu par le portail, contient l\'instant avant lequel récupérer le justificatif') do
   patiente_jusqu_a('la France garde le justificatif') do
     JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)['documentARetirerAvant'].present?
   end
@@ -101,13 +101,13 @@ Quand('l\'usager envoie son dossier au portail') do
     'Content-Type' => 'application/json', 'Cookie' => @kit_session)
 end
 
-Alors('le portail a retiré le justificatif pour le dossier de l\'usager') do
+Alors('le portail a récupéré le justificatif pour le dossier de l\'usager') do
   expect(@submission.status).to eq(200)
   expect(JSON.parse(@submission.body)).to include(include('echange' => @exchange_id, 'format' => 'application/pdf'))
 end
 
 # The withdrawal erases nothing: the term is the one the evidence arrived with.
-Alors('l\'état de l\'échange, lu par le portail, contient encore l\'instant avant lequel retirer le justificatif') do
+Alors('l\'état de l\'échange, lu par le portail, contient encore l\'instant avant lequel récupérer le justificatif') do
   state = JSON.parse(kit_get("/echanges/#{@exchange_id}", @kit_session).body)
 
   expect(state).to include('statut' => 'delivered', 'documentARetirerAvant' => be_present)
@@ -122,7 +122,7 @@ end
 
 # The token a card presents in the user's browser names its exchange, and
 # opens that exchange's evidence.
-Alors('la France répond le justificatif à qui présente le jeton que le portail scelle pour cet échange') do
+Alors('la France répond le justificatif à qui présente le jeton que le portail génère pour cet échange') do
   narrowed = kit_seal({ echange: @exchange_id }, @kit_session)
   answer = Faraday.get("#{oots_france_url}/api/v1/demandes/#{@exchange_id}/document", nil,
     'Authorization' => "Bearer #{narrowed}")
@@ -140,14 +140,14 @@ Alors('ce jeton contient l\'échange, et la France répond l\'état de cet écha
 end
 
 Alors(
-  'le portail refuse de sceller un jeton pour cet échange à la session d\'un autre dossier, de statut {string}',
+  'le portail refuse de générer un jeton pour cet échange à la session d\'un autre dossier, de statut {string}',
 ) do |status|
   other = kit_sign_in('eidas2', 'DOSSIER-AUTRE')
 
   expect(kit_token_request({ echange: @exchange_id }, other).status).to eq(Integer(status))
 end
 
-Alors('le portail refuse de sceller un jeton pour cet échange sans session, de statut {string}') do |status|
+Alors('le portail refuse de générer un jeton pour cet échange sans session, de statut {string}') do |status|
   expect(kit_token_request({ echange: @exchange_id }, nil).status).to eq(Integer(status))
 end
 

@@ -43,7 +43,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       return { Cookie: reponse.headers.get('set-cookie').split(';')[0] }
     }
 
-    it('scelle pour la session un jeton du bénéficiaire que OOTS-France ouvre', async () => {
+    it('génère pour la session un jeton du bénéficiaire que OOTS-France ouvre', async () => {
       const { statut, corps } = await poster(`${adresse}/oots/jeton`, {}, await connecter('DOSSIER-1'))
 
       assert.equal(statut, 200)
@@ -53,7 +53,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal(payload.reference, 'DOSSIER-1')
     })
 
-    it("scelle un jeton d'appel pour l'échange du dossier de la session, et refuse celui d'un autre", async () => {
+    it("génère un jeton d'appel pour l'échange du dossier de la session, et refuse celui d'un autre", async () => {
       faux.etats.set('ech-1', { echange: 'ech-1', statut: 'sent', reference: 'DOSSIER-1' })
 
       const { statut, corps } = await poster(`${adresse}/oots/jeton`, { echange: 'ech-1' }, await connecter('DOSSIER-1'))
@@ -75,7 +75,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal('echange' in faux.jetonsDAppel[0], false)
     })
 
-    it("refuse de sceller sous un acr hors table, sans référence, et pour un échange vide", async () => {
+    it("refuse de générer un jeton sous un acr hors table, sans référence, et pour un échange vide", async () => {
       for (const acr of ['eidas1', 'constructor']) {
         const { statut } = await poster(`${adresse}/oots/jeton`, {}, await connecter('DOSSIER-5', { ...IDENTITE, acr }))
         assert.equal(statut, 403, acr)
@@ -85,7 +85,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal((await poster(`${adresse}/oots/jeton`, { echange: '' }, await connecter('DOSSIER-5'))).statut, 400)
     })
 
-    it("refuse la remise d'un autre échange, d'une autre conversation, d'une autre clé, ou sans signature", async () => {
+    it("refuse l'envoi d'un autre échange, d'une autre conversation, d'une autre clé, ou sans signature", async () => {
       const contenu = Buffer.from('%PDF-1.7 un justificatif')
       const autre = await jose.generateKeyPair('ES256')
       const remettre = (signature, requete = 'echange=ech-4&conversation=conv-4') => fetch(`${adresse}/oots/document?${requete}`, {
@@ -100,7 +100,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal((await remettre(signee, 'echange=ech-4')).status, 401)
     })
 
-    it("retire à la soumission du dossier le justificatif qu'OOTS-France garde, pour les seuls échanges du dossier", async () => {
+    it("récupère à la soumission du dossier le justificatif qu'OOTS-France garde, pour les seuls échanges du dossier", async () => {
       faux.etats.set('ech-6', { echange: 'ech-6', conversation: 'conv-6', statut: 'delivered', reference: 'DOSSIER-7',
                                documentARetirerAvant: '2026-12-05T10:00:00Z' })
       faux.etats.set('ech-7', { echange: 'ech-7', statut: 'delivered', reference: 'DOSSIER-AUTRE' })
@@ -117,7 +117,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal((await poster(`${adresse}/dossier`, {}, {})).statut, 401)
     })
 
-    it("ne retire pas le justificatif que la route de remise a reçu, bien que l'état porte documentARetirerAvant", async () => {
+    it("ne récupère pas le justificatif que la route d'envoi a reçu, bien que l'état porte documentARetirerAvant", async () => {
       const contenu = Buffer.from('%PDF-1.7 remis')
       const signature = await faux.remise({ contenu, echange: 'ech-11', conversation: 'conv-11', reference: 'DOSSIER-11' })
       const remise = await fetch(`${adresse}/oots/document?echange=ech-11&conversation=conv-11`, {
@@ -135,7 +135,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       assert.equal(faux.retraits.includes('ech-11'), false)
     })
 
-    it('reçoit la remise signée, et refuse celle dont le corps a changé', async () => {
+    it("reçoit l'envoi signé, et refuse celui dont le corps a changé", async () => {
       const contenu = Buffer.from('%PDF-1.7 un justificatif')
       const signature = await faux.remise({ contenu, echange: 'ech-3', conversation: 'conv-3', reference: 'DOSSIER-4' })
       const remettre = (corps) => fetch(`${adresse}/oots/document?echange=ech-3&conversation=conv-3`, {

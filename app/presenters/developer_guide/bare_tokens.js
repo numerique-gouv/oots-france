@@ -2,7 +2,7 @@
 // vocabulaire des TDD, et refuse tout autre niveau.
 const NIVEAUX = new Map([['eidas2', 'Substantial'], ['eidas3', 'High']])
 
-// Ce que le contrat refuserait de toute façon, refusé avant de sceller.
+// Ce que le contrat refuserait de toute façon, refusé avant de générer le jeton.
 const REFERENCE = /^[\x20-\x7E]{1,128}$/
 const texte = (valeur) => typeof valeur === 'string' && valeur !== ''
 // Un claim facultatif vide est un claim absent : le contrat refuse un `sexe` ou

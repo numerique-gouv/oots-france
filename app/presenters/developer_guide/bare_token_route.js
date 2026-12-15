@@ -18,7 +18,7 @@ app.post('/oots/jeton', express.json({ limit: '16kb' }), async (req, res) => {
   }
   if (!texte(req.body.echange)) return res.status(400).json({ code: 'corps_illisible' })
 
-  // Le jeton d'un échange ne se scelle que pour un échange du dossier de la
+  // Le jeton d'un échange n'est généré que pour un échange du dossier de la
   // session : le serveur relit son état et compare la référence.
   const { refus } = await echangeDuDossier(req.body.echange, courante.reference)
   if (refus) return res.sendStatus(refus)
