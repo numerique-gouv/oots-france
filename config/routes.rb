@@ -31,8 +31,8 @@ Rails.application.routes.draw do
     get 'modifier', to: 'connections#edit', as: :edit
     patch '/', to: 'connections#update'
     resource :session, only: %i[create destroy]
-    get 'proconnect/retour_connexion', to: 'pro_connect#retour_connexion', as: :pro_connect_retour_connexion
-    get 'proconnect/retour_deconnexion', to: 'pro_connect#retour_deconnexion', as: :pro_connect_retour_deconnexion
+    get 'proconnect/retour_connexion', to: 'pro_connect#login_callback', as: :pro_connect_login_callback
+    get 'proconnect/retour_deconnexion', to: 'pro_connect#logout_callback', as: :pro_connect_logout_callback
     # As the console's: drawn in development and test alone.
     post 'session/developpement', to: 'development_sessions#create', as: :development_session if Rails.env.local?
   end
@@ -46,9 +46,9 @@ Rails.application.routes.draw do
   # which `Demo::Registrations` writes under `/demo`.
   scope :demo, as: :demo do
     get 'auth/public_keys', to: 'demo/auth#public_keys'
-    get 'franceconnect/cles_publiques', to: 'france_connect#cles_publiques'
-    get 'franceconnect/retour_connexion', to: 'france_connect#retour_connexion'
-    get 'franceconnect/retour_deconnexion', to: 'france_connect#retour_deconnexion'
+    get 'franceconnect/cles_publiques', to: 'france_connect#public_keys', as: :franceconnect_public_keys
+    get 'franceconnect/retour_connexion', to: 'france_connect#login_callback', as: :franceconnect_login_callback
+    get 'franceconnect/retour_deconnexion', to: 'france_connect#logout_callback', as: :franceconnect_logout_callback
 
     # Where the evidence is delivered to the procedure, at the address its
     # registration declares; `EvidenceForwarder` carries on it
@@ -134,8 +134,8 @@ Rails.application.routes.draw do
   # identify again (chapter 4.9 §2, steps 15-17). One address, outside every
   # segment, for it is declared to FranceConnect+ once and for all, and each
   # declared path costs a round of its form.
-  get 'previsualisation_franceconnect/retour_connexion', to: 'preview_identifications#retour_connexion',
-    as: :preview_franceconnect_retour_connexion
+  get 'previsualisation_franceconnect/retour_connexion', to: 'preview_identifications#login_callback',
+    as: :preview_franceconnect_login_callback
 
   # Domibus is the caller, and it calls from the network: the route is
   # authenticated.
@@ -207,8 +207,8 @@ Rails.application.routes.draw do
 
     # The two addresses the deployment declares to ProConnect, which answer
     # without a session: the agent comes back to them from ProConnect.
-    get 'proconnect/retour_connexion', to: 'pro_connect#retour_connexion', as: :pro_connect_retour_connexion
-    get 'proconnect/retour_deconnexion', to: 'pro_connect#retour_deconnexion', as: :pro_connect_retour_deconnexion
+    get 'proconnect/retour_connexion', to: 'pro_connect#login_callback', as: :pro_connect_login_callback
+    get 'proconnect/retour_deconnexion', to: 'pro_connect#logout_callback', as: :pro_connect_logout_callback
 
     # The way in without ProConnect, for a development machine and the suites,
     # which have no credentials to present. Drawn in those two environments

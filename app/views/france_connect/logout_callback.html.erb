@@ -1,17 +1,17 @@
-<% content_for :title, t('france_connect.retour_deconnexion.title') %>
+<% content_for :title, t('france_connect.logout_callback.title') %>
 
 <%# No breadcrumb: `DemoBreadcrumbsComponent` climbs to the console, which a
     visitor arriving here may have no session to reach, through a line this
     address does not name. %>
-<h1><%= t('france_connect.retour_deconnexion.title') %></h1>
+<h1><%= t('france_connect.logout_callback.title') %></h1>
 
 <p class="fr-text--lead fr-col-12 fr-col-md-8">
   <% if @acknowledged %>
-    <%= t('france_connect.retour_deconnexion.lead') %>
+    <%= t('france_connect.logout_callback.lead') %>
   <% else %>
-    <%= t('france_connect.retour_deconnexion.unexpected') %>
+    <%= t('france_connect.logout_callback.unexpected') %>
   <% end %>
 </p>
 
-<%= link_to t('france_connect.retour_deconnexion.back'), @back,
+<%= link_to t('france_connect.logout_callback.back'), @back,
       class: 'fr-btn fr-btn--secondary' %>

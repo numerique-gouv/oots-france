@@ -9,7 +9,7 @@ class FakePortalController < ApplicationController
   SIRET = '00000000000005'.freeze
 
   # The portal's session, which its token route requires.
-  SESSION = :faux_portail_session
+  SESSION = :fake_portal_session
 
   # The address the loop answers on, another origin than `localhost` for the
   # browser and the same machine.

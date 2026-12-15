@@ -1042,7 +1042,7 @@ fr:
           without_france_connect_html: >-
             Commencez sans FranceConnect+ : votre serveur génère lui-même le jeton du bénéficiaire
             avec une identité de test, comme le font les deux serveurs d'exemple avec leur route
-            <code>/connexion</code>, qui remplace le retour de FranceConnect+. Faites la demande à la
+            <code>/login</code>, qui remplace le retour de FranceConnect+. Faites la demande à la
             France, pour la démarche <code>00</code> et l'exigence « (TEST) Test Requirement » : en
             acceptation, la France se répond à elle-même.
           card_html: >-
@@ -1251,7 +1251,7 @@ fr:
             title: La route de jeton
             body_html: >-
               Le chargeur l'appelle avec le cookie de session : <code>{}</code> pour un jeton du
-              bénéficiaire, <code>{ "echange": "…" }</code> pour un jeton d'appel limité à cet
+              bénéficiaire, <code>{ "exchange": "…" }</code> pour un jeton d'appel limité à cet
               échange. <strong>Ce jeton d'appel donne accès au document</strong> : la carte l'utilise
               pour l'afficher à l'usager. Votre route ne doit donc le générer que pour un échange du
               dossier en cours : elle relit l'état de l'échange et vérifie que sa
@@ -1389,7 +1389,7 @@ fr:
   # démonstration. Elles répondent sans session : `docs/eidas_context.md` dit
   # pourquoi ces adresses existent avant la cinématique qui y mène.
   france_connect:
-    retour_deconnexion:
+    logout_callback:
       title: Vous êtes déconnecté
       lead: >-
         Votre session FranceConnect+ est close, et la démarche de démonstration ne tient plus
@@ -1876,11 +1876,11 @@ fr:
       # remise au fournisseur de service : la cause est le statut HTTP reçu,
       # ou le message de l'erreur de transport.
       retrying: "Remise de l'échange %{exchange_id} au fournisseur de service retentée (tentative %{attempt}) : %{cause}"
-      # Motif de la remise refusée que le journal applicatif consigne quand
+      # Motif de l'envoi refusé que le journal applicatif consigne quand
       # l'hôte de l'adresse de réception est interne : l'hôte seul, ni le
       # chemin ni la requête de l'adresse.
       internal_host: "l'hôte de l'adresse de réception, %{host}, est interne : aucune remise n'est tentée"
-      # Motif de la remise refusée que le journal applicatif consigne quand
+      # Motif de l'envoi refusé que le journal applicatif consigne quand
       # l'adresse de réception répond un statut d'erreur : l'hôte et le statut,
       # ni le chemin ni la requête de l'adresse.
       refused: "l'adresse de réception, sur %{host}, a répondu %{status}"
@@ -1899,7 +1899,7 @@ fr:
       refused: "l'adresse des clés que l'inscription déclare, sur %{host}, a répondu %{status}"
       unreachable: "l'adresse des clés que l'inscription déclare, sur %{host}, n'a pas répondu : %{error}"
     refuse_redirection:
-      # Motif d'une remise refusée, au journal applicatif, et champ `error`
+      # Motif d'un envoi refusé, au journal applicatif, et champ `error`
       # d'une demande refusée sous `requester_keys_unreachable`, quand l'adresse
       # appelée répond une redirection : le statut seul, ni l'adresse ni le corps.
       redirected: "l'adresse a répondu %{status}, une redirection qu'OOTS-France ne suit pas"
@@ -2072,7 +2072,7 @@ fr:
         unconfirmable: Aucun jeton du portail, ou rien de gardé des réponses de la demande
     fake_portal:
       documents:
-        refused: "Faux portail : remise refusée, signature invalide : %{error}"
+        refused: "Faux portail : envoi refusé, signature invalide : %{error}"
     # Les phrases des refus du contrat requêteur que ni un interacteur ni un
     # contrôle du corps ne dit : chacune voyage dans `error`, sous son `code`.
     renders_contract_refusals:
@@ -3477,9 +3477,9 @@ fr:
       place_exchange:
         unreadable: "L'état de l'échange %{exchange} ne se lit pas sous le jeton d'appel de la démarche (%{status}) : %{error}"
       authenticate_delivery:
-        unsigned: "Justificatif remis sans en-tête Oots-Signature pour l'échange %{exchange} : remise refusée."
-        unverified: "Justificatif remis pour l'échange %{exchange} sous une signature qui ne se vérifie pas (%{error}) : remise refusée."
-        keys_unreachable: "Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier une remise (%{error}) : remise refusée."
+        unsigned: "Justificatif remis sans en-tête Oots-Signature pour l'échange %{exchange} : envoi refusé."
+        unverified: "Justificatif remis pour l'échange %{exchange} sous une signature qui ne se vérifie pas (%{error}) : envoi refusé."
+        keys_unreachable: "Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier une remise (%{error}) : envoi refusé."
       complete_identification:
         refused_by_portal: "FranceConnect+ a refusé l'identification (%{error}) : %{description}"
         # Porte son point : c'est elle qui clôt la phrase quand le portail ne

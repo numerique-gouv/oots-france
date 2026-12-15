@@ -8,7 +8,7 @@ module Admin
 
     skip_before_action :require_administrator
 
-    def retour_connexion
+    def login_callback
       instance = Settings.proconnect_instance
       return pro_connect_failed([LogLine.t('controllers.admin.pro_connect.undeclared')]) if instance.nil?
 
@@ -22,7 +22,7 @@ module Admin
     # Both sessions are closed whatever happens here: the Rails one before the
     # browser left, the ProConnect one by the time it comes back. What is left
     # to decide is the page it lands on.
-    def retour_deconnexion
+    def logout_callback
       expected = session.delete(pro_connect_entrance.logout_key).to_h
       return signed_out_unacknowledged unless logout_state?(expected)
       return redirect_to(expected['france_connect'], allow_other_host: true) if expected['france_connect']

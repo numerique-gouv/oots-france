@@ -8,7 +8,7 @@ class PreviewIdentificationsController < ApplicationController
   include PreviewSpaceLanguage
   include RecognisesPreviewIdentity
 
-  def retour_connexion
+  def login_callback
     departure = preview_departure
     preview = PreviewSession.issued(token: departure[:token], version: departure[:version])
     return refuse_unknown_departure(departure[:token], :unknown_preview) if preview.nil?
@@ -44,7 +44,7 @@ class PreviewIdentificationsController < ApplicationController
     Demo::CompleteIdentification.call(
       code: params[:code], state: params[:state], expected: departure,
       announced_error: params[:error], error_description: params[:error_description],
-      return_path: preview_franceconnect_retour_connexion_path
+      return_path: preview_franceconnect_login_callback_path
     )
   end
 

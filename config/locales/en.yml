@@ -932,7 +932,7 @@ en:
           title: Receive your first test evidence
           without_france_connect_html: >-
             Start without FranceConnect+: your server generates the beneficiary token itself with a
-            test identity, as the two example servers do with their <code>/connexion</code> route,
+            test identity, as the two example servers do with their <code>/login</code> route,
             which replaces the return from FranceConnect+. Send the request to France, for the
             procedure <code>00</code> and the requirement “(TEST) Test Requirement”: in acceptance,
             France answers itself.
@@ -1134,7 +1134,7 @@ en:
             title: The token route
             body_html: >-
               The loader calls it with the session cookie: <code>{}</code> for a beneficiary token,
-              <code>{ "echange": "…" }</code> for a call token limited to that exchange.
+              <code>{ "exchange": "…" }</code> for a call token limited to that exchange.
               <strong>That call token gives access to the document</strong>: the card uses it to show
               it to the user. Your route must therefore only generate it for an exchange of the
               current case: it reads the state of the exchange again and checks that its
@@ -1264,7 +1264,7 @@ en:
             Until then, OOTS-France returns the evidence on every call, and the user can open it from
             the card with “%{open}” or “%{download}”.
   france_connect:
-    retour_deconnexion:
+    logout_callback:
       title: You are signed out
       lead: >-
         Your FranceConnect+ session is closed, and the demonstration procedure no longer holds

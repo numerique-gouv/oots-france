@@ -134,7 +134,7 @@ end
 
 Alors('FranceConnect+ le ramène sur la page de déconnexion de la démarche') do
   expect(@navigateur.current_url).to include('/demo/franceconnect/retour_deconnexion')
-  expect(@navigateur.title).to eq(I18n.t('france_connect.retour_deconnexion.title'))
+  expect(@navigateur.title).to eq(I18n.t('france_connect.logout_callback.title'))
   expect(@navigateur.body).to include('session FranceConnect+ est close')
 end
 

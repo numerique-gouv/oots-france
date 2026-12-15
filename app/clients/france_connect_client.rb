@@ -51,7 +51,7 @@ class FranceConnectClient
   def initialize(instance:, connection: nil, return_path: nil)
     @instance = instance
     @connection = connection
-    @return_path = return_path || Rails.application.routes.url_helpers.demo_franceconnect_retour_connexion_path
+    @return_path = return_path || Rails.application.routes.url_helpers.demo_franceconnect_login_callback_path
   end
 
   delegate :client_id, to: :instance
@@ -61,7 +61,7 @@ class FranceConnectClient
   def redirect_uri = url_for(@return_path)
 
   def post_logout_redirect_uri
-    url_for(Rails.application.routes.url_helpers.demo_franceconnect_retour_deconnexion_path)
+    url_for(Rails.application.routes.url_helpers.demo_franceconnect_logout_callback_path)
   end
 
   def authorization_url(state:, nonce:)

@@ -106,7 +106,7 @@ module ProConnectStubs
     stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce: departure.fetch('nonce'),
       **id_token)))
 
-    get Rails.application.routes.url_helpers.admin_pro_connect_retour_connexion_path,
+    get Rails.application.routes.url_helpers.admin_pro_connect_login_callback_path,
       params: { code: 'un-code', state: state || departure.fetch('state') }
   end
 
@@ -119,6 +119,6 @@ module ProConnectStubs
     nonce, state = depart_for_pro_connect(routes.provider_space_session_path).values_at('nonce', 'state')
     stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce:)))
 
-    get routes.provider_space_pro_connect_retour_connexion_path, params: { code: 'un-code', state: }
+    get routes.provider_space_pro_connect_login_callback_path, params: { code: 'un-code', state: }
   end
 end

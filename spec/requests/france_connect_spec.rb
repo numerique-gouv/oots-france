@@ -430,7 +430,7 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
     it 'names what the page is for after a sign-out' do
       get '/demo/franceconnect/retour_deconnexion'
 
-      expect(response.body).to include(I18n.t('france_connect.retour_deconnexion.title'))
+      expect(response.body).to include(I18n.t('france_connect.logout_callback.title'))
     end
 
     # CA4: where the sign-out of a demonstration identity lands, in the
@@ -440,7 +440,7 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
       get '/demo/franceconnect/retour_deconnexion'
 
       expect(response.parsed_body.at_css('html')['lang']).to eq('en')
-      expect(response.body).to include(I18n.t('france_connect.retour_deconnexion.title', locale: :en))
+      expect(response.body).to include(I18n.t('france_connect.logout_callback.title', locale: :en))
     end
 
     # RG10: the `state` is what says this arrival answers a sign-out this

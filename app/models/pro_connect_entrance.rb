@@ -18,9 +18,9 @@ class ProConnectEntrance < Data.define(:scopes, :route_prefix, :sign_in_page, :d
     sign_in_page: 'provider_space_root', departure_key: :provider_space_pro_connect,
     logout_key: :provider_space_pro_connect_logout, id_token_cookie: :provider_space_pro_connect_id_token)
 
-  def sign_in_return_path = path("#{route_prefix}_pro_connect_retour_connexion")
+  def sign_in_return_path = path("#{route_prefix}_pro_connect_login_callback")
 
-  def sign_out_return_path = path("#{route_prefix}_pro_connect_retour_deconnexion")
+  def sign_out_return_path = path("#{route_prefix}_pro_connect_logout_callback")
 
   def sign_in_page_path = path(sign_in_page)
 

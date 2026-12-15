@@ -253,10 +253,10 @@ RSpec.describe 'ProviderSpace' do
       departure = depart_for_pro_connect(provider_space_session_path)
       stub_pro_connect_tokens(signed_by_pro_connect(pro_connect_id_token_claims(nonce: departure.fetch('nonce'))))
       returned = { code: 'un-code', state: departure.fetch('state') }
-      get provider_space_pro_connect_retour_connexion_path, params: returned
+      get provider_space_pro_connect_login_callback_path, params: returned
       delete provider_space_session_path
 
-      get provider_space_pro_connect_retour_connexion_path, params: returned
+      get provider_space_pro_connect_login_callback_path, params: returned
 
       expect(session[:provider_agent]).to be_nil
     end
@@ -266,7 +266,7 @@ RSpec.describe 'ProviderSpace' do
       stub_pro_connect_userinfo({ 'sub' => ProConnectStubs::AGENT_SUB, 'email' => agent_email, 'siret' => siret })
       departure = depart_for_pro_connect
 
-      get provider_space_pro_connect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+      get provider_space_pro_connect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
       expect(response).to redirect_to(provider_space_root_path)
       expect(session[:provider_agent]).to be_nil
@@ -511,7 +511,7 @@ RSpec.describe 'ProviderSpace' do
       expect(session[:provider_agent]).to be_nil
       expect(cookies[:provider_space_pro_connect_id_token]).to be_blank
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
-      get provider_space_pro_connect_retour_deconnexion_path, params: { state: }
+      get provider_space_pro_connect_logout_callback_path, params: { state: }
       expect(response).to redirect_to(provider_space_root_path)
       follow_redirect!
       expect(text).to include('Vous êtes déconnecté.')

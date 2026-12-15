@@ -8,7 +8,7 @@ RSpec.describe Demo::ExchangeStateClient do
   # Over HTTP and through the published contract: the procedure holds no
   # privilege over the deployment it calls, and this is the address
   # `docs/oots_context.md` gives a French service provider.
-  it 'reads the state at GET /api/v1/evidence_requests/:echange' do
+  it 'reads the state at GET /api/v1/evidence_requests/:exchange' do
     stub_request(:get, "#{Settings.oots_france_url}/api/v1/evidence_requests/#{exchange_id}")
       .to_return(body: { status: 'failed', edmErrorCode: 'EDM:ERR:0004' }.to_json,
         headers: { 'Content-Type' => 'application/json' })

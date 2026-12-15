@@ -505,7 +505,7 @@ RSpec.describe 'The preview space' do
       stub_france_connect
       visit_space
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
-      get preview_franceconnect_retour_connexion_path, params: { error: 'access_denied', state: }
+      get preview_franceconnect_login_callback_path, params: { error: 'access_denied', state: }
 
       expect(session.reload).to have_attributes(status: 'failed', identification: 'unauthenticated')
       expect(AuditEvent.find_by(event_type: 'preview_identified').detail).to eq('unauthenticated')
@@ -572,19 +572,19 @@ RSpec.describe 'The preview space' do
       stub_france_connect
       visit_space
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
-      get preview_franceconnect_retour_connexion_path, params: { error: 'access_denied', state: 'forge' }
+      get preview_franceconnect_login_callback_path, params: { error: 'access_denied', state: 'forge' }
 
       expect(response).to have_http_status(:bad_request)
       expect(session.reload).to have_attributes(status: 'pending', identification: nil)
       expect(AuditEvent.where(event_type: 'preview_identified')).to be_empty
 
-      get preview_franceconnect_retour_connexion_path, params: { error: 'access_denied', state: }
+      get preview_franceconnect_login_callback_path, params: { error: 'access_denied', state: }
       expect(session.reload.identification).to eq('unauthenticated')
     end
 
     it 'refuses a return replayed after the departure was spent' do
       departure = identify
-      get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+      get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
       expect(response).to have_http_status(:bad_request)
       expect(AuditEvent.where(event_type: 'preview_identified').count).to eq(1)
@@ -596,7 +596,7 @@ RSpec.describe 'The preview space' do
       visit_space
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
       stub_request(:post, FranceConnectStubs::TOKEN_ENDPOINT).to_timeout
-      get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: }
+      get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: }
 
       expect(response).to have_http_status(:service_unavailable)
       expect(page_title).to eq(I18n.t('preview_sessions.show.unavailable.title'))
@@ -611,7 +611,7 @@ RSpec.describe 'The preview space' do
       visit_space
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
       stub_request(:post, FranceConnectStubs::TOKEN_ENDPOINT).to_return(status: 400, body: '<html>refusé</html>')
-      get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: }
+      get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: }
 
       expect(session.reload.identification).to eq('unauthenticated')
     end
@@ -621,7 +621,7 @@ RSpec.describe 'The preview space' do
       visit_space
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
       stub_request(:post, FranceConnectStubs::TOKEN_ENDPOINT).to_return(status: 503)
-      get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: }
+      get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: }
 
       expect(response).to have_http_status(:service_unavailable)
       expect(session.reload.identification).to be_nil
@@ -663,7 +663,7 @@ RSpec.describe 'The preview space' do
       visit_space
       state = departure_query.fetch('state')
       stub_request(:post, FranceConnectStubs::TOKEN_ENDPOINT).to_raise(Faraday::SSLError.new('certificat'))
-      get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: }
+      get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: }
 
       expect(response).to have_http_status(:service_unavailable)
       expect(session.reload.identification).to be_nil
@@ -676,7 +676,7 @@ RSpec.describe 'The preview space' do
       state = URI.decode_www_form(URI.parse(response.headers['Location']).query).to_h.fetch('state')
       stub_request(:post, FranceConnectStubs::TOKEN_ENDPOINT).to_return(status: 503,
         body: { error: 'temporarily_unavailable' }.to_json, headers: { 'Content-Type' => 'application/json' })
-      get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: }
+      get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: }
 
       expect(response).to have_http_status(:service_unavailable)
       expect(session.reload.identification).to be_nil
@@ -730,7 +730,7 @@ RSpec.describe 'The preview space' do
     end
 
     it 'answers a return no departure explains in plain text' do
-      get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: 'inconnu' }
+      get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: 'inconnu' }
 
       expect(response).to have_http_status(:bad_request)
       expect(response.media_type).to eq('text/plain')
@@ -793,7 +793,7 @@ RSpec.describe 'The preview space' do
 
       def return_identified(departure)
         stub_france_connect_tokens(granted_id_token(instance, departure, {}), issuer: instance.issuer)
-        get preview_franceconnect_retour_connexion_path, params: { code: 'un-code', state: departure.fetch('state') }
+        get preview_franceconnect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
       end
 
       before { sign_in }

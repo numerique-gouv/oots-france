@@ -10,7 +10,7 @@ class FranceConnectController < ApplicationController
   # The « Client keys url » of the demonstration procedure. Distinct from the
   # key of `/auth/public_keys`, which opens the beneficiary token of a French
   # service provider — `Settings.france_connect_private_key_jwk` says why.
-  def cles_publiques = render(json: PublicKeySet.new(Settings.france_connect_private_key_jwk).to_h)
+  def public_keys = render(json: PublicKeySet.new(Settings.france_connect_private_key_jwk).to_h)
 
   # Redirects rather than renders, whichever way it goes: an authorization code
   # is single use, and leaving in the history a page that carries one invites
@@ -28,7 +28,7 @@ class FranceConnectController < ApplicationController
   # left from, under its entrance, which the departure kept with the `state`:
   # these addresses are declared to FranceConnect+ once and for all, and name
   # none of the three.
-  def retour_connexion
+  def login_callback
     expected = session.delete(:france_connect)
     specification, procedure, entrance = departed_walk(expected)
     result = completed_identification(expected)
@@ -46,7 +46,7 @@ class FranceConnectController < ApplicationController
   # there is nothing to send them on to. After the identity card's, the console
   # is still open, and the agent goes back to the home of the procedure they
   # left — once the `state` says the return is that sign-out's.
-  def retour_deconnexion
+  def logout_callback
     expected = session.delete(:france_connect_logout)
     home = session.delete(:france_connect_logout_home)
 

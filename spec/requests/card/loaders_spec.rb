@@ -39,10 +39,9 @@ RSpec.describe 'The loader of the request card' do
     expect(response).to have_http_status(:not_found)
   end
 
-  # OOTS-414 RG12: the versions that call the card under its French address are
-  # no longer served.
-  it 'serves none of the versions before the English names' do
-    %w[/carte/v1.0.6/chargeur.js /carte/v1.0.7/chargeur.js /card/v1.0.7/loader.js].each do |address|
+  it 'serves no version the registry does not list, whatever its address' do
+    %w[/carte/v1.0.6/chargeur.js /carte/v1.0.7/chargeur.js /card/v1.0.7/loader.js /carte/v1.0.8/chargeur.js
+       /card/v1.0.8/chargeur.js].each do |address|
       get address
 
       expect(response).to have_http_status(:not_found)
