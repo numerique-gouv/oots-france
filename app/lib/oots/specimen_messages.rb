@@ -29,12 +29,10 @@ module Oots
     # `R-EDM-ERR-C019` asks for `https://`, whatever the deployment runs on.
     PREVIEW_TOKEN = '9b2f6c1e-3d4a-4f8b-a1c2-5e6d7f8a9b0c'.freeze
 
-    # The two addresses of the second request France sends as a requester:
-    # the one a correspondent returned, and France's own return address. Fixed
-    # here and not read from `OOTS_FRANCE_URL`, which the local loop and the
-    # continuous integration set to `http://` — `R-EDM-REQ-C005` and `C120` ask
-    # for `https://` whatever the deployment runs on.
-    FOREIGN_PREVIEW_LOCATION = 'https://ap.example.de/preview/2d7c4b1a-8e3f-4a6b-9c5d-0e1f2a3b4c5d?session=abc'.freeze
+    # France's return address in the second request it sends as a requester.
+    # Fixed here and not read from `OOTS_FRANCE_URL`, which the local loop and
+    # the continuous integration set to `http://` — `R-EDM-REQ-C120` asks for
+    # `https://` whatever the deployment runs on.
     RETURN_LOCATION = 'https://oots.example.gouv.fr/retour/5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'.freeze
 
     # A specimen for every code the repository emits: the exception type changes
