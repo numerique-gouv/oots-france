@@ -72,10 +72,10 @@ jobs:
         # The final `exit 1` is necessary: the loop's exit status is the
         # `sleep`'s, and so a success even after three failures.
         #
-        # `BAVARD` details the optional slots that are absent: on a runner the
+        # `VERBOSE` details the optional slots that are absent: on a runner the
         # output is the only trace left to understand a failure.
         env:
-          BAVARD: '1'
+          VERBOSE: '1'
         run: |
           for tentative in 1 2 3; do
             scripts/validate_schematron.sh "$TDD_VERSION" && exit 0

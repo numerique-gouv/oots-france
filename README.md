@@ -158,7 +158,7 @@ $ DATABASE_HOST=localhost DATABASE_PORT=5433 bundle exec rspec
 ```sh
 $ make schematron                          # les deux lignes : 2.0.1 puis 1.2.5
 $ scripts/validate_schematron.sh 1.2.5     # une seule, ou une autre version publiée
-$ BAVARD=1 scripts/validate_schematron.sh  # détaille aussi les slots facultatifs absents
+$ VERBOSE=1 scripts/validate_schematron.sh  # détaille aussi les slots facultatifs absents
 ```
 
 Le script fait produire un exemplaire de chaque message par le code du dépôt, **dans la version que l'étiquette demandée juge** — `oots-edm:v1.2` pour la 1.2.5, `oots-edm:v2.0` pour la 2.0.1 —, puis le confronte aux [règles Schematron officielles](https://code.europa.eu/oots/tdd/tdd_chapters/-/tree/master/OOTS-EDM/sch) publiées avec cette étiquette. La France écrit les deux lignes ([versions_tdd.md](docs/versions_tdd.md)), et une passe sur l'une ne dit rien de l'autre : `make schematron` les joue toutes les deux, et le workflow `schematron.yml` leur donne un job chacune. Il télécharge dans `.schematron/` (git-ignoré) les règles, [SchXslt](https://codeberg.org/SchXslt/schxslt) et [Saxon-HE](https://www.saxonica.com/), et s'appuie sur Java — via Docker si la machine n'en dispose pas.
@@ -189,7 +189,7 @@ Un message conforme seul peut contredire celui auquel il répond, ou son propre 
 
 Les réponses de la France y sont rendues **par le code de la production** — `AnswerBuilder`, que `EvidenceProvision::ChooseAnswer` appelle —, à partir de la requête du correspondant lue par `RetrievedMessageParser` : ce qu'elles reprennent de la requête, c'est le code qui le reprend. La seconde requête est rendue d'après l'erreur du correspondant, dont elle reprend l'adresse de prévisualisation, la conversation et l'échange. Les messages du correspondant, eux, sont figés sous [`spec/fixtures/correspondent/`](spec/fixtures/README.md), une version par ligne : rendus par les builders qu'ils jugent, ils en partageraient les défauts. Ils passent d'abord, seuls et contre leur entête, les règles d'un message de leur nature, pour qu'une paire n'impute jamais à la France ce qu'eux enfreignent. La requête du correspondant nomme un fournisseur français **autre** que celui de la configuration : chaque passe prouve ainsi que la réponse annonce celui que la requête nomme.
 
-Une paire échoue sur une règle `FATAL` enfreinte, et sort le script en `2` ; une règle `WARNING` ou `CAUTION` enfreinte ne s'affiche qu'avec `BAVARD=1`. Aucune paire n'est aujourd'hui attendue refusée.
+Une paire échoue sur une règle `FATAL` enfreinte, et sort le script en `2` ; une règle `WARNING` ou `CAUTION` enfreinte ne s'affiche qu'avec `VERBOSE=1`. Aucune paire n'est aujourd'hui attendue refusée.
 
 L'entête de toute réponse de la France recopie celui de la requête, inversé : son `finalRecipient` est l'`originalSender` de la requête, son `originalSender` le `finalRecipient` de la requête, valeur et `type`, sans rien lire des corps ([4.7 §2.4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932931), `R-ebMS_ebMS-05` à `-08`). C'est une décision du 2026-11-26, qui applique une consigne de la Commission ([OOTS-329](https://linear.app/pole-api/issue/OOTS-329)) : quand l'entête et le corps de la requête nomment des parties différentes — un requêteur dont l'entête nomme sa plateforme intermédiaire —, aucune réponse ne peut satisfaire à la fois les règles qui la lient à l'entête de la requête et celles qui lient son entête à son propre corps, et la Commission tranche pour l'entête.
 
