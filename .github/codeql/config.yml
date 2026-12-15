@@ -4,6 +4,9 @@ name: "CodeQL"
 # FranceConnect+ sends it, and `rb/request-forgery` reports every one of those
 # addresses. Scanning them says nothing about what the application does with a
 # correspondent's answer, which is the question this analysis is here to ask.
+# The Node kit's tests mount throwaway Express routes on the loopback, and
+# `js/missing-rate-limiting` reports each one that verifies a token.
 paths-ignore:
   - features
   - spec
+  - kits/node/test
