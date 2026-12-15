@@ -18,9 +18,9 @@ const kid = await jose.calculateJwkThumbprint(clePublique)
 const cleSignature = await jose.importJWK({ ...clePublique, d }, 'ES256')
 
 // Les clés d'OOTS-France, chacune choisie par son `use` et jamais par sa place :
-// `enc` pour chiffrer le jeton du bénéficiaire, `sig` pour vérifier la remise.
-// Gardées cinq minutes ; une remise sous un `kid` inconnu les fait relire, une
-// fois par minute au plus, pour qu'aucune remise forgée ne fasse solliciter
+// `enc` pour chiffrer le jeton du bénéficiaire, `sig` pour vérifier l'envoi.
+// Gardées cinq minutes ; un envoi sous un `kid` inconnu les fait relire, une
+// fois par minute au plus, pour qu'aucun envoi forgé ne fasse solliciter
 // OOTS-France à chaque appel.
 class JeuIllisible extends Error {}
 
@@ -56,7 +56,7 @@ async function cleOots(use, alg, kidAttendu) {
 // vocabulaire des TDD, et refuse tout autre niveau.
 const NIVEAUX = new Map([['eidas2', 'Substantial'], ['eidas3', 'High']])
 
-// Ce que le contrat refuserait de toute façon, refusé avant de sceller.
+// Ce que le contrat refuserait de toute façon, refusé avant de générer le jeton.
 const REFERENCE = /^[\x20-\x7E]{1,128}$/
 const texte = (valeur) => typeof valeur === 'string' && valeur !== ''
 // Un claim facultatif vide est un claim absent : le contrat refuse un `sexe` ou
@@ -104,7 +104,7 @@ async function etat(echange) {
   return { statut: reponse.status, corps: await reponse.json().catch(() => null) }
 }
 
-// Le justificatif qu'OOTS-France garde vingt-quatre heures, remis ou non, et
+// Le justificatif qu'OOTS-France garde vingt-quatre heures, envoyé ou non, et
 // rend à chaque appel jusque-là : sous un jeton d'appel sans `echange`, celui du
 // serveur.
 async function retirer(echange) {
@@ -114,7 +114,7 @@ async function retirer(echange) {
   })
   if (reponse.status !== 200) {
     const corps = await reponse.json().catch(() => null)
-    throw new Error(`retrait refusé : ${reponse.status} ${corps?.code ?? ''}`)
+    throw new Error(`récupération refusée : ${reponse.status} ${corps?.code ?? ''}`)
   }
   return { format: reponse.headers.get('content-type'), contenu: Buffer.from(await reponse.arrayBuffer()) }
 }
@@ -149,7 +149,7 @@ const session = (req) => sessions.get(req.headers.cookie?.match(/(?:^|;\s*)sessi
 
 const app = express()
 
-// La route de remise est publique, et chaque appel y vérifie une signature :
+// La route d'envoi est publique, et chaque appel y vérifie une signature :
 // bornée, comme votre frontal le ferait.
 const limiteDeRemises = rateLimit({ windowMs: 60_000, limit: 120 })
 
@@ -184,14 +184,14 @@ app.post('/oots/jeton', express.json({ limit: '16kb' }), async (req, res) => {
   }
   if (!texte(req.body.echange)) return res.status(400).json({ code: 'corps_illisible' })
 
-  // Le jeton d'un échange ne se scelle que pour un échange du dossier de la
+  // Le jeton d'un échange n'est généré que pour un échange du dossier de la
   // session : le serveur relit son état et compare la référence.
   const { refus } = await echangeDuDossier(req.body.echange, courante.reference)
   if (refus) return res.sendStatus(refus)
   res.json({ jeton: await jetonDAppel(req.body.echange) })
 })
 
-// La remise, en deux temps. D'abord la signature, contre la clé `sig`
+// L'envoi, en deux temps. D'abord la signature, contre la clé `sig`
 // d'OOTS-France, en ES256 et pas dans l'algorithme que l'en-tête annoncerait,
 // et l'échange et la conversation signés contre ceux de l'adresse — avant de
 // lire le corps, la charge signée étant jointe à l'en-tête.
@@ -202,20 +202,20 @@ async function verifierSignature(req, res, suite) {
     const charge = JSON.parse(new TextDecoder().decode(payload))
     const { echange, conversation } = req.query
     if (!echange || !conversation || charge?.echange !== echange || charge.conversation !== conversation) {
-      console.warn("remise refusée : échange ou conversation de l'adresse différents de ceux signés")
+      console.warn("envoi refusé : échange ou conversation de l'adresse différents de ceux signés")
       return res.sendStatus(401)
     }
     res.locals.charge = charge
     suite()
   } catch (erreur) {
-    // Seul ce qui prouve la remise mauvaise vaut 401 ; tant que les clés
+    // Seul ce qui prouve que l'envoi est invalide vaut 401 ; tant que les clés
     // d'OOTS-France ne servent pas, 503 ; le reste est une panne d'ici, et son
-    // 500 fait renvoyer la remise.
+    // 500 fait recommencer l'envoi.
     if (erreur instanceof jose.errors.JOSEError || erreur instanceof SyntaxError) {
-      console.warn('remise refusée :', erreur.message)
+      console.warn('envoi refusé :', erreur.message)
       return res.sendStatus(401)
     }
-    console.error('remise non vérifiée :', erreur)
+    console.error('envoi non vérifié :', erreur)
     res.sendStatus(erreur instanceof JeuIllisible ? 503 : 500)
   }
 }
@@ -225,7 +225,7 @@ app.post('/oots/document', limiteDeRemises, verifierSignature, express.raw({ typ
   const { charge } = res.locals
   const empreinte = empreinteDe(req.body)
   if (charge.empreinte !== empreinte) {
-    console.warn('remise refusée : empreinte signée différente de celle du corps reçu')
+    console.warn('envoi refusé : empreinte signée différente de celle du corps reçu')
     return res.sendStatus(401)
   }
 
@@ -235,8 +235,8 @@ app.post('/oots/document', limiteDeRemises, verifierSignature, express.raw({ typ
 
 // La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
 // justificatif demandé : pour chacun, l'état relu et la référence comparée, puis
-// le retrait du justificatif quand l'état porte `documentARetirerAvant` et que la
-// route de remise ne l'a pas reçu.
+// la récupération du justificatif quand l'état porte `documentARetirerAvant`
+// et que la route d'envoi ne l'a pas reçu.
 app.post('/dossier', express.json(), async (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)
@@ -250,7 +250,7 @@ app.post('/dossier', express.json(), async (req, res) => {
       const { format, contenu } = await retirer(echange)
       joindre(courante.reference, { echange, conversation: lu.conversation, format, empreinte: empreinteDe(contenu) })
     } catch (erreur) {
-      console.error('retrait du justificatif impossible :', erreur)
+      console.error('récupération du justificatif impossible :', erreur)
       return res.sendStatus(502)
     }
   }

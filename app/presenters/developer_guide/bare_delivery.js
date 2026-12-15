@@ -1,4 +1,4 @@
-// La remise, en deux temps. D'abord la signature, contre la clé `sig`
+// L'envoi, en deux temps. D'abord la signature, contre la clé `sig`
 // d'OOTS-France, en ES256 et pas dans l'algorithme que l'en-tête annoncerait,
 // et l'échange et la conversation signés contre ceux de l'adresse — avant de
 // lire le corps, la charge signée étant jointe à l'en-tête.
@@ -9,20 +9,20 @@ async function verifierSignature(req, res, suite) {
     const charge = JSON.parse(new TextDecoder().decode(payload))
     const { echange, conversation } = req.query
     if (!echange || !conversation || charge?.echange !== echange || charge.conversation !== conversation) {
-      console.warn("remise refusée : échange ou conversation de l'adresse différents de ceux signés")
+      console.warn("envoi refusé : échange ou conversation de l'adresse différents de ceux signés")
       return res.sendStatus(401)
     }
     res.locals.charge = charge
     suite()
   } catch (erreur) {
-    // Seul ce qui prouve la remise mauvaise vaut 401 ; tant que les clés
+    // Seul ce qui prouve que l'envoi est invalide vaut 401 ; tant que les clés
     // d'OOTS-France ne servent pas, 503 ; le reste est une panne d'ici, et son
-    // 500 fait renvoyer la remise.
+    // 500 fait recommencer l'envoi.
     if (erreur instanceof jose.errors.JOSEError || erreur instanceof SyntaxError) {
-      console.warn('remise refusée :', erreur.message)
+      console.warn('envoi refusé :', erreur.message)
       return res.sendStatus(401)
     }
-    console.error('remise non vérifiée :', erreur)
+    console.error('envoi non vérifié :', erreur)
     res.sendStatus(erreur instanceof JeuIllisible ? 503 : 500)
   }
 }
@@ -32,7 +32,7 @@ app.post('/oots/document', limiteDeRemises, verifierSignature, express.raw({ typ
   const { charge } = res.locals
   const empreinte = empreinteDe(req.body)
   if (charge.empreinte !== empreinte) {
-    console.warn('remise refusée : empreinte signée différente de celle du corps reçu')
+    console.warn('envoi refusé : empreinte signée différente de celle du corps reçu')
     return res.sendStatus(401)
   }
 

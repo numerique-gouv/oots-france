@@ -24,7 +24,7 @@ const session = (req) => sessions.get(req.headers.cookie?.match(/(?:^|;\s*)sessi
 
 const app = express()
 
-// La route de remise est publique, et chaque appel y vérifie une signature :
+// La route d'envoi est publique, et chaque appel y vérifie une signature :
 // bornée, comme votre frontal le ferait.
 const limiteDeRemises = rateLimit({ windowMs: 60_000, limit: 120 })
 
@@ -51,10 +51,10 @@ app.post('/oots/document', limiteDeRemises, oots.reception(async ({ reference, e
 
 // 4. La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
 // justificatif demandé. OOTS-France garde chaque justificatif vingt-quatre
-// heures, remis ou non : le serveur relit l'état, vérifie que l'échange est
-// celui du dossier de la session, et retire le justificatif quand l'état porte
-// `documentARetirerAvant` et que la route de remise ne l'a pas reçu — sans
-// adresse de réception inscrite, ou quand la remise a échoué.
+// heures, envoyé ou non : le serveur relit l'état, vérifie que l'échange est
+// celui du dossier de la session, et récupère le justificatif quand l'état porte
+// `documentARetirerAvant` et que la route d'envoi ne l'a pas reçu — sans
+// adresse de réception inscrite, ou quand l'envoi a échoué.
 app.post('/dossier', express.json(), async (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)
@@ -69,7 +69,7 @@ app.post('/dossier', express.json(), async (req, res) => {
       joindre(courante.reference, { echange, conversation: etat.conversation, format, empreinte: empreinteDe(contenu) })
     } catch (erreur) {
       if (erreur instanceof ErreurOots && erreur.code === 'demande_inconnue') return res.sendStatus(403)
-      console.error('retrait du justificatif impossible :', erreur)
+      console.error('récupération du justificatif impossible :', erreur)
       return res.sendStatus(502)
     }
   }
@@ -94,7 +94,7 @@ app.get('/echanges/:echange', async (req, res) => {
   res.json(etat)
 })
 
-// Ce que le serveur a reçu ou retiré pour le dossier de la session.
+// Ce que le serveur a reçu ou récupéré pour le dossier de la session.
 app.get('/dossier', (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)

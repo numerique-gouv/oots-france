@@ -128,18 +128,18 @@ export function ootsFrance({ adresse, siret, cleSignature }) {
           remise = await verifierRemise(req, jeu, limite)
         } catch (erreur) {
           if (erreur instanceof RemiseRefusee) {
-            console.warn(`[oots-france] remise refusée : ${erreur.message}`)
+            console.warn(`[oots-france] envoi refusé : ${erreur.message}`)
             return repondreVide(res, 401)
           }
           if (erreur instanceof ErreurJeuDeCles) {
-            console.error(`[oots-france] remise non vérifiée : ${erreur.message}`)
+            console.error(`[oots-france] envoi non vérifié : ${erreur.message}`)
             return repondreVide(res, 503)
           }
           if (erreur instanceof CorpsTropLong) {
-            console.warn(`[oots-france] remise refusée : ${erreur.message}, que l'option limite de reception relève`)
+            console.warn(`[oots-france] envoi refusé : ${erreur.message}, que l'option limite de reception relève`)
             return repondreVide(res, 413)
           }
-          console.error('[oots-france] remise non vérifiée :', erreur)
+          console.error('[oots-france] envoi non vérifié :', erreur)
           return repondreVide(res, 500)
         }
 
