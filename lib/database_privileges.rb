@@ -13,7 +13,11 @@
 #
 # Replayed after every migration, and not once at installation: `GRANT … ON ALL
 # TABLES` names the tables that exist when it runs, and says nothing of a table
-# created afterwards.
+# created afterwards. It also runs on a schema still behind the code, right
+# after a PostgreSQL upgrade or a restore and before the migrations: it then
+# covers the append-only tables that exist, and the run after the migrations
+# covers those they create. With no migration pending, an absent append-only
+# table is refused, since it would pass for protected.
 class DatabasePrivileges
   # The tables the role may add to and read, never rewrite. Article 28(6) of the
   # implementing regulation asks for the integrity of the OOTS logs; chapter 4.8
@@ -21,35 +25,49 @@ class DatabasePrivileges
   # traces of reading follow: a trace rewritten would name the wrong reader.
   APPEND_ONLY_TABLES = %w[audit_events journal_readings].freeze
 
-  def initialize(connection, username:, password:)
+  def initialize(connection, username:, password:, pending_migrations:)
     @connection = connection
     @username = username
     @password = password
+    @pending_migrations = pending_migrations
   end
 
   def apply!
-    reject_unless_restrictable
+    append_only_tables = present_append_only_tables
+    reject_unless_restrictable(append_only_tables)
 
     connection.transaction do
       declare_role
       grant_read_and_write
-      revoke_rewriting_of_append_only_tables
+      revoke_rewriting_of(append_only_tables)
     end
+
+    append_only_tables
   end
 
   private
 
-  attr_reader :connection, :username, :password
+  attr_reader :connection, :username, :password, :pending_migrations
 
   # Three ways to end up with a role the guarantee never reaches. The blank
   # password is the odd one out: `PASSWORD NULL` is valid SQL and poses a role
   # whose password authentication can never succeed, so `apply!` would report
   # success on a role `web` and `worker` then fail to connect with.
-  def reject_unless_restrictable
+  def reject_unless_restrictable(append_only_tables)
     refuse('Le rôle applicatif et son mot de passe sont obligatoires.') if username.blank? || password.blank?
     refuse("#{username} possède les tables : il reprendrait à volonté ce qu'on lui retire.") if owns_the_tables?
     refuse("#{username} est superutilisateur : aucune révocation ne s'applique à lui.") if superuser?
+    reject_absent(append_only_tables) unless pending_migrations
   end
+
+  def reject_absent(append_only_tables)
+    absent = APPEND_ONLY_TABLES - append_only_tables
+    return if absent.empty?
+
+    refuse("#{absent.join(', ')} manque alors qu'aucune migration n'attend : elle passerait pour protégée sans l'être.")
+  end
+
+  def present_append_only_tables = APPEND_ONLY_TABLES.select { |table| connection.table_exists?(table) }
 
   def owns_the_tables? = username == connection.select_value('SELECT current_user')
 
@@ -80,8 +98,8 @@ class DatabasePrivileges
   # erases what is out of term with a `delete_all`, and a role that could not
   # delete would stop the purge from running at all. What is closed here is the
   # rewriting of a line already recorded, and that alone.
-  def revoke_rewriting_of_append_only_tables
-    APPEND_ONLY_TABLES.each { |table| execute("REVOKE UPDATE ON #{identifier(table)} FROM #{role}") }
+  def revoke_rewriting_of(append_only_tables)
+    append_only_tables.each { |table| execute("REVOKE UPDATE ON #{identifier(table)} FROM #{role}") }
   end
 
   def role = identifier(username)

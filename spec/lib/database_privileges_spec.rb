@@ -29,7 +29,11 @@ RSpec.describe DatabasePrivileges do
     end
   end
 
-  before { described_class.new(owner, username:, password:).apply! }
+  def privileges(username: self.username, password: self.password, pending_migrations: false)
+    described_class.new(owner, username:, password:, pending_migrations:)
+  end
+
+  before { privileges.apply! }
 
   after do
     log.remove_connection
@@ -75,7 +79,42 @@ RSpec.describe DatabasePrivileges do
   end
 
   it 'se rejoue sans rien lever sur un rôle déjà posé' do
-    expect { described_class.new(owner, username:, password:).apply! }.not_to raise_error
+    expect { privileges.apply! }.not_to raise_error
+  end
+
+  it 'rend les tables en ajout seul dont il a retiré la réécriture' do
+    expect(privileges.apply!).to eq(described_class::APPEND_ONLY_TABLES)
+  end
+
+  # PostgreSQL's DDL is transactional: the renamed table and the regranted
+  # privilege never leave the example.
+  describe 'sur un schéma où journal_readings manque encore' do
+    def without_journal_readings
+      owner.transaction do
+        owner.execute('ALTER TABLE journal_readings RENAME TO journal_readings_absente')
+        yield
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    it 'pose le rôle et retire la réécriture du journal quand des migrations attendent' do
+      without_journal_readings do
+        owner.execute("GRANT UPDATE ON audit_events TO #{owner.quote_column_name(username)}")
+
+        expect(privileges(pending_migrations: true).apply!).to eq([AuditEvent.table_name])
+
+        owner.execute("SET ROLE #{owner.quote_column_name(username)}")
+        expect { owner.execute("UPDATE audit_events SET detail = 'réécrit' WHERE id IS NULL") }
+          .to raise_error(ActiveRecord::StatementInvalid, /PG::InsufficientPrivilege/)
+      end
+    end
+
+    it "refuse en la nommant quand aucune migration n'attend" do
+      without_journal_readings do
+        expect { privileges.apply! }
+          .to raise_error(ArgumentError, /journal_readings manque alors qu'aucune migration n'attend/)
+      end
+    end
   end
 
   # The engine-level guarantee is the one the exchange log has left once
@@ -93,21 +132,21 @@ RSpec.describe DatabasePrivileges do
     # Chacun laisserait un rôle que la garantie n'atteint pas — deux qu'aucune
     # révocation ne contraint, un troisième avec lequel rien ne peut se connecter.
     it 'refuse un mot de passe vide, que PostgreSQL accepterait en PASSWORD NULL' do
-      expect { described_class.new(owner, username:, password: '').apply! }
+      expect { privileges(password: '').apply! }
         .to raise_error(ArgumentError, /mot de passe/)
     end
 
     it 'refuse le rôle qui possède les tables, qui se rendrait ce qu\'on lui retire' do
       proprietaire = owner.select_value('SELECT current_user')
 
-      expect { described_class.new(owner, username: proprietaire, password:).apply! }
+      expect { privileges(username: proprietaire).apply! }
         .to raise_error(ArgumentError, /possède les tables/)
     end
 
     it "refuse un superutilisateur, à qui aucune révocation ne s'applique" do
       owner.execute("CREATE ROLE #{owner.quote_column_name("#{username}_super")} SUPERUSER LOGIN PASSWORD 'x'")
 
-      expect { described_class.new(owner, username: "#{username}_super", password:).apply! }
+      expect { privileges(username: "#{username}_super").apply! }
         .to raise_error(ArgumentError, /superutilisateur/)
     ensure
       owner.execute("DROP ROLE #{owner.quote_column_name("#{username}_super")}")
