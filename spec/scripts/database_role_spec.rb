@@ -17,7 +17,7 @@ RSpec.describe 'bin/database_role' do
   # `unsetenv_others` so the suite's own environment cannot supply a variable an
   # example means to leave empty.
   def flag_of(environment)
-    read = %(printf '%s' "${CONNEXION_APPLICATIVE_BASE_DE_DONNEES-absent}")
+    read = %(printf '%s' "${APPLICATION_DATABASE_CONNECTION-absent}")
     IO.popen(environment, ['sh', '-c', ". #{script} && #{read}"], unsetenv_others: true, &:read)
   end
 
@@ -25,7 +25,7 @@ RSpec.describe 'bin/database_role' do
   # the script leaves it.
   def connection_of(environment)
     flag = flag_of(environment)
-    variables = environment.merge('CONNEXION_APPLICATIVE_BASE_DE_DONNEES' => (flag unless flag == 'absent'))
+    variables = environment.merge('APPLICATION_DATABASE_CONNECTION' => (flag unless flag == 'absent'))
 
     with_environment(variables.merge('DATABASE_PASSWORD' => 'secret_proprietaire')) do
       configuration = YAML.safe_load(ERB.new(Rails.root.join('config/database.yml').read).result, aliases: true)

@@ -17,14 +17,14 @@ x-kit-node: &kit-node
   network_mode: "service:web"
   depends_on:
     - web
-  command: "sh -c '{ grep -qs OOTS_CLE_SIGNATURE .env || oots-france cle; } && exec node --env-file-if-exists=.env serveur.js'"
+  command: "sh -c '{ grep -qs OOTS_SIGNING_KEY .env || oots-france cle; } && exec node --env-file-if-exists=.env serveur.js'"
 
 x-oots: &configuration-base
   build:
     context: .
     # The image a workstation needs, browser included, unless the server
     # scripts ask for the one without it: `scripts/image_target.sh`.
-    target: ${CIBLE_IMAGE:-development}
+    target: ${IMAGE_TARGET:-development}
   # One image for `web`, `worker`, `test` and `fake-france-connect`: without
   # this explicit name, Compose derives one per service and `docker compose
   # build web` would build only one of the four. Compose always interpolates

@@ -14,7 +14,7 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
   def shell_constant(file, name) = Rails.root.join(file).read[/^#{name}=(\S+)$/, 1]
 
   def database_configuration
-    with_environment('CONNEXION_APPLICATIVE_BASE_DE_DONNEES' => nil) do
+    with_environment('APPLICATION_DATABASE_CONNECTION' => nil) do
       YAML.safe_load(ERB.new(Rails.root.join('config/database.yml').read).result, aliases: true)
     end
   end

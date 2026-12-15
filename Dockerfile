@@ -10,7 +10,7 @@
 # scenarios drive, before the sources so that an edit does not fetch it again.
 # `development` comes last, so that a build naming no target — `e2e.yml` builds so —
 # produces a workstation's image; `docker-compose.yml` names the target through
-# `CIBLE_IMAGE`, which the server scripts set to `production`.
+# `IMAGE_TARGET`, which the server scripts set to `production`.
 FROM ruby:4.0.10-slim AS build
 
 # `libpq-dev` for `pg`'s native extension, `libyaml-dev` for Psych,

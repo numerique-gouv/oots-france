@@ -18,15 +18,15 @@ set -Eeuo pipefail
 # violated". CI would read a non-conformance there and refuse to replay.
 trap 'exit 1' ERR
 
-VERSION_TDD="${1:-2.0.1}"
+TDD_VERSION="${1:-2.0.1}"
 
 # The EDM version the tag judges, derived from the tag's own major.minor: a
 # later patch on either line renders the same messages.
-case "$VERSION_TDD" in
+case "$TDD_VERSION" in
   1.2.*) SPECIFICATION_EDM='oots-edm:v1.2' ;;
   2.0.*) SPECIFICATION_EDM='oots-edm:v2.0' ;;
   *)
-    echo "Version des TDD inconnue : $VERSION_TDD" >&2
+    echo "Version des TDD inconnue : $TDD_VERSION" >&2
     exit 1
     ;;
 esac
@@ -35,7 +35,7 @@ VERSION_SCHXSLT=1.10.1
 VERSION_SAXON=10.9
 
 racine="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-outils="$racine/.schematron/$VERSION_TDD"
+outils="$racine/.schematron/$TDD_VERSION"
 messages="$outils/messages"
 mkdir -p "$outils" "$messages"
 
@@ -44,7 +44,7 @@ telechargeArtefactTdd() {
   local encode
   encode=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$chemin")
   curl -sSf -o "$destination" \
-    "https://code.europa.eu/api/v4/projects/$PROJET_GITLAB/repository/files/$encode/raw?ref=$VERSION_TDD"
+    "https://code.europa.eu/api/v4/projects/$PROJET_GITLAB/repository/files/$encode/raw?ref=$TDD_VERSION"
 }
 
 # Each artefact is produced under a provisional name, then moved into its final
@@ -101,7 +101,7 @@ mkdir -p "$outils/sch"
 # already warm cache. The `.partiel` + `mv` pair keeps atomicity per artefact.
 for regle in "${SCHEMATRONS[@]}"; do
   if [ ! -f "$outils/sch/$regle.sch" ]; then
-    echo "→ Téléchargement de la règle $regle des TDD $VERSION_TDD"
+    echo "→ Téléchargement de la règle $regle des TDD $TDD_VERSION"
     telechargeArtefactTdd "OOTS-EDM/sch/$regle.sch" "$outils/sch/$regle.sch.partiel"
     mv "$outils/sch/$regle.sch.partiel" "$outils/sch/$regle.sch"
   fi
@@ -110,9 +110,9 @@ done
 # The code lists the rules include are fetched as a block: their directory
 # appears only once they have all been downloaded.
 if [ ! -d "$outils/sch/codelist-include" ]; then
-  echo "→ Téléchargement des listes de codes des TDD $VERSION_TDD"
+  echo "→ Téléchargement des listes de codes des TDD $TDD_VERSION"
   mkdir -p "$outils/sch/codelist-include.partiel"
-  python3 - "$PROJET_GITLAB" "$VERSION_TDD" "$outils/sch/codelist-include.partiel" <<'PY'
+  python3 - "$PROJET_GITLAB" "$TDD_VERSION" "$outils/sch/codelist-include.partiel" <<'PY'
 import json, os, sys, urllib.parse, urllib.request
 projet, version, destination = sys.argv[1:4]
 arbre = f'https://code.europa.eu/api/v4/projects/{projet}/repository/tree?ref={version}&path=OOTS-EDM/sch/codelist-include&per_page=100'
@@ -139,7 +139,7 @@ mkdir -p "$outils/crossvalidation"
 # Guarded file by file, for the reason the rules above are.
 for regle in "${CROISEES[@]}"; do
   if [ ! -f "$outils/crossvalidation/$regle.sch" ]; then
-    echo "→ Téléchargement de la règle croisée $regle des TDD $VERSION_TDD"
+    echo "→ Téléchargement de la règle croisée $regle des TDD $TDD_VERSION"
     telechargeArtefactTdd "OOTS-EDM/crossvalidation/sch/$regle.sch" "$outils/crossvalidation/$regle.sch.partiel"
     mv "$outils/crossvalidation/$regle.sch.partiel" "$outils/crossvalidation/$regle.sch"
   fi
@@ -409,4 +409,4 @@ if [ "$enEchec" -ne 0 ]; then
 fi
 
 echo
-echo "✓ Les messages, leurs entêtes ebMS et les paires d'un même échange sont conformes aux TDD $VERSION_TDD, et les spécimens malformés sont refusés."
+echo "✓ Les messages, leurs entêtes ebMS et les paires d'un même échange sont conformes aux TDD $TDD_VERSION, et les spécimens malformés sont refusés."

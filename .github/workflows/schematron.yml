@@ -29,12 +29,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version_tdd: ['2.0.1', '1.2.5']
+        tdd_version: ['2.0.1', '1.2.5']
 
     env:
       # One source for the validated version: the script receives it as an
       # argument and the cache key carries it, so the two cannot diverge.
-      VERSION_TDD: ${{ matrix.version_tdd }}
+      TDD_VERSION: ${{ matrix.tdd_version }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,9 +60,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .schematron
-          key: schematron-${{ env.VERSION_TDD }}
+          key: schematron-${{ env.TDD_VERSION }}
 
-      - name: Valide les messages contre les règles des TDD ${{ env.VERSION_TDD }}
+      - name: Valide les messages contre les règles des TDD ${{ env.TDD_VERSION }}
         # The rules are downloaded from code.europa.eu, whose outages have
         # nothing to do with the PR's code: we retry rather than turn it red (the
         # same reason as the image pulls in `e2e.yml`). A violated rule exits 2
@@ -78,7 +78,7 @@ jobs:
           BAVARD: '1'
         run: |
           for tentative in 1 2 3; do
-            scripts/validate_schematron.sh "$VERSION_TDD" && exit 0
+            scripts/validate_schematron.sh "$TDD_VERSION" && exit 0
             code=$?
             if [ "$code" -eq 2 ]; then
               exit 2
@@ -94,6 +94,6 @@ jobs:
         with:
           # Nommé par la version : deux jobs qui téléverseraient le même nom
           # se refuseraient l'un l'autre.
-          name: messages-et-rapports-svrl-${{ env.VERSION_TDD }}
-          path: .schematron/${{ env.VERSION_TDD }}/messages/
+          name: messages-et-rapports-svrl-${{ env.TDD_VERSION }}
+          path: .schematron/${{ env.TDD_VERSION }}/messages/
           if-no-files-found: ignore

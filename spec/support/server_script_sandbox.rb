@@ -42,7 +42,7 @@ module ServerScriptSandbox
         esac ;;
       *to_regclass*) [ -n "$FAUX_SANS_SCHEMA" ] && echo f || echo t ;;
       *' -q -1 -d '*) [ -z "$FAUX_CHARGEMENT_ECHOUE" ] || exit 1 ;;
-      *'compose build'*) echo "CIBLE_IMAGE=${CIBLE_IMAGE:-}" >> "$FAUX_JOURNAL" ;;
+      *'compose build'*) echo "IMAGE_TARGET=${IMAGE_TARGET:-}" >> "$FAUX_JOURNAL" ;;
       *'image inspect'*) [ -z "$FAUX_SANS_IMAGE" ] || exit 1 ;;
       *'compose ps --all --quiet '*)
         eval "service=\${$#}"

@@ -12,7 +12,7 @@ const SIRET = process.env.OOTS_SIRET
 const DELAI = 10_000
 
 // Votre clé P-256 privée, et son `kid` : l'empreinte RFC 7638 de sa partie publique.
-const { kty, crv, x, y, d } = JSON.parse(process.env.OOTS_CLE_SIGNATURE)
+const { kty, crv, x, y, d } = JSON.parse(process.env.OOTS_SIGNING_KEY)
 const clePublique = { kty, crv, x, y }
 const kid = await jose.calculateJwkThumbprint(clePublique)
 const cleSignature = await jose.importJWK({ ...clePublique, d }, 'ES256')

@@ -49,7 +49,7 @@ RSpec.describe 'Developers' do
       expect(section('demarrage').css('.developers-kit').map { it.text.squish })
         .to all(start_with('Avec le kit Node'))
       expect(section('demarrage').css('.developers-kit code').map(&:text))
-        .to eq(['npx oots-france cle   # écrit la clé dans .env, sous OOTS_CLE_SIGNATURE',
+        .to eq(['npx oots-france cle   # écrit la clé dans .env, sous OOTS_SIGNING_KEY',
                 'npx oots-france verifier --cles https://portail.example.fr/auth/cles_publiques'])
     end
 

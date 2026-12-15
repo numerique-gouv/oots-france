@@ -75,7 +75,7 @@ RSpec.describe 'scripts/update_server.sh' do
     output, status = update
 
     expect(status).to be_success, output
-    expect(docker_calls.each_cons(2)).to include(['compose build web', 'CIBLE_IMAGE=production'])
+    expect(docker_calls.each_cons(2)).to include(['compose build web', 'IMAGE_TARGET=production'])
   end
 
   it 'construit ailleurs l’image d’un poste' do
@@ -84,7 +84,7 @@ RSpec.describe 'scripts/update_server.sh' do
     output, status = update
 
     expect(status).to be_success, output
-    expect(docker_calls.each_cons(2)).to include(['compose build web', 'CIBLE_IMAGE='])
+    expect(docker_calls.each_cons(2)).to include(['compose build web', 'IMAGE_TARGET='])
   end
 
   it 'ne se dit pas terminée quand worker ne tourne pas après le redémarrage' do
