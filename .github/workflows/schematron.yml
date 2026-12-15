@@ -77,13 +77,13 @@ jobs:
         env:
           VERBOSE: '1'
         run: |
-          for tentative in 1 2 3; do
+          for attempt in 1 2 3; do
             scripts/validate_schematron.sh "$TDD_VERSION" && exit 0
             code=$?
             if [ "$code" -eq 2 ]; then
               exit 2
             fi
-            echo "Échec de préparation (tentative $tentative, code $code), nouvelle tentative…"
+            echo "Échec de préparation (tentative $attempt, code $code), nouvelle tentative…"
             sleep 15
           done
           exit 1
