@@ -74,8 +74,8 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
     end
 
     it 'are the accounts scripts/configure_domibus.sh lays, and those the application presents and expects' do
-      expect(shell_constant('scripts/configure_domibus.sh', 'COMPTE_PLUGIN')).to eq(DomibusClient::LOGIN)
-      expect(shell_constant('scripts/configure_domibus.sh', 'COMPTE_NOTIFICATION'))
+      expect(shell_constant('scripts/configure_domibus.sh', 'PLUGIN_ACCOUNT')).to eq(DomibusClient::LOGIN)
+      expect(shell_constant('scripts/configure_domibus.sh', 'NOTIFICATION_ACCOUNT'))
         .to eq(DomibusNotificationsController::LOGIN)
     end
   end

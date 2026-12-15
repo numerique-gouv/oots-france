@@ -13,35 +13,35 @@ DOMIBUS_URL="${DOMIBUS_URL:-http://localhost:${PORT_DOMIBUS:-8180}/domibus}"
 DOMIBUS_ADMIN="${DOMIBUS_ADMIN:-admin}"
 DOMIBUS_ADMIN_PASSWORD="${DOMIBUS_ADMIN_PASSWORD:-123456}"
 
-BOCAL=$(mktemp)
-trap 'rm -f "$BOCAL"' EXIT
+COOKIE_JAR=$(mktemp)
+trap 'rm -f "$COOKIE_JAR"' EXIT
 
-curl -sS -c "$BOCAL" -o /dev/null \
+curl -sS -c "$COOKIE_JAR" -o /dev/null \
   -X POST "$DOMIBUS_URL/rest/public/security/authentication" \
   -H 'Content-Type: application/json' \
   -d "{\"username\":\"$DOMIBUS_ADMIN\",\"password\":\"$DOMIBUS_ADMIN_PASSWORD\"}" || exit 0
 
-JETON=$(awk '/XSRF-TOKEN/ { print $7 }' "$BOCAL")
+XSRF_TOKEN=$(awk '/XSRF-TOKEN/ { print $7 }' "$COOKIE_JAR")
 
-montre() {
+show() {
   echo
   echo "───────── $1"
   # Angular's `)]}',` prefix is dropped before display; `python3` reformats what
   # is JSON and lets the rest through as it is.
-  curl -sS -b "$BOCAL" -H "X-XSRF-TOKEN: $JETON" "$DOMIBUS_URL/$2" \
+  curl -sS -b "$COOKIE_JAR" -H "X-XSRF-TOKEN: $XSRF_TOKEN" "$DOMIBUS_URL/$2" \
     | tail -c +7 \
     | python3 -c "
 import json, sys
-brut = sys.stdin.read()
+raw = sys.stdin.read()
 try:
-    print(json.dumps(json.loads(brut), indent=2, ensure_ascii=False)[:4000])
+    print(json.dumps(json.loads(raw), indent=2, ensure_ascii=False)[:4000])
 except ValueError:
-    print(brut[:2000])
+    print(raw[:2000])
 " || echo "(illisible)"
 }
 
-montre "Journal des messages" "rest/internal/user/messagelog?page=0&pageSize=20&orderBy=received&asc=false"
-montre "Journal des erreurs" "rest/internal/user/errorlogs?page=0&pageSize=20&orderBy=timestamp&asc=false"
+show "Journal des messages" "rest/internal/user/messagelog?page=0&pageSize=20&orderBy=received&asc=false"
+show "Journal des erreurs" "rest/internal/user/errorlogs?page=0&pageSize=20&orderBy=timestamp&asc=false"
 
 # Both stores are read through the same API since Domibus 5.2: no need to open
 # the file with `keytool` inside the container, as 5.0.4 required for want of a
@@ -52,8 +52,8 @@ montre "Journal des erreurs" "rest/internal/user/errorlogs?page=0&pageSize=20&or
 # (AP_FR_01) and a peer's certificate under that peer's party name, no suffix.
 # An alias that departs from this makes signing or encryption fail with no
 # symptom other than a message never acknowledged.
-montre "Clés de la passerelle (keystore)" "rest/internal/admin/keystore/list"
-montre "Certificats de confiance (truststore)" "rest/internal/admin/truststore/list"
+show "Clés de la passerelle (keystore)" "rest/internal/admin/keystore/list"
+show "Certificats de confiance (truststore)" "rest/internal/admin/truststore/list"
 
 # The one failure this stack has no other way of showing. The gateway pushes at
 # the port `web` listens on, which is PORT_OOTS_FRANCE and shifts with a
@@ -74,12 +74,12 @@ echo "───────── Adresse de notification vers le dorsal"
 # vide, et ce script affirmerait « jamais écrite » d'un fichier qu'il n'a pas lu.
 # Il ne tourne qu'après un échec, c'est-à-dire au moment où un conteneur mort est
 # le plus probable.
-if SORTIE=$($DOMIBUS_COMMAND sed -n 's/^wsplugin.push.rules.oots.endpoint=//p' \
+if OUTPUT=$($DOMIBUS_COMMAND sed -n 's/^wsplugin.push.rules.oots.endpoint=//p' \
   "$DOMIBUS_CONFIG_DIR/plugins/config/ws-plugin.properties" 2>&1); then
-  CONFIGUREE=$(printf '%s' "$SORTIE" | tr -d '\r')
-  echo "  configurée sur la passerelle : ${CONFIGUREE:-(absente : la notification n'a jamais été écrite)}"
+  CONFIGURED=$(printf '%s' "$OUTPUT" | tr -d '\r')
+  echo "  configurée sur la passerelle : ${CONFIGURED:-(absente : la notification n'a jamais été écrite)}"
 else
-  echo "  passerelle non interrogeable : $SORTIE"
+  echo "  passerelle non interrogeable : $OUTPUT"
   echo "  Rien à comparer : c'est cette panne-là qu'il faut lever d'abord."
   exit 0
 fi
@@ -88,10 +88,10 @@ if [ -z "$PORT_OOTS_FRANCE" ]; then
   echo "  PORT_OOTS_FRANCE n'est pas dans l'environnement : comparaison impossible."
   echo "  La relancer ainsi : set -a; . ./.env; set +a; scripts/ci/diagnose_domibus.sh"
 else
-  ATTENDUE="http://web:$PORT_OOTS_FRANCE/domibus/notifications"
-  echo "  attendue d'après .env         : $ATTENDUE"
+  EXPECTED="http://web:$PORT_OOTS_FRANCE/domibus/notifications"
+  echo "  attendue d'après .env         : $EXPECTED"
 
-  if [ "$CONFIGUREE" != "$ATTENDUE" ]; then
+  if [ "$CONFIGURED" != "$EXPECTED" ]; then
     echo "  ⚠️  Écart : la passerelle pousse là où l'application n'écoute pas."
     echo "     Rejouer scripts/configure_domibus.sh notification, puis docker compose restart domibus."
   fi

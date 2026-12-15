@@ -9,31 +9,31 @@
 set -e
 
 # Read from `.env` with `sed`, as wait_for_domibus.sh does and for its reasons.
-RACINE=$(cd "$(dirname "$0")/../.." && pwd)
-[ -n "$PORT_OOTS_FRANCE" ] || [ ! -f "$RACINE/.env" ] || \
-  PORT_OOTS_FRANCE=$(sed -n 's/^PORT_OOTS_FRANCE=//p' "$RACINE/.env" | head -n 1)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+[ -n "$PORT_OOTS_FRANCE" ] || [ ! -f "$ROOT/.env" ] || \
+  PORT_OOTS_FRANCE=$(sed -n 's/^PORT_OOTS_FRANCE=//p' "$ROOT/.env" | head -n 1)
 PORT_OOTS_FRANCE="${PORT_OOTS_FRANCE%% #*}"
 
 # Empty, the probe would knock on port 80, where a server's front answers.
 if [ -z "$PORT_OOTS_FRANCE" ]; then
-  echo "❌ PORT_OOTS_FRANCE introuvable, ni dans l'environnement ni dans $RACINE/.env." >&2
+  echo "❌ PORT_OOTS_FRANCE introuvable, ni dans l'environnement ni dans $ROOT/.env." >&2
   exit 1
 fi
 
-DELAI_MAX="${1:-120}"
+TIMEOUT="${1:-120}"
 
-echo "Attente de l'application sur le port $PORT_OOTS_FRANCE (au plus ${DELAI_MAX} s)…"
+echo "Attente de l'application sur le port $PORT_OOTS_FRANCE (au plus ${TIMEOUT} s)…"
 
-DEBUT=$(date +%s)
+START=$(date +%s)
 while true; do
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT_OOTS_FRANCE/up" || true)
   if [ "$code" = 200 ]; then
-    echo "L'application répond après $(($(date +%s) - DEBUT)) s."
+    echo "L'application répond après $(($(date +%s) - START)) s."
     exit 0
   fi
 
-  if [ $(($(date +%s) - DEBUT)) -gt "$DELAI_MAX" ]; then
-    echo "❌ L'application ne répond pas après ${DELAI_MAX} s (dernier code : $code). État des services :" >&2
+  if [ $(($(date +%s) - START)) -gt "$TIMEOUT" ]; then
+    echo "❌ L'application ne répond pas après ${TIMEOUT} s (dernier code : $code). État des services :" >&2
     docker compose ps web worker >&2
     docker compose logs --tail 50 web >&2
     exit 1

@@ -22,25 +22,25 @@ set -e
 #
 # Taken out with `sed` rather than sourced with `.`: `.env` also carries a
 # password, and nothing guarantees it survives an interpretation by the shell.
-RACINE=$(cd "$(dirname "$0")/../.." && pwd)
-[ -n "$PORT_DOMIBUS" ] || [ ! -f "$RACINE/.env" ] || \
-  PORT_DOMIBUS=$(sed -n 's/^PORT_DOMIBUS=//p' "$RACINE/.env" | head -n 1)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+[ -n "$PORT_DOMIBUS" ] || [ ! -f "$ROOT/.env" ] || \
+  PORT_DOMIBUS=$(sed -n 's/^PORT_DOMIBUS=//p' "$ROOT/.env" | head -n 1)
 
 DOMIBUS_URL="${DOMIBUS_URL:-http://localhost:${PORT_DOMIBUS:-8180}/domibus}"
-DELAI_MAX="${1:-600}"
+TIMEOUT="${1:-600}"
 
-echo "Attente de $DOMIBUS_URL (au plus ${DELAI_MAX} s)…"
+echo "Attente de $DOMIBUS_URL (au plus ${TIMEOUT} s)…"
 
-DEBUT=$(date +%s)
+START=$(date +%s)
 while true; do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$DOMIBUS_URL/rest/public/application/title" || true)
   if [ "$CODE" = "200" ]; then
-    echo "Domibus répond après $(($(date +%s) - DEBUT)) s."
+    echo "Domibus répond après $(($(date +%s) - START)) s."
     exit 0
   fi
 
-  if [ $(($(date +%s) - DEBUT)) -gt "$DELAI_MAX" ]; then
-    echo "❌ Domibus n'a pas répondu après ${DELAI_MAX} s (dernier code : $CODE)." >&2
+  if [ $(($(date +%s) - START)) -gt "$TIMEOUT" ]; then
+    echo "❌ Domibus n'a pas répondu après ${TIMEOUT} s (dernier code : $CODE)." >&2
     exit 1
   fi
 

@@ -4,9 +4,9 @@
 # for the next ones, so that a renewal leaves the deployed key untouched.
 
 KEYSTORE=oots_acceptance_keystore.jks
-PREMIER_ALIAS=OOTS_AP_ACC_FR_001
+FIRST_ALIAS=OOTS_AP_ACC_FR_001
 
-verifiePrerequis() {
+checkPrerequisites() {
   if ! command -v keytool > /dev/null 2>&1; then
     echo "❌ keytool manque : il vient avec un JRE, par exemple apt install default-jre-headless." >&2
     exit 1
@@ -19,41 +19,41 @@ verifiePrerequis() {
 
 # Asked once and handed to keytool through -storepass:env, which would
 # otherwise ask for it at every call.
-demandeMotDePasse() {
-  MOT_DE_PASSE_KEYSTORE=$(litSansEcho 'Keystore password : ')
-  export MOT_DE_PASSE_KEYSTORE
+askPassword() {
+  KEYSTORE_PASSWORD=$(readSilently 'Keystore password : ')
+  export KEYSTORE_PASSWORD
   if [ -f "$KEYSTORE" ]; then
-    keytool -list -keystore "$KEYSTORE" -storepass:env MOT_DE_PASSE_KEYSTORE > /dev/null 2>&1 \
+    keytool -list -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD > /dev/null 2>&1 \
       || { echo "❌ $KEYSTORE n'ouvre pas avec ce mot de passe." >&2; exit 1; }
   else
-    confirmation=$(litSansEcho 'Keystore password, encore : ')
-    [ "$confirmation" = "$MOT_DE_PASSE_KEYSTORE" ] || { echo "❌ Les deux saisies diffèrent." >&2; exit 1; }
+    confirmation=$(readSilently 'Keystore password, encore : ')
+    [ "$confirmation" = "$KEYSTORE_PASSWORD" ] || { echo "❌ Les deux saisies diffèrent." >&2; exit 1; }
   fi
 }
 
 # printf rather than echo: dash's echo interprets the backslashes of a password.
-litSansEcho() {
+readSilently() {
   trap 'stty echo 2> /dev/null || true' EXIT
   trap 'exit 130' INT
   printf '%s' "$1" >&2
   stty -echo 2> /dev/null || true
-  IFS= read -r saisie || [ -n "$saisie" ] || { printf '\n❌ Saisie interrompue.\n' >&2; exit 1; }
+  IFS= read -r input || [ -n "$input" ] || { printf '\n❌ Saisie interrompue.\n' >&2; exit 1; }
   printf '\n' >&2
-  printf '%s\n' "$saisie"
+  printf '%s\n' "$input"
 }
 
 # The rank of the highest key present, empty if there is none: 1 for
 # OOTS_AP_ACC_FR_001, n for OOTS_AP_ACC_FR_001-<n>. JKS stores its aliases in
 # lower case, whatever was typed.
-dernierRang() {
+lastRank() {
   [ -f "$KEYSTORE" ] || return 0
-  prefixe=$(printf '%s' "$PREMIER_ALIAS" | tr '[:upper:]' '[:lower:]')
-  keytool -list -keystore "$KEYSTORE" -storepass:env MOT_DE_PASSE_KEYSTORE \
+  prefix=$(printf '%s' "$FIRST_ALIAS" | tr '[:upper:]' '[:lower:]')
+  keytool -list -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD \
     | cut -d, -f1 | tr '[:upper:]' '[:lower:]' \
-    | sed -n -e "s/^$prefixe\$/1/p" -e "s/^$prefixe-\([0-9][0-9]*\)\$/\1/p" \
+    | sed -n -e "s/^$prefix\$/1/p" -e "s/^$prefix-\([0-9][0-9]*\)\$/\1/p" \
     | sort -n | tail -n 1
 }
 
-nomDAlias() {
-  if [ "$1" -eq 1 ]; then echo "$PREMIER_ALIAS"; else echo "$PREMIER_ALIAS-$1"; fi
+aliasName() {
+  if [ "$1" -eq 1 ]; then echo "$FIRST_ALIAS"; else echo "$FIRST_ALIAS-$1"; fi
 }

@@ -108,7 +108,7 @@ module Settings
   AGENT_DOMAINS = 'PROCONNECT_AGENT_DOMAINS'.freeze
 
   # The docker service name the gateway notifies under, a host and not a
-  # variable: scripts/configure_domibus.sh composes its `URL_NOTIFICATION` so.
+  # variable: scripts/configure_domibus.sh composes its `NOTIFICATION_URL` so.
   GATEWAY_NOTIFICATION_HOST = 'web'.freeze
 
   # Optional, one per Common Service, keyed by the name `CommonServicesInstance` uses.
@@ -221,7 +221,7 @@ module Settings
 
     # Whether a production request may name this `Host`: the host of
     # OOTS_FRANCE_URL, or the docker service name the gateway notifies under
-    # (`URL_NOTIFICATION` of scripts/configure_domibus.sh) and, without TLS, the
+    # (`NOTIFICATION_URL` of scripts/configure_domibus.sh) and, without TLS, the
     # worker delivers the demonstration's evidence to. Any other is refused by
     # `ActionDispatch::HostAuthorization`.
     def permitted_host?(host)

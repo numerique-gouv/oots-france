@@ -25,7 +25,7 @@
 
 set -e
 
-PARTIE="AP_FR_01"
+PARTY="AP_FR_01"
 
 # One password protects the stores and the private keys they hold: Domibus
 # cannot tell them apart. The 5.1.9 release notes file EDELIVERY-13917,
@@ -33,7 +33,7 @@ PARTIE="AP_FR_01"
 # as the password for the private keys", under *Known Issues* — a known
 # limitation, not a feature.
 KEYSTORE_TRUSTSTORE_PASSWORD="${KEYSTORE_TRUSTSTORE_PASSWORD:?doit être renseigné, et correspondre à celui de .env}"
-VALIDITE="${1:-3650}"
+VALIDITY="${1:-3650}"
 
 KEYSTORE="gateway_keystore.p12"
 TRUSTSTORE="gateway_truststore.p12"
@@ -41,9 +41,9 @@ TRUSTSTORE="gateway_truststore.p12"
 DESTINATION="${DESTINATION:-$(git rev-parse --show-toplevel)/domibus/keystores}"
 mkdir -p "$DESTINATION"
 
-for fichier in "$KEYSTORE" "$TRUSTSTORE"; do
-  if [ -e "$DESTINATION/$fichier" ]; then
-    echo "Erreur : $DESTINATION/$fichier existe déjà." >&2
+for file in "$KEYSTORE" "$TRUSTSTORE"; do
+  if [ -e "$DESTINATION/$file" ]; then
+    echo "Erreur : $DESTINATION/$file existe déjà." >&2
     echo "Supprimer les fichiers existants avant de régénérer." >&2
     exit 1
   fi
@@ -51,7 +51,7 @@ done
 
 # keytool is not always installed on the host machine; failing that, it is run
 # from a Docker image carrying a JRE.
-lanceKeytool() {
+runKeytool() {
   if command -v keytool > /dev/null 2>&1; then
     (cd "$DESTINATION" && keytool "$@")
   else
@@ -68,31 +68,31 @@ lanceKeytool() {
 # docker-compose.yml — and the documentation reports that a PKCS#12 read under
 # Java 21 can fail on "Could not load key store: keystore password was
 # incorrect".
-genereCle() {
-  lanceKeytool -genkeypair -alias "$PARTIE" -dname "CN=$PARTIE" \
-    -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -validity "$VALIDITE" \
+generateKey() {
+  runKeytool -genkeypair -alias "$PARTY" -dname "CN=$PARTY" \
+    -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -validity "$VALIDITY" \
     -keystore "$KEYSTORE" -storetype PKCS12 \
     -storepass "$KEYSTORE_TRUSTSTORE_PASSWORD" -keypass "$KEYSTORE_TRUSTSTORE_PASSWORD"
 }
 
 # The certificate is exported from the keystore then imported into the
 # truststore under the same alias: the peer the gateway trusts is itself.
-importeCertificat() {
-  lanceKeytool -exportcert -alias "$PARTIE" -rfc \
+importCertificate() {
+  runKeytool -exportcert -alias "$PARTY" -rfc \
     -keystore "$KEYSTORE" -storepass "$KEYSTORE_TRUSTSTORE_PASSWORD" \
-    -file "$PARTIE.cer"
+    -file "$PARTY.cer"
 
-  lanceKeytool -importcert -noprompt -alias "$PARTIE" -file "$PARTIE.cer" \
+  runKeytool -importcert -noprompt -alias "$PARTY" -file "$PARTY.cer" \
     -keystore "$TRUSTSTORE" -storetype PKCS12 \
     -storepass "$KEYSTORE_TRUSTSTORE_PASSWORD"
 
-  rm "$DESTINATION/$PARTIE.cer"
+  rm "$DESTINATION/$PARTY.cer"
 }
 
-genereCle
-importeCertificat
+generateKey
+importCertificate
 
 echo
-echo "Certificats générés dans $DESTINATION (valides $VALIDITE jours) :"
-echo "  $KEYSTORE   : $PARTIE"
-echo "  $TRUSTSTORE : $PARTIE"
+echo "Certificats générés dans $DESTINATION (valides $VALIDITY jours) :"
+echo "  $KEYSTORE   : $PARTY"
+echo "  $TRUSTSTORE : $PARTY"
