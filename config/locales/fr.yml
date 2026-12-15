@@ -94,8 +94,8 @@ fr:
         country_code: Le pays
         evidence_requester_id: Le requêteur
         procedure_code: La démarche
-        depuis: La date de début
-        jusqu_a: La date de fin
+        from: La date de début
+        to: La date de fin
       subject_search:
         family_name: Le nom d'usage
         given_name: Le prénom
@@ -188,7 +188,7 @@ fr:
               inclusion: n'est pas un type d'événement connu
             country_code:
               format: doit être un code pays à deux lettres
-            jusqu_a:
+            to:
               before_start: est antérieure à la date de début
           unreadable: est illisible
         # Affichés seuls sous leur champ, d'où la phrase entière.
@@ -3830,8 +3830,8 @@ fr:
         country_hint: Code à deux lettres, par exemple FI
         legend: Filtrer le journal
         all: Tous
-        since: Depuis le
-        until: Jusqu'au
+        from: Depuis le
+        to: Jusqu'au
         submit: Filtrer
         reset: Tout afficher
       events:

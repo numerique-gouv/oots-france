@@ -182,16 +182,16 @@ RSpec.describe 'Admin::Journal::Events' do
   end
 
   it 'writes under the end of a period read the wrong way round that it is so' do
-    get admin_journal_root_path(depuis: '2026-08-10', jusqu_a: '2026-08-01')
+    get admin_journal_root_path(from: '2026-08-10', to: '2026-08-01')
 
-    expect_field_in_error(response.parsed_body, 'jusqu_a')
+    expect_field_in_error(response.parsed_body, 'to')
   end
 
   it 'names on screen a period read the wrong way round' do
-    get admin_journal_root_path(depuis: '2026-08-10', jusqu_a: '2026-08-01')
+    get admin_journal_root_path(from: '2026-08-10', to: '2026-08-01')
 
     expect(response.body).to include(CGI.escapeHTML(
-      I18n.t('activemodel.errors.models.audit_event_filter.attributes.jusqu_a.before_start'),
+      I18n.t('activemodel.errors.models.audit_event_filter.attributes.to.before_start'),
     ))
   end
 

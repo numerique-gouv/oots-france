@@ -80,20 +80,20 @@
     <div class="fr-fieldset__element">
       <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--top">
         <div class="fr-col-12 fr-col-md-3">
-          <div class="<%= field_group_class('fr-input-group', filter.errors, :depuis) %>">
-            <%= form.label :depuis, t('admin.journal.filter.since'), class: 'fr-label' %>
-            <%= form.date_field :depuis, value: filter.depuis, class: 'fr-input',
-                  **field_error_attributes(filter.errors, :depuis) %>
-            <%= field_error_messages(filter.errors, :depuis) %>
+          <div class="<%= field_group_class('fr-input-group', filter.errors, :from) %>">
+            <%= form.label :from, t('admin.journal.filter.from'), class: 'fr-label' %>
+            <%= form.date_field :from, value: filter.from, class: 'fr-input',
+                  **field_error_attributes(filter.errors, :from) %>
+            <%= field_error_messages(filter.errors, :from) %>
           </div>
         </div>
 
         <div class="fr-col-12 fr-col-md-3">
-          <div class="<%= field_group_class('fr-input-group', filter.errors, :jusqu_a) %>">
-            <%= form.label :jusqu_a, t('admin.journal.filter.until'), class: 'fr-label' %>
-            <%= form.date_field :jusqu_a, value: filter.jusqu_a, class: 'fr-input',
-                  **field_error_attributes(filter.errors, :jusqu_a) %>
-            <%= field_error_messages(filter.errors, :jusqu_a) %>
+          <div class="<%= field_group_class('fr-input-group', filter.errors, :to) %>">
+            <%= form.label :to, t('admin.journal.filter.to'), class: 'fr-label' %>
+            <%= form.date_field :to, value: filter.to, class: 'fr-input',
+                  **field_error_attributes(filter.errors, :to) %>
+            <%= field_error_messages(filter.errors, :to) %>
           </div>
         </div>
 

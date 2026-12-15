@@ -86,8 +86,8 @@ en:
         country_code: Country
         evidence_requester_id: Evidence Requester
         procedure_code: Procedure
-        depuis: Start date
-        jusqu_a: End date
+        from: Start date
+        to: End date
       subject_search:
         family_name: Family name
         given_name: Given name
@@ -172,7 +172,7 @@ en:
               inclusion: is not a known event type
             country_code:
               format: must be a two-letter country code
-            jusqu_a:
+            to:
               before_start: is earlier than the start date
           unreadable: is unreadable
         test_run:
@@ -2846,8 +2846,8 @@ en:
         country_hint: Two-letter code, for example FI
         legend: Filter the log
         all: All
-        since: From
-        until: To
+        from: From
+        to: To
         submit: Filter
         reset: Show all
       events:

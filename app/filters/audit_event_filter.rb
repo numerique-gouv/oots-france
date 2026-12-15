@@ -17,8 +17,8 @@ class AuditEventFilter
   attribute :procedure_code, :string
   attribute :country_code, :string
   attribute :evidence_requester_id, :string
-  attribute :depuis, :date
-  attribute :jusqu_a, :date
+  attribute :from, :date
+  attribute :to, :date
   attribute :page, :integer, default: 1
 
   EXACT = %i[event_type exchange_id conversation_id procedure_code evidence_requester_id].freeze
@@ -64,14 +64,14 @@ class AuditEventFilter
   # Whole days, and open at either end. On `occurred_at`, which is when the
   # thing happened, and not on `created_at`, which is when it was written.
   def period
-    return {} if depuis.nil? && jusqu_a.nil?
+    return {} if from.nil? && to.nil?
 
-    { occurred_at: depuis&.beginning_of_day..jusqu_a&.end_of_day }
+    { occurred_at: from&.beginning_of_day..to&.end_of_day }
   end
 
   def reject_inverted_period
-    return if depuis.nil? || jusqu_a.nil? || depuis <= jusqu_a
+    return if from.nil? || to.nil? || from <= to
 
-    errors.add(:jusqu_a, :before_start)
+    errors.add(:to, :before_start)
   end
 end
