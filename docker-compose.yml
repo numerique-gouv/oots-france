@@ -62,6 +62,10 @@ x-oots: &configuration-base
 services:
   test:
     <<: *configuration-base
+    # Kept out of a bare `docker compose up`, which would otherwise run the suite
+    # on a server; `docker compose run test` names it, which enables its profile.
+    profiles:
+      - test
     command: "sh -c 'bundle exec rubocop && bundle exec rspec'"
     depends_on:
       - postgres

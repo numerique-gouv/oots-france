@@ -155,7 +155,7 @@ Ensuite, dans la console Domibus — joignable sur le port `PORT_DOMIBUS` de la 
 
 Voir avec Jo.
 
-Ce que la pile attend du frontal, quel qu'il soit : il termine TLS, mandate `web` sur `PORT_OOTS_FRANCE` **en transmettant l'en-tête `Host`** — la production refuse en `403` un hôte qui n'est ni celui d'`OOTS_FRANCE_URL` ni `web`, le nom sous lequel la passerelle la notifie ; le gabarit le transmet (`$http_host`) —, et Rails le suppose (`config.assume_ssl`, `config.force_ssl`) — ce qui vaut aussi pour la passerelle, qui notifie `web` en HTTP sur le réseau docker sans que rien ne redirige cet appel-là. Le `nginx` de `docker-compose.yml` et son [gabarit](../nginx.template/conf/nginx.conf) sont une façon de le faire, pas la seule.
+Ce que la pile attend du frontal, quel qu'il soit : il termine TLS, mandate `web` sur `PORT_OOTS_FRANCE` **en transmettant l'en-tête `Host`** — la production refuse en `403` un hôte qui n'est ni celui d'`OOTS_FRANCE_URL` ni `web`, le nom sous lequel la passerelle la notifie ; le gabarit le transmet (`$http_host`) —, et Rails le suppose (`config.assume_ssl`, `config.force_ssl`) — ce qui vaut aussi pour la passerelle, qui notifie `web` en HTTP sur le réseau docker sans que rien ne redirige cet appel-là. Le `nginx` de `docker-compose.yml` et son [gabarit](../nginx.template/conf/nginx.conf) sont une façon de le faire, pas la seule. Un frontal qui tourne hors du compose vise l'adresse sur laquelle est publié le port qu'il mandate, `127.0.0.1` tant que les variables d'interface gardent leur défaut ([Ce qui est exposé, et ce qui ne doit pas l'être](#ce-qui-est-exposé-et-ce-qui-ne-doit-pas-lêtre)). Pas `[::1]`, ni `localhost` qui peut s'y résoudre : rien n'y écoute, et le frontal répond `502`.
 
 > [!IMPORTANT]
 > **Le frontal doit accepter des entêtes plus grandes que ses défauts, en réponse comme en requête.** L'application garde dans le navigateur plusieurs cookies chiffrés, que Rails laisse aller chacun jusqu'à 4 Ko : la session, l'identité que la démarche de démonstration a obtenue de FranceConnect+ et son ID Token — deux paires quand un même navigateur joue la démarche sur la console et sur le site public, ce qui peut dépasser à lui seul les 8 Ko par défaut —, l'ID Token ProConnect, le départ de l'identification de l'espace de prévisualisation et ses verdicts. En réponse, le tampon d'entêtes de nginx fait 4 Ko pour le bloc entier : les deux limites se croisent dès que la démarche identifie un usager, et la page revient en `502` — avec `upstream sent too big header` dans le journal d'erreur du frontal, sur une page que Rails avait pourtant rendue. En requête, l'en-tête `Cookie` qui les renvoie tous doit tenir dans un tampon de [`large_client_header_buffers`](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers), 8 Ko par défaut, faute de quoi nginx répond `400`. Le gabarit du dépôt porte les `proxy_buffer_size`, `proxy_buffers`, `proxy_busy_buffers_size` et `large_client_header_buffers` qu'il faut ; un frontal qui tourne hors du compose, comme celui de la machine d'acceptation, ou un autre frontal, a son réglage équivalent à poser à la main.
@@ -349,7 +349,7 @@ Puis `make check-env`, qui ne doit plus nommer aucune variable manquante, et `ma
 > [!WARNING]
 > **D'ici l'étape 2, ne pas suivre le conseil de `make check-env`** : il signale chaque ancien nom comme une ligne qu'aucun template ne déclare, et conseille de la supprimer. `make rollback` ramène un arbre qui les lit encore, et aucune sauvegarde ne porte de `.env*` : les supprimer avant, c'est s'interdire le retour.
 
-**2. Après, et pas avant que la mise à jour soit jugée saine, supprimer les anciens noms** de `.env` et de `.env.oots` — `make check-env` les nomme —, puis `docker compose up -d --force-recreate`.
+**2. Après, et pas avant que la mise à jour soit jugée saine, supprimer les anciens noms** de `.env` et de `.env.oots` — `make check-env` les nomme —, puis `docker compose up -d --no-deps --force-recreate web worker`, et `fake-france-connect` avec eux s'il a un conteneur.
 
 Les variables qu'on passe aux scripts ont changé de nom en même temps, sans rien à faire sur le serveur : `make restore BACKUP=… ONLY=… OVERWRITE=…`, `make update-certifs KEY=… CERTIFICATE=… CHAIN=…`, et `PMODE_FILE`, `KEYSTORE_TRUSTSTORE_DIR` et `DOMIBUS_ADMIN_PASSWORD` pour `scripts/configure_domibus.sh`.
 
@@ -369,7 +369,7 @@ Le 2026-12-08 ([OOTS-402](https://linear.app/pole-api/issue/OOTS-402)), dix-neuf
 > [!IMPORTANT]
 > **Une base aux noms du dépôt ne demande rien de plus**, et c'est le cas de tout serveur installé par `scripts/setup_server.sh` sans les passer sur sa ligne de commande. Le renommage d'une base qui en différerait n'est pas outillé : il se fait dans son moteur, sauvegarde prise, avant la mise à jour.
 
-**2. Pendant, ajouter le mot de passe.** `make update` s'arrête sur `make check-env`, qui nomme `DATABASE_PASSWORD` manquante dans `.env`. L'y ajouter **avec la valeur de `POSTGRES_PASSWORD` de `.env.postgres`** — celle que la base a reçue à sa création, et non une valeur neuve, qui ne changerait pas son compte —, et rien d'autre ; puis rejouer `make update`. Une fois la mise à jour passée, `docker compose up -d` recrée `mysql` et `domibus` sur la nouvelle composition, sur leurs volumes.
+**2. Pendant, ajouter le mot de passe.** `make update` s'arrête sur `make check-env`, qui nomme `DATABASE_PASSWORD` manquante dans `.env`. L'y ajouter **avec la valeur de `POSTGRES_PASSWORD` de `.env.postgres`** — celle que la base a reçue à sa création, et non une valeur neuve, qui ne changerait pas son compte —, et rien d'autre ; puis rejouer `make update`. Une fois la mise à jour passée, `docker compose up -d --no-deps mysql domibus` recrée `mysql` et `domibus` sur la nouvelle composition, sur leurs volumes.
 
 **3. Après, et pas avant que la mise à jour soit jugée saine, supprimer.** `make rollback` ramène un arbre qui lit encore ces lignes et ces fichiers, et aucune sauvegarde ne porte de `.env*` : les supprimer avant, c'est s'interdire le retour.
 
@@ -377,7 +377,7 @@ Le 2026-12-08 ([OOTS-402](https://linear.app/pole-api/issue/OOTS-402)), dix-neuf
 - de `.env` : `SAUVEGARDES_GARDEES` ;
 - les fichiers `.env.domibus` et `.env.postgres` entiers, que `make check-env` ne lit plus.
 
-Puis `docker compose up -d --force-recreate`, et `make check-env` ne dit plus rien.
+Puis `docker compose up -d --no-deps --force-recreate web worker`, et `fake-france-connect` avec eux s'il a un conteneur. `make check-env` ne dit alors plus rien.
 
 ### Passer à l'image sans root
 
@@ -392,6 +392,9 @@ Puis `make update` s'arrête sur `make check-env`, qui nomme trois variables à 
 - `CONTAINER_USER`, le compte sous lequel tournent les conteneurs, celui de l'exploitant : `echo "CONTAINER_USER=$(id -u):$(id -g)" >> .env` ;
 - `PUBLISH_INTERFACE=127.0.0.1` ;
 - `PUBLISH_INTERFACE_FAKE_FRANCE_CONNECT=127.0.0.1`, ou `0.0.0.0` si le serveur sert le faux FranceConnect+ sans sous-domaine, [ce port devant alors être joignable](#ce-qui-est-exposé-et-ce-qui-ne-doit-pas-lêtre).
+
+> [!IMPORTANT]
+> **Avant cette mise à jour, faire viser `127.0.0.1` au frontal de l'hôte**, qui répondrait sinon `502` : voir [le frontal HTTPS](#4-le-frontal-https).
 
 Un `docker-compose.override.yml` écrit pour lier les ports à `127.0.0.1` n'a plus d'objet et peut se retirer. Un frontal qui tourne hors du compose, comme celui de la machine d'acceptation, doit transmettre l'en-tête `Host` à `web` : sans lui, l'application répond `403` à tout ce qui n'est pas `/up`, et la mise à jour finit pourtant au vert.
 
