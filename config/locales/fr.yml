@@ -235,7 +235,7 @@ fr:
   # La page de présentation. Ce qu'elle dit des Common Services suit les
   # chapitres 1, 3.2 et 3.3, ce qu'elle dit de la prévisualisation le
   # chapitre 4.9.
-  accueil:
+  home:
     index:
       hero:
         title: Échangez des justificatifs avec les administrations de toute l'Europe
@@ -792,7 +792,7 @@ fr:
           OOTS-France, qui parle aux autres pays européens.
         concerned: Ma démarche est-elle concernée ?
         journey: Voir le parcours de raccordement
-      # Le `lead` de `accueil.index.status`, sans ce qu'il dit des fournisseurs
+      # Le `lead` de `home.index.status`, sans ce qu'il dit des fournisseurs
       # de données, qui ne concerne pas un fournisseur de service.
       status:
         title: Où en est le service

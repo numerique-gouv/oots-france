@@ -1,4 +1,4 @@
-module AccueilHelper
+module HomeHelper
   # The four directives article 14(1) of Regulation (EU) 2018/1724 names beside
   # its Annex II, by their number on EUR-Lex.
   DIRECTIVES = { professional_qualifications: '2005/36', services: '2006/123', public_procurement: '2014/24',
@@ -10,7 +10,7 @@ module AccueilHelper
   # Its consolidated text, the one whose Annex II the page lists.
   def consolidated_regulation_address = eur_lex_address('02018R1724-20260520')
 
-  def directive_link(directive, text = t("accueil.index.directives.#{directive}"))
+  def directive_link(directive, text = t("home.index.directives.#{directive}"))
     new_window_link(text, "https://eur-lex.europa.eu/eli/dir/#{DIRECTIVES.fetch(directive)}/oj")
   end
 

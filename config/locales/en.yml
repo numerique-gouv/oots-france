@@ -205,7 +205,7 @@ en:
             formats:
               structured_alone: "cannot be JSON or XML alone without a data model; add a PDF or an image (%{rules})"
               modelled_withdrawn: "cannot lose %{formats} here, published with a data model"
-  accueil:
+  home:
     index:
       hero:
         title: Exchange evidence with administrations across Europe

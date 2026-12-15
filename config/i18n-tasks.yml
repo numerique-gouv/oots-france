@@ -26,7 +26,7 @@ search:
     - app/templates
   # `Rails/I18nLazyLookup` is off: every key is absolute.
   relative_roots: []
-  # A key written `t("accueil.index.benefits.#{benefit}.title")` counts the keys
+  # A key written `t("home.index.benefits.#{benefit}.title")` counts the keys
   # it can compose as used. Since 1.2, `unused` follows this setting, whose
   # default is `true`, where it used to infer them whatever the setting said
   # (https://github.com/glebm/i18n-tasks/pull/779); `missing` reads the code

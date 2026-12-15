@@ -4,7 +4,7 @@ end
 
 Alors("l'accueil du site s'affiche") do
   expect(page).to have_current_path(root_path)
-  expect(page).to have_css('main h1', text: I18n.t('accueil.index.hero.title'))
+  expect(page).to have_css('main h1', text: I18n.t('home.index.hero.title'))
 end
 
 Étantdonné('une copie des annuaires de production') do

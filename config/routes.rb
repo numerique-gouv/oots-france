@@ -1,5 +1,5 @@
 Rails.application.routes.draw do
-  root 'accueil#index'
+  root 'home#index'
 
   # The probe continuous integration polls, once it has started the compose
   # stack, to learn when the application answers.

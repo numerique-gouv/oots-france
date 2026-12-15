@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Accueil' do
+RSpec.describe 'Home' do
   def page = response.parsed_body
 
   def section(id) = page.at_css("section##{id}")
