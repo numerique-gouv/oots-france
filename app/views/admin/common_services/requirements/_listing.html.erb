@@ -15,8 +15,8 @@
     <div>
       <% publishing = @publishing[requirement] %>
       <%= render CardComponent.new(title: requirement.display_name, dense: true, clickable: true,
-            href: admin_common_services_requirement_path(requirement.uuid)) do |carte| %>
-        <% carte.with_list do %>
+            href: admin_common_services_requirement_path(requirement.uuid)) do |card| %>
+        <% card.with_list do %>
           <% if publishing.empty? %>
             <%# Nobody publishing is an answer, and one this page pays fifty-three
                 queries to get: left to an absent footer, it would read as a

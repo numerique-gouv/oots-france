@@ -1,6 +1,6 @@
 namespace :oots do
   desc 'Rend un exemplaire de chaque message OOTS, corps et entête ebMS, dans le répertoire donné'
-  task :messages, %i[destination specification] => :environment do |_tache, arguments|
+  task :messages, %i[destination specification] => :environment do |_task, arguments|
     destination = arguments[:destination]
     raise ArgumentError, 'Usage : rake "oots:messages[répertoire,oots-edm:vX.Y]"' if destination.blank?
 

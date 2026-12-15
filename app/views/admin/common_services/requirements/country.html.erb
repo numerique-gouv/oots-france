@@ -22,11 +22,11 @@
   <p class="fr-col-12 fr-col-md-8"><em><%= @requirement.detail %></em></p>
 <% end %>
 
-<%= render CardComponent.new(title: wording.named_country(@country), dense: true) do |carte| %>
+<%= render CardComponent.new(title: wording.named_country(@country), dense: true) do |card| %>
   <%= t('admin.common_services.requirements.card_html',
         requirement: @requirement.display_name, country: wording.in_country(@country)) %>
 
-  <% carte.with_list do %>
+  <% card.with_list do %>
     <%= render 'admin/common_services/evidence_type_lists', lists: @lists, requirement: @requirement %>
   <% end %>
 <% end %>

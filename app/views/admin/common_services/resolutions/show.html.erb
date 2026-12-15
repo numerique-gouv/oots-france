@@ -46,7 +46,7 @@
   <%# A step that returned nothing is where the chain stopped: its alert is
       read in its place, not at the head of the page, or nothing would say
       which of the three failed. %>
-  <% arret = capture do %>
+  <% stop = capture do %>
     <% if @lookup.failure? %>
       <%= dsfr_alert(type: :warning,
             title: t("interactors.failures.#{@lookup.error[:key]}"),
@@ -58,7 +58,7 @@
 
   <%# The asymmetry this page exists to make visible: the procedure is ours,
       the evidence types belong to the country queried. %>
-  <%= render CardComponent.new(title: t('admin.common_services.resolutions.show.requirements.title'), heading_level: 2, dense: true) do |etape| %>
+  <%= render CardComponent.new(title: t('admin.common_services.resolutions.show.requirements.title'), heading_level: 2, dense: true) do |step| %>
     <%= t('admin.common_services.resolutions.show.requirements.lead_html',
           country: link_to(wording.named_country(Declaration::COUNTRY),
             admin_common_services_country_procedures_path(Declaration::COUNTRY)),
@@ -66,9 +66,9 @@
             admin_common_services_procedure_path(@question.procedure_code))) %>
     <%= render InterfaceBadgeComponent.new(version: interface_of(:requirements, Declaration::COUNTRY)) %>
 
-    <% etape.with_list do %>
+    <% step.with_list do %>
       <% if @lookup.requirements.blank? %>
-        <%= arret %>
+        <%= stop %>
       <% else %>
         <ul class="entry-list">
           <% @lookup.requirements.each do |requirement| %>
@@ -104,15 +104,15 @@
 
   <% if @lookup.requirement %>
     <%= render CardComponent.new(title: t('admin.common_services.resolutions.show.evidence_types.title'),
-          heading_level: 2, dense: true) do |etape| %>
+          heading_level: 2, dense: true) do |step| %>
       <%= t('admin.common_services.resolutions.show.evidence_types.lead_html',
             country: link_to(wording.named_country(@question.country),
               admin_common_services_country_procedures_path(@question.country))) %>
       <%= render InterfaceBadgeComponent.new(version: interface_of(:evidence_types, @question.country)) %>
 
-      <% etape.with_list do %>
+      <% step.with_list do %>
         <% if @lookup.evidence_type_lists.blank? %>
-          <%= arret %>
+          <%= stop %>
         <% else %>
           <ul class="entry-list">
             <% @lookup.evidence_type_lists.select(&:no_match?).each do |list| %>
@@ -157,15 +157,15 @@
   <% end %>
 
   <% if @lookup.evidence_type %>
-    <%= render CardComponent.new(title: t('admin.common_services.resolutions.show.providers.title'), heading_level: 2, dense: true) do |etape| %>
+    <%= render CardComponent.new(title: t('admin.common_services.resolutions.show.providers.title'), heading_level: 2, dense: true) do |step| %>
       <%= t('admin.common_services.resolutions.show.providers.lead_html',
             country: link_to(wording.named_country(@question.country),
               admin_common_services_country_procedures_path(@question.country))) %>
       <%= render InterfaceBadgeComponent.new(version: interface_of(:data_services, @question.country)) %>
 
-      <% etape.with_list do %>
+      <% step.with_list do %>
         <% if @lookup.data_services.blank? %>
-          <%= arret %>
+          <%= stop %>
         <% else %>
           <ul class="entry-list">
             <% @lookup.data_services.flat_map(&:providers).each do |provider| %>

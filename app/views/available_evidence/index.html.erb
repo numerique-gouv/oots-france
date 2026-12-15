@@ -30,8 +30,8 @@
       <% publishing = @publishing[requirement] %>
       <div data-filter-keys="<%= publishing.join(' ') %>">
         <%= render CardComponent.new(title: requirement.display_name, dense: true, clickable: true, whole: true,
-              href: available_evidence_path(requirement.uuid)) do |carte| %>
-          <% carte.with_list do %>
+              href: available_evidence_path(requirement.uuid)) do |card| %>
+          <% card.with_list do %>
             <% if publishing.empty? %>
               <p class="fr-mb-0"><%= t('available_evidence.index.nobody') %></p>
             <% else %>

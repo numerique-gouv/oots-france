@@ -11,8 +11,8 @@
 <div id="exigences-satisfaites">
   <% @published.each do |requirement, lists| %>
     <div>
-      <%= render CardComponent.new(title: requirement.display_name, heading_level: 2, dense: true) do |carte| %>
-        <% carte.with_list do %>
+      <%= render CardComponent.new(title: requirement.display_name, heading_level: 2, dense: true) do |card| %>
+        <% card.with_list do %>
           <%= render 'admin/common_services/evidence_type_lists', lists:, requirement: %>
         <% end %>
       <% end %>
