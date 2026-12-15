@@ -27,7 +27,7 @@ Lu pour dimensionner un lot, ou quand un skill a besoin d'un ordre de grandeur. 
 | OOTS-189 | plan puis livraison | 1,81 M |
 | OOTS-180 | cinq invocations, quatre passes de revue | **5,60 M** |
 
-**Retiens ~1,6 M pour un ticket qui converge en une ou deux passes, et jusqu'à 5,6 M quand la revue mord** — quatre passes, un bloquant réel, un rebase. La planification en est la part la plus légère (0,1 à 0,2 M) ; la dépense est dans les passes de revue et dans la queue de `ship-plan`.
+**Retiens ~1,6 M pour un ticket qui converge en une ou deux passes, et jusqu'à 5,6 M quand la revue demande plusieurs passes** : quatre passes, un bloquant réel, un rebase. La planification en est la part la plus légère (0,1 à 0,2 M) ; la dépense est dans les passes de revue et dans la queue de `ship-plan`.
 
 **Écrire un ticket coûte à peu près ce que coûte le livrer** : mesuré le 2026-09-09, 1,66 à 1,86 M pour une passe de `spec-nerd`, sous-agents compris — et une passe écrit un ticket, parfois quatre. C'est pourquoi le `spec-nerd` du § 5 bis se compte comme un ouvrier de plus dans le budget d'un lot.
 
