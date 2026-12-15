@@ -56,16 +56,31 @@ RSpec.describe 'scripts/update_server.sh' do
   # empties the name of the image to keep: the run stops on the check that
   # names it, before recording a departure the rollback could not lead to.
   it 'ne consigne aucun départ quand les fichiers d’environnement sont incomplets' do
-    write('scripts/check_environment.sh', "#!/bin/sh\necho 'MOT_DE_PASSE_BASE_DE_DONNEES manque' >&2\nexit 1\n")
+    write('scripts/check_environment.sh', "#!/bin/sh\necho 'DATABASE_PASSWORD manque' >&2\nexit 1\n")
     a = commit('A')
     commit('B')
 
     output, status = update(departure: a)
 
     expect(status).not_to be_success
-    expect(output).to include('MOT_DE_PASSE_BASE_DE_DONNEES manque')
+    expect(output).to include('DATABASE_PASSWORD manque')
     expect(File).not_to exist(path('sauvegardes/.mise-a-jour'))
     expect(docker_calls.grep(/tag|config --images/)).to be_empty
+  end
+
+  it 's’arrête avant d’arrêter les services quand .env.oots porte encore URL_OOTS_FRANCE, en nommant OOTS_FRANCE_URL' do
+    FileUtils.cp(File.join(ServerScriptSandbox::REPOSITORY, 'scripts/check_environment.sh'), path('scripts'))
+    write('.env.oots.template', "OOTS_FRANCE_URL=http://localhost:3000\n")
+    write('.env.oots', "URL_OOTS_FRANCE=http://localhost:3000\n")
+    a = commit('A')
+    commit('B')
+
+    output, status = update(departure: a)
+
+    expect(status).not_to be_success
+    expect(output).to include('OOTS_FRANCE_URL')
+    expect(docker_calls.grep(/ stop |compose build|compose up/)).to be_empty
+    expect(File).not_to exist(path('sauvegardes/.mise-a-jour'))
   end
 
   it 'construit pour un serveur l’image sans navigateur ni compilateur' do
@@ -75,7 +90,7 @@ RSpec.describe 'scripts/update_server.sh' do
     output, status = update
 
     expect(status).to be_success, output
-    expect(docker_calls.each_cons(2)).to include(['compose build web', 'CIBLE_IMAGE=production'])
+    expect(docker_calls.each_cons(2)).to include(['compose build web', 'IMAGE_TARGET=production'])
   end
 
   it 'construit ailleurs l’image d’un poste' do
@@ -84,7 +99,7 @@ RSpec.describe 'scripts/update_server.sh' do
     output, status = update
 
     expect(status).to be_success, output
-    expect(docker_calls.each_cons(2)).to include(['compose build web', 'CIBLE_IMAGE='])
+    expect(docker_calls.each_cons(2)).to include(['compose build web', 'IMAGE_TARGET='])
   end
 
   it 'ne se dit pas terminée quand worker ne tourne pas après le redémarrage' do
@@ -167,7 +182,7 @@ RSpec.describe 'scripts/update_server.sh' do
       output, status = migrate(FAUX_PREPARE_ECHOUE: '1')
 
       expect(status).not_to be_success
-      expect(output).to include('Échouée : 20261204000000', 'make restore SAUVEGARDE=2026-12-01T000000', 'make rollback')
+      expect(output).to include('Échouée : 20261204000000', 'make restore BACKUP=2026-12-01T000000', 'make rollback')
       expect(state).to include('SAUVEGARDE' => '2026-12-01T000000')
       expect(docker_calls.grep(/compose up .*web/)).to be_empty
     end
@@ -179,7 +194,7 @@ RSpec.describe 'scripts/update_server.sh' do
 
       taken = Dir.children(path('sauvegardes')).grep(/\A\d/).first
       expect(state).to include('SAUVEGARDE' => taken)
-      expect(output).to include("make restore SAUVEGARDE=#{taken}")
+      expect(output).to include("make restore BACKUP=#{taken}")
     end
   end
 
@@ -252,7 +267,7 @@ RSpec.describe 'scripts/update_server.sh' do
       output, status = upgrade(FAUX_STATUT_ILLISIBLE: '1')
 
       expect(status).not_to be_success
-      expect(output).to include('après la montée', 'PostgreSQL 19', 'make restore SAUVEGARDE=')
+      expect(output).to include('après la montée', 'PostgreSQL 19', 'make restore BACKUP=')
       expect(output).not_to include('rien n\'a été arrêté')
     end
 
@@ -271,7 +286,7 @@ RSpec.describe 'scripts/update_server.sh' do
       output, status = update(departure:, FAUX_VERSION_CLUSTER: '19', FAUX_EN_ATTENTE: '20261204000000', FAUX_PREPARE_ECHOUE: '1')
 
       expect(status).not_to be_success
-      expect(output).to include('make restore SAUVEGARDE=2026-12-01T000000', 'Corriger en avant')
+      expect(output).to include('make restore BACKUP=2026-12-01T000000', 'Corriger en avant')
       expect(output).not_to include('     make rollback')
       expect(index_of(/-c mv /)).to be_nil
     end

@@ -10,7 +10,7 @@ Node 20.19 ou plus récent ; une seule dépendance, `jose`. Les gestionnaires so
 ## Démarrage rapide
 
 ```sh
-npx oots-france cle        # engendre la clé P-256 et l'écrit dans .env, sous OOTS_CLE_SIGNATURE
+npx oots-france cle        # engendre la clé P-256 et l'écrit dans .env, sous OOTS_SIGNING_KEY
 ```
 
 ```js
@@ -19,7 +19,7 @@ import { ootsFrance } from '@oots-france/serveur'
 const oots = ootsFrance({
   adresse: process.env.OOTS_FRANCE_URL,          // l'adresse du déploiement, l'`aud` de vos jetons
   siret: process.env.OOTS_SIRET,                  // celui de votre inscription, l'`iss` de vos jetons
-  cleSignature: process.env.OOTS_CLE_SIGNATURE,  // JWK P-256 privée, en objet ou en JSON
+  cleSignature: process.env.OOTS_SIGNING_KEY,  // JWK P-256 privée, en objet ou en JSON
 })
 
 app.get('/auth/cles_publiques', oots.clesPubliques())
@@ -55,8 +55,8 @@ Placez la route de jeton derrière la session de votre portail : c'est elle qui 
 
 ## Les commandes
 
-- `oots-france cle` écrit la clé dans le `.env` du répertoire courant, qu'elle crée au besoin, et affiche son `kid`. Elle refuse si `.env` porte déjà `OOTS_CLE_SIGNATURE` : une clé publiée ne se remplace pas sans casser l'inscription.
-- `oots-france verifier --cles <url>` lit `OOTS_FRANCE_URL`, `OOTS_SIRET` et `OOTS_CLE_SIGNATURE` dans l'environnement ou dans `.env` (`--adresse` et `--siret` les remplacent), puis dit, ligne par ligne, si la clé publique est publiée à cette adresse, puis si OOTS-France connaît le SIRET et vérifie un jeton signé de cette clé. Elle lit pour cela l'état d'un échange qui ne peut pas exister, et n'émet aucune demande. Code de sortie `1` au premier échec.
+- `oots-france cle` écrit la clé dans le `.env` du répertoire courant, qu'elle crée au besoin, et affiche son `kid`. Elle refuse si `.env` porte déjà `OOTS_SIGNING_KEY` : une clé publiée ne se remplace pas sans casser l'inscription.
+- `oots-france verifier --cles <url>` lit `OOTS_FRANCE_URL`, `OOTS_SIRET` et `OOTS_SIGNING_KEY` dans l'environnement ou dans `.env` (`--adresse` et `--siret` les remplacent), puis dit, ligne par ligne, si la clé publique est publiée à cette adresse, puis si OOTS-France connaît le SIRET et vérifie un jeton signé de cette clé. Elle lit pour cela l'état d'un échange qui ne peut pas exister, et n'émet aucune demande. Code de sortie `1` au premier échec.
 
 ## Les exemples et les tests
 

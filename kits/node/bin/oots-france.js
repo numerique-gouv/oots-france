@@ -8,7 +8,7 @@ import { DELAI_DE_REPONSE } from '../src/jeu-de-cles.js'
 import { ootsFrance } from '../src/oots-france.js'
 
 const FICHIER = '.env'
-const VARIABLE = 'OOTS_CLE_SIGNATURE'
+const VARIABLE = 'OOTS_SIGNING_KEY'
 
 const USAGE = `Usage :
   oots-france cle                      engendre la clé de signature et l'écrit dans .env

@@ -12,10 +12,10 @@ namespace :oots do
     # bare runner, with no gateway and no environment file, and needs nothing but
     # the structure of the messages. A real configuration, where there is one,
     # wins.
-    ENV['IDENTIFIANT_EXPEDITEUR_DOMIBUS'] ||= 'AP_FR_01'
-    ENV['IDENTIFIANT_FOURNISSEUR_FRANCAIS'] ||= '00000000000001'
-    ENV['TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS'] ||= 'urn:cef.eu:names:identifier:EAS:0009'
-    ENV['NOM_FOURNISSEUR_FRANCAIS'] ||= 'Direction interministérielle du numérique'
+    ENV['DOMIBUS_SENDER_ID'] ||= 'AP_FR_01'
+    ENV['FRENCH_PROVIDER_ID'] ||= '00000000000001'
+    ENV['FRENCH_PROVIDER_ID_SCHEME'] ||= 'urn:cef.eu:names:identifier:EAS:0009'
+    ENV['FRENCH_PROVIDER_NAME'] ||= 'Direction interministérielle du numérique'
 
     Oots::SpecimenMessages.new(destination, specification:).write_all
     puts "Messages #{specification} écrits dans #{destination}"

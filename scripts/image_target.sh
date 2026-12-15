@@ -5,5 +5,5 @@
 # that a server already installed gets it on its next `make update` with
 # nothing added to its `.env`.
 if grep -qs '^RAILS_ENV=production' .env.oots; then
-  export CIBLE_IMAGE=production
+  export IMAGE_TARGET=production
 fi

@@ -23,7 +23,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       // On a port the system hands out, which the example announces.
       processus = spawn(process.execPath, [new URL(`../exemples/${exemple}/serveur.js`, import.meta.url).pathname], {
         env: { PATH: process.env.PATH, PORT: '0', OOTS_FRANCE_URL: faux.adresse, OOTS_SIRET: SIRET,
-               OOTS_CLE_SIGNATURE: JSON.stringify(await engendrerCleSignature()) },
+               OOTS_SIGNING_KEY: JSON.stringify(await engendrerCleSignature()) },
         stdio: ['ignore', 'pipe', 'inherit'],
       })
       const [ligne] = await once(processus.stdout, 'data')

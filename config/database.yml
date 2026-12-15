@@ -6,21 +6,21 @@
 #
 # `web` and `worker` connect with the restricted application role, which the
 # engine refuses `UPDATE` on the exchange log: `bin/database_role`, which they
-# alone source, raises `CONNEXION_APPLICATIVE_BASE_DE_DONNEES` when the role is
+# alone source, raises `APPLICATION_DATABASE_CONNECTION` when the role is
 # declared. Everything else — the schema tasks above all — connects as the
 # owner, the only role that can do DDL.
 default: &default
   adapter: postgresql
   encoding: unicode
   max_connections: <%= ENV.fetch('RAILS_MAX_THREADS', 5) %>
-  host: <%= ENV.fetch('HOTE_BASE_DE_DONNEES', 'localhost') %>
-  port: <%= ENV.fetch('PORT_BASE_DE_DONNEES', 5432) %>
-<% if ENV['CONNEXION_APPLICATIVE_BASE_DE_DONNEES'] %>
-  username: <%= ENV.fetch('UTILISATEUR_APPLICATIF_BASE_DE_DONNEES') %>
-  password: <%= ENV.fetch('MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES') %>
+  host: <%= ENV.fetch('DATABASE_HOST', 'localhost') %>
+  port: <%= ENV.fetch('DATABASE_PORT', 5432) %>
+<% if ENV['APPLICATION_DATABASE_CONNECTION'] %>
+  username: <%= ENV.fetch('APPLICATION_DATABASE_USERNAME') %>
+  password: <%= ENV.fetch('APPLICATION_DATABASE_PASSWORD') %>
 <% else %>
   username: oots_france
-  password: <%= ENV.fetch('MOT_DE_PASSE_BASE_DE_DONNEES', 'oots_france') %>
+  password: <%= ENV.fetch('DATABASE_PASSWORD', 'oots_france') %>
 <% end %>
 
 development:

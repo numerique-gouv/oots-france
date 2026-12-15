@@ -8,30 +8,30 @@
 module Settings
   # Absent or blank, these leave the application unable to answer anything.
   REQUIRED = %w[
-    IDENTIFIANT_FOURNISSEUR_FRANCAIS
-    TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS
-    NOM_FOURNISSEUR_FRANCAIS
-    URL_OOTS_FRANCE
-    CLE_PRIVEE_JWK_EN_BASE64
-    CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64
-    CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64
-    CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64
-    URL_BASE_DOMIBUS
-    MOT_DE_PASSE_API_REST
-    IDENTIFIANT_EXPEDITEUR_DOMIBUS
-    MOT_DE_PASSE_NOTIFICATION_DOMIBUS
-    ENVIRONNEMENT_SERVICES_COMMUNS
-    CLE_CHIFFREMENT_JOURNAL
-    CLE_CHIFFREMENT_DETERMINISTE_JOURNAL
-    SEL_DERIVATION_CLES_JOURNAL
-    URL_API_PARTICULIER
-    JETON_API_PARTICULIER
+    FRENCH_PROVIDER_ID
+    FRENCH_PROVIDER_ID_SCHEME
+    FRENCH_PROVIDER_NAME
+    OOTS_FRANCE_URL
+    PRIVATE_KEY_JWK_BASE64
+    DELIVERY_SIGNING_KEY_JWK_BASE64
+    FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64
+    DEMO_SIGNING_KEY_JWK_BASE64
+    DOMIBUS_BASE_URL
+    DOMIBUS_PASSWORD
+    DOMIBUS_SENDER_ID
+    GATEWAY_NOTIFICATION_PASSWORD
+    COMMON_SERVICES_ENVIRONMENT
+    AUDIT_TRAIL_PRIMARY_KEY
+    AUDIT_TRAIL_DETERMINISTIC_KEY
+    AUDIT_TRAIL_KEY_DERIVATION_SALT
+    API_PARTICULIER_URL
+    API_PARTICULIER_TOKEN
   ].freeze
 
   # What keeps the requesting side shut until the system is homologated — a
   # decision of this deployment, which no chapter names: left empty it stays
   # shut, and only `true` opens it.
-  EVIDENCE_REQUEST_SWITCH = 'AVEC_REQUETE_PIECE_JUSTIFICATIVE'.freeze
+  EVIDENCE_REQUEST_SWITCH = 'EVIDENCE_REQUEST_ENABLED'.freeze
 
   # The only two key management algorithms FranceConnect+ encrypts an ID Token
   # and a UserInfo response with, each paired with `A256GCM`. `Settings::Contract`
@@ -51,12 +51,12 @@ module Settings
   # The two keys this deployment signs with, each held to `SIGNING_CURVE`: the
   # delivery of the evidence to a service provider, and the beneficiary token
   # the demonstration procedure emits.
-  SIGNING_KEYS = %w[CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64].freeze
+  SIGNING_KEYS = %w[DELIVERY_SIGNING_KEY_JWK_BASE64 DEMO_SIGNING_KEY_JWK_BASE64].freeze
 
   # The restricted role `web` and `worker` connect with. Optional, but paired.
   APPLICATION_DATABASE_ROLE = {
-    username: 'UTILISATEUR_APPLICATIF_BASE_DE_DONNEES',
-    password: 'MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES',
+    username: 'APPLICATION_DATABASE_USERNAME',
+    password: 'APPLICATION_DATABASE_PASSWORD',
   }.freeze
 
   # The FranceConnect+ a deployment may declare, in the order the home page of
@@ -71,10 +71,10 @@ module Settings
   # The names say which of the two they declare, so that editing the file cannot
   # fill half of one with half of the other.
   FRANCE_CONNECT = {
-    'real' => { issuer: 'URL_VRAI_FRANCE_CONNECT',
-                client_id: 'IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT',
-                client_secret: 'SECRET_CLIENT_VRAI_FRANCE_CONNECT' },
-    'fake' => { issuer: 'URL_FAUX_FRANCE_CONNECT' },
+    'real' => { issuer: 'REAL_FRANCE_CONNECT_ISSUER',
+                client_id: 'REAL_FRANCE_CONNECT_CLIENT_ID',
+                client_secret: 'REAL_FRANCE_CONNECT_CLIENT_SECRET' },
+    'fake' => { issuer: 'FAKE_FRANCE_CONNECT_ISSUER' },
   }.freeze
 
   FAKE_FRANCE_CONNECT_CREDENTIALS = {
@@ -83,7 +83,7 @@ module Settings
   }.freeze
 
   # The staging of API Particulier, the address `.env.oots.template` gives
-  # `URL_API_PARTICULIER`: a deployment joining any other reads real people's
+  # `API_PARTICULIER_URL`: a deployment joining any other reads real people's
   # data, which is what `Settings::Contract` calls production. The two scripts
   # judging the same, `scripts/check_secrets.sh` and `scripts/setup_server.sh`,
   # read it in the template instead.
@@ -96,25 +96,25 @@ module Settings
   # declaration begun and left unfinished.
   # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/implementation_technique
   PROCONNECT = {
-    issuer: 'URL_PROCONNECT',
-    client_id: 'IDENTIFIANT_CLIENT_PROCONNECT',
-    client_secret: 'SECRET_CLIENT_PROCONNECT',
+    issuer: 'PROCONNECT_ISSUER',
+    client_id: 'PROCONNECT_CLIENT_ID',
+    client_secret: 'PROCONNECT_CLIENT_SECRET',
   }.freeze
 
   # The email domains whose agents the console admits, separated by commas.
   # ProConnect filters nothing on a service provider's behalf: « c'est à vous de
   # vérifier si l'utilisateur authentifié a le droit d'accéder à votre service ».
   # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/restriction_acces
-  AGENT_DOMAINS = 'DOMAINES_AGENTS_PROCONNECT'.freeze
+  AGENT_DOMAINS = 'PROCONNECT_AGENT_DOMAINS'.freeze
 
   # The docker service name the gateway notifies under, a host and not a
-  # variable: scripts/configure_domibus.sh composes its `URL_NOTIFICATION` so.
+  # variable: scripts/configure_domibus.sh composes its `NOTIFICATION_URL` so.
   GATEWAY_NOTIFICATION_HOST = 'web'.freeze
 
   # Optional, one per Common Service, keyed by the name `CommonServicesInstance` uses.
   COMMON_SERVICES_BASE_URLS = {
-    'eb' => 'URL_BASE_EVIDENCE_BROKER',
-    'dsd' => 'URL_BASE_DATA_SERVICE_DIRECTORY',
+    'eb' => 'EVIDENCE_BROKER_BASE_URL',
+    'dsd' => 'DATA_SERVICE_DIRECTORY_BASE_URL',
   }.freeze
 
   class << self
@@ -124,23 +124,23 @@ module Settings
 
     def french_provider_identity
       {
-        id: required('IDENTIFIANT_FOURNISSEUR_FRANCAIS'), type_id: required('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS'),
-        name: required('NOM_FOURNISSEUR_FRANCAIS'),
+        id: required('FRENCH_PROVIDER_ID'), type_id: required('FRENCH_PROVIDER_ID_SCHEME'),
+        name: required('FRENCH_PROVIDER_NAME'),
       }
     end
 
     # API Particulier, which France reads the student status from: where it
     # answers, and the token — the staging's public one, or the one DataPass
     # delivered for another address.
-    def api_particulier_url = required('URL_API_PARTICULIER').delete_suffix('/')
+    def api_particulier_url = required('API_PARTICULIER_URL').delete_suffix('/')
 
-    def api_particulier_token = required('JETON_API_PARTICULIER')
+    def api_particulier_token = required('API_PARTICULIER_TOKEN')
 
     # Where this deployment answers, and the origin the three addresses declared
     # to FranceConnect+ are built on. Read here and never from the request: the
     # portal refuses a `redirect_uri` it was not given, so one derived from a
     # `Host` header would fail on the header an attacker sets, and only there.
-    def oots_france_url = required('URL_OOTS_FRANCE').delete_suffix('/')
+    def oots_france_url = required('OOTS_FRANCE_URL').delete_suffix('/')
 
     # The local loop and continuous integration, whose stack serves itself and
     # its fake requester in `http://`: there, what a correspondent declares in
@@ -200,28 +200,28 @@ module Settings
       ENV.fetch(AGENT_DOMAINS, '').split(',').map { |domain| domain.strip.downcase }.reject(&:empty?)
     end
 
-    def private_key_jwk = decode_jwk('CLE_PRIVEE_JWK_EN_BASE64')
+    def private_key_jwk = decode_jwk('PRIVATE_KEY_JWK_BASE64')
 
     # The key the delivery of the evidence is signed with, which
     # `/auth/cles_publiques` publishes beside the one above: one decrypts what a
     # service provider sends, this one signs what it receives. An EC key on
     # P-256, `DeliverySignature` signing in ES256.
-    def delivery_signing_key_jwk = decode_jwk('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64')
+    def delivery_signing_key_jwk = decode_jwk('DELIVERY_SIGNING_KEY_JWK_BASE64')
 
     # Distinct from `private_key_jwk`, and not by accident: that one opens the
     # beneficiary token a French service provider encrypts for this component,
     # this one opens what FranceConnect+ encrypts for the demonstration
     # procedure. Two interfaces, two correspondents, two keys.
-    def france_connect_private_key_jwk = decode_jwk('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64')
+    def france_connect_private_key_jwk = decode_jwk('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64')
 
     # The key the demonstration procedure signs the beneficiary token it emits
     # with, which this component then opens as it opens any requester's. An EC
     # key, `BeneficiaryToken` admitting ES256 and nothing else.
-    def demo_signing_key_jwk = decode_jwk('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64')
+    def demo_signing_key_jwk = decode_jwk('DEMO_SIGNING_KEY_JWK_BASE64')
 
     # Whether a production request may name this `Host`: the host of
-    # URL_OOTS_FRANCE, or the docker service name the gateway notifies under
-    # (`URL_NOTIFICATION` of scripts/configure_domibus.sh) and, without TLS, the
+    # OOTS_FRANCE_URL, or the docker service name the gateway notifies under
+    # (`NOTIFICATION_URL` of scripts/configure_domibus.sh) and, without TLS, the
     # worker delivers the demonstration's evidence to. Any other is refused by
     # `ActionDispatch::HostAuthorization`.
     def permitted_host?(host)
@@ -229,7 +229,7 @@ module Settings
     end
 
     # `acc` or `prod`: the segment of the NAPTR name chapter 3.4 publishes.
-    def common_services_environment = required('ENVIRONNEMENT_SERVICES_COMMUNS')
+    def common_services_environment = required('COMMON_SERVICES_ENVIRONMENT')
 
     # Chapter 3.4 publishes the address of an instance as a NAPTR record, which
     # a deployment answering elsewhere — a caching proxy — has no way of being
@@ -243,9 +243,9 @@ module Settings
     # remains the guard — `config.ru` refuses to serve without the three.
     def audit_trail_encryption
       {
-        primary_key: optional('CLE_CHIFFREMENT_JOURNAL'),
-        deterministic_key: optional('CLE_CHIFFREMENT_DETERMINISTE_JOURNAL'),
-        key_derivation_salt: optional('SEL_DERIVATION_CLES_JOURNAL'),
+        primary_key: optional('AUDIT_TRAIL_PRIMARY_KEY'),
+        deterministic_key: optional('AUDIT_TRAIL_DETERMINISTIC_KEY'),
+        key_derivation_salt: optional('AUDIT_TRAIL_KEY_DERIVATION_SALT'),
       }
     end
 
@@ -261,35 +261,35 @@ module Settings
       APPLICATION_DATABASE_ROLE.transform_values { |name| required(name) }
     end
 
-    def domibus_base_url = required('URL_BASE_DOMIBUS')
+    def domibus_base_url = required('DOMIBUS_BASE_URL')
 
     # The password of `DomibusClient::LOGIN`, ours for calling the gateway.
-    def domibus_password = required('MOT_DE_PASSE_API_REST')
+    def domibus_password = required('DOMIBUS_PASSWORD')
 
     # The password Domibus puts on the calls it makes *to us*, configured on the
     # gateway under `wsplugin.push.auth.password` beside
     # `DomibusNotificationsController::LOGIN`. Distinct from the one above: the
     # two directions authenticate separately.
-    def gateway_notification_password = required('MOT_DE_PASSE_NOTIFICATION_DOMIBUS')
+    def gateway_notification_password = required('GATEWAY_NOTIFICATION_PASSWORD')
 
     # The identifier of France's access point, named under `AccessPoint::SCHEME`.
-    def domibus_sender_id = required('IDENTIFIANT_EXPEDITEUR_DOMIBUS')
+    def domibus_sender_id = required('DOMIBUS_SENDER_ID')
 
     # The Common Services LCM access point, as the PMode loaded writes it:
     # « CS-LCM-AP » in chapter 3.6.3 §3.6, and one party for the UAT and another
     # for acceptance. Outside REQUIRED, as every setting of the LCM is: a
     # deployment that publishes nothing need not set them, and what submits —
     # `declaration:submit`, the evidence type form — reads them as it sends.
-    def lcm_party = required('IDENTIFIANT_PARTIE_LCM')
+    def lcm_party = required('LCM_PARTY')
 
     # The `originalSender` of a submission, « the identifier of the competent
     # Member State authority », under one of the two schemes §3.6 admits.
     def lcm_authority
-      name = 'TYPE_IDENTIFIANT_AUTORITE_LCM'
+      name = 'LCM_AUTHORITY_ID_SCHEME'
       scheme = required(name)
       raise ConfigurationError, I18n.t('lib.settings.lcm_authority_scheme', name:, value: scheme) unless IdentifierScheme.agent_scheme?(scheme)
 
-      { id: required('IDENTIFIANT_AUTORITE_LCM'), type_id: scheme }
+      { id: required('LCM_AUTHORITY_ID'), type_id: scheme }
     end
 
     private

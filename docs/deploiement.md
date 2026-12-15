@@ -13,7 +13,7 @@
 > | le profil TLS des connexions sortantes | [securite_transport.md](securite_transport.md) |
 
 > [!IMPORTANT]
-> **Ce déploiement n'est pas la production française**, dont la configuration (Ansible, durcissement système, passerelle raccordée à la PKI eDelivery) vit hors de ce dépôt. Le système n'est pas homologué : `AVEC_REQUETE_PIECE_JUSTIFICATIVE` ne s'ouvre que sur un serveur de test, et jamais sur des données réelles.
+> **Ce déploiement n'est pas la production française**, dont la configuration (Ansible, durcissement système, passerelle raccordée à la PKI eDelivery) vit hors de ce dépôt. Le système n'est pas homologué : `EVIDENCE_REQUEST_ENABLED` ne s'ouvre que sur un serveur de test, et jamais sur des données réelles.
 
 ## Ce qu'un serveur fait, et ce qu'il ne fait pas encore
 
@@ -21,7 +21,7 @@ La composition livrée installe tout sur une seule machine : l'application (`web
 
 Trois choses restent hors de sa portée, chacune documentée ailleurs :
 
-- **Le vrai FranceConnect+.** La démarche de démonstration s'identifie sur le faux FranceConnect+ du dépôt, que ce serveur lance avec la pile, en HTTP, sur des identités de test — de quoi montrer la démarche, rien de plus. Le faux se déclare par sa seule adresse, `URL_FAUX_FRANCE_CONNECT`, ses identifiants étant des constantes du code ; le vrai se déclare **à côté** de lui, par ses trois variables à lui (`URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT`, `SECRET_CLIENT_VRAI_FRANCE_CONNECT`) : l'accueil de la démarche offre alors une carte par FranceConnect+ déclaré, et montrer le parcours sur des identités de test puis l'éprouver contre le bac à sable ne demande pas de reconfigurer le serveur entre les deux. [eidas_context.md](eidas_context.md#les-adresses-que-ce-dépôt-déclarera) dit quoi déclarer auprès de FranceConnect+.
+- **Le vrai FranceConnect+.** La démarche de démonstration s'identifie sur le faux FranceConnect+ du dépôt, que ce serveur lance avec la pile, en HTTP, sur des identités de test — de quoi montrer la démarche, rien de plus. Le faux se déclare par sa seule adresse, `FAKE_FRANCE_CONNECT_ISSUER`, ses identifiants étant des constantes du code ; le vrai se déclare **à côté** de lui, par ses trois variables à lui (`REAL_FRANCE_CONNECT_ISSUER`, `REAL_FRANCE_CONNECT_CLIENT_ID`, `REAL_FRANCE_CONNECT_CLIENT_SECRET`) : l'accueil de la démarche offre alors une carte par FranceConnect+ déclaré, et montrer le parcours sur des identités de test puis l'éprouver contre le bac à sable ne demande pas de reconfigurer le serveur entre les deux. [eidas_context.md](eidas_context.md#les-adresses-que-ce-dépôt-déclarera) dit quoi déclarer auprès de FranceConnect+.
 - **Un autre État membre.** Tant que [le raccordement à l'acceptation](#raccorder-la-passerelle-à-lacceptation) n'a pas été joué, la passerelle dialogue avec elle-même : certificats auto-signés, PMode à une seule partie sur `localhost` (voir [domibus_context.md](domibus_context.md#le-pmode-dexemple)). Et il faut un `nginx` qui mandate `/domibus/services/msh` — le [gabarit](../nginx.template/conf/nginx.conf) ne mandate que `web`.
 - **Être trouvé.** La France est inscrite à l'Evidence Broker et au Data Service Directory de l'acceptation sous `AP_FR_01`, mais ce point d'accès est la passerelle de démonstration : [reste_à_faire.md](reste_à_faire.md) tient l'état de ce raccordement.
 
@@ -88,18 +88,18 @@ systemctl restart docker
 
 ```sh
 $ git clone https://github.com/numerique-gouv/oots-france.git && cd oots-france
-$ URL_OOTS_FRANCE=https://<domaine> scripts/setup_server.sh
+$ OOTS_FRANCE_URL=https://<domaine> scripts/setup_server.sh
 ```
 
-Le script écrit `.env` et `.env.oots`, et ne demande presque rien : il **engendre lui-même chaque secret qui s'engendre**, pose `RAILS_ENV=production` avec le `SECRET_KEY_BASE` qui va avec, engendre les quatre clés JWK, et prend partout ailleurs la valeur que le template porte. Il exige `URL_OOTS_FRANCE`, faute de pouvoir le deviner : un `http://localhost:3000` rendrait injoignables les trois adresses que la démarche déclare à FranceConnect+, et rien ne le dirait avant la première authentification d'un usager. Il exige aussi le jeton d'API Particulier quand le déploiement joint une autre adresse que le staging ([§ 2](#2-ce-quon-lui-passe-en-plus)).
+Le script écrit `.env` et `.env.oots`, et ne demande presque rien : il **engendre lui-même chaque secret qui s'engendre**, pose `RAILS_ENV=production` avec le `SECRET_KEY_BASE` qui va avec, engendre les quatre clés JWK, et prend partout ailleurs la valeur que le template porte. Il exige `OOTS_FRANCE_URL`, faute de pouvoir le deviner : un `http://localhost:3000` rendrait injoignables les trois adresses que la démarche déclare à FranceConnect+, et rien ne le dirait avant la première authentification d'un usager. Il exige aussi le jeton d'API Particulier quand le déploiement joint une autre adresse que le staging ([§ 2](#2-ce-quon-lui-passe-en-plus)).
 
 > [!IMPORTANT]
-> **Une installation de production passe vide l'adresse du faux FranceConnect+, `URL_FAUX_FRANCE_CONNECT`**, sans quoi le script refuse de s'exécuter avant d'écrire quoi que ce soit — et l'application refuserait de démarrer. Est de production le déploiement qui passe `ENVIRONNEMENT_SERVICES_COMMUNS=prod`, ou une `URL_API_PARTICULIER` autre que le staging : le faux y laisserait un visiteur saisir à la main l'identité d'une personne réelle. Le vrai FranceConnect+ s'y déclare sur la même ligne de commande :
+> **Une installation de production passe vide l'adresse du faux FranceConnect+, `FAKE_FRANCE_CONNECT_ISSUER`**, sans quoi le script refuse de s'exécuter avant d'écrire quoi que ce soit — et l'application refuserait de démarrer. Est de production le déploiement qui passe `COMMON_SERVICES_ENVIRONMENT=prod`, ou une `API_PARTICULIER_URL` autre que le staging : le faux y laisserait un visiteur saisir à la main l'identité d'une personne réelle. Le vrai FranceConnect+ s'y déclare sur la même ligne de commande :
 >
 > ```sh
-> $ URL_OOTS_FRANCE=https://<domaine> ENVIRONNEMENT_SERVICES_COMMUNS=prod \
->     URL_FAUX_FRANCE_CONNECT= \
->     URL_VRAI_FRANCE_CONNECT=… IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT=… SECRET_CLIENT_VRAI_FRANCE_CONNECT=… \
+> $ OOTS_FRANCE_URL=https://<domaine> COMMON_SERVICES_ENVIRONMENT=prod \
+>     FAKE_FRANCE_CONNECT_ISSUER= \
+>     REAL_FRANCE_CONNECT_ISSUER=… REAL_FRANCE_CONNECT_CLIENT_ID=… REAL_FRANCE_CONNECT_CLIENT_SECRET=… \
 >     scripts/setup_server.sh
 > ```
 
@@ -107,11 +107,11 @@ Les secrets qu'il engendre sont ceux que [`scripts/secret_variables`](../scripts
 
 | Secret | Format | Générateur |
 | --- | --- | --- |
-| `MOT_DE_PASSE_API_REST` | 16 à 32 caractères, avec majuscule, minuscule, chiffre et caractère spécial — ce que Domibus exige d'un compte créé par son API REST | `echo "$(openssl rand -hex 6)Aa1!$(openssl rand -hex 6)"` |
-| `CLE_CHIFFREMENT_JOURNAL`, `CLE_CHIFFREMENT_DETERMINISTE_JOURNAL`, `SEL_DERIVATION_CLES_JOURNAL` | 32 caractères au moins | `openssl rand -hex 32` |
+| `DOMIBUS_PASSWORD` | 16 à 32 caractères, avec majuscule, minuscule, chiffre et caractère spécial — ce que Domibus exige d'un compte créé par son API REST | `echo "$(openssl rand -hex 6)Aa1!$(openssl rand -hex 6)"` |
+| `AUDIT_TRAIL_PRIMARY_KEY`, `AUDIT_TRAIL_DETERMINISTIC_KEY`, `AUDIT_TRAIL_KEY_DERIVATION_SALT` | 32 caractères au moins | `openssl rand -hex 32` |
 | `SECRET_KEY_BASE` | long, sans autre règle | `openssl rand -hex 64` |
-| `MOT_DE_PASSE_KEYSTORE_TRUSTSTORE` | sans espace | `openssl rand -hex 16` |
-| les autres mots de passe (bases — dont `MOT_DE_PASSE_BASE_DE_DONNEES`, celui du propriétaire de la base de l'application, sur sa seule ligne de `.env` —, rôle applicatif, et la notification, qui n'est qu'une propriété du plugin) | libres | `openssl rand -hex 16` |
+| `KEYSTORE_TRUSTSTORE_PASSWORD` | sans espace | `openssl rand -hex 16` |
+| les autres mots de passe (bases — dont `DATABASE_PASSWORD`, celui du propriétaire de la base de l'application, sur sa seule ligne de `.env` —, rôle applicatif, et la notification, qui n'est qu'une propriété du plugin) | libres | `openssl rand -hex 16` |
 
 Le mot de passe de la console Domibus n'y est pas : il ne vit pas dans un `.env*`, et se change à la main dans la console une fois la passerelle montée — [étape 3](#3-installer). Sa règle est celle de la première ligne.
 
@@ -123,14 +123,14 @@ Tout ce que le script n'engendre pas prend la valeur que son template porte — 
 
 | Variable | Ce qu'elle vaut sur un serveur |
 | --- | --- |
-| `IDENTIFIANT_FOURNISSEUR_FRANCAIS`, `TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS`, `NOM_FOURNISSEUR_FRANCAIS` | l'identifiant, son schéma et le nom du fournisseur que la France publie au Data Service Directory — sur le serveur d'acceptation `00000000-0000-0000-0000-000000000000`, `urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR` et « FR - Test Evidence Provider ». La réponse d'erreur les annonce, les justificatifs de test les nomment comme autorité émettrice, et la ligne `request_received` du journal les consigne ; une réponse de justificatif annonce le fournisseur que la requête nomme, et ces valeurs font concorder `request_received` et `response_sent` d'un même échange quand le requêteur désigne le fournisseur que la France publie |
-| `URL_FAUX_FRANCE_CONNECT` — `https://<sous-domaine>/api/v2` derrière le frontal, ou `http://<domaine>:<PORT_FAUX_FRANCE_CONNECT>/api/v2` sans lui | l'émetteur du faux doit être une seule adresse pour le navigateur de l'usager comme pour `web`, et `localhost` ne vaut que sur un poste. Derrière un frontal, le faux écoute `PORT_FAUX_FRANCE_CONNECT` et annonce l'adresse publique : le port reste fermé. Vidée avec ses deux identifiants, l'accueil de la démarche n'offre pas sa carte. **Vidée obligatoirement sur un déploiement de production** ([§ 1](#1-cloner-et-engendrer-les-fichiers-denvironnement)) : le démarrage et `make check-secrets` refusent le faux à côté de `ENVIRONNEMENT_SERVICES_COMMUNS=prod` ou d'une autre API Particulier que le staging |
-| `URL_VRAI_FRANCE_CONNECT`, `IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT`, `SECRET_CLIENT_VRAI_FRANCE_CONNECT` | l'*issuer* et les identifiants que FranceConnect+ a délivrés à ce déploiement, bac à sable ou production. Les trois ou aucune : un jeu à trous refuse le démarrage. `make check-secrets` refuse par ailleurs le vrai déclaré avec le secret que `.env.oots.template` publie pour le faux, celui-là étant public dans le dépôt |
-| `URL_PROCONNECT`, `IDENTIFIANT_CLIENT_PROCONNECT`, `SECRET_CLIENT_PROCONNECT` | l'*issuer* et les identifiants que ProConnect a délivrés à ce déploiement, intégration ou production ([espace_administration.md](espace_administration.md#déclarer-proconnect)). Les trois ou aucune ; aucune, ce que le template porte, l'application démarre et l'espace d'administration reste fermé |
-| `URL_API_PARTICULIER`, `JETON_API_PARTICULIER` | rien sur le serveur d'acceptation, qui joint comme un poste le staging d'[API Particulier](https://particulier.api.gouv.fr/developpeurs) avec son jeton public : c'est le seul environnement qui rend l'attestation PDF du statut étudiant, la production ignorant l'en-tête qui la demande tant qu'[apistration #671](https://github.com/datagouv/apistration/pull/671) n'est pas fusionnée. Le script n'exige alors pas le jeton, et `make check-secrets` admet le jeton public à côté de l'adresse du staging, et nulle part ailleurs. Un déploiement qui joindrait une autre adresse lui passe le jeton que DataPass lui a délivré, sans lequel le script refuse de s'exécuter ; une autre adresse fait aussi le déploiement de production, où le faux FranceConnect+ est refusé ([§ 1](#1-cloner-et-engendrer-les-fichiers-denvironnement)) |
-| `DOMAINES_AGENTS_PROCONNECT` | les domaines d'adresse des agents admis dans l'espace d'administration, `numerique.gouv.fr` par défaut |
+| `FRENCH_PROVIDER_ID`, `FRENCH_PROVIDER_ID_SCHEME`, `FRENCH_PROVIDER_NAME` | l'identifiant, son schéma et le nom du fournisseur que la France publie au Data Service Directory — sur le serveur d'acceptation `00000000-0000-0000-0000-000000000000`, `urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR` et « FR - Test Evidence Provider ». La réponse d'erreur les annonce, les justificatifs de test les nomment comme autorité émettrice, et la ligne `request_received` du journal les consigne ; une réponse de justificatif annonce le fournisseur que la requête nomme, et ces valeurs font concorder `request_received` et `response_sent` d'un même échange quand le requêteur désigne le fournisseur que la France publie |
+| `FAKE_FRANCE_CONNECT_ISSUER` — `https://<sous-domaine>/api/v2` derrière le frontal, ou `http://<domaine>:<PORT_FAKE_FRANCE_CONNECT>/api/v2` sans lui | l'émetteur du faux doit être une seule adresse pour le navigateur de l'usager comme pour `web`, et `localhost` ne vaut que sur un poste. Derrière un frontal, le faux écoute `PORT_FAKE_FRANCE_CONNECT` et annonce l'adresse publique : le port reste fermé. Vidée avec ses deux identifiants, l'accueil de la démarche n'offre pas sa carte. **Vidée obligatoirement sur un déploiement de production** ([§ 1](#1-cloner-et-engendrer-les-fichiers-denvironnement)) : le démarrage et `make check-secrets` refusent le faux à côté de `COMMON_SERVICES_ENVIRONMENT=prod` ou d'une autre API Particulier que le staging |
+| `REAL_FRANCE_CONNECT_ISSUER`, `REAL_FRANCE_CONNECT_CLIENT_ID`, `REAL_FRANCE_CONNECT_CLIENT_SECRET` | l'*issuer* et les identifiants que FranceConnect+ a délivrés à ce déploiement, bac à sable ou production. Les trois ou aucune : un jeu à trous refuse le démarrage. `make check-secrets` refuse par ailleurs le vrai déclaré avec le secret que `.env.oots.template` publie pour le faux, celui-là étant public dans le dépôt |
+| `PROCONNECT_ISSUER`, `PROCONNECT_CLIENT_ID`, `PROCONNECT_CLIENT_SECRET` | l'*issuer* et les identifiants que ProConnect a délivrés à ce déploiement, intégration ou production ([espace_administration.md](espace_administration.md#déclarer-proconnect)). Les trois ou aucune ; aucune, ce que le template porte, l'application démarre et l'espace d'administration reste fermé |
+| `API_PARTICULIER_URL`, `API_PARTICULIER_TOKEN` | rien sur le serveur d'acceptation, qui joint comme un poste le staging d'[API Particulier](https://particulier.api.gouv.fr/developpeurs) avec son jeton public : c'est le seul environnement qui rend l'attestation PDF du statut étudiant, la production ignorant l'en-tête qui la demande tant qu'[apistration #671](https://github.com/datagouv/apistration/pull/671) n'est pas fusionnée. Le script n'exige alors pas le jeton, et `make check-secrets` admet le jeton public à côté de l'adresse du staging, et nulle part ailleurs. Un déploiement qui joindrait une autre adresse lui passe le jeton que DataPass lui a délivré, sans lequel le script refuse de s'exécuter ; une autre adresse fait aussi le déploiement de production, où le faux FranceConnect+ est refusé ([§ 1](#1-cloner-et-engendrer-les-fichiers-denvironnement)) |
+| `PROCONNECT_AGENT_DOMAINS` | les domaines d'adresse des agents admis dans l'espace d'administration, `numerique.gouv.fr` par défaut |
 
-Les noms des bases et de leurs comptes ne se choisissent pas : `oots_france` pour le propriétaire et la base de l'application, `domibus` pour la base de la passerelle et le compte dont elle s'y joint, écrits dans `docker-compose.yml`, et les mêmes sur tout déploiement. Seuls leurs mots de passe sont propres au déploiement, engendrés par le script, et celui de la base de l'application s'écrit **une seule fois**, sous `MOT_DE_PASSE_BASE_DE_DONNEES` dans `.env`, que `docker-compose.yml` donne à l'image qui crée le compte et à l'application qui s'y connecte : il n'y a rien à tenir en phase d'un fichier à l'autre.
+Les noms des bases et de leurs comptes ne se choisissent pas : `oots_france` pour le propriétaire et la base de l'application, `domibus` pour la base de la passerelle et le compte dont elle s'y joint, écrits dans `docker-compose.yml`, et les mêmes sur tout déploiement. Seuls leurs mots de passe sont propres au déploiement, engendrés par le script, et celui de la base de l'application s'écrit **une seule fois**, sous `DATABASE_PASSWORD` dans `.env`, que `docker-compose.yml` donne à l'image qui crée le compte et à l'application qui s'y connecte : il n'y a rien à tenir en phase d'un fichier à l'autre.
 
 > [!IMPORTANT]
 > **`RAILS_ENV=production` change ce que `make setup` fait**, et pas seulement ce que le serveur sert : c'est lui qui retient `db/seeds.rb` de poser les quinze échanges de démonstration. Posé après coup, le serveur les a déjà dans sa base — d'où sa place ici, avant `make setup`. Et **ne le déclarez jamais vide** : un `RAILS_ENV=` sans valeur n'est pas absent pour Ruby, et les suites de tests, qui ne posent `test` que si la variable manque, tourneraient alors en `development`. C'est pourquoi `.env.oots.template` ne le déclare pas, et pourquoi `scripts/setup_server.sh` est seul à l'écrire.
@@ -149,13 +149,13 @@ $ make setup
 
 Le script trouve les deux fichiers, les garde tels quels et vérifie seulement qu'aucune variable déclarée par un template ne leur manque — rien ne se passe plus par l'environnement à partir d'ici, il lit ce qu'ils disent. Il monte MySQL, la passerelle, PostgreSQL, construit l'image, configure la passerelle avec les identifiants lus dans les fichiers, la redémarre, applique le schéma et pose le rôle applicatif. Comptez plusieurs minutes.
 
-Ensuite, dans la console Domibus — joignable sur le port `PORT_DOMIBUS` de la machine, donc par un tunnel SSH plutôt qu'en l'exposant —, changer le mot de passe du compte `admin` et créer un second compte d'administration : [configurer_domibus_via_l_interface.md](configurer_domibus_via_l_interface.md#sécuriser-les-comptes-dadministration). Toute reprise ultérieure de `scripts/configure_domibus.sh` reçoit alors le nouveau mot de passe par `DOMIBUS_MOT_DE_PASSE_ADMIN`.
+Ensuite, dans la console Domibus — joignable sur le port `PORT_DOMIBUS` de la machine, donc par un tunnel SSH plutôt qu'en l'exposant —, changer le mot de passe du compte `admin` et créer un second compte d'administration : [configurer_domibus_via_l_interface.md](configurer_domibus_via_l_interface.md#sécuriser-les-comptes-dadministration). Toute reprise ultérieure de `scripts/configure_domibus.sh` reçoit alors le nouveau mot de passe par `DOMIBUS_ADMIN_PASSWORD`.
 
 ### 4. Le frontal HTTPS
 
 Voir avec Jo.
 
-Ce que la pile attend du frontal, quel qu'il soit : il termine TLS, mandate `web` sur `PORT_OOTS_FRANCE` **en transmettant l'en-tête `Host`** — la production refuse en `403` un hôte qui n'est ni celui d'`URL_OOTS_FRANCE` ni `web`, le nom sous lequel la passerelle la notifie ; le gabarit le transmet (`$http_host`) —, et Rails le suppose (`config.assume_ssl`, `config.force_ssl`) — ce qui vaut aussi pour la passerelle, qui notifie `web` en HTTP sur le réseau docker sans que rien ne redirige cet appel-là. Le `nginx` de `docker-compose.yml` et son [gabarit](../nginx.template/conf/nginx.conf) sont une façon de le faire, pas la seule.
+Ce que la pile attend du frontal, quel qu'il soit : il termine TLS, mandate `web` sur `PORT_OOTS_FRANCE` **en transmettant l'en-tête `Host`** — la production refuse en `403` un hôte qui n'est ni celui d'`OOTS_FRANCE_URL` ni `web`, le nom sous lequel la passerelle la notifie ; le gabarit le transmet (`$http_host`) —, et Rails le suppose (`config.assume_ssl`, `config.force_ssl`) — ce qui vaut aussi pour la passerelle, qui notifie `web` en HTTP sur le réseau docker sans que rien ne redirige cet appel-là. Le `nginx` de `docker-compose.yml` et son [gabarit](../nginx.template/conf/nginx.conf) sont une façon de le faire, pas la seule.
 
 > [!IMPORTANT]
 > **Le frontal doit accepter des entêtes plus grandes que ses défauts, en réponse comme en requête.** L'application garde dans le navigateur plusieurs cookies chiffrés, que Rails laisse aller chacun jusqu'à 4 Ko : la session, l'identité que la démarche de démonstration a obtenue de FranceConnect+ et son ID Token — deux paires quand un même navigateur joue la démarche sur la console et sur le site public, ce qui peut dépasser à lui seul les 8 Ko par défaut —, l'ID Token ProConnect, le départ de l'identification de l'espace de prévisualisation et ses verdicts. En réponse, le tampon d'entêtes de nginx fait 4 Ko pour le bloc entier : les deux limites se croisent dès que la démarche identifie un usager, et la page revient en `502` — avec `upstream sent too big header` dans le journal d'erreur du frontal, sur une page que Rails avait pourtant rendue. En requête, l'en-tête `Cookie` qui les renvoie tous doit tenir dans un tampon de [`large_client_header_buffers`](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers), 8 Ko par défaut, faute de quoi nginx répond `400`. Le gabarit du dépôt porte les `proxy_buffer_size`, `proxy_buffers`, `proxy_busy_buffers_size` et `large_client_header_buffers` qu'il faut ; un frontal qui tourne hors du compose, comme celui de la machine d'acceptation, ou un autre frontal, a son réglage équivalent à poser à la main.
@@ -207,14 +207,14 @@ Le `401` prouve que le serveur écoute ; il ne dit rien de la passerelle. Dans l
 
 ## Ce qui est exposé, et ce qui ne doit pas l'être
 
-`docker-compose.yml` publie les ports que `.env` nomme — `PORT_DOMIBUS` (la console de la passerelle), `PORT_POSTGRES` (la base), `PORT_OOTS_FRANCE` et `PORT_FAUX_FRANCE_CONNECT` sur `web` — **sur la boucle locale de la machine**, et seuls les 80 et 443 de `nginx` sur toutes ses interfaces. Deux réglages de `.env` nomment l'interface de ces publications, et valent `127.0.0.1` absents ou vides : `INTERFACE_PUBLICATION` pour les trois premiers, `INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT` pour le dernier. Le navigateur de l'usager est renvoyé au faux FranceConnect+ par la démarche : donner à celui-ci un sous-domaine que le frontal mandate vers `PORT_FAUX_FRANCE_CONNECT` le sert en HTTPS sans rien ouvrir de plus — le faux ne parle pas TLS, et n'a pas à le faire. À défaut de sous-domaine, ce port doit alors être joignable, en clair : `INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT=0.0.0.0` l'ouvre, lui seul ; il ne sert que des identités de test.
+`docker-compose.yml` publie les ports que `.env` nomme — `PORT_DOMIBUS` (la console de la passerelle), `PORT_POSTGRES` (la base), `PORT_OOTS_FRANCE` et `PORT_FAKE_FRANCE_CONNECT` sur `web` — **sur la boucle locale de la machine**, et seuls les 80 et 443 de `nginx` sur toutes ses interfaces. Deux réglages de `.env` nomment l'interface de ces publications, et valent `127.0.0.1` absents ou vides : `PUBLISH_INTERFACE` pour les trois premiers, `PUBLISH_INTERFACE_FAKE_FRANCE_CONNECT` pour le dernier. Le navigateur de l'usager est renvoyé au faux FranceConnect+ par la démarche : donner à celui-ci un sous-domaine que le frontal mandate vers `PORT_FAKE_FRANCE_CONNECT` le sert en HTTPS sans rien ouvrir de plus — le faux ne parle pas TLS, et n'a pas à le faire. À défaut de sous-domaine, ce port doit alors être joignable, en clair : `PUBLISH_INTERFACE_FAKE_FRANCE_CONNECT=0.0.0.0` l'ouvre, lui seul ; il ne sert que des identités de test.
 
 > [!WARNING]
 > Le pare-feu de l'hébergeur reste dû devant tout ce qui n'est pas 80 et 443 : la boucle locale protège de ce que la pile publie, pas de ce qu'un autre service de la machine écoute. Un `iptables` posé à la main n'y suffit pas pour ce que Docker publie, Docker insérant ses propres règles avant celles de l'hôte.
 
 La passerelle, elle, a une adresse publique par nature : `/domibus/services/msh`, où un correspondant envoie ses messages. Le frontal mandate ce chemin **et lui seul** : sous le même `/domibus/` vivent la console d'administration, son API `/domibus/rest/` et le plugin WS `/domibus/services/wsplugin` par lequel `web` soumet ses messages, qu'un mot de passe serait alors seul à garder. L'exploitant atteint la console par un tunnel SSH sur `PORT_DOMIBUS`, `web` le plugin par le réseau docker.
 
-Les annuaires centraux sont interrogés en direct, sans cache mandataire. Le [chapitre 3.4 § 4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932916) en recommande fortement un, pour la charge, la latence et la tenue pendant une panne de l'annuaire ; le cache de l'application (une heure, `CommonServicesQuery::CACHE_DURATION`) répond aux deux premières, et servir du périmé pendant une panne de l'annuaire d'acceptation n'a pas de valeur sur ce serveur. Un mandataire se brancherait sans code, par `URL_BASE_EVIDENCE_BROKER` et `URL_BASE_DATA_SERVICE_DIRECTORY` ; la question se repose pour la production.
+Les annuaires centraux sont interrogés en direct, sans cache mandataire. Le [chapitre 3.4 § 4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932916) en recommande fortement un, pour la charge, la latence et la tenue pendant une panne de l'annuaire ; le cache de l'application (une heure, `CommonServicesQuery::CACHE_DURATION`) répond aux deux premières, et servir du périmé pendant une panne de l'annuaire d'acceptation n'a pas de valeur sur ce serveur. Un mandataire se brancherait sans code, par `EVIDENCE_BROKER_BASE_URL` et `DATA_SERVICE_DIRECTORY_BASE_URL` ; la question se repose pour la production.
 
 Les journaux de `web` et `worker` vont dans `docker logs`, bornés par la rotation posée [à l'installation](#installer-les-outils-sur-une-machine-nue). Ceux de Domibus restent dans son conteneur, où `make logs-domibus` les suit.
 
@@ -242,18 +242,18 @@ Chaque export se vérifie avant que la sauvegarde ne prenne son nom — la ligne
 ### Restaurer
 
 ```sh
-$ make restore SAUVEGARDE=<date> ECRASER="application passerelle"   # tout
-$ make restore SAUVEGARDE=<date> SEULEMENT=application ECRASER=application   # la base de l'application seule
+$ make restore BACKUP=<date> OVERWRITE="application passerelle"   # tout
+$ make restore BACKUP=<date> ONLY=application OVERWRITE=application   # la base de l'application seule
 ```
 
-[`scripts/restore_server.sh`](../scripts/restore_server.sh) refuse, avant d'arrêter quoi que ce soit, une sauvegarde dont un export est tronqué ou une archive illisible, et d'écraser ce qu'`ECRASER` ne nomme pas : la base de l'application dès qu'elle porte une table, la base et le répertoire de la passerelle dans tous les cas — l'image de la passerelle initialise sa base dès son premier démarrage, et une base qui paraît vide ne prouve rien. Puis il arrête `web`, `worker` et `fake-france-connect` — et la passerelle pour une restauration entière —, recrée la base de l'application depuis l'export, en une seule transaction, et rejoue `rails db:privileges` sur les tables que la sauvegarde contient ; pour une restauration entière, il remplace la base de la passerelle par son export, vide `./domibus` et y désarchive le sien. `./nginx` et `docker-compose.override.yml` ne reviennent que s'ils manquent : la configuration d'un frontal qui tourne n'est pas écrasée. Les bases qu'il a dû démarrer restent démarrées. Parmi `web`, `worker`, `fake-france-connect` et la passerelle, il redémarre ce qui tournait avant lui, et rien d'autre — sauf quand la base remise précède la version de l'arbre, qui attend encore des migrations sur elle : `web`, `worker` et `fake-france-connect` restent alors arrêtés, et c'est `make rollback` qui les démarre, sur la version que la dernière mise à jour a consignée — sans elle, `make rollback` n'a rien à ramener, et c'est à l'exploitant de remettre l'arbre à une version qui ne les attend pas. De même quand elle porte des migrations que l'arbre ne connaît pas — une sauvegarde prise sur une version plus récente, restaurée après un retour : ils restent arrêtés, et `make update` ramène la version qui les porte. Une fois restauré il le dit, puis redémarre ce qui tournait, et sort en erreur si `/up` ne répond pas ou si un service redémarré ne tourne pas.
+[`scripts/restore_server.sh`](../scripts/restore_server.sh) refuse, avant d'arrêter quoi que ce soit, une sauvegarde dont un export est tronqué ou une archive illisible, et d'écraser ce qu'`OVERWRITE` ne nomme pas : la base de l'application dès qu'elle porte une table, la base et le répertoire de la passerelle dans tous les cas — l'image de la passerelle initialise sa base dès son premier démarrage, et une base qui paraît vide ne prouve rien. Puis il arrête `web`, `worker` et `fake-france-connect` — et la passerelle pour une restauration entière —, recrée la base de l'application depuis l'export, en une seule transaction, et rejoue `rails db:privileges` sur les tables que la sauvegarde contient ; pour une restauration entière, il remplace la base de la passerelle par son export, vide `./domibus` et y désarchive le sien. `./nginx` et `docker-compose.override.yml` ne reviennent que s'ils manquent : la configuration d'un frontal qui tourne n'est pas écrasée. Les bases qu'il a dû démarrer restent démarrées. Parmi `web`, `worker`, `fake-france-connect` et la passerelle, il redémarre ce qui tournait avant lui, et rien d'autre — sauf quand la base remise précède la version de l'arbre, qui attend encore des migrations sur elle : `web`, `worker` et `fake-france-connect` restent alors arrêtés, et c'est `make rollback` qui les démarre, sur la version que la dernière mise à jour a consignée — sans elle, `make rollback` n'a rien à ramener, et c'est à l'exploitant de remettre l'arbre à une version qui ne les attend pas. De même quand elle porte des migrations que l'arbre ne connaît pas — une sauvegarde prise sur une version plus récente, restaurée après un retour : ils restent arrêtés, et `make update` ramène la version qui les porte. Une fois restauré il le dit, puis redémarre ce qui tournait, et sort en erreur si `/up` ne répond pas ou si un service redémarré ne tourne pas.
 
 **La restauration se rejoue à blanc** sur une pile jetable, par exemple un worktree (`scripts/worktree.sh`, puis `make setup`) qui reçoit les mêmes `.env*` et la sauvegarde sous `sauvegardes/` :
 
 ```sh
 $ make backup
 $ docker compose down --volumes
-$ make restore SAUVEGARDE=<date> ECRASER="application passerelle"
+$ make restore BACKUP=<date> OVERWRITE="application passerelle"
 $ docker compose up --detach --no-deps postgres web worker
 ```
 
@@ -274,14 +274,84 @@ $ make update
 5. quand l'arbre tiré nomme pour `postgres` une version majeure plus récente que celle de la base, la montée de cette base, sauvegarde d'abord ([plus bas](#monter-la-base-de-lapplication-dune-version-majeure-de-postgresql)) ; une version plus ancienne l'arrête avant même la construction de l'image, rien n'étant arrêté ni recréé ;
 6. les migrations en attente, lues par `rails db:migrate:status` sur la nouvelle image :
    - **aucune** : `rails db:prepare` pendant que l'ancienne version sert encore, jusqu'au redémarrage — sauf après une montée de PostgreSQL, qui l'a déjà arrêtée ;
-   - **au moins une** : `web`, `worker` et `fake-france-connect` s'arrêtent, `make backup` prend une sauvegarde — rien ne s'écrit entre elle et la première migration —, puis `rails db:prepare` les joue. Le dépôt s'autorise une migration sans fenêtre de compatibilité ([CLAUDE.md](../CLAUDE.md#architecture-rules)) : l'ancien code ne saurait pas forcément lire le schéma qu'elle pose, et le service est coupé le temps qu'elles passent. Une sauvegarde qui échoue arrête tout, aucune migration jouée ; une migration qui échoue aussi, et la sortie nomme celles qui ont passé, celle qui a échoué, puis les deux commandes du retour, dans l'ordre — `make restore SAUVEGARDE=<celle d'avant> SEULEMENT=application ECRASER=application`, puis `make rollback`. Quand cette mise à jour n'a consigné aucun départ — l'arbre n'ayant pas changé depuis la version qui tourne —, seule la restauration est proposée : il n'y a pas de version d'avant où revenir. Dans les deux cas l'application **reste arrêtée** : le dépôt est monté dans `web`, et relancer l'ancienne image lui ferait charger le code tiré ;
+   - **au moins une** : `web`, `worker` et `fake-france-connect` s'arrêtent, `make backup` prend une sauvegarde — rien ne s'écrit entre elle et la première migration —, puis `rails db:prepare` les joue. Le dépôt s'autorise une migration sans fenêtre de compatibilité ([CLAUDE.md](../CLAUDE.md#architecture-rules)) : l'ancien code ne saurait pas forcément lire le schéma qu'elle pose, et le service est coupé le temps qu'elles passent. Une sauvegarde qui échoue arrête tout, aucune migration jouée ; une migration qui échoue aussi, et la sortie nomme celles qui ont passé, celle qui a échoué, puis les deux commandes du retour, dans l'ordre — `make restore BACKUP=<celle d'avant> ONLY=application OVERWRITE=application`, puis `make rollback`. Quand cette mise à jour n'a consigné aucun départ — l'arbre n'ayant pas changé depuis la version qui tourne —, seule la restauration est proposée : il n'y a pas de version d'avant où revenir. Dans les deux cas l'application **reste arrêtée** : le dépôt est monté dans `web`, et relancer l'ancienne image lui ferait charger le code tiré ;
 
    puis `rails db:privileges`, qui se rejoue après chaque migration pour la raison que `lib/database_privileges.rb` donne ;
 7. `make assets` ;
 8. `docker compose up -d --no-deps web worker`, et `fake-france-connect` avec eux s'il a un conteneur — il emprunte le réseau de `web`, que la recréation détruit. `--no-deps` laisse la passerelle et sa base telles qu'elles tournent, même quand `docker-compose.yml` leur nomme une autre image : la commande le dit alors en finissant, et leur montée suit [la procédure plus bas](#monter-la-passerelle-dun-serveur-dont-la-base-existe) ;
 9. `curl` sur `/up`, jusqu'au `200`, deux minutes au plus ([`scripts/ci/wait_for_web.sh`](../scripts/ci/wait_for_web.sh)).
 
-**Une variable qu'aucun template ne déclare plus se supprime du `.env*` installé**, celles que `make check-env` signale au pas 3 : l'application ne la lit plus, et sa ligne laisserait croire qu'on y règle encore quelque chose. Le 2026-12-08 ([OOTS-391](https://linear.app/pole-api/issue/OOTS-391)), dix variables de `.env.oots` sont ainsi devenues des constantes du code, à la valeur que le template leur donnait : `DELAI_MAX_ATTENTE_DOMIBUS`, `DELAI_MAX_SERVICES_COMMUNS`, `DUREE_CACHE_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS`, `DEBIT_MAX_RESOLUTION_PAR_MINUTE`, `DELAI_REPONSE_LCM_MINUTES`, `DELAI_RESERVATION_REMISE_MINUTES`, `SUFFIXE_IDENTIFIANTS_DOMIBUS`, `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT` et `SECRET_CLIENT_FAUX_FRANCE_CONNECT`. Depuis [OOTS-395](https://linear.app/pole-api/issue/OOTS-395), la variable qui déclarait les deux entrées de la démarche de démonstration a disparu de même, et `make check-env` la signale : ces deux entrées sont des inscriptions en base, que `make setup` et `make update` posent ou remettent d'eux-mêmes (`rails demo:register`), à l'origine d'`URL_OOTS_FRANCE` et sous ses adresses — sans autre geste que de supprimer sa ligne.
+**Une variable qu'aucun template ne déclare plus se supprime du `.env*` installé**, celles que `make check-env` signale au pas 3 : l'application ne la lit plus, et sa ligne laisserait croire qu'on y règle encore quelque chose. Le 2026-12-08 ([OOTS-391](https://linear.app/pole-api/issue/OOTS-391)), dix variables de `.env.oots` sont ainsi devenues des constantes du code, à la valeur que le template leur donnait : `DELAI_MAX_ATTENTE_DOMIBUS`, `DELAI_MAX_SERVICES_COMMUNS`, `DUREE_CACHE_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS`, `DEBIT_MAX_RESOLUTION_PAR_MINUTE`, `DELAI_REPONSE_LCM_MINUTES`, `DELAI_RESERVATION_REMISE_MINUTES`, `SUFFIXE_IDENTIFIANTS_DOMIBUS`, `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT` et `SECRET_CLIENT_FAUX_FRANCE_CONNECT`. Depuis [OOTS-395](https://linear.app/pole-api/issue/OOTS-395), la variable qui déclarait les deux entrées de la démarche de démonstration a disparu de même, et `make check-env` la signale : ces deux entrées sont des inscriptions en base, que `make setup` et `make update` posent ou remettent d'eux-mêmes (`rails demo:register`), à l'origine d'`OOTS_FRANCE_URL` et sous ses adresses — sans autre geste que de supprimer sa ligne.
+
+### Passer aux noms anglais des variables
+
+Le 2026-12-15 ([OOTS-416](https://linear.app/pole-api/issue/OOTS-416)), les variables de `.env` et de `.env.oots` ont pris les mots anglais du code qui les lit : `URL_OOTS_FRANCE` est devenue `OOTS_FRANCE_URL`, et ainsi de quarante-deux autres. Rien ne lit plus l'ancien nom. Un serveur installé avant porte encore ces lignes sous leur nom français, et deux choses se jouent dans l'ordre.
+
+**1. Avant `make update`, ajouter chaque variable sous son nouveau nom, à côté de l'ancienne**, avec la même valeur. Sans cela, `make update` s'arrête avant d'arrêter quoi que ce soit, sur `make check-env`, qui nomme chaque variable manquante. Joué depuis la racine du dépôt, ce qui suit recopie chaque ligne sous son nouveau nom dans le fichier qui la porte, et ne touche ni à l'ancienne ni à un nouveau nom déjà présent ; la liste qu'il lit est la correspondance complète, ancien nom puis nouveau :
+
+```sh
+while read -r ancien nouveau; do
+  for fichier in .env .env.oots; do
+    ligne=$(sed -n "s/^$ancien=/$nouveau=/p" "$fichier" | head -n 1)
+    [ -z "$ligne" ] || grep -q "^$nouveau=" "$fichier" && continue
+    [ -z "$(tail -c 1 "$fichier")" ] || echo >> "$fichier"
+    printf '%s\n' "$ligne" >> "$fichier"
+  done
+done <<'CORRESPONDANCE'
+PORT_FAUX_FRANCE_CONNECT PORT_FAKE_FRANCE_CONNECT
+INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT PUBLISH_INTERFACE_FAKE_FRANCE_CONNECT
+INTERFACE_PUBLICATION PUBLISH_INTERFACE
+UTILISATEUR_CONTENEURS CONTAINER_USER
+MOT_DE_PASSE_KEYSTORE_TRUSTSTORE KEYSTORE_TRUSTSTORE_PASSWORD
+MOT_DE_PASSE_ACTIVEMQ ACTIVEMQ_PASSWORD
+MOT_DE_PASSE_BASE_DE_DONNEES DATABASE_PASSWORD
+AVEC_REQUETE_PIECE_JUSTIFICATIVE EVIDENCE_REQUEST_ENABLED
+CLE_PRIVEE_JWK_EN_BASE64 PRIVATE_KEY_JWK_BASE64
+CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 DELIVERY_SIGNING_KEY_JWK_BASE64
+CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64 FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64
+CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 DEMO_SIGNING_KEY_JWK_BASE64
+IDENTIFIANT_FOURNISSEUR_FRANCAIS FRENCH_PROVIDER_ID
+TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS FRENCH_PROVIDER_ID_SCHEME
+NOM_FOURNISSEUR_FRANCAIS FRENCH_PROVIDER_NAME
+URL_API_PARTICULIER API_PARTICULIER_URL
+JETON_API_PARTICULIER API_PARTICULIER_TOKEN
+URL_OOTS_FRANCE OOTS_FRANCE_URL
+URL_FAUX_FRANCE_CONNECT FAKE_FRANCE_CONNECT_ISSUER
+URL_VRAI_FRANCE_CONNECT REAL_FRANCE_CONNECT_ISSUER
+IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT REAL_FRANCE_CONNECT_CLIENT_ID
+SECRET_CLIENT_VRAI_FRANCE_CONNECT REAL_FRANCE_CONNECT_CLIENT_SECRET
+URL_PROCONNECT PROCONNECT_ISSUER
+IDENTIFIANT_CLIENT_PROCONNECT PROCONNECT_CLIENT_ID
+SECRET_CLIENT_PROCONNECT PROCONNECT_CLIENT_SECRET
+DOMAINES_AGENTS_PROCONNECT PROCONNECT_AGENT_DOMAINS
+ENVIRONNEMENT_SERVICES_COMMUNS COMMON_SERVICES_ENVIRONMENT
+URL_BASE_EVIDENCE_BROKER EVIDENCE_BROKER_BASE_URL
+URL_BASE_DATA_SERVICE_DIRECTORY DATA_SERVICE_DIRECTORY_BASE_URL
+IDENTIFIANT_PARTIE_LCM LCM_PARTY
+IDENTIFIANT_AUTORITE_LCM LCM_AUTHORITY_ID
+TYPE_IDENTIFIANT_AUTORITE_LCM LCM_AUTHORITY_ID_SCHEME
+IDENTIFIANT_EXPEDITEUR_DOMIBUS DOMIBUS_SENDER_ID
+URL_BASE_DOMIBUS DOMIBUS_BASE_URL
+MOT_DE_PASSE_API_REST DOMIBUS_PASSWORD
+MOT_DE_PASSE_NOTIFICATION_DOMIBUS GATEWAY_NOTIFICATION_PASSWORD
+CLE_CHIFFREMENT_JOURNAL AUDIT_TRAIL_PRIMARY_KEY
+CLE_CHIFFREMENT_DETERMINISTE_JOURNAL AUDIT_TRAIL_DETERMINISTIC_KEY
+SEL_DERIVATION_CLES_JOURNAL AUDIT_TRAIL_KEY_DERIVATION_SALT
+HOTE_BASE_DE_DONNEES DATABASE_HOST
+PORT_BASE_DE_DONNEES DATABASE_PORT
+UTILISATEUR_APPLICATIF_BASE_DE_DONNEES APPLICATION_DATABASE_USERNAME
+MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES APPLICATION_DATABASE_PASSWORD
+CORRESPONDANCE
+```
+
+Puis `make check-env`, qui ne doit plus nommer aucune variable manquante, et `make update`.
+
+> [!WARNING]
+> **D'ici l'étape 2, ne pas suivre le conseil de `make check-env`** : il signale chaque ancien nom comme une ligne qu'aucun template ne déclare, et conseille de la supprimer. `make rollback` ramène un arbre qui les lit encore, et aucune sauvegarde ne porte de `.env*` : les supprimer avant, c'est s'interdire le retour.
+
+**2. Après, et pas avant que la mise à jour soit jugée saine, supprimer les anciens noms** de `.env` et de `.env.oots` — `make check-env` les nomme —, puis `docker compose up -d --force-recreate`.
+
+Les variables qu'on passe aux scripts ont changé de nom en même temps, sans rien à faire sur le serveur : `make restore BACKUP=… ONLY=… OVERWRITE=…`, `make update-certifs KEY=… CERTIFICATE=… CHAIN=…`, et `PMODE_FILE`, `KEYSTORE_TRUSTSTORE_DIR` et `DOMIBUS_ADMIN_PASSWORD` pour `scripts/configure_domibus.sh`.
 
 ### Passer aux noms fixes des comptes et des bases
 
@@ -299,7 +369,7 @@ Le 2026-12-08 ([OOTS-402](https://linear.app/pole-api/issue/OOTS-402)), dix-neuf
 > [!IMPORTANT]
 > **Une base aux noms du dépôt ne demande rien de plus**, et c'est le cas de tout serveur installé par `scripts/setup_server.sh` sans les passer sur sa ligne de commande. Le renommage d'une base qui en différerait n'est pas outillé : il se fait dans son moteur, sauvegarde prise, avant la mise à jour.
 
-**2. Pendant, ajouter le mot de passe.** `make update` s'arrête sur `make check-env`, qui nomme `MOT_DE_PASSE_BASE_DE_DONNEES` manquante dans `.env`. L'y ajouter **avec la valeur de `POSTGRES_PASSWORD` de `.env.postgres`** — celle que la base a reçue à sa création, et non une valeur neuve, qui ne changerait pas son compte —, et rien d'autre ; puis rejouer `make update`. Une fois la mise à jour passée, `docker compose up -d` recrée `mysql` et `domibus` sur la nouvelle composition, sur leurs volumes.
+**2. Pendant, ajouter le mot de passe.** `make update` s'arrête sur `make check-env`, qui nomme `DATABASE_PASSWORD` manquante dans `.env`. L'y ajouter **avec la valeur de `POSTGRES_PASSWORD` de `.env.postgres`** — celle que la base a reçue à sa création, et non une valeur neuve, qui ne changerait pas son compte —, et rien d'autre ; puis rejouer `make update`. Une fois la mise à jour passée, `docker compose up -d` recrée `mysql` et `domibus` sur la nouvelle composition, sur leurs volumes.
 
 **3. Après, et pas avant que la mise à jour soit jugée saine, supprimer.** `make rollback` ramène un arbre qui lit encore ces lignes et ces fichiers, et aucune sauvegarde ne porte de `.env*` : les supprimer avant, c'est s'interdire le retour.
 
@@ -319,9 +389,9 @@ $ docker compose run --rm --no-deps --user root web find . -path ./domibus -prun
 
 Puis `make update` s'arrête sur `make check-env`, qui nomme trois variables à ajouter à `.env` :
 
-- `UTILISATEUR_CONTENEURS`, le compte sous lequel tournent les conteneurs, celui de l'exploitant : `echo "UTILISATEUR_CONTENEURS=$(id -u):$(id -g)" >> .env` ;
-- `INTERFACE_PUBLICATION=127.0.0.1` ;
-- `INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT=127.0.0.1`, ou `0.0.0.0` si le serveur sert le faux FranceConnect+ sans sous-domaine, [ce port devant alors être joignable](#ce-qui-est-exposé-et-ce-qui-ne-doit-pas-lêtre).
+- `CONTAINER_USER`, le compte sous lequel tournent les conteneurs, celui de l'exploitant : `echo "CONTAINER_USER=$(id -u):$(id -g)" >> .env` ;
+- `PUBLISH_INTERFACE=127.0.0.1` ;
+- `PUBLISH_INTERFACE_FAKE_FRANCE_CONNECT=127.0.0.1`, ou `0.0.0.0` si le serveur sert le faux FranceConnect+ sans sous-domaine, [ce port devant alors être joignable](#ce-qui-est-exposé-et-ce-qui-ne-doit-pas-lêtre).
 
 Un `docker-compose.override.yml` écrit pour lier les ports à `127.0.0.1` n'a plus d'objet et peut se retirer. Un frontal qui tourne hors du compose, comme celui de la machine d'acceptation, doit transmettre l'en-tête `Host` à `web` : sans lui, l'application répond `403` à tout ce qui n'est pas `/up`, et la mise à jour finit pourtant au vert.
 
@@ -340,7 +410,7 @@ $ scripts/configure_domibus.sh notification
 $ docker compose restart domibus && scripts/ci/wait_for_domibus.sh
 ```
 
-`notification` n'écrit que ce fichier, sans appeler la console. Rejoué en entier — `DOMIBUS_MOT_DE_PASSE_ADMIN=… scripts/configure_domibus.sh` —, il garde le PMode du Technical Support Dashboard et la clé de la PKI, et finit par le test de connectivité. Un PMode ou des certificats nouveaux se chargent par `make update-certifs` ([plus bas](#raccorder-la-passerelle-à-lacceptation)), ou en les nommant : `FICHIER_PMODE` et `REPERTOIRE_KEYSTORE_TRUSTSTORE`. Le [README](../README.md#configurer-domibus-en-une-commande) détaille.
+`notification` n'écrit que ce fichier, sans appeler la console. Rejoué en entier — `DOMIBUS_ADMIN_PASSWORD=… scripts/configure_domibus.sh` —, il garde le PMode du Technical Support Dashboard et la clé de la PKI, et finit par le test de connectivité. Un PMode ou des certificats nouveaux se chargent par `make update-certifs` ([plus bas](#raccorder-la-passerelle-à-lacceptation)), ou en les nommant : `PMODE_FILE` et `KEYSTORE_TRUSTSTORE_DIR`. Le [README](../README.md#configurer-domibus-en-une-commande) détaille.
 
 ### Monter la base de l'application d'une version majeure de PostgreSQL
 
@@ -357,7 +427,7 @@ L'image `postgres` refuse de démarrer à côté d'un cluster d'une autre versio
 
 **Un échec avant la bascule laisse l'ancien cluster intact et en service** : le cluster neuf est retiré, `postgres` redémarre sur l'image de l'ancienne version, et l'application reste arrêtée. La sortie nomme le pas qui a échoué — `préparation`, `export`, `chargement`, `comparaison`, `bascule` — et les deux issues : lever la cause et relancer `make update`, qui repart du début sans nettoyage, ou `make rollback`, qui ramène l'arbre à la version qui tourne et lit le schéma sur ce même `postgres`, sans le recréer.
 
-**Après la bascule, on corrige en avant.** Une fois la nouvelle version en service, tant que le commit consigné pour le retour nomme l'ancienne, `make rollback` refuse de le ramener — aucune image de l'ancienne version ne servirait la base — et aucune sortie de `make update` ni de `make restore` ne le propose : une migration qui échoue nomme `make restore SAUVEGARDE=<celle d'avant la montée> SEULEMENT=application ECRASER=application`, qui recharge la sauvegarde dans le cluster en service, puis une mise à jour qui porte le correctif. Une mise à jour qui aboutit le dit en finissant : la base a changé de version majeure, et `make rollback` refusera de revenir. De même, `make update` refuse un arbre qui nomme une version plus ancienne que celle du cluster, avant de rien arrêter ni construire. Hors de `make update`, `make backup`, `make restore`, `make setup`, `make database` et `make database-test` refusent de démarrer `postgres` sur une autre version que celle du cluster, et nomment `make upgrade-postgres` quand l'arbre est le plus récent.
+**Après la bascule, on corrige en avant.** Une fois la nouvelle version en service, tant que le commit consigné pour le retour nomme l'ancienne, `make rollback` refuse de le ramener — aucune image de l'ancienne version ne servirait la base — et aucune sortie de `make update` ni de `make restore` ne le propose : une migration qui échoue nomme `make restore BACKUP=<celle d'avant la montée> ONLY=application OVERWRITE=application`, qui recharge la sauvegarde dans le cluster en service, puis une mise à jour qui porte le correctif. Une mise à jour qui aboutit le dit en finissant : la base a changé de version majeure, et `make rollback` refusera de revenir. De même, `make update` refuse un arbre qui nomme une version plus ancienne que celle du cluster, avant de rien arrêter ni construire. Hors de `make update`, `make backup`, `make restore`, `make setup`, `make database` et `make database-test` refusent de démarrer `postgres` sur une autre version que celle du cluster, et nomment `make upgrade-postgres` quand l'arbre est le plus récent.
 
 > [!WARNING]
 > **L'ancien cluster reste dans le volume `postgres_data` après la bascule, avec le journal des échanges qu'il portait : une copie que la purge nocturne n'atteint plus.** La montée le dit en finissant, et nomme la commande qui le retire, à jouer une fois la nouvelle version jugée saine :
@@ -377,7 +447,7 @@ Ce qui suit monte la 5.2 en 5.2.2 ; [versions_domibus.md](versions_domibus.md#ce
 > [!IMPORTANT]
 > La base passe de MySQL 8.0 à MySQL 8.4, sans retour arrière : un volume que MySQL 8.4 a ouvert ne s'ouvre plus en 8.0. Et la 5.2.2 démarre MySQL avec `--lower-case-table-names=1`, qu'un volume initialisé par la 5.2 refuse (`Different lower_case_table_names settings for server ('1') and data dictionary ('0')`) : la base ne se monte pas en place, elle s'exporte, puis s'importe dans un volume neuf. L'archive du volume prise à l'étape 2 est le seul retour arrière.
 
-**1. Tirer le dépôt et compléter `.env`.** `make update` tire la version qui nomme les nouvelles images, puis s'arrête sur `make check-env`, qui nomme `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` et `MOT_DE_PASSE_ACTIVEMQ` : les images de la 5.2.2 ne les lisent plus que dans des secrets Docker. Les deux premiers se **recopient** de `.env.domibus`, jamais ne s'engendrent : la base garde les comptes qu'elle a reçus à sa création. Le troisième s'engendre, `openssl rand -hex 16`. Puis retirer de `.env.domibus` `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` et `DB_PASS` — l'image MySQL de la 5.2.2 refuse de démarrer quand un mot de passe lui arrive aussi par une variable —, et rejouer `make update`, qui met l'application à jour et laisse la passerelle en 5.2. Les conteneurs de la passerelle gardent l'environnement de leur création, et tournent toujours.
+**1. Tirer le dépôt et compléter `.env`.** `make update` tire la version qui nomme les nouvelles images, puis s'arrête sur `make check-env`, qui nomme `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` et `ACTIVEMQ_PASSWORD` : les images de la 5.2.2 ne les lisent plus que dans des secrets Docker. Les deux premiers se **recopient** de `.env.domibus`, jamais ne s'engendrent : la base garde les comptes qu'elle a reçus à sa création. Le troisième s'engendre, `openssl rand -hex 16`. Puis retirer de `.env.domibus` `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` et `DB_PASS` — l'image MySQL de la 5.2.2 refuse de démarrer quand un mot de passe lui arrive aussi par une variable —, et rejouer `make update`, qui met l'application à jour et laisse la passerelle en 5.2. Les conteneurs de la passerelle gardent l'environnement de leur création, et tournent toujours.
 
 **2. Arrêter la passerelle, puis sauvegarder.** La passerelle s'arrête d'abord, pour que l'export porte tout ce qu'elle a écrit ; la base, encore en route, s'exporte, puis s'arrête et son volume s'archive ; `./domibus` se met de côté entier, fichiers cachés compris. Chaque sauvegarde se vérifie avant de passer à la suivante — l'étape 3 détruit le volume :
 
@@ -423,7 +493,7 @@ $ for fichier in domibus.5.2/*.xml* domibus.5.2/keystores/*.precedent; do
     case "$fichier" in */logback.xml*) continue ;; esac
     [ -e "$fichier" ] && cp -p "$fichier" "domibus/${fichier#domibus.5.2/}"
   done
-$ DOMIBUS_MOT_DE_PASSE_ADMIN=… REPERTOIRE_KEYSTORE_TRUSTSTORE=domibus.5.2/keystores scripts/configure_domibus.sh
+$ DOMIBUS_ADMIN_PASSWORD=… KEYSTORE_TRUSTSTORE_DIR=domibus.5.2/keystores scripts/configure_domibus.sh
 $ docker compose restart -t 90 domibus && scripts/ci/wait_for_domibus.sh
 ```
 
@@ -433,7 +503,7 @@ $ docker compose restart -t 90 domibus && scripts/ci/wait_for_domibus.sh
 
 ```sh
 $ for store in domibus.5.2 domibus; do
-    openssl pkcs12 -legacy -in $store/keystores/gateway_keystore.p12 -nokeys -passin pass:<MOT_DE_PASSE_KEYSTORE_TRUSTSTORE> | openssl x509 -noout -fingerprint -sha256
+    openssl pkcs12 -legacy -in $store/keystores/gateway_keystore.p12 -nokeys -passin pass:<KEYSTORE_TRUSTSTORE_PASSWORD> | openssl x509 -noout -fingerprint -sha256
   done
 ```
 
@@ -472,24 +542,24 @@ $ make update-certifs
 ```
 
 - **Le PMode et le truststore** — le cas courant : le Technical Support Dashboard les régénère dès qu'un point d'accès du réseau change.
-- **Notre certificat aussi** — le premier raccordement, ou un renouvellement : le keystore est reconstruit avec la clé privée qui a signé le CSR, le certificat que la PKI a rendu (`OOTS_AP_ACC_FR_001.pem`) et sa chaîne (`OOTS_AP_ACC_FR_001-bundle.pem`). La clé est dans le keystore que `scripts/pki/generate_keystore.sh` a créé avant le CSR — `oots_acceptance_keystore.jks` pour l'acceptation —, que la commande ouvre avec les deux mots de passe donnés à sa création : le *keystore password*, celui du keystore, et le *keypair password*, celui de la clé ; un fichier PEM `-----BEGIN … PRIVATE KEY-----` convient aussi. Un keystore qui porte plusieurs clés, une par CSR, les fait lister par la commande, qui marque celle du certificat et la propose par défaut ; en donnant tout à la commande, `ALIAS_CLE` la désigne.
+- **Notre certificat aussi** — le premier raccordement, ou un renouvellement : le keystore est reconstruit avec la clé privée qui a signé le CSR, le certificat que la PKI a rendu (`OOTS_AP_ACC_FR_001.pem`) et sa chaîne (`OOTS_AP_ACC_FR_001-bundle.pem`). La clé est dans le keystore que `scripts/pki/generate_keystore.sh` a créé avant le CSR — `oots_acceptance_keystore.jks` pour l'acceptation —, que la commande ouvre avec les deux mots de passe donnés à sa création : le *keystore password*, celui du keystore, et le *keypair password*, celui de la clé ; un fichier PEM `-----BEGIN … PRIVATE KEY-----` convient aussi. Un keystore qui porte plusieurs clés, une par CSR, les fait lister par la commande, qui marque celle du certificat et la propose par défaut ; en donnant tout à la commande, `KEY_ALIAS` la désigne.
 
-Pour rejouer la commande sans questions, tout se donne sur sa ligne — les trois derniers seulement quand notre certificat change —, avec le *keystore password* dans `MOT_DE_PASSE_KEYSTORE_CLE` et, s'il diffère, le *keypair password* dans `MOT_DE_PASSE_KEYPAIR` :
+Pour rejouer la commande sans questions, tout se donne sur sa ligne — les trois derniers seulement quand notre certificat change —, avec le *keystore password* dans `KEY_KEYSTORE_PASSWORD` et, s'il diffère, le *keypair password* dans `KEYPAIR_PASSWORD` :
 
 ```sh
-$ DOMIBUS_MOT_DE_PASSE_ADMIN=… MOT_DE_PASSE_KEYSTORE_CLE=… make update-certifs PMODE=<AP_FR_01.xml> TRUSTSTORE=<gateway_truststore.jks> \
-    CLE=<oots_acceptance_keystore.jks> CERTIFICAT=<OOTS_AP_ACC_FR_001.pem> CHAINE=<OOTS_AP_ACC_FR_001-bundle.pem>
+$ DOMIBUS_ADMIN_PASSWORD=… KEY_KEYSTORE_PASSWORD=… make update-certifs PMODE=<AP_FR_01.xml> TRUSTSTORE=<gateway_truststore.jks> \
+    KEY=<oots_acceptance_keystore.jks> CERTIFICATE=<OOTS_AP_ACC_FR_001.pem> CHAIN=<OOTS_AP_ACC_FR_001-bundle.pem>
 ```
 
-[`scripts/update_certificates.sh`](../scripts/update_certificates.sh) et le script qu'il appelle lisent les identifiants dans les `.env*` ; les mots de passe qui n'y vivent pas — celui de la console, ceux du keystore de notre clé — se demandent ou se donnent. Quand notre certificat change, il lit la clé dans son keystore s'il en reçoit un, vérifie qu'elle est bien celle du certificat, puis construit le keystore sous l'alias `AP_FR_01`, au mot de passe de `MOT_DE_PASSE_KEYSTORE_TRUSTSTORE` et au format PKCS#12 que `docker-compose.yml` impose. Sinon, il garde le keystore en place, et refuse de tourner s'il n'y en a pas. Il convertit le truststore publié en PKCS#12 au mot de passe de la passerelle sans toucher à ses alias, dépose le tout sous `domibus/` en gardant les précédents en `*.precedent`, le charge par `scripts/configure_domibus.sh` et redémarre la passerelle. Le chargement retire du PMode les processus où `AP_FR_01` ne figure pas — `lcmProcess`, tant que la France n'est pas déclarée pour le LCM —, que Domibus 5.2.2 refuserait sinon (`DOM_003`) ; il y ajoute `ExchangeId` et `SpecificationId`, que le [chapitre 4.7](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932931) exige en 2.0.1 (§ 2.5.2 et § 2.6.2) et que ce PMode ne déclare pas, faute de quoi Domibus refuse tout message 2.0 (`EBMS:0010`) ; et il laisse le fichier publié intact. Il se termine par le test de connectivité `AP_FR_01` → `AP_FR_01`, que le truststore du Technical Support Dashboard permet : il porte le certificat de la France sous `ap_fr_01`.
+[`scripts/update_certificates.sh`](../scripts/update_certificates.sh) et le script qu'il appelle lisent les identifiants dans les `.env*` ; les mots de passe qui n'y vivent pas — celui de la console, ceux du keystore de notre clé — se demandent ou se donnent. Quand notre certificat change, il lit la clé dans son keystore s'il en reçoit un, vérifie qu'elle est bien celle du certificat, puis construit le keystore sous l'alias `AP_FR_01`, au mot de passe de `KEYSTORE_TRUSTSTORE_PASSWORD` et au format PKCS#12 que `docker-compose.yml` impose. Sinon, il garde le keystore en place, et refuse de tourner s'il n'y en a pas. Il convertit le truststore publié en PKCS#12 au mot de passe de la passerelle sans toucher à ses alias, dépose le tout sous `domibus/` en gardant les précédents en `*.precedent`, le charge par `scripts/configure_domibus.sh` et redémarre la passerelle. Le chargement retire du PMode les processus où `AP_FR_01` ne figure pas — `lcmProcess`, tant que la France n'est pas déclarée pour le LCM —, que Domibus 5.2.2 refuserait sinon (`DOM_003`) ; il y ajoute `ExchangeId` et `SpecificationId`, que le [chapitre 4.7](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932931) exige en 2.0.1 (§ 2.5.2 et § 2.6.2) et que ce PMode ne déclare pas, faute de quoi Domibus refuse tout message 2.0 (`EBMS:0010`) ; et il laisse le fichier publié intact. Il se termine par le test de connectivité `AP_FR_01` → `AP_FR_01`, que le truststore du Technical Support Dashboard permet : il porte le certificat de la France sous `ap_fr_01`.
 
 Pour revenir à la publication précédente : remettre les `*.precedent` à leur place, puis recharger ce qu'ils remettent en place, que le script garderait sinon :
 
 ```sh
-$ DOMIBUS_MOT_DE_PASSE_ADMIN=… REPERTOIRE_KEYSTORE_TRUSTSTORE=domibus/keystores FICHIER_PMODE=domibus/AP_FR_01.xml \
+$ DOMIBUS_ADMIN_PASSWORD=… KEYSTORE_TRUSTSTORE_DIR=domibus/keystores PMODE_FILE=domibus/AP_FR_01.xml \
     scripts/configure_domibus.sh
 $ docker compose restart domibus && scripts/ci/wait_for_domibus.sh
 ```
 
 > [!IMPORTANT]
-> Les alias du truststore ne se retouchent pas : la passerelle cherche le certificat d'un correspondant sous le nom de sa partie, exactement comme la Commission l'y a mis — c'est pourquoi elle tourne sans les profils de sécurité de Domibus, voir [domibus_context.md](domibus_context.md#concepts-clés). Rejouer `scripts/configure_domibus.sh` **sans** `REPERTOIRE_KEYSTORE_TRUSTSTORE` les garde tant que le keystore porte la clé de notre point d'accès : le [README](../README.md#configurer-domibus-en-une-commande) dit quand il en engendre.
+> Les alias du truststore ne se retouchent pas : la passerelle cherche le certificat d'un correspondant sous le nom de sa partie, exactement comme la Commission l'y a mis — c'est pourquoi elle tourne sans les profils de sécurité de Domibus, voir [domibus_context.md](domibus_context.md#concepts-clés). Rejouer `scripts/configure_domibus.sh` **sans** `KEYSTORE_TRUSTSTORE_DIR` les garde tant que le keystore porte la clé de notre point d'accès : le [README](../README.md#configurer-domibus-en-une-commande) dit quand il en engendre.

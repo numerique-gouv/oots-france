@@ -14,7 +14,7 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
   def shell_constant(file, name) = Rails.root.join(file).read[/^#{name}=(\S+)$/, 1]
 
   def database_configuration
-    with_environment('CONNEXION_APPLICATIVE_BASE_DE_DONNEES' => nil) do
+    with_environment('APPLICATION_DATABASE_CONNECTION' => nil) do
       YAML.safe_load(ERB.new(Rails.root.join('config/database.yml').read).result, aliases: true)
     end
   end
@@ -34,16 +34,16 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
     # CA13: one line of `.env`, reaching the image that creates the owner and
     # every service of the application, under the name the application reads.
     it 'take the one password `.env` gives, on both sides' do
-      line = '${MOT_DE_PASSE_BASE_DE_DONNEES:?à renseigner dans .env, cf. .env.template}'
+      line = '${DATABASE_PASSWORD:?à renseigner dans .env, cf. .env.template}'
 
       expect(image.fetch('POSTGRES_PASSWORD')).to eq(line)
       %w[web worker test].each do |service|
-        expect(composition.dig('services', service, 'environment')).to include("MOT_DE_PASSE_BASE_DE_DONNEES=#{line}")
+        expect(composition.dig('services', service, 'environment')).to include("DATABASE_PASSWORD=#{line}")
       end
     end
 
     it 'are those the server scripts name' do
-      expect(shell_constant('scripts/postgres_versions.sh', 'BASE_APPLICATION')).to eq(image.fetch('POSTGRES_DB'))
+      expect(shell_constant('scripts/postgres_versions.sh', 'APPLICATION_DATABASE')).to eq(image.fetch('POSTGRES_DB'))
     end
 
     it 'are those the image of tests.yml creates, the suite running on its own database' do
@@ -74,8 +74,8 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
     end
 
     it 'are the accounts scripts/configure_domibus.sh lays, and those the application presents and expects' do
-      expect(shell_constant('scripts/configure_domibus.sh', 'COMPTE_PLUGIN')).to eq(DomibusClient::LOGIN)
-      expect(shell_constant('scripts/configure_domibus.sh', 'COMPTE_NOTIFICATION'))
+      expect(shell_constant('scripts/configure_domibus.sh', 'PLUGIN_ACCOUNT')).to eq(DomibusClient::LOGIN)
+      expect(shell_constant('scripts/configure_domibus.sh', 'NOTIFICATION_ACCOUNT'))
         .to eq(DomibusNotificationsController::LOGIN)
     end
   end

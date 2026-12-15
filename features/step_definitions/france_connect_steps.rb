@@ -5,7 +5,7 @@ ID_TOKEN_CLAIMS = %w[iss sub aud exp iat nonce acr].freeze
 # runs, and no step mounts it. What the scenario drives — a key rotation, a
 # code aged past its lifetime — it drives over HTTP, from outside the process.
 Étantdonné('un faux FranceConnect+ lancé à côté du scénario') do
-  @issuer = ENV.fetch('URL_FAUX_FRANCE_CONNECT')
+  @issuer = ENV.fetch('FAKE_FRANCE_CONNECT_ISSUER')
   @france_connect = FakeFranceConnect.running ||
                     FakeFranceConnect::Runner.new(issuer: @issuer, procedure_url: procedure_url)
 
@@ -389,7 +389,7 @@ Quand('le portail déconnecte l\'usager sans id_token_hint') do
   @reponse = @client.end_session({})
 end
 
-def procedure_url = ENV.fetch('URL_OOTS_FRANCE')
+def procedure_url = ENV.fetch('OOTS_FRANCE_URL')
 
 def declared_logout_url = "#{procedure_url}/demo/franceconnect/retour_deconnexion"
 
@@ -397,7 +397,7 @@ def hint = @client.decrypted(@tokens.fetch('id_token'))
 
 def client_declared_as(client_id)
   FranceConnectServiceProvider.new(
-    issuer: ENV.fetch('URL_FAUX_FRANCE_CONNECT'), client_id: client_id,
+    issuer: ENV.fetch('FAKE_FRANCE_CONNECT_ISSUER'), client_id: client_id,
     client_secret: FakeFranceConnect::Clients::SECRETS.fetch(client_id),
     redirect_uri: "#{procedure_url}/demo/franceconnect/retour_connexion",
     private_key_jwk: Settings.france_connect_private_key_jwk,

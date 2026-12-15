@@ -18,19 +18,19 @@ cd "$(dirname "$0")/.."
 
 echo "→ Fichiers d'environnement"
 
-MANQUANTS=""
-for fichier in .env .env.oots; do
-  [ -e "$fichier" ] || MANQUANTS="$MANQUANTS $fichier"
+MISSING=""
+for file in .env .env.oots; do
+  [ -e "$file" ] || MISSING="$MISSING $file"
 done
 
-if [ -z "$MANQUANTS" ]; then
+if [ -z "$MISSING" ]; then
   echo "  Déjà présents : conservés tels quels."
   # This is the branch where a template that gained a variable goes unnoticed:
   # nothing rewrites a file that is already there. The other one has just had
   # prepare_environment.sh make the same check.
   scripts/check_environment.sh
 else
-  echo "  Manquants :$MANQUANTS"
+  echo "  Manquants :$MISSING"
   # On a partial installation, prepare_environment.sh stops of its own accord
   # rather than overwrite what is already there. Naming the missing ones here is
   # the only way to know: its own refusal cites the files that are present.

@@ -9,7 +9,7 @@ import { ErreurOots, ootsFrance } from '@oots-france/serveur'
 const oots = ootsFrance({
   adresse: process.env.OOTS_FRANCE_URL,
   siret: process.env.OOTS_SIRET,
-  cleSignature: process.env.OOTS_CLE_SIGNATURE,
+  cleSignature: process.env.OOTS_SIGNING_KEY,
 })
 
 // En mémoire, pour l'exemple : un vrai serveur garde ses sessions et ses dossiers.

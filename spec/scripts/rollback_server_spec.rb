@@ -29,7 +29,7 @@ RSpec.describe 'scripts/rollback_server.sh' do
     output, status = run_script('rollback_server.sh', FAUX_MIGRATIONS: '20261101000000 20261204000000')
 
     expect(status).not_to be_success
-    expect(output).to include('20261204000000', 'make restore SAUVEGARDE=2026-12-04T100000 SEULEMENT=application ECRASER=application')
+    expect(output).to include('20261204000000', 'make restore BACKUP=2026-12-04T100000 ONLY=application OVERWRITE=application')
     expect(docker_calls.grep(/ stop |tag /)).to be_empty
     expect(git('rev-parse', 'HEAD')).not_to eq(departure)
   end

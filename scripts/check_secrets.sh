@@ -25,11 +25,11 @@ cd "$(dirname "$0")/.."
 # would make the test suites run in `development` — see .env.oots.template. Its
 # own check is at the end. Any other name a template fails to declare is a
 # mistake, and refused as one.
-SANS_GABARIT="SECRET_KEY_BASE"
+WITHOUT_TEMPLATE="SECRET_KEY_BASE"
 
-ERREURS=""
-signale() {
-  ERREURS="${ERREURS:+$ERREURS
+ERRORS=""
+report() {
+  ERRORS="${ERRORS:+$ERRORS
 }$1"
 }
 
@@ -37,23 +37,23 @@ signale() {
 # first space followed by `#`, and everything before it is the value; the
 # generated files carry none, but a file edited by hand may — and then trimmed,
 # so that « empty » here means what it means to the application. `Settings`
-# judges a value by `value.strip.empty?`, so a `NOM= ` left by a hand edit is
+# judges a value by `value.strip.empty?`, so a `NAME= ` left by a hand edit is
 # absent to it and would be present to a `[ -z … ]` on the raw value: this
 # script would bless a pair Rails then refuses to start on.
-valeur() {
-  lue=$(sed -n "s/^$1=//p" "$2" | head -n 1)
-  lue="${lue%% #*}"
-  lue="${lue#"${lue%%[![:space:]]*}"}"
-  printf '%s' "${lue%"${lue##*[![:space:]]}"}"
+value() {
+  raw=$(sed -n "s/^$1=//p" "$2" | head -n 1)
+  raw="${raw%% #*}"
+  raw="${raw#"${raw%%[![:space:]]*}"}"
+  printf '%s' "${raw%"${raw##*[![:space:]]}"}"
 }
 
-declaree() {
+declared() {
   grep -q "^$1=" "$2"
 }
 
 # Whether a space-separated list holds a word — the lists below are built one
 # name at a time and read three times.
-contient() {
+contains() {
   case " $2 " in
     *" $1 "*) return 0 ;;
     *) return 1 ;;
@@ -64,31 +64,31 @@ contient() {
 # nothing to answer for; one where a file is missing and others are there is a
 # broken installation, and its missing file carries secrets nobody has looked
 # at — which is exactly what this script must not pass over in silence.
-INSTALLES=""
-ABSENTS=""
-for gabarit in .env*.template; do
-  if [ ! -e "$gabarit" ]; then
+INSTALLED=""
+ABSENT=""
+for template in .env*.template; do
+  if [ ! -e "$template" ]; then
     echo "❌ Aucun fichier .env*.template à la racine du dépôt : le clone est-il complet ?" >&2
     exit 1
   fi
 
-  fichier="${gabarit%.template}"
-  if [ ! -e "$fichier" ]; then
-    ABSENTS="$ABSENTS $fichier"
-  elif [ ! -r "$fichier" ] || [ ! -r "$gabarit" ]; then
-    signale "❌ $fichier ou $gabarit illisible : ses secrets n'ont pas pu être vérifiés."
+  file="${template%.template}"
+  if [ ! -e "$file" ]; then
+    ABSENT="$ABSENT $file"
+  elif [ ! -r "$file" ] || [ ! -r "$template" ]; then
+    report "❌ $file ou $template illisible : ses secrets n'ont pas pu être vérifiés."
   else
-    INSTALLES="$INSTALLES $fichier"
+    INSTALLED="$INSTALLED $file"
   fi
 done
 
-if [ -z "$INSTALLES" ] && [ -z "$ERREURS" ]; then
+if [ -z "$INSTALLED" ] && [ -z "$ERRORS" ]; then
   echo "Aucun fichier d'environnement installé : rien à vérifier."
   exit 0
 fi
 
-[ -z "$ABSENTS" ] ||
-  signale "❌ Installation incomplète, les secrets de ces fichiers n'ont été comparés à rien :$ABSENTS"
+[ -z "$ABSENT" ] ||
+  report "❌ Installation incomplète, les secrets de ces fichiers n'ont été comparés à rien :$ABSENT"
 
 # The first column of scripts/secret_variables; the second says how to generate
 # one, which only scripts/setup_server.sh needs. Read as scripts/setup_server.sh
@@ -96,21 +96,21 @@ fi
 # and drop it here — a secret engendered on the server and compared to nothing,
 # for ever, in silence. Which is the one outcome this script exists to prevent,
 # so a line it cannot read stops it.
-NOMS=""
-while read -r nom reste; do
-  case "$nom" in
+NAMES=""
+while read -r name rest; do
+  case "$name" in
     '' | '#'*) continue ;;
     *[!A-Z_0-9]*)
-      echo "❌ scripts/secret_variables : « $nom $reste » ne nomme pas une variable." >&2
+      echo "❌ scripts/secret_variables : « $name $rest » ne nomme pas une variable." >&2
       echo "   Un nom s'écrit en majuscules, chiffres et tirets bas, sans rien devant." >&2
       exit 1
       ;;
   esac
 
-  NOMS="$NOMS $nom"
+  NAMES="$NAMES $name"
 done < scripts/secret_variables
 
-if [ -z "$NOMS" ]; then
+if [ -z "$NAMES" ]; then
   echo "❌ scripts/secret_variables ne nomme aucune variable : son format a-t-il changé ?" >&2
   exit 1
 fi
@@ -118,9 +118,9 @@ fi
 # The template that declares a variable is both where its development value is
 # written and which file to look for it in — `.env.oots.template` names
 # `.env.oots`.
-gabaritDe() {
-  for gabarit in .env*.template; do
-    ! declaree "$1" "$gabarit" || { printf '%s' "$gabarit"; return 0; }
+templateOf() {
+  for template in .env*.template; do
+    ! declared "$1" "$template" || { printf '%s' "$template"; return 0; }
   done
 }
 
@@ -131,71 +131,71 @@ gabaritDe() {
 # opens fictitious identities alone. The staging is whatever address the
 # template carries, read there rather than copied here, so that the exception
 # follows the template; next to any other address, the token is refused.
-jetonPublicDuStaging() {
-  [ "$1" = JETON_API_PARTICULIER ] && ! apiParticulierReelle "$2" "$3"
+stagingPublicToken() {
+  [ "$1" = API_PARTICULIER_TOKEN ] && ! realApiParticulier "$2" "$3"
 }
 
 # An address read as `Settings.api_particulier_url` reads it: a final slash
 # names the same API.
-apiParticulierReelle() {
-  installee=$(valeur URL_API_PARTICULIER "$1")
-  staging=$(valeur URL_API_PARTICULIER "$2")
-  [ "${installee%/}" != "${staging%/}" ]
+realApiParticulier() {
+  installed_value=$(value API_PARTICULIER_URL "$1")
+  staging=$(value API_PARTICULIER_URL "$2")
+  [ "${installed_value%/}" != "${staging%/}" ]
 }
 
 # Its address alone declares it: its credentials are constants of the code.
-fauxFranceConnectDeclare() {
-  [ -n "$(valeur URL_FAUX_FRANCE_CONNECT "$1")" ]
+fakeFranceConnectDeclared() {
+  [ -n "$(value FAKE_FRANCE_CONNECT_ISSUER "$1")" ]
 }
 
 # The secret the fake knows the demonstration procedure by, read where the
 # application holds it, on the one line that assigns it.
-secretDuFauxFranceConnect() {
+fakeFranceConnectSecret() {
   sed -n "s/^ *FAKE_CLIENT_SECRET = '\([^']*\)'.*/\1/p" app/models/france_connect_instance.rb
 }
 
 # Case ignored, as `Settings::Contract` ignores it: a DNS name does, so `PROD`
 # resolves the directories of production as surely as `prod`.
-annuairesDeProduction() {
-  [ "$(valeur ENVIRONNEMENT_SERVICES_COMMUNS "$1" | tr '[:upper:]' '[:lower:]')" = prod ]
+productionDirectories() {
+  [ "$(value COMMON_SERVICES_ENVIRONMENT "$1" | tr '[:upper:]' '[:lower:]')" = prod ]
 }
 
-for nom in $NOMS; do
-  gabarit=$(gabaritDe "$nom")
+for name in $NAMES; do
+  template=$(templateOf "$name")
 
-  if [ -z "$gabarit" ]; then
-    contient "$nom" "$SANS_GABARIT" && continue
+  if [ -z "$template" ]; then
+    contains "$name" "$WITHOUT_TEMPLATE" && continue
 
-    signale "❌ $nom : aucun template ne le déclare, il n'a donc été comparé à rien."
+    report "❌ $name : aucun template ne le déclare, il n'a donc été comparé à rien."
     continue
   fi
 
-  fichier="${gabarit%.template}"
+  file="${template%.template}"
   # Already reported above, as a missing file or an unreadable one.
-  contient "$fichier" "$INSTALLES" || continue
+  contains "$file" "$INSTALLED" || continue
 
-  installee=$(valeur "$nom" "$fichier")
+  installed_value=$(value "$name" "$file")
 
-  if [ "$installee" = "$(valeur "$nom" "$gabarit")" ]; then
-    jetonPublicDuStaging "$nom" "$fichier" "$gabarit" && continue
+  if [ "$installed_value" = "$(value "$name" "$template")" ]; then
+    stagingPublicToken "$name" "$file" "$template" && continue
 
-    signale "❌ $fichier : $nom porte encore la valeur de développement de $gabarit."
+    report "❌ $file : $name porte encore la valeur de développement de $template."
     continue
   fi
 
   # Empty is worse than a development value, and no comparison catches it: a
-  # secret whose lookup failed in an automation reaches the file as `NOM=`, and
+  # secret whose lookup failed in an automation reaches the file as `NAME=`, and
   # an empty string is never equal to the template's. The exception is the
   # restricted database role, which `Settings.application_database_role` reads
   # as both or neither — left empty, `web` and `worker` connect as the owner.
   # Emptied on one side only, it is neither, and the check below says so.
-  if [ -z "$installee" ]; then
-    if [ "$nom" = "MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES" ] &&
-       [ -z "$(valeur UTILISATEUR_APPLICATIF_BASE_DE_DONNEES "$fichier")" ]; then
+  if [ -z "$installed_value" ]; then
+    if [ "$name" = "APPLICATION_DATABASE_PASSWORD" ] &&
+       [ -z "$(value APPLICATION_DATABASE_USERNAME "$file")" ]; then
       continue
     fi
 
-    signale "❌ $fichier : $nom est vide."
+    report "❌ $file : $name est vide."
   fi
 done
 
@@ -203,16 +203,16 @@ done
 # and legitimately kept: they are the fake's, and a deployment declares the fake
 # and the real one side by side. What must never be kept is one of them in front
 # of the real FranceConnect+, which delivers a secret of its own.
-if contient .env.oots "$INSTALLES"; then
+if contains .env.oots "$INSTALLED"; then
   # The other half of « both or neither ». A username emptied by hand, next to
   # the password a run engendered, is the pair broken the way no comparison
   # above sees: the password is neither the template's nor empty. `Settings`
   # refuses it at boot — the `docker compose up -d web worker` that ends
   # « Mettre à jour » — where this script is what docs/deploiement.md sends an
   # operator to as that sequence begins.
-  if [ -z "$(valeur UTILISATEUR_APPLICATIF_BASE_DE_DONNEES .env.oots)" ] &&
-     [ -n "$(valeur MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES .env.oots)" ]; then
-    signale "❌ .env.oots : MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES est posé sans UTILISATEUR_APPLICATIF_BASE_DE_DONNEES."
+  if [ -z "$(value APPLICATION_DATABASE_USERNAME .env.oots)" ] &&
+     [ -n "$(value APPLICATION_DATABASE_PASSWORD .env.oots)" ]; then
+    report "❌ .env.oots : APPLICATION_DATABASE_PASSWORD est posé sans APPLICATION_DATABASE_USERNAME."
   fi
 
   # The real FranceConnect+ declared with the secret the code publishes for the
@@ -220,9 +220,9 @@ if contient .env.oots "$INSTALLES"; then
   # can present themselves to the real portal as this deployment. The issuer is
   # what says the real one is declared at all — an empty one declares nothing,
   # and its credentials are then read by nobody.
-  if [ -n "$(valeur URL_VRAI_FRANCE_CONNECT .env.oots)" ] &&
-     [ "$(valeur SECRET_CLIENT_VRAI_FRANCE_CONNECT .env.oots)" = "$(secretDuFauxFranceConnect)" ]; then
-    signale "❌ .env.oots : SECRET_CLIENT_VRAI_FRANCE_CONNECT porte le secret que app/models/france_connect_instance.rb publie pour le faux FranceConnect+."
+  if [ -n "$(value REAL_FRANCE_CONNECT_ISSUER .env.oots)" ] &&
+     [ "$(value REAL_FRANCE_CONNECT_CLIENT_SECRET .env.oots)" = "$(fakeFranceConnectSecret)" ]; then
+    report "❌ .env.oots : REAL_FRANCE_CONNECT_CLIENT_SECRET porte le secret que app/models/france_connect_instance.rb publie pour le faux FranceConnect+."
   fi
 
   # The fake FranceConnect+ on a deployment of production, which
@@ -230,33 +230,33 @@ if contient .env.oots "$INSTALLES"; then
   # type a real person's identity by hand, where the directories and API
   # Particulier answer about real people. Production is the directories of
   # `prod`, or an API Particulier other than the staging the template carries.
-  if fauxFranceConnectDeclare .env.oots; then
+  if fakeFranceConnectDeclared .env.oots; then
     PRODUCTION=""
-    if annuairesDeProduction .env.oots; then
-      PRODUCTION="ENVIRONNEMENT_SERVICES_COMMUNS=prod"
+    if productionDirectories .env.oots; then
+      PRODUCTION="COMMON_SERVICES_ENVIRONMENT=prod"
     fi
-    if apiParticulierReelle .env.oots .env.oots.template; then
-      PRODUCTION="${PRODUCTION:+$PRODUCTION, }URL_API_PARTICULIER hors du staging"
+    if realApiParticulier .env.oots .env.oots.template; then
+      PRODUCTION="${PRODUCTION:+$PRODUCTION, }API_PARTICULIER_URL hors du staging"
     fi
     if [ -n "$PRODUCTION" ]; then
-      signale "❌ .env.oots : le faux FranceConnect+ est déclaré sur un déploiement de production ($PRODUCTION) : vider URL_FAUX_FRANCE_CONNECT."
+      report "❌ .env.oots : le faux FranceConnect+ est déclaré sur un déploiement de production ($PRODUCTION) : vider FAKE_FRANCE_CONNECT_ISSUER."
     fi
   fi
 
-  # No template declares either, for the reason SANS_GABARIT gives. So this is
+  # No template declares either, for the reason WITHOUT_TEMPLATE gives. So this is
   # the only place the pair is checked, and Rails would otherwise refuse to
   # start on `Missing secret_key_base`.
-  if [ "$(valeur RAILS_ENV .env.oots)" = "production" ] && [ -z "$(valeur SECRET_KEY_BASE .env.oots)" ]; then
-    signale "❌ .env.oots : RAILS_ENV=production sans SECRET_KEY_BASE."
+  if [ "$(value RAILS_ENV .env.oots)" = "production" ] && [ -z "$(value SECRET_KEY_BASE .env.oots)" ]; then
+    report "❌ .env.oots : RAILS_ENV=production sans SECRET_KEY_BASE."
   fi
 fi
 
-if [ -n "$ERREURS" ]; then
-  echo "$ERREURS" >&2
+if [ -n "$ERRORS" ]; then
+  echo "$ERRORS" >&2
   echo "   Une valeur de développement est publiée dans ce dépôt ; une valeur vide ne" >&2
   echo "   protège rien. Les remplacer, puis refaire les volumes, le keystore et le truststore qui en" >&2
   echo "   dépendent — voir docs/deploiement.md." >&2
   exit 1
 fi
 
-echo "✓ Aucun secret de développement, ni vide, dans :$INSTALLES"
+echo "✓ Aucun secret de développement, ni vide, dans :$INSTALLED"

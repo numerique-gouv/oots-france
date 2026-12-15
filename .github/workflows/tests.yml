@@ -26,12 +26,12 @@ env:
   # Read when the framework boots, so before `spec/support/` could set
   # anything: they have to come from the process environment, like the
   # database's own. Test values, with no other use.
-  CLE_CHIFFREMENT_JOURNAL: journal_cle_de_chiffrement_pour_integration_continue
-  CLE_CHIFFREMENT_DETERMINISTE_JOURNAL: journal_cle_deterministe_pour_integration_continue
-  SEL_DERIVATION_CLES_JOURNAL: journal_sel_de_derivation_pour_integration_continue
-  HOTE_BASE_DE_DONNEES: localhost
-  PORT_BASE_DE_DONNEES: 5432
-  MOT_DE_PASSE_BASE_DE_DONNEES: oots_france
+  AUDIT_TRAIL_PRIMARY_KEY: journal_cle_de_chiffrement_pour_integration_continue
+  AUDIT_TRAIL_DETERMINISTIC_KEY: journal_cle_deterministe_pour_integration_continue
+  AUDIT_TRAIL_KEY_DERIVATION_SALT: journal_sel_de_derivation_pour_integration_continue
+  DATABASE_HOST: localhost
+  DATABASE_PORT: 5432
+  DATABASE_PASSWORD: oots_france
 
 jobs:
   controles_rapides:

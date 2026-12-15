@@ -15,12 +15,12 @@
 
 set -e
 
-RACINE=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
 # The password is taken out with `sed` rather than by sourcing the file:
 # nothing guarantees it survives an interpretation by the shell.
-if [ -z "$MYSQL_ROOT_PASSWORD" ] && [ -f "$RACINE/.env" ]; then
-  MYSQL_ROOT_PASSWORD=$(sed -n 's/^MYSQL_ROOT_PASSWORD=//p' "$RACINE/.env" | head -n 1)
+if [ -z "$MYSQL_ROOT_PASSWORD" ] && [ -f "$ROOT/.env" ]; then
+  MYSQL_ROOT_PASSWORD=$(sed -n 's/^MYSQL_ROOT_PASSWORD=//p' "$ROOT/.env" | head -n 1)
   MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD%% #*}"
 fi
 
@@ -28,27 +28,27 @@ fi
 # password — on a prompt the probe's redirection makes invisible, and which
 # would burn the whole timeout with nothing to say why.
 if [ -z "$MYSQL_ROOT_PASSWORD" ]; then
-  echo "❌ MYSQL_ROOT_PASSWORD introuvable, ni dans l'environnement ni dans $RACINE/.env." >&2
+  echo "❌ MYSQL_ROOT_PASSWORD introuvable, ni dans l'environnement ni dans $ROOT/.env." >&2
   exit 1
 fi
 
-DELAI_MAX="${1:-300}"
+TIMEOUT="${1:-300}"
 
-echo "Attente de MySQL (au plus ${DELAI_MAX} s)…"
+echo "Attente de MySQL (au plus ${TIMEOUT} s)…"
 
-DEBUT=$(date +%s)
+START=$(date +%s)
 while true; do
   if docker compose exec -T mysql \
     mysqladmin ping -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD" --silent >/dev/null 2>&1; then
-    echo "MySQL répond après $(($(date +%s) - DEBUT)) s."
+    echo "MySQL répond après $(($(date +%s) - START)) s."
     exit 0
   fi
 
-  if [ $(($(date +%s) - DEBUT)) -gt "$DELAI_MAX" ]; then
+  if [ $(($(date +%s) - START)) -gt "$TIMEOUT" ]; then
     # The probe silences its own error on every round, or it would flood the
     # output for the whole start-up. The service state is therefore the only way
     # to tell a slow database from a container that died in the first second.
-    echo "❌ MySQL n'a pas répondu après ${DELAI_MAX} s. État du service :" >&2
+    echo "❌ MySQL n'a pas répondu après ${TIMEOUT} s. État du service :" >&2
     docker compose ps mysql >&2
     docker compose logs --tail 20 mysql >&2
     exit 1

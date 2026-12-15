@@ -42,7 +42,7 @@ module ServerScriptSandbox
         esac ;;
       *to_regclass*) [ -n "$FAUX_SANS_SCHEMA" ] && echo f || echo t ;;
       *' -q -1 -d '*) [ -z "$FAUX_CHARGEMENT_ECHOUE" ] || exit 1 ;;
-      *'compose build'*) echo "CIBLE_IMAGE=${CIBLE_IMAGE:-}" >> "$FAUX_JOURNAL" ;;
+      *'compose build'*) echo "IMAGE_TARGET=${IMAGE_TARGET:-}" >> "$FAUX_JOURNAL" ;;
       *'image inspect'*) [ -z "$FAUX_SANS_IMAGE" ] || exit 1 ;;
       *'compose ps --all --quiet '*)
         eval "service=\${$#}"
@@ -120,7 +120,7 @@ module ServerScriptSandbox
     write('bin/curl', "#!/bin/sh\necho 200\n")
     FileUtils.chmod(0o755, [path('bin', 'docker'), path('bin', 'curl')])
     write('.env', "PORT_OOTS_FRANCE=3000 # port\nMYSQL_ROOT_PASSWORD=root_ci\n")
-    write('.env.oots', "URL_OOTS_FRANCE=http://localhost:3000\n")
+    write('.env.oots', "OOTS_FRANCE_URL=http://localhost:3000\n")
     write('domibus/.configured', '')
     write('domibus/keystores/gateway_keystore.p12', 'clé')
   end

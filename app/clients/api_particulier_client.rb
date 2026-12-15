@@ -23,7 +23,7 @@ class ApiParticulierClient
   NOBODY_FOUND = '25003'.freeze
 
   # The SIRET of the organisation the habilitation names, the DINUM, which the
-  # endpoint verifies as `recipient`. Not `IDENTIFIANT_FOURNISSEUR_FRANCAIS`:
+  # endpoint verifies as `recipient`. Not `FRENCH_PROVIDER_ID`:
   # that one's development value is no valid SIRET.
   RECIPIENT = '13002526500013'.freeze
 

@@ -10,7 +10,7 @@
 # scenarios drive, before the sources so that an edit does not fetch it again.
 # `development` comes last, so that a build naming no target — `e2e.yml` builds so —
 # produces a workstation's image; `docker-compose.yml` names the target through
-# `CIBLE_IMAGE`, which the server scripts set to `production`.
+# `IMAGE_TARGET`, which the server scripts set to `production`.
 FROM ruby:4.0.10-slim AS build
 
 # `libpq-dev` for `pg`'s native extension, `libyaml-dev` for Psych,
@@ -40,7 +40,7 @@ RUN apt-get update -qq && \
     rm -rf /var/lib/apt/lists/*
 
 # The account the processes run under. `docker-compose.yml` replaces its uid
-# with that of whoever starts the stack (`UTILISATEUR_CONTENEURS`), so that what
+# with that of whoever starts the stack (`CONTAINER_USER`), so that what
 # the stack writes into the mounted repository stays theirs; an arbitrary uid
 # has no home, hence `HOME` on a directory any uid may write — Bundler, RuboCop
 # and Chromium keep their caches there.

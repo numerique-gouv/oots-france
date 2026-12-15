@@ -16,17 +16,17 @@ set -e
 
 . "$(dirname "$0")/keystore.sh"
 
-verifiePrerequis
-demandeMotDePasse
+checkPrerequisites
+askPassword
 
-alias=$(nomDAlias $(($(dernierRang) + 1)))
+alias=$(aliasName $(($(lastRank) + 1)))
 
 # 4.7 § 4.2: "RSA certificates should use key sizes larger than 3000 bits".
 # 4.7 § 4.3, Access Point signing certificate profile: countryName is the
 # country of the registered access point, organizationName the administration
 # in charge of it, OU1 "OOTS".
 keytool -genkeypair -alias "$alias" -keyalg RSA -keysize 3072 -sigalg SHA256withRSA \
-  -dname "CN=$PREMIER_ALIAS, OU=OOTS, O=DINUM, C=FR" -validity 730 \
-  -storetype JKS -keystore "$KEYSTORE" -storepass:env MOT_DE_PASSE_KEYSTORE
+  -dname "CN=$FIRST_ALIAS, OU=OOTS, O=DINUM, C=FR" -validity 730 \
+  -storetype JKS -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD
 
 echo "✅ Clé engendrée sous l'alias $alias dans $KEYSTORE."

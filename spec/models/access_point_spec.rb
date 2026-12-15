@@ -64,7 +64,7 @@ RSpec.describe AccessPoint do
     it 'names the identifier the environment declares, under the scheme of the code' do
       with_environment('TYPE_IDENTIFIANT_EXPEDITEUR_DOMIBUS' => 'urn:autre') do
         expect(described_class.sender).to have_attributes(
-          id: ENV.fetch('IDENTIFIANT_EXPEDITEUR_DOMIBUS'),
+          id: ENV.fetch('DOMIBUS_SENDER_ID'),
           type_id: 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR',
         )
       end

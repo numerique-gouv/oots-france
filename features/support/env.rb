@@ -22,20 +22,20 @@ Before('not @bout_en_bout') do
   # The ProConnect the console opens through, and the domain it admits: the
   # login page offers its button only when one is declared, and a scenario
   # that signs in replaces these with `ProConnectStubs` on `Settings`.
-  ENV['URL_PROCONNECT'] = ENV['URL_PROCONNECT'].presence || ProConnectStubs::ISSUER
-  ENV['IDENTIFIANT_CLIENT_PROCONNECT'] = ENV['IDENTIFIANT_CLIENT_PROCONNECT'].presence || ProConnectStubs::CLIENT_ID
-  ENV['SECRET_CLIENT_PROCONNECT'] = ENV['SECRET_CLIENT_PROCONNECT'].presence || ProConnectStubs::CLIENT_SECRET
+  ENV['PROCONNECT_ISSUER'] = ENV['PROCONNECT_ISSUER'].presence || ProConnectStubs::ISSUER
+  ENV['PROCONNECT_CLIENT_ID'] = ENV['PROCONNECT_CLIENT_ID'].presence || ProConnectStubs::CLIENT_ID
+  ENV['PROCONNECT_CLIENT_SECRET'] = ENV['PROCONNECT_CLIENT_SECRET'].presence || ProConnectStubs::CLIENT_SECRET
   # Pinned rather than defaulted: the scenarios name the domain on the page,
   # and a development machine may admit others.
-  ENV['DOMAINES_AGENTS_PROCONNECT'] = 'numerique.gouv.fr'
+  ENV['PROCONNECT_AGENT_DOMAINS'] = 'numerique.gouv.fr'
   # The captures the scenarios are served were taken on acceptance, and the
   # certificates an answer is verified against depend on the environment.
-  ENV['ENVIRONNEMENT_SERVICES_COMMUNS'] = ENV['ENVIRONNEMENT_SERVICES_COMMUNS'].presence || 'acc'
+  ENV['COMMON_SERVICES_ENVIRONMENT'] = ENV['COMMON_SERVICES_ENVIRONMENT'].presence || 'acc'
   # Read by every registration saved, which checks the host of its two
   # addresses only where this deployment runs over TLS: the value
   # `spec/support/test_environment.rb` gives RSpec, which the doubles of
   # FranceConnect+ replace on `Settings` where a scenario mounts them.
-  ENV['URL_OOTS_FRANCE'] = ENV['URL_OOTS_FRANCE'].presence || 'http://localhost:3000'
+  ENV['OOTS_FRANCE_URL'] = ENV['OOTS_FRANCE_URL'].presence || 'http://localhost:3000'
 end
 
 # What the demonstration procedure reads on the way to the contract, and which
@@ -45,7 +45,7 @@ end
 #
 # These two and no more — the two signing keys. Of everything `Settings::REQUIRED`
 # names, the rest is either forced on `Settings` by the doubles of FranceConnect+
-# (the issuer, the credentials, the decryption key, and `URL_OOTS_FRANCE`, which
+# (the issuer, the credentials, the decryption key, and `OOTS_FRANCE_URL`, which
 # every double of the contract is mounted on), posted above, given to the job by
 # `tests.yml` because the framework reads it while booting (the three journal
 # keys), or on the Domibus path no scenario of this profile walks.
@@ -71,7 +71,7 @@ end
 Cucumber::Rails::World.use_transactional_tests = false
 
 Before('@bout_en_bout') do
-  variables = %w[URL_OOTS_FRANCE]
+  variables = %w[OOTS_FRANCE_URL]
   variables.each do |variable|
     next if ENV[variable].present?
 
@@ -79,7 +79,7 @@ Before('@bout_en_bout') do
           'via `make e2e`.'
   end
 
-  raise 'AVEC_REQUETE_PIECE_JUSTIFICATIVE ne vaut pas true : la route répondrait 501.' unless Settings.evidence_request_enabled?
+  raise 'EVIDENCE_REQUEST_ENABLED ne vaut pas true : la route répondrait 501.' unless Settings.evidence_request_enabled?
 
   # The mirror of the check above: these two must be *empty*, since a filled one
   # replaces the DNS discovery these scenarios exist to exercise. An `.env.oots`
@@ -102,7 +102,7 @@ end
 # started once for the whole run, beside the scenarios, as the fake requester
 # and the fake correspondent are mounted beside theirs.
 #
-# Two conditions, and neither is decoration. `URL_FAUX_FRANCE_CONNECT` absent,
+# Two conditions, and neither is decoration. `FAKE_FRANCE_CONNECT_ISSUER` absent,
 # nothing starts: the default profile plays on a bare runner with no `.env` at
 # all. Something already answering there, nothing starts either: the day the
 # local stack runs the fake as a service of its own (OOTS-192), the scenarios
@@ -115,11 +115,11 @@ BeforeAll do
   # them.
   WebMock.disable!
 
-  issuer = ENV.fetch('URL_FAUX_FRANCE_CONNECT', nil)
+  issuer = ENV.fetch('FAKE_FRANCE_CONNECT_ISSUER', nil)
 
   unless issuer.blank? || FakeFranceConnect::Runner.answering?(issuer)
     FakeFranceConnect.running = FakeFranceConnect::Runner.new(
-      issuer: issuer, procedure_url: ENV.fetch('URL_OOTS_FRANCE'),
+      issuer: issuer, procedure_url: ENV.fetch('OOTS_FRANCE_URL'),
     ).start
   end
 end

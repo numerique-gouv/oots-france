@@ -16,8 +16,8 @@
 #
 # What a pull changes in the gateway's configuration is not its business:
 # scripts/configure_domibus.sh is — the notification it writes, alone with
-# `notification`; the PMode and the certificates, only when FICHIER_PMODE and
-# REPERTOIRE_KEYSTORE_TRUSTSTORE name them. docs/deploiement.md says when to
+# `notification`; the PMode and the certificates, only when PMODE_FILE and
+# KEYSTORE_TRUSTSTORE_DIR name them. docs/deploiement.md says when to
 # replay it.
 #
 # Usage: make update   (or scripts/update_server.sh)
@@ -44,22 +44,22 @@ fi
 
 # Whether a service has a container, running or not: what the operator started
 # is what this script restarts, and what they never started stays down.
-existe() {
+exists() {
   [ -n "$(docker compose ps --all --quiet "$1" 2>/dev/null)" ]
 }
 
-ETAT_MISE_A_JOUR=sauvegardes/.mise-a-jour
+UPDATE_STATE_FILE=sauvegardes/.mise-a-jour
 
-etatMiseAJour() {
-  [ ! -f "$ETAT_MISE_A_JOUR" ] || sed -n "s/^$1=//p" "$ETAT_MISE_A_JOUR" | head -n 1
+updateState() {
+  [ ! -f "$UPDATE_STATE_FILE" ] || sed -n "s/^$1=//p" "$UPDATE_STATE_FILE" | head -n 1
 }
 
 # ARRIVEE is the version the last update or rollback left running, the one
 # whose image `web` still carries until the next build.
-ecritEtat() {
+writeState() {
   mkdir -p sauvegardes
-  printf 'ETAT=%s\nCOMMIT=%s\nSAUVEGARDE=%s\nARRIVEE=%s\n' "$1" "$2" "$3" "${4:-}" > "$ETAT_MISE_A_JOUR.tmp"
-  mv "$ETAT_MISE_A_JOUR.tmp" "$ETAT_MISE_A_JOUR"
+  printf 'ETAT=%s\nCOMMIT=%s\nSAUVEGARDE=%s\nARRIVEE=%s\n' "$1" "$2" "$3" "${4:-}" > "$UPDATE_STATE_FILE.tmp"
+  mv "$UPDATE_STATE_FILE.tmp" "$UPDATE_STATE_FILE"
 }
 
 # Before anything is built, and before the image of the version that runs is
@@ -75,8 +75,8 @@ IMAGE=$(docker compose config --images | grep '^oots-france-app-' | head -n 1)
 
 . scripts/postgres_versions.sh
 
-apresMontee() {
-  commitAvantMontee "$(etatMiseAJour COMMIT)"
+afterUpgrade() {
+  commitBeforeUpgrade "$(updateState COMMIT)"
 }
 
 # What the rollback leads to, recorded before anything else can stop the run.
@@ -87,11 +87,11 @@ apresMontee() {
 # rollback left running — a tree pulled by hand since then does not hide it —;
 # without one recorded, the commit the copy that pulled started from, or failing
 # that ORIG_HEAD, which a fast-forward sets.
-DEPART=$(etatMiseAJour ARRIVEE)
-[ -n "$DEPART" ] || DEPART="${MISE_A_JOUR_DEPART:-$(git rev-parse -q --verify ORIG_HEAD || true)}"
-if [ "$(etatMiseAJour ETAT)" != en_cours ] && [ -n "$DEPART" ] && [ "$DEPART" != "$(git rev-parse HEAD)" ]; then
-  echo "→ Version gardée pour le retour : $(git rev-parse --short "$DEPART")"
-  ecritEtat en_cours "$DEPART" ""
+DEPARTURE=$(updateState ARRIVEE)
+[ -n "$DEPARTURE" ] || DEPARTURE="${MISE_A_JOUR_DEPART:-$(git rev-parse -q --verify ORIG_HEAD || true)}"
+if [ "$(updateState ETAT)" != en_cours ] && [ -n "$DEPARTURE" ] && [ "$DEPARTURE" != "$(git rev-parse HEAD)" ]; then
+  echo "→ Version gardée pour le retour : $(git rev-parse --short "$DEPARTURE")"
+  writeState en_cours "$DEPARTURE" ""
   if docker image inspect "$IMAGE" > /dev/null 2>&1; then
     docker tag "$IMAGE" "$IMAGE:precedente"
   else
@@ -99,13 +99,13 @@ if [ "$(etatMiseAJour ETAT)" != en_cours ] && [ -n "$DEPART" ] && [ "$DEPART" !=
   fi
 fi
 
-POSTGRES_ARBRE=$(versionArbre)
-POSTGRES_CLUSTER=$(versionCluster)
-if [ -n "$POSTGRES_CLUSTER" ] && [ "$POSTGRES_ARBRE" -lt "$POSTGRES_CLUSTER" ]; then
+POSTGRES_TREE=$(treeVersion)
+POSTGRES_CLUSTER=$(clusterVersion)
+if [ -n "$POSTGRES_CLUSTER" ] && [ "$POSTGRES_TREE" -lt "$POSTGRES_CLUSTER" ]; then
   {
-    echo "❌ L'arbre tiré nomme PostgreSQL $POSTGRES_ARBRE, et la base de l'application est en PostgreSQL $POSTGRES_CLUSTER :"
+    echo "❌ L'arbre tiré nomme PostgreSQL $POSTGRES_TREE, et la base de l'application est en PostgreSQL $POSTGRES_CLUSTER :"
     echo "   aucune image ne la sert en version antérieure. Rien n'a été arrêté ni recréé."
-    if apresMontee; then
+    if afterUpgrade; then
       echo "   La base a changé de version majeure depuis la version consignée : corriger en avant, par une mise à jour dont l'arbre nomme PostgreSQL $POSTGRES_CLUSTER."
     else
       echo "   Ramener l'arbre à la version qui tourne :"
@@ -114,8 +114,8 @@ if [ -n "$POSTGRES_CLUSTER" ] && [ "$POSTGRES_ARBRE" -lt "$POSTGRES_CLUSTER" ]; 
   } >&2
   exit 1
 fi
-MONTEE=""
-[ -z "$POSTGRES_CLUSTER" ] || [ "$POSTGRES_ARBRE" -eq "$POSTGRES_CLUSTER" ] || MONTEE=1
+POSTGRES_UPGRADE=""
+[ -z "$POSTGRES_CLUSTER" ] || [ "$POSTGRES_TREE" -eq "$POSTGRES_CLUSTER" ] || POSTGRES_UPGRADE=1
 
 echo "→ Image de l'application"
 . scripts/image_target.sh
@@ -124,13 +124,13 @@ docker compose build web
 # Without a departure recorded by this update — the tree unchanged since the
 # version running — there is no version before to go back to: the restoration
 # alone is offered.
-RETOUR=""
-[ "$(etatMiseAJour ETAT)" != en_cours ] || [ -z "$(etatMiseAJour COMMIT)" ] || RETOUR=1
-retour() {
-  if apresMontee; then
+ROLLBACK_AVAILABLE=""
+[ "$(updateState ETAT)" != en_cours ] || [ -z "$(updateState COMMIT)" ] || ROLLBACK_AVAILABLE=1
+rollbackAdvice() {
+  if afterUpgrade; then
     echo "   La base a changé de version majeure depuis la version consignée : make rollback refuserait." >&2
     echo "   Corriger en avant, par une mise à jour qui porte le correctif : make update." >&2
-  elif [ -n "$RETOUR" ]; then
+  elif [ -n "$ROLLBACK_AVAILABLE" ]; then
     echo "     make rollback" >&2
   else
     echo "   Aucune version d'avant n'est consignée : make rollback n'a rien à ramener." >&2
@@ -139,7 +139,7 @@ retour() {
 
 # Not restarted on failure: the checkout is mounted in `web`, which would
 # load the pulled code on the old image.
-arreteApplication() {
+stopApplication() {
   echo "→ Arrêt de web et worker"
   docker compose stop web worker fake-france-connect
   trap '[ $? -eq 0 ] || echo "   web, worker et fake-france-connect restent arrêtés." >&2' EXIT
@@ -149,87 +149,87 @@ arreteApplication() {
 # the backup the rollback needs is the one from before the first migration, or
 # the upgrade, of this update. A rollback ends the update, so what follows it
 # records afresh.
-sauvegarde() {
-  GARDEE=$(etatMiseAJour SAUVEGARDE)
-  SAUVEGARDE=$(date -u +%Y-%m-%dT%H%M%S)
-  echo "→ Sauvegarde avant $1 : $SAUVEGARDE"
-  if ! POSTGRES_EN_SERVICE=1 scripts/backup_server.sh "$SAUVEGARDE"; then
+backup() {
+  KEPT_BACKUP=$(updateState SAUVEGARDE)
+  BACKUP=$(date -u +%Y-%m-%dT%H%M%S)
+  echo "→ Sauvegarde avant $1 : $BACKUP"
+  if ! POSTGRES_RUNNING=1 scripts/backup_server.sh "$BACKUP"; then
     echo >&2
     echo "❌ La sauvegarde a échoué : $2. Lever la cause et rejouer make update, ou revenir :" >&2
-    if apresMontee && [ -n "$GARDEE" ]; then
-      echo "     make restore SAUVEGARDE=$GARDEE SEULEMENT=application ECRASER=application" >&2
+    if afterUpgrade && [ -n "$KEPT_BACKUP" ]; then
+      echo "     make restore BACKUP=$KEPT_BACKUP ONLY=application OVERWRITE=application" >&2
     fi
-    retour
+    rollbackAdvice
     exit 1
   fi
-  A_RESTAURER="$SAUVEGARDE"
-  if [ -n "$RETOUR" ]; then
-    if [ -n "$GARDEE" ] && [ -d "sauvegardes/$GARDEE" ]; then
-      A_RESTAURER="$GARDEE"
+  TO_RESTORE="$BACKUP"
+  if [ -n "$ROLLBACK_AVAILABLE" ]; then
+    if [ -n "$KEPT_BACKUP" ] && [ -d "sauvegardes/$KEPT_BACKUP" ]; then
+      TO_RESTORE="$KEPT_BACKUP"
     else
-      ecritEtat en_cours "$(etatMiseAJour COMMIT)" "$SAUVEGARDE"
+      writeState en_cours "$(updateState COMMIT)" "$BACKUP"
     fi
   fi
 }
 
-if [ -n "$MONTEE" ]; then
-  arreteApplication
-  sauvegarde "la montée de PostgreSQL" "la base n'a pas été montée"
-  echo "→ Montée de PostgreSQL $POSTGRES_CLUSTER à $POSTGRES_ARBRE"
-  STATUT_MONTEE=0
-  RELANCE="make update" scripts/upgrade_postgres.sh || STATUT_MONTEE=$?
-  if [ "$STATUT_MONTEE" -eq 1 ]; then
+if [ -n "$POSTGRES_UPGRADE" ]; then
+  stopApplication
+  backup "la montée de PostgreSQL" "la base n'a pas été montée"
+  echo "→ Montée de PostgreSQL $POSTGRES_CLUSTER à $POSTGRES_TREE"
+  UPGRADE_STATUS=0
+  RERUN="make update" scripts/upgrade_postgres.sh || UPGRADE_STATUS=$?
+  if [ "$UPGRADE_STATUS" -eq 1 ]; then
     echo "   Ou revenir :" >&2
-    retour
+    rollbackAdvice
   fi
-  [ "$STATUT_MONTEE" -eq 0 ] || exit 1
+  [ "$UPGRADE_STATUS" -eq 0 ] || exit 1
 else
   scripts/start_postgres.sh
 fi
 
 # On the new image. Read apart from the filter: in a pipeline, a status that cannot be read would
 # pass for a schema with nothing pending.
-migrationsEnAttente() {
-  statut=$(docker compose run --rm --no-deps -T web bundle exec rails db:migrate:status) || return 1
-  echo "$statut" | awk '$1 == "down" { print $2 }'
+pendingMigrations() {
+  status=$(docker compose run --rm --no-deps -T web bundle exec rails db:migrate:status) || return 1
+  echo "$status" | awk '$1 == "down" { print $2 }'
 }
 
 echo "→ Migrations en attente"
-if ! EN_ATTENTE=$(migrationsEnAttente); then
-  if [ -n "$MONTEE" ]; then
-    echo "❌ L'état des migrations est illisible, après la montée : la base est en PostgreSQL $POSTGRES_ARBRE, aucune migration n'a été jouée. Lever la cause et rejouer make update ; pour remettre la base d'avant la mise à jour :" >&2
-    echo "     make restore SAUVEGARDE=$A_RESTAURER SEULEMENT=application ECRASER=application" >&2
-    retour
+if ! PENDING=$(pendingMigrations); then
+  if [ -n "$POSTGRES_UPGRADE" ]; then
+    echo "❌ L'état des migrations est illisible, après la montée : la base est en PostgreSQL $POSTGRES_TREE, aucune migration n'a été jouée. Lever la cause et rejouer make update ; pour remettre la base d'avant la mise à jour :" >&2
+    echo "     make restore BACKUP=$TO_RESTORE ONLY=application OVERWRITE=application" >&2
+    rollbackAdvice
   else
     echo "❌ L'état des migrations est illisible : rien n'a été arrêté ni migré." >&2
   fi
   exit 1
 fi
 
-if [ -z "$EN_ATTENTE" ]; then
-  if [ -n "$MONTEE" ]; then
+if [ -z "$PENDING" ]; then
+  if [ -n "$POSTGRES_UPGRADE" ]; then
     echo "  Aucune."
   else
     echo "  Aucune : l'ancienne version sert jusqu'au redémarrage."
   fi
   docker compose run --rm --no-deps web bundle exec rails db:prepare
 else
-  echo "  $(echo "$EN_ATTENTE" | wc -l | tr -d ' ') : $(echo $EN_ATTENTE)"
+  echo "  $(echo "$PENDING" | wc -l | tr -d ' ') : $(echo $PENDING)"
 
   # The upgrade has just taken its backup, services stopped since: nothing was
   # written that a second one would hold.
-  if [ -z "$MONTEE" ]; then
-    arreteApplication
-    sauvegarde migration "aucune migration n'a été jouée"
+  if [ -z "$POSTGRES_UPGRADE" ]; then
+    stopApplication
+    backup migration "aucune migration n'a été jouée"
   fi
 
   echo "→ Migrations"
   if ! docker compose run --rm --no-deps web bundle exec rails db:prepare; then
     echo >&2
     echo "❌ Une migration a échoué ; l'application reste arrêtée." >&2
-    if RESTANTES=$(migrationsEnAttente); then
-      for version in $EN_ATTENTE; do
-        if echo "$RESTANTES" | grep -qx "$version"; then
+    if REMAINING=$(pendingMigrations); then
+      for version in $PENDING; do
+        if echo "$REMAINING" | grep -qx "$version"; then
           echo "   Échouée : $version" >&2
           break
         fi
@@ -239,13 +239,13 @@ else
       echo "   L'état des migrations est illisible : lesquelles ont passé n'est pas connu." >&2
     fi
     echo >&2
-    if apresMontee; then
-      echo "   Pour remettre la base d'avant la mise à jour, dans PostgreSQL $POSTGRES_ARBRE qui la sert désormais :" >&2
+    if afterUpgrade; then
+      echo "   Pour remettre la base d'avant la mise à jour, dans PostgreSQL $POSTGRES_TREE qui la sert désormais :" >&2
     else
       echo "   Pour revenir à la version précédente, dans cet ordre :" >&2
     fi
-    echo "     make restore SAUVEGARDE=$A_RESTAURER SEULEMENT=application ECRASER=application" >&2
-    retour
+    echo "     make restore BACKUP=$TO_RESTORE ONLY=application OVERWRITE=application" >&2
+    rollbackAdvice
     exit 1
   fi
 fi
@@ -264,7 +264,7 @@ make assets
 # The fake FranceConnect+ borrows `web`'s network namespace, which the recreation
 # of `web` destroys: it is recreated with it, where the operator started it.
 SERVICES="web worker"
-! existe fake-france-connect || SERVICES="$SERVICES fake-france-connect"
+! exists fake-france-connect || SERVICES="$SERVICES fake-france-connect"
 
 # Without `--no-deps`, Compose would recreate whatever `web` depends on whose
 # definition changed — the gateway and its database, on a new image the day
@@ -277,49 +277,49 @@ trap - EXIT
 echo "→ Vérification"
 scripts/ci/wait_for_web.sh
 # `/up` answers for `web` alone: a worker that dies at boot would go unseen.
-EN_ROUTE=$(docker compose ps --status running --services)
+RUNNING=$(docker compose ps --status running --services)
 for service in $SERVICES; do
-  echo "$EN_ROUTE" | grep -qx "$service" || { echo "❌ $service ne tourne pas après le redémarrage." >&2; docker compose ps $SERVICES >&2; exit 1; }
+  echo "$RUNNING" | grep -qx "$service" || { echo "❌ $service ne tourne pas après le redémarrage." >&2; docker compose ps $SERVICES >&2; exit 1; }
 done
 
 # The image the gateway runs, against the one the pulled composition names.
-imageDe() {
+imageOf() {
   docker inspect --format '{{.Config.Image}}' "$(docker compose ps --all --quiet "$1")"
 }
-imageNommee() {
+namedImage() {
   docker compose config --format json "$1" | python3 -c "import json, sys; print(json.load(sys.stdin)['services'][sys.argv[1]]['image'])" "$1"
 }
-PASSERELLE_A_MONTER=""
+GATEWAY_TO_UPGRADE=""
 for service in domibus mysql; do
-  if existe "$service" && [ "$(imageDe "$service")" != "$(imageNommee "$service")" ]; then
-    PASSERELLE_A_MONTER="$PASSERELLE_A_MONTER $service"
+  if exists "$service" && [ "$(imageOf "$service")" != "$(namedImage "$service")" ]; then
+    GATEWAY_TO_UPGRADE="$GATEWAY_TO_UPGRADE $service"
   fi
 done
 
-ecritEtat terminee "$(etatMiseAJour COMMIT)" "$(etatMiseAJour SAUVEGARDE)" "$(git rev-parse HEAD)"
+writeState terminee "$(updateState COMMIT)" "$(updateState SAUVEGARDE)" "$(git rev-parse HEAD)"
 
 echo
-if apresMontee; then
-  echo "✅ Mise à jour terminée. La base de l'application a changé de version majeure de PostgreSQL : make rollback refusera de revenir à $(git rev-parse --short "$(etatMiseAJour COMMIT)"), qui nomme la précédente."
-elif [ -n "$(etatMiseAJour COMMIT)" ]; then
-  echo "✅ Mise à jour terminée. make rollback ramène $(git rev-parse --short "$(etatMiseAJour COMMIT)")."
+if afterUpgrade; then
+  echo "✅ Mise à jour terminée. La base de l'application a changé de version majeure de PostgreSQL : make rollback refusera de revenir à $(git rev-parse --short "$(updateState COMMIT)"), qui nomme la précédente."
+elif [ -n "$(updateState COMMIT)" ]; then
+  echo "✅ Mise à jour terminée. make rollback ramène $(git rev-parse --short "$(updateState COMMIT)")."
 else
   echo "✅ Mise à jour terminée."
 fi
-cat <<'FIN'
+cat <<'END'
 
    Si elle touchait la notification de la passerelle, rejouer
    scripts/configure_domibus.sh notification puis redémarrer la passerelle ;
-   le PMode ou les certificats se rechargent en nommant FICHIER_PMODE et
-   REPERTOIRE_KEYSTORE_TRUSTSTORE : docs/deploiement.md, « Mettre à jour ».
-FIN
+   le PMode ou les certificats se rechargent en nommant PMODE_FILE et
+   KEYSTORE_TRUSTSTORE_DIR : docs/deploiement.md, « Mettre à jour ».
+END
 
-if [ -n "$PASSERELLE_A_MONTER" ]; then
-  cat <<FIN
+if [ -n "$GATEWAY_TO_UPGRADE" ]; then
+  cat <<END
 
 ⚠️  La passerelle n'a pas été touchée, et docker-compose.yml en nomme une
-   autre image (conteneurs :$PASSERELLE_A_MONTER). La monter est une procédure à
+   autre image (conteneurs :$GATEWAY_TO_UPGRADE). La monter est une procédure à
    part, sauvegarde d'abord : docs/deploiement.md, « Monter la passerelle d'un
    serveur dont la base existe ».
-FIN
+END
 fi

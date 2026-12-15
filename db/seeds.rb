@@ -1184,7 +1184,7 @@ end
 
 # The service provider whose space `ProviderAgent.demonstration` opens, which
 # names that agent: its keys and its delivery on the addresses of the
-# demonstration procedure, under the `<URL_OOTS_FRANCE>/demo` it declares, its
+# demonstration procedure, under the `<OOTS_FRANCE_URL>/demo` it declares, its
 # origin the deployment's, no exemption.
 if Rails.env.development?
   agent = ProviderAgent.demonstration
@@ -1202,7 +1202,7 @@ end
 
 # The service provider of the fake procedure portal, which places the request
 # card from another origin than the deployment's: the loop address where
-# `URL_OOTS_FRANCE` says `localhost`, the same machine for the network and
+# `OOTS_FRANCE_URL` says `localhost`, the same machine for the network and
 # another origin for the browser. It signs its tokens with the key of the
 # demonstration procedure, whose route it names, and receives the evidence on
 # its own route. No row of the card's memory: only a request writes one.

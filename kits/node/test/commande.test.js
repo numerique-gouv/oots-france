@@ -19,7 +19,7 @@ function jouer(args, { cwd, env = {} }) {
 }
 
 function lireCle(repertoire) {
-  const ligne = readFileSync(join(repertoire, '.env'), 'utf8').match(/^OOTS_CLE_SIGNATURE='(.*)'$/m)
+  const ligne = readFileSync(join(repertoire, '.env'), 'utf8').match(/^OOTS_SIGNING_KEY='(.*)'$/m)
   return JSON.parse(ligne[1])
 }
 
@@ -52,13 +52,13 @@ describe('oots-france cle', () => {
 
     await jouer(['cle'], { cwd: repertoire })
 
-    assert.match(readFileSync(join(repertoire, '.env'), 'utf8'), /^PORT=4100\nOOTS_CLE_SIGNATURE='/)
+    assert.match(readFileSync(join(repertoire, '.env'), 'utf8'), /^PORT=4100\nOOTS_SIGNING_KEY='/)
     assert.equal(statSync(join(repertoire, '.env')).mode & 0o777, 0o600)
   })
 
   it("ne prend pas pour la clé une ligne commentée ni une autre variable", async () => {
     const repertoire = mkdtempSync(join(tmpdir(), 'oots-cle-'))
-    writeFileSync(join(repertoire, '.env'), "# OOTS_CLE_SIGNATURE='ancienne'\nOOTS_CLE_SIGNATURE_ANCIENNE=x\n")
+    writeFileSync(join(repertoire, '.env'), "# OOTS_SIGNING_KEY='ancienne'\nOOTS_SIGNING_KEY_OLD=x\n")
 
     assert.equal((await jouer(['cle'], { cwd: repertoire })).code, 0)
   })
@@ -159,14 +159,14 @@ describe('oots-france verifier', () => {
     const { code, stderr } = await jouer(['verifier'], { cwd: mkdtempSync(join(tmpdir(), 'oots-vide-')) })
 
     assert.equal(code, 2)
-    assert.match(stderr, /--cles .*OOTS_FRANCE_URL.*OOTS_SIRET.*OOTS_CLE_SIGNATURE/)
+    assert.match(stderr, /--cles .*OOTS_FRANCE_URL.*OOTS_SIRET.*OOTS_SIGNING_KEY/)
   })
 
   it("fait échouer la ligne de la clé quand l'adresse donnée ne la publie pas", async () => {
     const { code, stdout } = await jouer(['verifier', '--cles', `${faux.adresse}/auth/cles_publiques`], { cwd: repertoire, env })
 
     assert.equal(code, 1)
-    assert.match(stdout, /^ÉCHEC {2}Clé publique : .* ne publie pas sous use: sig la clé de OOTS_CLE_SIGNATURE/m)
+    assert.match(stdout, /^ÉCHEC {2}Clé publique : .* ne publie pas sous use: sig la clé de OOTS_SIGNING_KEY/m)
     assert.doesNotMatch(stdout, /Inscription/)
   })
 })

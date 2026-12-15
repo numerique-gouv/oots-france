@@ -211,10 +211,10 @@ RSpec.describe DeclarationSubmitting::Submit do
   context 'when the gateway settings are missing' do
     let(:gateway) { instance_double(DomibusClient) }
 
-    before { allow(gateway).to receive(:submit).and_raise(ConfigurationError, 'URL_BASE_DOMIBUS manque') }
+    before { allow(gateway).to receive(:submit).and_raise(ConfigurationError, 'DOMIBUS_BASE_URL manque') }
 
     it 'fails, and leaves no submission waiting' do
-      expect(outcome.error).to include(key: :invalid_configuration, errors: ['URL_BASE_DOMIBUS manque'])
+      expect(outcome.error).to include(key: :invalid_configuration, errors: ['DOMIBUS_BASE_URL manque'])
       expect(LcmSubmission.sole).to be_not_sent
     end
   end

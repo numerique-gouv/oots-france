@@ -13,17 +13,17 @@ RSpec.describe Settings do
     end
 
     it 'names every missing variable at once, rather than the first one' do
-      with_environment(filled.merge('URL_OOTS_FRANCE' => nil, 'MOT_DE_PASSE_API_REST' => nil)) do
+      with_environment(filled.merge('OOTS_FRANCE_URL' => nil, 'DOMIBUS_PASSWORD' => nil)) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /URL_OOTS_FRANCE, MOT_DE_PASSE_API_REST/)
+          .to raise_error(ConfigurationError, /OOTS_FRANCE_URL, DOMIBUS_PASSWORD/)
       end
     end
 
     # A variable set to spaces is the failure mode a hand-edited `.env` really
     # produces, and it reaches much further than an absent one before failing.
     it 'treats a blank variable as missing' do
-      with_environment(filled.merge('MOT_DE_PASSE_API_REST' => '   ')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /MOT_DE_PASSE_API_REST/)
+      with_environment(filled.merge('DOMIBUS_PASSWORD' => '   ')) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /DOMIBUS_PASSWORD/)
       end
     end
 
@@ -84,15 +84,15 @@ RSpec.describe Settings do
   describe 'the scheme of the French provider' do
     %w[urn:cef.eu:names:identifier:EAS:0009 urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR].each do |scheme|
       it "starts under #{scheme}" do
-        with_environment(filled.merge('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => scheme)) do
+        with_environment(filled.merge('FRENCH_PROVIDER_ID_SCHEME' => scheme)) do
           expect { described_class.verify! }.not_to raise_error
         end
       end
     end
 
     it 'refuses to start under a scheme the rules do not admit for an agent' do
-      with_environment(filled.merge('TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'SIRET')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS/)
+      with_environment(filled.merge('FRENCH_PROVIDER_ID_SCHEME' => 'SIRET')) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /FRENCH_PROVIDER_ID_SCHEME/)
       end
     end
   end
@@ -120,11 +120,11 @@ RSpec.describe Settings do
     # CA13: an issuer without its credentials is a declaration begun and left
     # with holes, which the start refuses rather than serving half of.
     it 'refuses a declaration with holes, naming every variable it lacks at once' do
-      with_environment(only_the_real.merge('SECRET_CLIENT_VRAI_FRANCE_CONNECT' => '',
-        'IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT' => '')) do
+      with_environment(only_the_real.merge('REAL_FRANCE_CONNECT_CLIENT_SECRET' => '',
+        'REAL_FRANCE_CONNECT_CLIENT_ID' => '')) do
         expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-          expect(refus.message).to include('SECRET_CLIENT_VRAI_FRANCE_CONNECT',
-            'IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT')
+          expect(refus.message).to include('REAL_FRANCE_CONNECT_CLIENT_SECRET',
+            'REAL_FRANCE_CONNECT_CLIENT_ID')
         end
       end
     end
@@ -133,7 +133,7 @@ RSpec.describe Settings do
     # the constants of the code whatever the environment says.
     it 'declares the fake by its address alone, with the credentials of the code' do
       only_the_fake = filled.merge(no_france_connect)
-        .merge('URL_FAUX_FRANCE_CONNECT' => 'http://localhost:3100/api/v2')
+        .merge('FAKE_FRANCE_CONNECT_ISSUER' => 'http://localhost:3100/api/v2')
 
       with_environment(only_the_fake) do
         expect { described_class.verify! }.not_to raise_error
@@ -157,62 +157,62 @@ RSpec.describe Settings do
 
       # CA1
       it 'refuses it where the deployment joins the directories of production' do
-        message = refusal_in(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod'))
+        message = refusal_in(filled.merge('COMMON_SERVICES_ENVIRONMENT' => 'prod'))
 
-        expect(message).to include('Le faux FranceConnect+ est déclaré', *fake, 'ENVIRONNEMENT_SERVICES_COMMUNS')
-        expect(message).not_to include('URL_API_PARTICULIER')
+        expect(message).to include('Le faux FranceConnect+ est déclaré', *fake, 'COMMON_SERVICES_ENVIRONMENT')
+        expect(message).not_to include('API_PARTICULIER_URL')
       end
 
       it 'reads the directories of production whatever their case, as a DNS name is read' do
-        expect(refusal_in(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => ' PROD '))).to include('ENVIRONNEMENT_SERVICES_COMMUNS')
+        expect(refusal_in(filled.merge('COMMON_SERVICES_ENVIRONMENT' => ' PROD '))).to include('COMMON_SERVICES_ENVIRONMENT')
       end
 
       it 'refuses it beside the real one as well' do
-        message = refusal_in(only_the_real.merge(fake.index_with { 'valeur' }, 'ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod'))
+        message = refusal_in(only_the_real.merge(fake.index_with { 'valeur' }, 'COMMON_SERVICES_ENVIRONMENT' => 'prod'))
 
         expect(message).to include('Le faux FranceConnect+ est déclaré')
       end
 
       # CA2
       it 'refuses it where the deployment joins an API Particulier other than its staging' do
-        message = refusal_in(filled.merge('URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr'))
+        message = refusal_in(filled.merge('API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr'))
 
-        expect(message).to include(*fake, 'URL_API_PARTICULIER')
-        expect(message).not_to include('ENVIRONNEMENT_SERVICES_COMMUNS')
+        expect(message).to include(*fake, 'API_PARTICULIER_URL')
+        expect(message).not_to include('COMMON_SERVICES_ENVIRONMENT')
       end
 
       # CA13: the address alone is what declares the fake, so it alone is named,
       # in every language the message is read in.
       it 'asks for the address of the fake alone to be emptied' do
-        environment = filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod')
+        environment = filled.merge('COMMON_SERVICES_ENVIRONMENT' => 'prod')
 
         french = refusal_in(environment)
         english = I18n.with_locale(:en) { refusal_in(environment) }
 
-        expect([french, english]).to match([include('Vider URL_FAUX_FRANCE_CONNECT et'),
-                                            include('Empty URL_FAUX_FRANCE_CONNECT and')])
+        expect([french, english]).to match([include('Vider FAKE_FRANCE_CONNECT_ISSUER et'),
+                                            include('Empty FAKE_FRANCE_CONNECT_ISSUER and')])
         expect([french, english]).to all(satisfy { |message| !message.match?(/trois|three/) })
       end
 
       # CA3: both markers in the one refusal.
       it 'names every marker of production at once' do
-        message = refusal_in(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
-          'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr'))
+        message = refusal_in(filled.merge('COMMON_SERVICES_ENVIRONMENT' => 'prod',
+          'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr'))
 
-        expect(message).to include(*fake, 'ENVIRONNEMENT_SERVICES_COMMUNS', 'URL_API_PARTICULIER')
+        expect(message).to include(*fake, 'COMMON_SERVICES_ENVIRONMENT', 'API_PARTICULIER_URL')
       end
 
       it 'takes for production an address that only begins like the staging' do
-        message = refusal_in(filled.merge('URL_API_PARTICULIER' => "#{Settings::API_PARTICULIER_STAGING}.example.org"))
+        message = refusal_in(filled.merge('API_PARTICULIER_URL' => "#{Settings::API_PARTICULIER_STAGING}.example.org"))
 
-        expect(message).to include('URL_API_PARTICULIER')
+        expect(message).to include('API_PARTICULIER_URL')
       end
 
       # CA6 and CA9: acceptance, a development machine and a runner.
       ['', '/'].each do |suffix|
         it "lets the fake be declared on the directories of acceptance and the staging written #{suffix.empty? ? 'bare' : 'with a final slash'}" do
-          with_environment(filled.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'acc',
-            'URL_API_PARTICULIER' => "#{Settings::API_PARTICULIER_STAGING}#{suffix}")) do
+          with_environment(filled.merge('COMMON_SERVICES_ENVIRONMENT' => 'acc',
+            'API_PARTICULIER_URL' => "#{Settings::API_PARTICULIER_STAGING}#{suffix}")) do
             expect { described_class.verify! }.not_to raise_error
           end
         end
@@ -220,16 +220,16 @@ RSpec.describe Settings do
 
       # CA7
       it 'starts a deployment of production that declares the real one alone' do
-        with_environment(only_the_real.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod',
-          'URL_API_PARTICULIER' => 'https://particulier.api.gouv.fr')) do
+        with_environment(only_the_real.merge('COMMON_SERVICES_ENVIRONMENT' => 'prod',
+          'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr')) do
           expect { described_class.verify! }.not_to raise_error
         end
       end
 
       # The scripts read the staging in the template, the contract in the
       # constant: the two must name the same address.
-      it 'holds the staging the template gives URL_API_PARTICULIER' do
-        line = Rails.root.join('.env.oots.template').readlines.find { |l| l.start_with?('URL_API_PARTICULIER=') }
+      it 'holds the staging the template gives API_PARTICULIER_URL' do
+        line = Rails.root.join('.env.oots.template').readlines.find { |l| l.start_with?('API_PARTICULIER_URL=') }
 
         expect(line.split('=', 2).last.split.first).to eq(Settings::API_PARTICULIER_STAGING)
       end
@@ -259,7 +259,7 @@ RSpec.describe Settings do
     # The issuer is the base every endpoint is rebuilt on, so a trailing slash
     # would double the one the published path carries.
     it 'reads an issuer without its trailing slash' do
-      with_environment(only_the_real.merge('URL_VRAI_FRANCE_CONNECT' => 'https://auth.test/api/v2/')) do
+      with_environment(only_the_real.merge('REAL_FRANCE_CONNECT_ISSUER' => 'https://auth.test/api/v2/')) do
         expect(described_class.france_connect_instance('real').issuer).to eq('https://auth.test/api/v2')
       end
     end
@@ -278,16 +278,16 @@ RSpec.describe Settings do
     end
 
     it 'refuses an issuer declared alone, naming the two credentials it lacks' do
-      with_environment(filled.merge(no_proconnect).merge('URL_PROCONNECT' => 'https://auth.test/api/v2')) do
+      with_environment(filled.merge(no_proconnect).merge('PROCONNECT_ISSUER' => 'https://auth.test/api/v2')) do
         expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-          expect(refus.message).to include('IDENTIFIANT_CLIENT_PROCONNECT', 'SECRET_CLIENT_PROCONNECT')
-          expect(refus.message).not_to include('URL_PROCONNECT')
+          expect(refus.message).to include('PROCONNECT_CLIENT_ID', 'PROCONNECT_CLIENT_SECRET')
+          expect(refus.message).not_to include('PROCONNECT_ISSUER')
         end
       end
     end
 
     it 'reads a declaration in full, the issuer without its trailing slash' do
-      with_environment(declared.merge('URL_PROCONNECT' => 'https://auth.test/api/v2/')) do
+      with_environment(declared.merge('PROCONNECT_ISSUER' => 'https://auth.test/api/v2/')) do
         expect { described_class.verify! }.not_to raise_error
         expect(described_class.proconnect_instance)
           .to have_attributes(issuer: 'https://auth.test/api/v2', client_id: 'valeur', client_secret: 'valeur')
@@ -320,7 +320,7 @@ RSpec.describe Settings do
         in_development
         proconnect[:client_secret] = 'secret'
 
-        with_environment(filled.merge(no_proconnect).merge('URL_PROCONNECT' => 'https://autre.test/api/v2')) do
+        with_environment(filled.merge(no_proconnect).merge('PROCONNECT_ISSUER' => 'https://autre.test/api/v2')) do
           expect(described_class.proconnect_instance.issuer).to eq('https://autre.test/api/v2')
         end
       end
@@ -330,8 +330,8 @@ RSpec.describe Settings do
 
         with_environment(filled.merge(no_proconnect)) do
           expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-            expect(refus.message).to include('SECRET_CLIENT_PROCONNECT')
-            expect(refus.message).not_to include('URL_PROCONNECT')
+            expect(refus.message).to include('PROCONNECT_CLIENT_SECRET')
+            expect(refus.message).not_to include('PROCONNECT_ISSUER')
           end
         end
       end
@@ -348,7 +348,7 @@ RSpec.describe Settings do
 
     it 'refuses an empty list of admitted domains, naming the variable' do
       with_environment(filled.merge(Settings::AGENT_DOMAINS => ' , ')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /DOMAINES_AGENTS_PROCONNECT/)
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /PROCONNECT_AGENT_DOMAINS/)
       end
     end
 
@@ -366,7 +366,7 @@ RSpec.describe Settings do
     # stays the guard — the three are listed there, so `config.ru` refuses to
     # serve without them.
     it 'reads the keys without raising when they are absent' do
-      absent = %w[CLE_CHIFFREMENT_JOURNAL CLE_CHIFFREMENT_DETERMINISTE_JOURNAL SEL_DERIVATION_CLES_JOURNAL]
+      absent = %w[AUDIT_TRAIL_PRIMARY_KEY AUDIT_TRAIL_DETERMINISTIC_KEY AUDIT_TRAIL_KEY_DERIVATION_SALT]
         .index_with { nil }
 
       with_environment(absent) do
@@ -376,7 +376,7 @@ RSpec.describe Settings do
 
     it 'is guarded by REQUIRED rather than at the point of use' do
       expect(Settings::REQUIRED).to include(
-        'CLE_CHIFFREMENT_JOURNAL', 'CLE_CHIFFREMENT_DETERMINISTE_JOURNAL', 'SEL_DERIVATION_CLES_JOURNAL',
+        'AUDIT_TRAIL_PRIMARY_KEY', 'AUDIT_TRAIL_DETERMINISTIC_KEY', 'AUDIT_TRAIL_KEY_DERIVATION_SALT',
       )
     end
   end
@@ -417,7 +417,7 @@ RSpec.describe Settings do
     it 'refuses a switch that is neither true nor false, naming it' do
       with_environment(filled.merge(Settings::EVIDENCE_REQUEST_SWITCH => 'vrai')) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /AVEC_REQUETE_PIECE_JUSTIFICATIVE vaut « vrai »/)
+          .to raise_error(ConfigurationError, /EVIDENCE_REQUEST_ENABLED vaut « vrai »/)
       end
     end
 
@@ -427,7 +427,7 @@ RSpec.describe Settings do
     it 'refuses a switch padded with a space, which reads as the wrong answer' do
       with_environment(filled.merge(Settings::EVIDENCE_REQUEST_SWITCH => ' true')) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /AVEC_REQUETE_PIECE_JUSTIFICATIVE/)
+          .to raise_error(ConfigurationError, /EVIDENCE_REQUEST_ENABLED/)
       end
     end
 
@@ -436,7 +436,7 @@ RSpec.describe Settings do
     it 'refuses it at the point of use too, without any contract having run' do
       with_environment(Settings::EVIDENCE_REQUEST_SWITCH => 'vrai') do
         expect { described_class.evidence_request_enabled? }
-          .to raise_error(ConfigurationError, /AVEC_REQUETE_PIECE_JUSTIFICATIVE vaut « vrai »/)
+          .to raise_error(ConfigurationError, /EVIDENCE_REQUEST_ENABLED vaut « vrai »/)
       end
     end
 
@@ -448,7 +448,7 @@ RSpec.describe Settings do
 
       with_environment(alone) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /AVEC_REQUETE_PIECE_JUSTIFICATIVE vaut « vrai »/)
+          .to raise_error(ConfigurationError, /EVIDENCE_REQUEST_ENABLED vaut « vrai »/)
       end
     end
 
@@ -465,7 +465,7 @@ RSpec.describe Settings do
     it 'decodes the base64-wrapped JWK' do
       jwk = { 'kty' => 'RSA', 'n' => 'abc', 'e' => 'AQAB' }
 
-      with_environment('CLE_PRIVEE_JWK_EN_BASE64' => Base64.strict_encode64(jwk.to_json)) do
+      with_environment('PRIVATE_KEY_JWK_BASE64' => Base64.strict_encode64(jwk.to_json)) do
         expect(described_class.private_key_jwk).to eq(jwk)
       end
     end
@@ -474,9 +474,9 @@ RSpec.describe Settings do
     # the point of use surfaces mid-request, as a deserialisation error nobody
     # can trace back to a missing variable.
     it 'raises a configuration error when unset' do
-      with_environment('CLE_PRIVEE_JWK_EN_BASE64' => nil) do
+      with_environment('PRIVATE_KEY_JWK_BASE64' => nil) do
         expect { described_class.private_key_jwk }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_EN_BASE64/)
+          .to raise_error(ConfigurationError, /PRIVATE_KEY_JWK_BASE64/)
       end
     end
   end
@@ -484,8 +484,8 @@ RSpec.describe Settings do
   describe '.delivery_signing_key_jwk' do
     it 'decodes the base64-wrapped JWK, distinctly from the key of the beneficiary token' do
       with_environment(
-        'CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => Base64.strict_encode64({ 'kid' => 'remise' }.to_json),
-        'CLE_PRIVEE_JWK_EN_BASE64' => Base64.strict_encode64({ 'kid' => 'jeton' }.to_json),
+        'DELIVERY_SIGNING_KEY_JWK_BASE64' => Base64.strict_encode64({ 'kid' => 'remise' }.to_json),
+        'PRIVATE_KEY_JWK_BASE64' => Base64.strict_encode64({ 'kid' => 'jeton' }.to_json),
       ) do
         expect(described_class.delivery_signing_key_jwk).to eq('kid' => 'remise')
         expect(described_class.private_key_jwk).to eq('kid' => 'jeton')
@@ -494,8 +494,8 @@ RSpec.describe Settings do
 
     # CA5 of OOTS-346: refused at startup, by name, like every key.
     it 'is guarded by REQUIRED rather than at the point of use' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => nil)) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64/)
+      with_environment(filled.merge('DELIVERY_SIGNING_KEY_JWK_BASE64' => nil)) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /DELIVERY_SIGNING_KEY_JWK_BASE64/)
       end
     end
   end
@@ -503,8 +503,8 @@ RSpec.describe Settings do
   describe 'the key of the demonstration procedure' do
     it 'decodes the base64-wrapped JWK, distinctly from the key of the beneficiary token' do
       with_environment(
-        'CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => Base64.strict_encode64({ 'kid' => 'démarche' }.to_json),
-        'CLE_PRIVEE_JWK_EN_BASE64' => Base64.strict_encode64({ 'kid' => 'jeton' }.to_json),
+        'FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => Base64.strict_encode64({ 'kid' => 'démarche' }.to_json),
+        'PRIVATE_KEY_JWK_BASE64' => Base64.strict_encode64({ 'kid' => 'jeton' }.to_json),
       ) do
         expect(described_class.france_connect_private_key_jwk).to eq('kid' => 'démarche')
         expect(described_class.private_key_jwk).to eq('kid' => 'jeton')
@@ -512,9 +512,9 @@ RSpec.describe Settings do
     end
 
     it 'raises a configuration error when unset' do
-      with_environment('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => nil) do
+      with_environment('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => nil) do
         expect { described_class.france_connect_private_key_jwk }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64/)
+          .to raise_error(ConfigurationError, /FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64/)
       end
     end
 
@@ -524,14 +524,14 @@ RSpec.describe Settings do
     # an authentication.
     it 'starts on either algorithm FranceConnect+ accepts' do
       Settings::FRANCE_CONNECT_KEY_ALGORITHMS.each do |algorithm|
-        with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key(algorithm))) do
+        with_environment(filled.merge('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => france_connect_key(algorithm))) do
           expect { described_class.verify! }.not_to raise_error
         end
       end
     end
 
     it 'refuses to start on an algorithm FranceConnect+ does not accept' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => france_connect_key('RSA1_5'))) do
+      with_environment(filled.merge('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => france_connect_key('RSA1_5'))) do
         expect { described_class.verify! }
           .to raise_error(ConfigurationError, /RSA1_5/)
       end
@@ -548,7 +548,7 @@ RSpec.describe Settings do
     end
 
     it 'refuses to start on a key that is not on that curve' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key(crv: 'P-384'))) do
+      with_environment(filled.merge('DEMO_SIGNING_KEY_JWK_BASE64' => demo_signing_key(crv: 'P-384'))) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /P-384/)
       end
     end
@@ -557,50 +557,50 @@ RSpec.describe Settings do
     # nommer un membre à ajouter plutôt qu'une valeur à récrire, et les deux se
     # corrigent différemment.
     it 'refuses to start on a signing key that declares no curve at all' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => demo_signing_key(crv: nil))) do
+      with_environment(filled.merge('DEMO_SIGNING_KEY_JWK_BASE64' => demo_signing_key(crv: nil))) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /sans valeur/)
       end
     end
 
     # The delivery of the evidence is signed in ES256 too, with a key of its own.
     it 'refuses to start on a delivery signing key that is not on that curve, naming it' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(crv: 'P-384'))) do
+      with_environment(filled.merge('DELIVERY_SIGNING_KEY_JWK_BASE64' => demo_signing_key(crv: 'P-384'))) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*P-384/)
+          .to raise_error(ConfigurationError, /DELIVERY_SIGNING_KEY_JWK_BASE64 .*P-384/)
       end
     end
 
     # A public key passes the curve and signs nothing: refused here rather than
     # at the first delivery.
     it 'refuses to start on a signing key that carries no private scalar' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => demo_signing_key(private: false))) do
+      with_environment(filled.merge('DELIVERY_SIGNING_KEY_JWK_BASE64' => demo_signing_key(private: false))) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*clé privée EC/)
+          .to raise_error(ConfigurationError, /DELIVERY_SIGNING_KEY_JWK_BASE64 .*clé privée EC/)
       end
     end
 
     it 'refuses to start on a signing key whose point is not on the curve' do
       off_curve = JSON.parse(Base64.decode64(demo_signing_key)).merge('y' => Base64.urlsafe_encode64("\x02" * 32, padding: false))
 
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => Base64.strict_encode64(off_curve.to_json))) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 .*clé privée EC/)
+      with_environment(filled.merge('DELIVERY_SIGNING_KEY_JWK_BASE64' => Base64.strict_encode64(off_curve.to_json))) do
+        expect { described_class.verify! }.to raise_error(ConfigurationError, /DELIVERY_SIGNING_KEY_JWK_BASE64 .*clé privée EC/)
       end
     end
 
     it 'names both signing keys at once when both are off the curve' do
       off = demo_signing_key(crv: 'P-384')
 
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64' => off,
-        'CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => off)) do
+      with_environment(filled.merge('DELIVERY_SIGNING_KEY_JWK_BASE64' => off,
+        'DEMO_SIGNING_KEY_JWK_BASE64' => off)) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64.*CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64/)
+          .to raise_error(ConfigurationError, /DELIVERY_SIGNING_KEY_JWK_BASE64.*DEMO_SIGNING_KEY_JWK_BASE64/)
       end
     end
 
     it 'refuses to start on a signing key that is not a key at all' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64' => 'pas du base64 de JSON')) do
+      with_environment(filled.merge('DEMO_SIGNING_KEY_JWK_BASE64' => 'pas du base64 de JSON')) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64/)
+          .to raise_error(ConfigurationError, /DEMO_SIGNING_KEY_JWK_BASE64/)
       end
     end
 
@@ -610,7 +610,7 @@ RSpec.describe Settings do
     it 'refuses to start on a key that declares no algorithm at all' do
       key = Base64.strict_encode64({ kty: 'RSA', use: 'enc' }.to_json)
 
-      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => key)) do
+      with_environment(filled.merge('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => key)) do
         expect { described_class.verify! }.to raise_error(ConfigurationError, /ne déclare aucun algorithme/)
       end
     end
@@ -618,9 +618,9 @@ RSpec.describe Settings do
     # Filled but meaningless passes the presence check, and would only fail when
     # FranceConnect+ comes to read the key set.
     it 'refuses to start on a value that decodes to no key at all' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => 'pas une clé')) do
+      with_environment(filled.merge('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => 'pas une clé')) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64/)
+          .to raise_error(ConfigurationError, /FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64/)
       end
     end
 
@@ -628,27 +628,27 @@ RSpec.describe Settings do
     # never reaches the `JSON::ParserError` the rescue catches, and is refused
     # by the guard on the parsed value instead.
     it 'refuses to start on a value that decodes to JSON but not to an object' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => Base64.strict_encode64('[1,2,3]'))) do
+      with_environment(filled.merge('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => Base64.strict_encode64('[1,2,3]'))) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64/)
+          .to raise_error(ConfigurationError, /FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64/)
       end
     end
 
     # The rule above runs after `reject_unless_present`, so an absent variable
     # must come back named by that one rather than as an unreadable key.
     it 'names the variable when it is absent altogether' do
-      with_environment(filled.merge('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64' => nil)) do
+      with_environment(filled.merge('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64' => nil)) do
         expect { described_class.verify! }
-          .to raise_error(ConfigurationError, /obligatoires absentes ou vides.*CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64/)
+          .to raise_error(ConfigurationError, /obligatoires absentes ou vides.*FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64/)
       end
     end
   end
 
   describe '.french_provider_identity' do
     it 'reads the identifier, its scheme and the name together' do
-      with_environment('IDENTIFIANT_FOURNISSEUR_FRANCAIS' => '00000000-0000-0000-0000-000000000000',
-        'TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS' => 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR',
-        'NOM_FOURNISSEUR_FRANCAIS' => 'FR - Test Evidence Provider') do
+      with_environment('FRENCH_PROVIDER_ID' => '00000000-0000-0000-0000-000000000000',
+        'FRENCH_PROVIDER_ID_SCHEME' => 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR',
+        'FRENCH_PROVIDER_NAME' => 'FR - Test Evidence Provider') do
         expect(described_class.french_provider_identity)
           .to eq(id: '00000000-0000-0000-0000-000000000000',
             type_id: 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR', name: 'FR - Test Evidence Provider')
@@ -658,14 +658,14 @@ RSpec.describe Settings do
 
   describe '.lcm_authority' do
     it 'reads the authority under one of the two schemes chapter 3.6.3 §3.6 admits' do
-      with_environment('IDENTIFIANT_AUTORITE_LCM' => '13002526500013', 'TYPE_IDENTIFIANT_AUTORITE_LCM' => 'urn:cef.eu:names:identifier:EAS:0009') do
+      with_environment('LCM_AUTHORITY_ID' => '13002526500013', 'LCM_AUTHORITY_ID_SCHEME' => 'urn:cef.eu:names:identifier:EAS:0009') do
         expect(described_class.lcm_authority).to eq(id: '13002526500013', type_id: 'urn:cef.eu:names:identifier:EAS:0009')
       end
     end
 
     it 'refuses any other scheme, naming the variable' do
-      with_environment('IDENTIFIANT_AUTORITE_LCM' => 'FR', 'TYPE_IDENTIFIANT_AUTORITE_LCM' => 'urn:example:autorite') do
-        expect { described_class.lcm_authority }.to raise_error(ConfigurationError, /TYPE_IDENTIFIANT_AUTORITE_LCM.*3\.6\.3/)
+      with_environment('LCM_AUTHORITY_ID' => 'FR', 'LCM_AUTHORITY_ID_SCHEME' => 'urn:example:autorite') do
+        expect { described_class.lcm_authority }.to raise_error(ConfigurationError, /LCM_AUTHORITY_ID_SCHEME.*3\.6\.3/)
       end
     end
   end
@@ -675,11 +675,11 @@ RSpec.describe Settings do
     # process, and no change of environment could be picked up without a
     # restart.
     it 'is read at each call, never memoised' do
-      with_environment('URL_BASE_DOMIBUS' => 'http://premier:8080/domibus') do
+      with_environment('DOMIBUS_BASE_URL' => 'http://premier:8080/domibus') do
         expect(described_class.domibus_base_url).to eq('http://premier:8080/domibus')
       end
 
-      with_environment('URL_BASE_DOMIBUS' => 'http://second:8080/domibus') do
+      with_environment('DOMIBUS_BASE_URL' => 'http://second:8080/domibus') do
         expect(described_class.domibus_base_url).to eq('http://second:8080/domibus')
       end
     end
@@ -708,7 +708,7 @@ RSpec.describe Settings do
     Settings::APPLICATION_DATABASE_ROLE.each_value do |alone|
       it "refuses #{alone} filled in on its own" do
         with_environment(unset.merge(alone => 'seule')) do
-          expect { described_class.application_database_role }.to raise_error(ConfigurationError, /BASE_DE_DONNEES/)
+          expect { described_class.application_database_role }.to raise_error(ConfigurationError, /APPLICATION_DATABASE_/)
         end
       end
     end
@@ -716,10 +716,10 @@ RSpec.describe Settings do
 
   describe '.permitted_host?' do
     around do |example|
-      with_environment('URL_OOTS_FRANCE' => 'https://oots.example') { example.run }
+      with_environment('OOTS_FRANCE_URL' => 'https://oots.example') { example.run }
     end
 
-    it 'admits the host of URL_OOTS_FRANCE, with or without a port, whatever its case' do
+    it 'admits the host of OOTS_FRANCE_URL, with or without a port, whatever its case' do
       expect(described_class.permitted_host?('oots.example')).to be(true)
       expect(described_class.permitted_host?('oots.example:443')).to be(true)
       expect(described_class.permitted_host?('OOTS.example')).to be(true)
@@ -737,8 +737,8 @@ RSpec.describe Settings do
 
   describe '.common_services_base_url' do
     it 'reads the variable belonging to the service asked for' do
-      with_environment('URL_BASE_EVIDENCE_BROKER' => 'http://web:4001/eb',
-        'URL_BASE_DATA_SERVICE_DIRECTORY' => 'http://web:4001/dsd') do
+      with_environment('EVIDENCE_BROKER_BASE_URL' => 'http://web:4001/eb',
+        'DATA_SERVICE_DIRECTORY_BASE_URL' => 'http://web:4001/dsd') do
         expect(described_class.common_services_base_url('dsd')).to eq('http://web:4001/dsd')
       end
     end
@@ -746,13 +746,13 @@ RSpec.describe Settings do
     # Nil and not a configuration error: the NAPTR record is what names the
     # instance when nothing else does.
     it 'is nil when the variable is unset' do
-      with_environment('URL_BASE_EVIDENCE_BROKER' => nil) do
+      with_environment('EVIDENCE_BROKER_BASE_URL' => nil) do
         expect(described_class.common_services_base_url('eb')).to be_nil
       end
     end
 
     it 'is nil when the variable is blank' do
-      with_environment('URL_BASE_EVIDENCE_BROKER' => '   ') do
+      with_environment('EVIDENCE_BROKER_BASE_URL' => '   ') do
         expect(described_class.common_services_base_url('eb')).to be_nil
       end
     end

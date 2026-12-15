@@ -64,8 +64,8 @@ Ce que le déploiement règle, dans `.env.oots` :
 
 | Variable | Ce qu'elle porte |
 | --- | --- |
-| `IDENTIFIANT_PARTIE_LCM` | la partie LCM des Common Services telle que le PMode chargé l'écrit, `eb:To` et `finalRecipient` sous le type `urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots` ; le texte la dit « `CS-LCM-AP` », et l'UAT et l'acceptation ont chacune la leur : changer de destination, c'est changer cette valeur |
-| `IDENTIFIANT_AUTORITE_LCM`, `TYPE_IDENTIFIANT_AUTORITE_LCM` | l'autorité compétente française, `originalSender` de la soumission ; le type est `urn:cef.eu:names:identifier:EAS:` suivi d'un code EAS, ou `urn:oasis:names:tc:ebcore:partyid-type:unregistered:` suivi d'un code pays |
+| `LCM_PARTY` | la partie LCM des Common Services telle que le PMode chargé l'écrit, `eb:To` et `finalRecipient` sous le type `urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots` ; le texte la dit « `CS-LCM-AP` », et l'UAT et l'acceptation ont chacune la leur : changer de destination, c'est changer cette valeur |
+| `LCM_AUTHORITY_ID`, `LCM_AUTHORITY_ID_SCHEME` | l'autorité compétente française, `originalSender` de la soumission ; le type est `urn:cef.eu:names:identifier:EAS:` suivi d'un code EAS, ou `urn:oasis:names:tc:ebcore:partyid-type:unregistered:` suivi d'un code pays |
 
 Les quatre restent hors de ce que le démarrage vérifie, pour ne pas les imposer à un déploiement qui ne publie pas : la commande et le formulaire de la console les lisent à l'envoi, et nomment celle qui manque ; le terme se relit aussi à l'affichage d'une soumission partie, sur la page d'attente et sur la liste des exigences.
 
@@ -77,7 +77,7 @@ Un administrateur ajoute un justificatif français à une exigence pour laquelle
 > Deux paris ne se tranchent qu'au serveur d'acceptation : que le LCM crée un type que le Semantic Repository ne connaît pas encore, le [3.3.3 §3.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932942) ne promettant sa synchronisation que pour l'outil de la Commission ; et qu'il accepte d'un État membre une exigence du catalogue sur laquelle aucune démarche française ne repose. Un refus s'affiche au formulaire, et l'annuaire reste intact.
 
 > [!IMPORTANT]
-> Les premiers envois partent vers l'**acceptation**, et non vers l'UAT du LCM que la [procédure d'accès](https://ec.europa.eu/digital-building-blocks/sites/download/attachments/665092474/OOTS_LCM_%20Interface_submission_procedure.pdf?api=v2) de la Commission demande d'abord : le PMode chargé ne nomme aucune partie LCM de l'UAT. Leur seule garde est la **preuve à blanc** : lancer `bin/rails declaration:submit` sur le serveur d'acceptation pour resoumettre tel quel ce que la France y publie, et constater à la relecture des annuaires que rien n'a changé. Avant, deux constats : le nœud LCM français existe dans le *User Management Tool* des Common Services ; la partie LCM que le PMode chargé nomme, et son identifiant dans `IDENTIFIANT_PARTIE_LCM`.
+> Les premiers envois partent vers l'**acceptation**, et non vers l'UAT du LCM que la [procédure d'accès](https://ec.europa.eu/digital-building-blocks/sites/download/attachments/665092474/OOTS_LCM_%20Interface_submission_procedure.pdf?api=v2) de la Commission demande d'abord : le PMode chargé ne nomme aucune partie LCM de l'UAT. Leur seule garde est la **preuve à blanc** : lancer `bin/rails declaration:submit` sur le serveur d'acceptation pour resoumettre tel quel ce que la France y publie, et constater à la relecture des annuaires que rien n'a changé. Avant, deux constats : le nœud LCM français existe dans le *User Management Tool* des Common Services ; la partie LCM que le PMode chargé nomme, et son identifiant dans `LCM_PARTY`.
 
 > [!WARNING]
 > Ce que les annuaires ne rendent pas aux questions de la lecture — les objets hors du chemin des questions, voir [ce que la lecture rend](#ce-que-la-lecture-rend) — n'est pas resoumis, et **disparaît** des annuaires au premier succès.

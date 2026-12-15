@@ -8,7 +8,7 @@ INTERVALLE = 1
 # under, each with an exemption from the preview whose basis is the system
 # check: the scenarios that play no preview waive it.
 Étantdonné('un portail de démarche français déclaré dans l\'annuaire des requêteurs') do
-  @requester_id = ENV.fetch('IDENTIFIANT_REQUETEUR_TEST', '00000000000002')
+  @requester_id = ENV.fetch('TEST_REQUESTER_ID', '00000000000002')
   registration = ServerRequesterRegistration.register(siret: @requester_id, url: FAKE_REQUESTER_URL,
     procedures: FAKE_REQUESTER_PROCEDURES.index_with { FAKE_REQUESTER_EXEMPTION })
   @requester = EvidenceRequester.french(id: @requester_id, name: registration.name)
@@ -248,7 +248,7 @@ def etat_de_l_echange
     'Authorization' => "Bearer #{token}").body)
 end
 
-def oots_france_url = ENV.fetch('URL_OOTS_FRANCE')
+def oots_france_url = ENV.fetch('OOTS_FRANCE_URL')
 
 # Where the fake requester listens: a name of the docker network, the evidence
 # being delivered by the worker, which runs in another container.

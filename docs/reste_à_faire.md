@@ -14,7 +14,7 @@ Le protocole fonctionne dans les deux sens, contre une passerelle eDelivery rée
 Ce qui manque n'est presque jamais le protocole : ce sont les **raccordements au monde réel** — une identité que la France n'authentifie pas elle-même, un seul justificatif réel à fournir — le statut étudiant, lu chez API Particulier —, un point d'accès qui est encore une passerelle de démonstration. Les chantiers [l'identité de l'usager](https://linear.app/pole-api/project/oots-france-lidentite-de-lusager-5c4bb4528542) et [le fournisseur de données français](https://linear.app/pole-api/project/oots-france-le-fournisseur-de-donnees-francais-8c7888a41b7d) sont `Canceled` : ils supposent des accords à obtenir, pas un développement.
 
 > [!IMPORTANT]
-> Le système n'est pas homologué. Le requêtage reste verrouillé en production par la variable `AVEC_REQUETE_PIECE_JUSTIFICATIVE` : ne pas l'activer avant homologation.
+> Le système n'est pas homologué. Le requêtage reste verrouillé en production par la variable `EVIDENCE_REQUEST_ENABLED` : ne pas l'activer avant homologation.
 
 ## Inventaire chapitre par chapitre
 

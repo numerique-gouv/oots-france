@@ -15,14 +15,14 @@ L'interface d'administration s'ouvre sur `http://localhost:[PORT_DOMIBUS]/domibu
 Dans la colonne de gauche, cliquer sur « Plugin Users », puis sur le bouton « New ». Saisir les informations relatives à ce nouveau compte. Choisir comme rôle `ROLE_ADMIN` pour donner les droits administrateur. Cliquer sur « OK ». Cliquer ensuite sur le bouton « Save » en bas à gauche.
 
 > [!IMPORTANT]
-> Le Plugin User s'appelle `oots_ci`, le nom que l'application présente (`DomibusClient::LOGIN`), et son mot de passe doit correspondre à la variable `MOT_DE_PASSE_API_REST` du fichier `.env.oots`.
+> Le Plugin User s'appelle `oots_ci`, le nom que l'application présente (`DomibusClient::LOGIN`), et son mot de passe doit correspondre à la variable `DOMIBUS_PASSWORD` du fichier `.env.oots`.
 
 ## Configurer les certificats
 
 Les certificats livrés avec l'image Docker Domibus sont publics et partagés par toutes les installations. Le script suivant les remplace par des certificats auto-signés fraîchement générés (identité `AP_FR_01`, valides dix ans) :
 
 ```sh
-$ MOT_DE_PASSE_KEYSTORE_TRUSTSTORE=… scripts/generate_certificates.sh
+$ KEYSTORE_TRUSTSTORE_PASSWORD=… scripts/generate_certificates.sh
 ```
 
 Le mot de passe doit être celui du `.env` avec lequel tourne la passerelle : le script ne lit pas ce fichier, et refuse de tourner sans qu'on le lui donne plutôt que de retomber sur un défaut qui masquerait l'écart.
@@ -38,7 +38,7 @@ Le script s'appuie sur `keytool` s'il est installé, sinon sur une image Docker 
 
 Domibus relit ces fichiers **à chaque démarrage**, à l'emplacement que lui donnent `domibus.security.keystore.location` et son équivalent truststore. Les y déposer ne suffit pourtant pas sur une passerelle déjà démarrée : il faut les lui téléverser, ce qui les installe *et* les réécrit à cet emplacement.
 
-Depuis l'interface d'administration : dans la colonne de gauche, cliquer sur « Truststores », puis « Domibus », enfin sur « Upload » ; sélectionner le fichier (type : PKCS12, mot de passe : celui de `MOT_DE_PASSE_KEYSTORE_TRUSTSTORE`). Le keystore et le truststore se téléversent de la même façon — le détour par le disque et le bouton « Reload KeyStore », qu'imposait Domibus 5.0.4, n'ont plus lieu d'être.
+Depuis l'interface d'administration : dans la colonne de gauche, cliquer sur « Truststores », puis « Domibus », enfin sur « Upload » ; sélectionner le fichier (type : PKCS12, mot de passe : celui de `KEYSTORE_TRUSTSTORE_PASSWORD`). Le keystore et le truststore se téléversent de la même façon — le détour par le disque et le bouton « Reload KeyStore », qu'imposait Domibus 5.0.4, n'ont plus lieu d'être.
 
 > [!IMPORTANT]
 > Le mot de passe du keystore et du truststore déposés doit rester celui du `.env` : la passerelle les rouvre avec cette valeur au démarrage suivant. Un écart ne se voit pas tout de suite — l'échange continue de fonctionner jusqu'au redémarrage, puis échoue en `SEND_FAILURE`.

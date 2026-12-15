@@ -42,7 +42,7 @@ module Settings
     # deployment takes the one its Data Service Directory entry publishes, so a
     # value outside them is refused here rather than in every answer.
     def reject_unless_french_provider_scheme
-      name = 'TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS'
+      name = 'FRENCH_PROVIDER_ID_SCHEME'
       scheme = ENV.fetch(name, nil)
       return if !filled?(name) || IdentifierScheme.agent_scheme?(scheme)
 
@@ -92,15 +92,15 @@ module Settings
     end
 
     def production_markers
-      { 'ENVIRONNEMENT_SERVICES_COMMUNS' => production_directories?,
-        'URL_API_PARTICULIER' => real_api_particulier? }.select { |_name, production| production }.keys
+      { 'COMMON_SERVICES_ENVIRONMENT' => production_directories?,
+        'API_PARTICULIER_URL' => real_api_particulier? }.select { |_name, production| production }.keys
     end
 
     # Case ignored: a DNS name is, so `PROD` resolves the directories of
     # production as surely as `prod`.
-    def production_directories? = ENV.fetch('ENVIRONNEMENT_SERVICES_COMMUNS', '').strip.casecmp?('prod')
+    def production_directories? = ENV.fetch('COMMON_SERVICES_ENVIRONMENT', '').strip.casecmp?('prod')
 
-    def real_api_particulier? = ENV.fetch('URL_API_PARTICULIER', '').strip.delete_suffix('/') != API_PARTICULIER_STAGING
+    def real_api_particulier? = ENV.fetch('API_PARTICULIER_URL', '').strip.delete_suffix('/') != API_PARTICULIER_STAGING
 
     # The ProConnect of the console, all three or none — counting what the
     # development credentials fill in, as `Settings.proconnect_value` reads it:
@@ -188,7 +188,7 @@ module Settings
         crv: key['crv'].presence || I18n.t('lib.settings.unnamed_member'))
     end
 
-    def france_connect_key = decoded_jwk('CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64')
+    def france_connect_key = decoded_jwk('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64')
 
     # Read here rather than through `Settings`, which raises what a contract
     # answers: a malformed value is an offence to name, not an exception to

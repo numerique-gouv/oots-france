@@ -22,19 +22,19 @@ RSpec.describe 'config/initializers/verify_settings.rb' do
   # message, and a refusal that does not say what to fill in costs a deployment
   # per variable.
   it 'refuses to start the worker on a missing variable, and names it' do
-    expect { boot(true, complete_environment.merge('URL_BASE_DOMIBUS' => nil)) }
-      .to raise_error(ConfigurationError, /URL_BASE_DOMIBUS/)
+    expect { boot(true, complete_environment.merge('DOMIBUS_BASE_URL' => nil)) }
+      .to raise_error(ConfigurationError, /DOMIBUS_BASE_URL/)
   end
 
   # CA4: the worker reaches real people's data as surely as the web process.
   it 'refuses to start the worker on the fake FranceConnect+ of a production deployment' do
-    expect { boot(true, complete_environment.merge('ENVIRONNEMENT_SERVICES_COMMUNS' => 'prod')) }
+    expect { boot(true, complete_environment.merge('COMMON_SERVICES_ENVIRONMENT' => 'prod')) }
       .to raise_error(ConfigurationError, /Le faux FranceConnect\+ est déclaré/)
   end
 
   it 'refuses to start the worker on a switch it cannot read' do
-    expect { boot(true, complete_environment.merge('AVEC_REQUETE_PIECE_JUSTIFICATIVE' => 'peut-être')) }
-      .to raise_error(ConfigurationError, /AVEC_REQUETE_PIECE_JUSTIFICATIVE/)
+    expect { boot(true, complete_environment.merge('EVIDENCE_REQUEST_ENABLED' => 'peut-être')) }
+      .to raise_error(ConfigurationError, /EVIDENCE_REQUEST_ENABLED/)
   end
 
   # The guarantee that the Rake task rendering the messages for the Schematron

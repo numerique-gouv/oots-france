@@ -92,10 +92,10 @@ RSpec.describe Oots::DiscoveryReport do
   # request; the indicator asks what DNS answers now.
   context 'with a proxy URL configured and a resolution already cached' do
     around do |example|
-      ENV['URL_BASE_EVIDENCE_BROKER'] = 'http://web:4001/eb'
+      ENV['EVIDENCE_BROKER_BASE_URL'] = 'http://web:4001/eb'
       example.run
     ensure
-      ENV.delete('URL_BASE_EVIDENCE_BROKER')
+      ENV.delete('EVIDENCE_BROKER_BASE_URL')
     end
 
     before do

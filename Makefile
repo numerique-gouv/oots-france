@@ -26,14 +26,14 @@ rollback: ## Bring the server back to the version before the last `make update`,
 backup: ## Back up both databases, ./domibus, ./nginx and the override into sauvegardes/<date>, never a .env*
 	scripts/backup_server.sh
 
-restore: ## Restore SAUVEGARDE=<name>, whole or SEULEMENT=application, overwriting what ECRASER="application passerelle" names
-	@SEULEMENT="$(SEULEMENT)" ECRASER="$(ECRASER)" scripts/restore_server.sh "$(SAUVEGARDE)"
+restore: ## Restore BACKUP=<name>, whole or ONLY=application, overwriting what OVERWRITE="application passerelle" names
+	@ONLY="$(ONLY)" OVERWRITE="$(OVERWRITE)" scripts/restore_server.sh "$(BACKUP)"
 
 # The files the Technical Support Dashboard published stay wherever the
 # operator downloaded them: the script copies them under domibus/, which
 # .gitignore keeps local.
 update-certifs: ## Update the gateway's PMode and truststore from the Technical Support Dashboard, and our certificate if it changed — asks which
-	@CLE="$(CLE)" CERTIFICAT="$(CERTIFICAT)" CHAINE="$(CHAINE)" scripts/update_certificates.sh "$(PMODE)" "$(TRUSTSTORE)"
+	@KEY="$(KEY)" CERTIFICATE="$(CERTIFICATE)" CHAIN="$(CHAIN)" scripts/update_certificates.sh "$(PMODE)" "$(TRUSTSTORE)"
 
 check-env: ## What the templates declare, against what the .env* files carry
 	scripts/check_environment.sh

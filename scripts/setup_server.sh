@@ -8,19 +8,19 @@
 # set, and everything else takes the value its template carries — which the
 # command line overrides, one variable at a time,
 # scripts/ci/prepare_environment.sh letting the environment win. It demands
-# `URL_OOTS_FRANCE`, having no default worth taking. And it refuses to install
-# a deployment of production — `ENVIRONNEMENT_SERVICES_COMMUNS=prod`, or an
-# `URL_API_PARTICULIER` other than the staging — unless the address of the
+# `OOTS_FRANCE_URL`, having no default worth taking. And it refuses to install
+# a deployment of production — `COMMON_SERVICES_ENVIRONMENT=prod`, or an
+# `API_PARTICULIER_URL` other than the staging — unless the address of the
 # fake FranceConnect+ is passed empty.
 #
 # It stops there, before `make setup`: what follows creates the containers, and
 # an operator has the host's firewall to put in place first. docs/deploiement.md
 # owns that sequence.
 #
-# Usage: URL_OOTS_FRANCE=https://<domaine> scripts/setup_server.sh
+# Usage: OOTS_FRANCE_URL=https://<domaine> scripts/setup_server.sh
 #
 # Recognised variables:
-#   URL_OOTS_FRANCE  where this deployment answers — required, see below
+#   OOTS_FRANCE_URL  where this deployment answers — required, see below
 #   <any variable a template declares>  replaces the value it carries,
 #     secrets included: an operator taking over an existing password passes it
 #     on this very command line
@@ -33,29 +33,29 @@ cd "$(dirname "$0")/.."
 # would leave the three addresses the demonstration procedure declares to
 # FranceConnect+ unreachable, and nothing would say so before a user's first
 # authentication.
-if [ -z "${URL_OOTS_FRANCE:-}" ]; then
-  echo "❌ URL_OOTS_FRANCE manquante : ce script ne peut pas deviner où ce serveur répond." >&2
-  echo "   URL_OOTS_FRANCE=https://<domaine> scripts/setup_server.sh" >&2
+if [ -z "${OOTS_FRANCE_URL:-}" ]; then
+  echo "❌ OOTS_FRANCE_URL manquante : ce script ne peut pas deviner où ce serveur répond." >&2
+  echo "   OOTS_FRANCE_URL=https://<domaine> scripts/setup_server.sh" >&2
   exit 1
 fi
 
 # The guard of scripts/ci/prepare_environment.sh, played here too, and with
-# another remedy: that one offers FORCER=1, which on a server would destroy the
+# another remedy: that one offers FORCE=1, which on a server would destroy the
 # only copy of secrets nothing can recover. The list comes from the templates,
 # as it does there, so a template added later is covered without being named.
-EXISTANTS=""
-for gabarit in .env*.template; do
-  if [ ! -e "$gabarit" ]; then
+EXISTING=""
+for template in .env*.template; do
+  if [ ! -e "$template" ]; then
     echo "❌ Aucun fichier .env*.template à la racine du dépôt : le clone est-il complet ?" >&2
     exit 1
   fi
 
-  fichier="${gabarit%.template}"
-  [ -e "$fichier" ] && EXISTANTS="$EXISTANTS $fichier"
+  file="${template%.template}"
+  [ -e "$file" ] && EXISTING="$EXISTING $file"
 done
 
-if [ -n "$EXISTANTS" ]; then
-  echo "❌ Refus d'écraser une configuration existante :$EXISTANTS" >&2
+if [ -n "$EXISTING" ]; then
+  echo "❌ Refus d'écraser une configuration existante :$EXISTING" >&2
   echo "   Ces fichiers ne sont pas versionnés : leur contenu serait perdu." >&2
   echo "   Les déplacer avant de rejouer ce script." >&2
   exit 1
@@ -72,7 +72,7 @@ fi
 # gateway demands of an account created through its REST API — 16 to 32
 # characters, with an upper case, a lower case, a digit and a special character
 # — and gives 28.
-engendre() {
+generate() {
   case "$1" in
     hex*) openssl rand -hex "${1#hex}" ;;
     domibus) printf '%sAa1!%s\n' "$(openssl rand -hex 6)" "$(openssl rand -hex 6)" ;;
@@ -88,92 +88,92 @@ engendre() {
 # neither. A password engendered next to an empty username is therefore not a
 # stricter setup but a broken one: the pair is no longer « neither », and
 # `required` then refuses the empty username — `web` and `worker` fail to boot.
-sansRoleApplicatif() {
-  [ "$1" = MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES ] &&
-    printenv UTILISATEUR_APPLICATIF_BASE_DE_DONNEES >/dev/null 2>&1 &&
-    [ -z "$(printenv UTILISATEUR_APPLICATIF_BASE_DE_DONNEES)" ]
+withoutApplicationRole() {
+  [ "$1" = APPLICATION_DATABASE_PASSWORD ] &&
+    printenv APPLICATION_DATABASE_USERNAME >/dev/null 2>&1 &&
+    [ -z "$(printenv APPLICATION_DATABASE_USERNAME)" ]
 }
 
 # The template's token suffices where the deployment joins API Particulier's
 # staging — the address passed, or the template's when none is —, as
 # `scripts/check_secrets.sh` admits it there and nowhere else.
-adresseDuGabarit() {
-  lue=$(sed -n 's/^URL_API_PARTICULIER=//p' .env.oots.template | head -n 1)
-  printf '%s' "${lue%% #*}"
+templateAddress() {
+  raw=$(sed -n 's/^API_PARTICULIER_URL=//p' .env.oots.template | head -n 1)
+  printf '%s' "${raw%% #*}"
 }
 
 # The address passed, compared as `Settings.api_particulier_url` reads it: a
 # final slash names the same API.
-apiParticulierReelle() {
-  passee=$(printenv URL_API_PARTICULIER 2>/dev/null || adresseDuGabarit)
-  gabarit=$(adresseDuGabarit)
-  [ "${passee%/}" != "${gabarit%/}" ]
+realApiParticulier() {
+  passed=$(printenv API_PARTICULIER_URL 2>/dev/null || templateAddress)
+  staging=$(templateAddress)
+  [ "${passed%/}" != "${staging%/}" ]
 }
 
-jetonPublicDuStaging() {
-  [ "$1" = JETON_API_PARTICULIER ] && ! apiParticulierReelle
+stagingPublicToken() {
+  [ "$1" = API_PARTICULIER_TOKEN ] && ! realApiParticulier
 }
 
 # A deployment of production, as `Settings::Contract` recognises one: the
 # directories of `prod`, whatever its case, or an API Particulier other than the
 # staging.
-deProduction() {
-  [ "$(printenv ENVIRONNEMENT_SERVICES_COMMUNS 2>/dev/null | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" = prod ] ||
-    apiParticulierReelle
+isProduction() {
+  [ "$(printenv COMMON_SERVICES_ENVIRONMENT 2>/dev/null | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" = prod ] ||
+    realApiParticulier
 }
 
 # The address of the fake FranceConnect+, which alone declares it, when a
 # deployment of production has not passed it empty — left out, it would take
 # the template's value.
-passeeVide() {
+passedEmpty() {
   printenv "$1" >/dev/null 2>&1 && [ -z "$(printenv "$1")" ]
 }
 
-fauxFranceConnectRestant() {
-  passeeVide URL_FAUX_FRANCE_CONNECT || printf ' %s' URL_FAUX_FRANCE_CONNECT
+fakeFranceConnectRemaining() {
+  passedEmpty FAKE_FRANCE_CONNECT_ISSUER || printf ' %s' FAKE_FRANCE_CONNECT_ISSUER
 }
 
 # Empty and absent are the same answer here, unlike everywhere else in
 # scripts/ci/prepare_environment.sh: an operator taking over an existing
-# password passes it, and nobody passes an empty secret on purpose. `NOM=` is a
+# password passes it, and nobody passes an empty secret on purpose. `NAME=` is a
 # lookup that failed in an automation — and it would reach the file as such,
 # where no comparison to a development value would ever catch it.
-ENGENDRES=""
-while read -r nom format; do
-  case "$nom" in
+GENERATED=""
+while read -r name format; do
+  case "$name" in
     '' | '#'*) continue ;;
   esac
 
   # Emptied, and not left to the template, whose password `make check-secrets`
   # refuses on a deployment — rightly.
-  if sansRoleApplicatif "$nom"; then
-    export MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES=""
+  if withoutApplicationRole "$name"; then
+    export APPLICATION_DATABASE_PASSWORD=""
     continue
   fi
 
-  if [ -z "$(printenv "$nom" 2>/dev/null || true)" ] && [ "$format" = fourni ]; then
-    jetonPublicDuStaging "$nom" && continue
+  if [ -z "$(printenv "$name" 2>/dev/null || true)" ] && [ "$format" = fourni ]; then
+    stagingPublicToken "$name" && continue
 
-    echo "❌ $nom est délivré par un tiers : le passer à ce script." >&2
+    echo "❌ $name est délivré par un tiers : le passer à ce script." >&2
     echo "   Voir docs/deploiement.md, « Ce qu'on lui passe en plus »." >&2
     exit 1
   fi
 
-  if [ -z "$(printenv "$nom" 2>/dev/null || true)" ]; then
-    eval "$nom=\$(engendre \"\$format\")"
-    export "$nom"
-    ENGENDRES="$ENGENDRES $nom"
+  if [ -z "$(printenv "$name" 2>/dev/null || true)" ]; then
+    eval "$name=\$(generate \"\$format\")"
+    export "$name"
+    GENERATED="$GENERATED $name"
   fi
 done < scripts/secret_variables
 
 # Refused before anything is written: the fake lets a visitor type a real
 # person's identity by hand, and `Settings::Contract` would refuse to start on
 # it anyway, once the files are in place.
-if deProduction; then
-  RESTANTS=$(fauxFranceConnectRestant)
-  if [ -n "$RESTANTS" ]; then
+if isProduction; then
+  REMAINING=$(fakeFranceConnectRemaining)
+  if [ -n "$REMAINING" ]; then
     echo "❌ Déploiement de production : le faux FranceConnect+ y laisserait saisir à la main l'identité d'une personne réelle." >&2
-    echo "   Passer vides à ce script :$RESTANTS, et déclarer le vrai FranceConnect+." >&2
+    echo "   Passer vides à ce script :$REMAINING, et déclarer le vrai FranceConnect+." >&2
     echo "   Voir docs/deploiement.md." >&2
     exit 1
   fi
@@ -183,7 +183,7 @@ fi
 # Set afterwards, the server already has them in its database — which is why it
 # belongs here, before `make setup`, and not to a later edit.
 RAILS_ENV=production
-export RAILS_ENV URL_OOTS_FRANCE
+export RAILS_ENV OOTS_FRANCE_URL
 
 scripts/ci/prepare_environment.sh
 
@@ -194,17 +194,17 @@ scripts/check_secrets.sh
 
 cat <<FIN
 
-✅ Environnement écrit.$(printf '\n   Secrets engendrés :%s' "$ENGENDRES")
+✅ Environnement écrit.$(printf '\n   Secrets engendrés :%s' "$GENERATED")
 
    La pile ne publie ses ports que sur la boucle locale — seuls les 80 et 443
-   du frontal sont publics —, sauf ce que INTERFACE_PUBLICATION et
-   INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT ouvrent dans .env. Le pare-feu
+   du frontal sont publics —, sauf ce que PUBLISH_INTERFACE et
+   PUBLISH_INTERFACE_FAKE_FRANCE_CONNECT ouvrent dans .env. Le pare-feu
    de l'hébergeur reste dû, avant de monter la pile. Voir docs/deploiement.md.
 
    make setup    bases, passerelle configurée, schéma, rôle applicatif
    make assets   les feuilles de style, que la production ne compile pas seule
 
    L'espace d'administration reste fermé tant que .env.oots ne déclare pas le
-   ProConnect du serveur — URL_PROCONNECT et ses deux identifiants : voir
+   ProConnect du serveur — PROCONNECT_ISSUER et ses deux identifiants : voir
    docs/espace_administration.md.
 FIN

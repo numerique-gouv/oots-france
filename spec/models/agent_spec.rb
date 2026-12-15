@@ -32,7 +32,7 @@ RSpec.describe Agent do
   end
 
   describe '#admitted?' do
-    it 'admits an address of a domain `DOMAINES_AGENTS_PROCONNECT` lists' do
+    it 'admits an address of a domain `PROCONNECT_AGENT_DOMAINS` lists' do
       expect(agent('agent@numerique.gouv.fr')).to be_admitted
     end
 

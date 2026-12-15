@@ -17,7 +17,7 @@ info:
 
     Chaque refus est un JSON `{ "code": …, "erreur": … }` : `code`, un nom stable en minuscules et tirets bas contre lequel l'intégration se programme, et `erreur`, une phrase en français qu'une personne lit. Un motif, un code, le même sur toutes les routes. Sous chaque route, chaque statut nomme les codes qu'il peut porter.
 
-    L'interrupteur `AVEC_REQUETE_PIECE_JUSTIFICATIVE` coupé, les cinq routes de `/api/v1` répondent `501 service_ferme` — sauf `GET /api/v1/resolution` au-delà de son seuil, qui répond d'abord `429 trop_de_requetes` : c'est le cas partout où le requêtage n'est pas ouvert, et l'essai de cette page y reçoit cette réponse.
+    L'interrupteur `EVIDENCE_REQUEST_ENABLED` coupé, les cinq routes de `/api/v1` répondent `501 service_ferme` — sauf `GET /api/v1/resolution` au-delà de son seuil, qui répond d'abord `429 trop_de_requetes` : c'est le cas partout où le requêtage n'est pas ouvert, et l'essai de cette page y reçoit cette réponse.
 
     ## Les clés
 
@@ -553,7 +553,7 @@ components:
         type: string
   responses:
     ServiceFerme:
-      description: '`service_ferme` — l''interrupteur `AVEC_REQUETE_PIECE_JUSTIFICATIVE` est coupé sur ce déploiement.'
+      description: '`service_ferme` — l''interrupteur `EVIDENCE_REQUEST_ENABLED` est coupé sur ce déploiement.'
       content:
         application/json:
           schema:

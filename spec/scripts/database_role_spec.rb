@@ -9,15 +9,15 @@ RSpec.describe 'bin/database_role' do
   let(:script) { File.expand_path('../../bin/database_role', __dir__) }
   let(:application) do
     {
-      'UTILISATEUR_APPLICATIF_BASE_DE_DONNEES' => 'applicatif',
-      'MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES' => 'secret_applicatif',
+      'APPLICATION_DATABASE_USERNAME' => 'applicatif',
+      'APPLICATION_DATABASE_PASSWORD' => 'secret_applicatif',
     }
   end
 
   # `unsetenv_others` so the suite's own environment cannot supply a variable an
   # example means to leave empty.
   def flag_of(environment)
-    read = %(printf '%s' "${CONNEXION_APPLICATIVE_BASE_DE_DONNEES-absent}")
+    read = %(printf '%s' "${APPLICATION_DATABASE_CONNECTION-absent}")
     IO.popen(environment, ['sh', '-c', ". #{script} && #{read}"], unsetenv_others: true, &:read)
   end
 
@@ -25,9 +25,9 @@ RSpec.describe 'bin/database_role' do
   # the script leaves it.
   def connection_of(environment)
     flag = flag_of(environment)
-    variables = environment.merge('CONNEXION_APPLICATIVE_BASE_DE_DONNEES' => (flag unless flag == 'absent'))
+    variables = environment.merge('APPLICATION_DATABASE_CONNECTION' => (flag unless flag == 'absent'))
 
-    with_environment(variables.merge('MOT_DE_PASSE_BASE_DE_DONNEES' => 'secret_proprietaire')) do
+    with_environment(variables.merge('DATABASE_PASSWORD' => 'secret_proprietaire')) do
       configuration = YAML.safe_load(ERB.new(Rails.root.join('config/database.yml').read).result, aliases: true)
       configuration.fetch('production').values_at('username', 'password').join('/')
     end
@@ -44,7 +44,7 @@ RSpec.describe 'bin/database_role' do
   # Fail closed, and loudly elsewhere: the process keeps a working pair of
   # credentials rather than half of one, and `Settings.application_database_role`
   # refuses to let the server boot on a configuration only half filled in.
-  %w[UTILISATEUR_APPLICATIF_BASE_DE_DONNEES MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES].each do |alone|
+  %w[APPLICATION_DATABASE_USERNAME APPLICATION_DATABASE_PASSWORD].each do |alone|
     it "raises nothing when #{alone} is alone" do
       expect(flag_of(alone => application.fetch(alone))).to eq('absent')
     end
@@ -59,7 +59,7 @@ RSpec.describe 'bin/database_role' do
 
     it 'names the owner without it, whatever half of the role is declared' do
       expect(connection_of({})).to eq('oots_france/secret_proprietaire')
-      expect(connection_of(application.except('MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES')))
+      expect(connection_of(application.except('APPLICATION_DATABASE_PASSWORD')))
         .to eq('oots_france/secret_proprietaire')
     end
   end

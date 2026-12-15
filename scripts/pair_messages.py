@@ -24,23 +24,23 @@ from xml.sax.saxutils import quoteattr
 PROLOGUE = re.compile(r'^\s*<\?xml[^>]*\?>\s*')
 
 
-def document(nom, chemin):
-    with open(chemin, encoding='utf-8') as fichier:
-        contenu = PROLOGUE.sub('', fichier.read())
+def document(name, path):
+    with open(path, encoding='utf-8') as file:
+        content = PROLOGUE.sub('', file.read())
 
-    return f'<Document name={quoteattr(nom)}>\n{contenu.strip()}\n</Document>'
+    return f'<Document name={quoteattr(name)}>\n{content.strip()}\n</Document>'
 
 
-def main(sortie, *paires):
-    if not paires:
+def main(output, *pairs):
+    if not pairs:
         sys.exit('Usage : pair_messages.py <sortie> <nom>=<fichier> …')
 
-    documents = [document(*paire.split('=', 1)) for paire in paires]
-    assemble = '<?xml version="1.0" encoding="UTF-8"?>\n<Documents>\n' + '\n'.join(documents) + '\n</Documents>\n'
-    parseString(assemble.encode('utf-8'))
+    documents = [document(*pair.split('=', 1)) for pair in pairs]
+    assembled = '<?xml version="1.0" encoding="UTF-8"?>\n<Documents>\n' + '\n'.join(documents) + '\n</Documents>\n'
+    parseString(assembled.encode('utf-8'))
 
-    with open(sortie, 'w', encoding='utf-8') as fichier:
-        fichier.write(assemble)
+    with open(output, 'w', encoding='utf-8') as file:
+        file.write(assembled)
 
 
 if __name__ == '__main__':

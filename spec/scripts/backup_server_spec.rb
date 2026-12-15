@@ -52,7 +52,7 @@ RSpec.describe 'scripts/backup_server.sh' do
 
   it 'sauvegarde le cluster en service sur sa version quand la mise à jour le demande' do
     output, status = run_script('backup_server.sh', FAUX_VERSION_CLUSTER: '18', FAUX_EN_ROUTE: 'postgres',
-      FAUX_MAJEUR_CONTENEUR: '18', POSTGRES_EN_SERVICE: '1')
+      FAUX_MAJEUR_CONTENEUR: '18', POSTGRES_RUNNING: '1')
 
     expect(status).to be_success, output
     expect(docker_calls).to include('compose start postgres')

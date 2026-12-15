@@ -16,7 +16,7 @@ module Demo
   # to the correspondent — `Demo::Registrations` registers both — two
   # fictitious ones, so that the journal tells a visitor's requests from an
   # agent's by the requester alone. Distinct from
-  # `IDENTIFIANT_FOURNISSEUR_FRANCAIS`: the procedure plays C1 where that one
+  # `FRENCH_PROVIDER_ID`: the procedure plays C1 where that one
   # plays C4, two roles the TDD separate.
   class Entrance < Data.define(:name, :journey_key, :identity_cookie, :id_token_cookie, :route_prefix, :requester_id,
     :requester_name)
