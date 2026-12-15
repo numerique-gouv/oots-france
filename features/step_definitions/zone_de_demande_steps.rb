@@ -666,7 +666,7 @@ Alors("le contrat reçoit une demande pour l'exigence et le justificatif que la 
     'evidenceTypeId' => CONTEXT_TYPE)
 end
 
-Alors("cette demande contient un jeton du bénéficiaire scellé par la démarche de démonstration sur l'identité que FranceConnect+ a attestée") do
+Alors("cette demande contient un jeton du bénéficiaire généré par la démarche de démonstration sur l'identité que FranceConnect+ a attestée") do
   expect(demand_claims).to include('iss' => Demo::Entrance::CONSOLE.requester_id,
     'familyName' => FranceConnectStubs::DANISH_USERINFO.fetch('family_name'),
     'givenName' => FranceConnectStubs::DANISH_USERINFO.fetch('given_name'),
@@ -675,7 +675,7 @@ end
 
 # A withdrawal not by the requester's server is one under a token narrowed to
 # an exchange, and the route admits only the exchange the token names.
-Alors("la France reçoit la demande du document sous le jeton que la démarche de démonstration scelle pour l'échange ouvert") do
+Alors("la France reçoit la demande du document sous le jeton que la démarche de démonstration génère pour l'échange ouvert") do
   within_window(@document_window) { expect(page).to have_current_path(/\Ablob:/, url: true) }
   expect(EvidenceRequest::Withdraw).to have_received(:call)
     .with(exchange: have_attributes(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE), by_requester: false)

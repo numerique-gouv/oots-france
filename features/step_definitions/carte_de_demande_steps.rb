@@ -90,7 +90,7 @@ end
 
 # A withdrawal not by the requester's server is one under a token narrowed to
 # an exchange, and the route admits only the exchange the token names.
-Alors("la France reçoit la demande du document sous le jeton que le portail de test scelle pour l'échange ouvert") do
+Alors("la France reçoit la demande du document sous le jeton que le portail de test génère pour l'échange ouvert") do
   within_window(@document_window) { expect(page).to have_current_path(/\Ablob:/, url: true) }
   expect(EvidenceRequest::Withdraw).to have_received(:call)
     .with(exchange: have_attributes(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE), by_requester: false)
