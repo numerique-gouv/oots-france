@@ -6,7 +6,7 @@ RSpec.describe DeveloperGuide do
   # CA5: the image leaves `kits/` out, so the guide shows copies; each is a
   # piece of an example server the kit's CI runs, word for word.
   it 'shows only excerpts of the example servers the CI of the kit plays' do
-    servers = Rails.root.glob('kits/node/exemples/*/serveur.js').map(&:read)
+    servers = Rails.root.glob('kits/node/examples/*/server.js').map(&:read)
     excerpts = described_class::EXCERPTS.glob('*.js')
 
     expect(excerpts.size).to eq(8)

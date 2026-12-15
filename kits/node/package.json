@@ -1,5 +1,5 @@
 {
-  "name": "@oots-france/serveur",
+  "name": "@oots-france/server",
   "version": "0.1.0",
   "description": "Le kit serveur Node d'OOTS-France : publie la clé du fournisseur de service, génère ses jetons, reçoit l'envoi signé du justificatif.",
   "license": "Apache-2.0",

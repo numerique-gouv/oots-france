@@ -1,116 +1,116 @@
 import { createHash } from 'node:crypto'
 import * as jose from 'jose'
-import { ALGORITHME_SIGNATURE, importerCleSignature, lireCleSignature } from './cle.js'
-import { ErreurJeuDeCles, ErreurOots } from './erreurs.js'
-import { claimsDuBeneficiaire, exigerReference, RefusDeScellement } from './identite.js'
-import { CorpsTropLong, estObjetJson, lireObjetJson, lireOctets, parametresDeRequete, repondreJson, repondreVide } from './http.js'
-import { DELAI_DE_REPONSE, jeuDeClesOots } from './jeu-de-cles.js'
-import { jetonDAppel, jetonDuBeneficiaire } from './jetons.js'
+import { SIGNING_ALGORITHM, importSigningKey, readSigningKey } from './key.js'
+import { KeySetError, OotsError } from './errors.js'
+import { beneficiaryClaims, requireReference, SealingRefusal } from './identity.js'
+import { BodyTooLong, isJsonObject, readJsonObject, readBytes, queryParameters, respondJson, respondEmpty } from './http.js'
+import { RESPONSE_TIMEOUT, ootsKeySet } from './key-set.js'
+import { callToken, beneficiaryToken } from './tokens.js'
 
-const LIMITE_DU_CORPS_DE_JETON = 16 * 1024
-const LIMITE_DE_REMISE = 20 * 1024 * 1024
+const TOKEN_BODY_LIMIT = 16 * 1024
+const DELIVERY_LIMIT = 20 * 1024 * 1024
 
 // One instance per deployment of OOTS-France the service provider is
-// registered with. `adresse` is that deployment's public address, the `aud`
-// of every token; `siret` the one the registration carries, their `iss`.
-export function ootsFrance({ adresse, siret, cleSignature }) {
-  const base = lireAdresse(adresse)
+// registered with. `url` is that deployment's public address, the `aud` of
+// every token; `siret` the one the registration carries, their `iss`.
+export function ootsFrance({ url, siret, signingKey }) {
+  const base = readUrl(url)
   if (typeof siret !== 'string' || !/^\d{14}$/.test(siret)) throw new TypeError('siret doit compter 14 chiffres')
-  const jwk = lireCleSignature(cleSignature)
-  let cle
-  const cleImportee = () => (cle ??= importerCleSignature(jwk))
-  const jeu = jeuDeClesOots(base)
+  const jwk = readSigningKey(signingKey)
+  let key
+  const importedKey = () => (key ??= importSigningKey(jwk))
+  const keySet = ootsKeySet(base)
 
   // Under a call token narrowed to no exchange, which never leaves the server.
-  async function lire(chemin) {
-    const jeton = await jetonDAppel({ cle: await cleImportee(), siret, adresse: base })
-    const reponse = await fetch(`${base}${chemin}`, {
-      headers: { Authorization: `Bearer ${jeton}` },
-      signal: AbortSignal.timeout(DELAI_DE_REPONSE),
+  async function read(path) {
+    const token = await callToken({ key: await importedKey(), siret, url: base })
+    const response = await fetch(`${base}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(RESPONSE_TIMEOUT),
     })
-    if (reponse.status !== 200) {
-      const corps = await reponse.json().catch(() => null)
-      const refus = estObjetJson(corps) ? corps : {}
-      throw new ErreurOots(reponse.status, chaine(refus.code), chaine(refus.erreur))
+    if (response.status !== 200) {
+      const body = await response.json().catch(() => null)
+      const refusal = isJsonObject(body) ? body : {}
+      throw new OotsError(response.status, stringOrUndefined(refusal.code), stringOrUndefined(refusal.error))
     }
-    return reponse
+    return response
   }
 
-  async function etat(echange) {
-    const reponse = await lire(`/api/v1/demandes/${encodeURIComponent(echange)}`)
-    const corps = await reponse.json().catch(() => null)
-    if (!estObjetJson(corps)) throw new ErreurOots(reponse.status, 'reponse_illisible', "OOTS-France a rendu un état qui n'est pas un objet JSON")
+  async function state(exchange) {
+    const response = await read(`/api/v1/evidence_requests/${encodeURIComponent(exchange)}`)
+    const body = await response.json().catch(() => null)
+    if (!isJsonObject(body)) throw new OotsError(response.status, 'unreadable_response', "OOTS-France a rendu un état qui n'est pas un objet JSON")
 
-    return corps
+    return body
   }
 
   // The evidence OOTS-France holds for twenty-four hours after it arrived,
   // delivered or not: handed over at every call until then, which the state
-  // says by `documentARetirerAvant`. A provider the evidence was delivered to
-  // has no need to call this.
-  async function retirer(echange) {
-    const reponse = await lire(`/api/v1/demandes/${encodeURIComponent(echange)}/document`)
+  // says by `heldUntil`. A provider the evidence was delivered to has no need
+  // to call this.
+  async function retrieve(exchange) {
+    const response = await read(`/api/v1/evidence_requests/${encodeURIComponent(exchange)}/document`)
 
-    return { format: reponse.headers.get('content-type'), contenu: Buffer.from(await reponse.arrayBuffer()) }
+    return { format: response.headers.get('content-type'), content: Buffer.from(await response.arrayBuffer()) }
   }
 
   // Chapter 4.9 §5 has the portal confirm that whoever comes back is the user
   // executing the procedure; the same check guards every reading the browser
   // asks for. The state is read under the server's own, unnarrowed call token.
-  async function jetonPourEchange(res, echange, reference) {
-    let lu
+  async function tokenForExchange(res, exchange, reference) {
+    let current
     try {
-      lu = await etat(echange)
-    } catch (erreur) {
-      if (erreur instanceof ErreurOots && erreur.code === 'unknown_exchange') return refuserEchange(res, echange)
-      console.error("[oots-france] lecture de l'état impossible :", erreur)
-      return refuser(res, 502, 'etat_illisible')
+      current = await state(exchange)
+    } catch (error) {
+      if (error instanceof OotsError && error.code === 'unknown_exchange') return refuseExchange(res, exchange)
+      console.error("[oots-france] lecture de l'état impossible :", error)
+      return refuse(res, 502, 'unreadable_state')
     }
-    if (lu.reference !== reference) return refuserEchange(res, echange)
+    if (current.reference !== reference) return refuseExchange(res, exchange)
 
-    repondreJson(res, 200, { jeton: await jetonDAppel({ cle: await cleImportee(), siret, adresse: base, echange }) })
+    respondJson(res, 200, { token: await callToken({ key: await importedKey(), siret, url: base, exchange }) })
   }
 
-  async function jetonDuBeneficiaireDeLaSession(res, { identite, reference }) {
-    const claims = claimsDuBeneficiaire(identite, reference)
-    const jeton = await jetonDuBeneficiaire({
-      cle: await cleImportee(), siret, adresse: base, claims, cleDeChiffrement: await jeu.cleDeChiffrement(),
+  async function beneficiaryTokenOfSession(res, { identity, reference }) {
+    const claims = beneficiaryClaims(identity, reference)
+    const token = await beneficiaryToken({
+      key: await importedKey(), siret, url: base, claims, encryptionKey: await keySet.encryptionKey(),
     })
-    repondreJson(res, 200, { jeton })
+    respondJson(res, 200, { token })
   }
 
   return {
     // The key set OOTS-France reads at the address the registration declares.
-    clesPubliques() {
+    publicKeys() {
       return async (_req, res) => {
         try {
-          repondreJson(res, 200, { keys: [(await cleImportee()).publique] })
-        } catch (erreur) {
-          echec(res, erreur)
+          respondJson(res, 200, { keys: [(await importedKey()).publicJwk] })
+        } catch (error) {
+          fail(res, error)
         }
       }
     },
 
     // The token route the page of the portal calls with the user's cookie.
-    // `fn` reads the session and returns `{ identite, reference }` — the claims
+    // `fn` reads the session and returns `{ identity, reference }` — the claims
     // FranceConnect+ returned, `acr` included, and the case reference — or
     // nothing when there is no session.
-    jeton(fn) {
-      exigerFonction(fn)
+    tokenRoute(fn) {
+      requireFunction(fn)
       return async (req, res) => {
         try {
           const session = await fn(req)
-          if (!session) return refuser(res, 401, 'session_absente')
+          if (!session) return refuse(res, 401, 'no_session')
 
-          const corps = await lireObjetJson(req, LIMITE_DU_CORPS_DE_JETON)
-          if (corps === undefined) return refuser(res, 400, 'unreadable_body')
-          if (!('echange' in corps)) return await jetonDuBeneficiaireDeLaSession(res, session)
-          if (typeof corps.echange !== 'string' || corps.echange === '') return refuser(res, 400, 'unreadable_body')
+          const body = await readJsonObject(req, TOKEN_BODY_LIMIT)
+          if (body === undefined) return refuse(res, 400, 'unreadable_body')
+          if (!('exchange' in body)) return await beneficiaryTokenOfSession(res, session)
+          if (typeof body.exchange !== 'string' || body.exchange === '') return refuse(res, 400, 'unreadable_body')
 
-          exigerReference(session.reference)
-          return await jetonPourEchange(res, corps.echange, session.reference)
-        } catch (erreur) {
-          return echec(res, erreur)
+          requireReference(session.reference)
+          return await tokenForExchange(res, body.exchange, session.reference)
+        } catch (error) {
+          return fail(res, error)
         }
       }
     },
@@ -119,49 +119,49 @@ export function ootsFrance({ adresse, siret, cleSignature }) {
     // `fn` is called only once the delivery is verified, then `204`. OOTS-France
     // sends the same delivery again when it is not acknowledged, so `fn` may
     // see one exchange twice.
-    reception(fn, { limite = LIMITE_DE_REMISE } = {}) {
-      exigerFonction(fn)
-      if (!Number.isSafeInteger(limite) || limite <= 0) throw new TypeError('limite doit être un nombre entier positif d\'octets')
+    delivery(fn, { limit = DELIVERY_LIMIT } = {}) {
+      requireFunction(fn)
+      if (!Number.isSafeInteger(limit) || limit <= 0) throw new TypeError('limit doit être un nombre entier positif d\'octets')
       return async (req, res) => {
-        let remise
+        let delivered
         try {
-          remise = await verifierRemise(req, jeu, limite)
-        } catch (erreur) {
-          if (erreur instanceof RemiseRefusee) {
-            console.warn(`[oots-france] envoi refusé : ${erreur.message}`)
-            return repondreVide(res, 401)
+          delivered = await verifyDelivery(req, keySet, limit)
+        } catch (error) {
+          if (error instanceof RejectedDelivery) {
+            console.warn(`[oots-france] envoi refusé : ${error.message}`)
+            return respondEmpty(res, 401)
           }
-          if (erreur instanceof ErreurJeuDeCles) {
-            console.error(`[oots-france] envoi non vérifié : ${erreur.message}`)
-            return repondreVide(res, 503)
+          if (error instanceof KeySetError) {
+            console.error(`[oots-france] envoi non vérifié : ${error.message}`)
+            return respondEmpty(res, 503)
           }
-          if (erreur instanceof CorpsTropLong) {
-            console.warn(`[oots-france] envoi refusé : ${erreur.message}, que l'option limite de reception relève`)
-            return repondreVide(res, 413)
+          if (error instanceof BodyTooLong) {
+            console.warn(`[oots-france] envoi refusé : ${error.message}, que l'option limit de delivery relève`)
+            return respondEmpty(res, 413)
           }
-          console.error('[oots-france] envoi non vérifié :', erreur)
-          return repondreVide(res, 500)
+          console.error('[oots-france] envoi non vérifié :', error)
+          return respondEmpty(res, 500)
         }
 
         try {
-          await fn(remise)
-        } catch (erreur) {
-          console.error('[oots-france] la fonction de réception a échoué :', erreur)
-          return repondreVide(res, 500)
+          await fn(delivered)
+        } catch (error) {
+          console.error('[oots-france] la fonction passée à delivery a échoué :', error)
+          return respondEmpty(res, 500)
         }
-        repondreVide(res, 204)
+        respondEmpty(res, 204)
       }
     },
 
-    etat,
-    retirer,
+    state,
+    retrieve,
   }
 }
 
-class RemiseRefusee extends Error {
+class RejectedDelivery extends Error {
   constructor(message) {
     super(message)
-    this.name = 'RemiseRefusee'
+    this.name = 'RejectedDelivery'
   }
 }
 
@@ -173,83 +173,83 @@ class RemiseRefusee extends Error {
 // then the digest against the body, without which its content could be
 // swapped. Only what proves the delivery bad is refused: any other error is
 // this side's, and its 500 has OOTS-France deliver again.
-async function verifierRemise(req, jeu, limite) {
+async function verifyDelivery(req, keySet, limit) {
   const signature = req.headers['oots-signature']
-  if (typeof signature !== 'string' || signature === '') throw new RemiseRefusee('en-tête Oots-Signature absent')
+  if (typeof signature !== 'string' || signature === '') throw new RejectedDelivery('en-tête Oots-Signature absent')
 
-  let charge
+  let signed
   try {
-    const { payload } = await jose.compactVerify(signature, jeu.cleDeSignature, { algorithms: [ALGORITHME_SIGNATURE] })
-    charge = JSON.parse(new TextDecoder().decode(payload))
-  } catch (erreur) {
-    if (erreur instanceof jose.errors.JOSEError || erreur instanceof SyntaxError) {
-      throw new RemiseRefusee(`signature invalide (${erreur.code ?? erreur.message})`)
+    const { payload } = await jose.compactVerify(signature, keySet.signatureKey, { algorithms: [SIGNING_ALGORITHM] })
+    signed = JSON.parse(new TextDecoder().decode(payload))
+  } catch (error) {
+    if (error instanceof jose.errors.JOSEError || error instanceof SyntaxError) {
+      throw new RejectedDelivery(`signature invalide (${error.code ?? error.message})`)
     }
-    throw erreur
+    throw error
   }
-  if (!estObjetJson(charge)) throw new RemiseRefusee("la charge signée n'est pas un objet JSON")
+  if (!isJsonObject(signed)) throw new RejectedDelivery("la charge signée n'est pas un objet JSON")
 
-  const parametres = parametresDeRequete(req)
-  const adresse = { echange: parametres.get('echange'), conversation: parametres.get('conversation') }
-  for (const [claim, valeur] of Object.entries(adresse)) {
-    if (!valeur || charge[claim] !== valeur) throw new RemiseRefusee(`${claim} de l'adresse différent de celui signé`)
-  }
-
-  const contenu = await lireOctets(req, limite)
-  if (charge.empreinte !== createHash('sha256').update(contenu).digest('hex')) {
-    throw new RemiseRefusee("empreinte signée différente de celle du corps reçu")
+  const parameters = queryParameters(req)
+  const address = { exchange: parameters.get('exchange'), conversation: parameters.get('conversation') }
+  for (const [claim, value] of Object.entries(address)) {
+    if (!value || signed[claim] !== value) throw new RejectedDelivery(`${claim} de l'adresse différent de celui signé`)
   }
 
-  return { reference: charge.reference, ...adresse, format: req.headers['content-type'], contenu }
+  const content = await readBytes(req, limit)
+  if (signed.digest !== createHash('sha256').update(content).digest('hex')) {
+    throw new RejectedDelivery('empreinte signée différente de celle du corps reçu')
+  }
+
+  return { reference: signed.reference, ...address, format: req.headers['content-type'], content }
 }
 
 // The deployment's public address, which every token names as its `aud`:
 // nothing but a scheme, a host and a path. Kept as written, trailing slashes
 // aside — OOTS-France compares the `aud` with its own address character for
 // character, and `URL` would rewrite a default port or a capital.
-function lireAdresse(adresse) {
-  let url
+function readUrl(url) {
+  let parsed
   try {
-    url = new URL(adresse)
+    parsed = new URL(url)
   } catch {
-    throw new TypeError("adresse doit être l'adresse http(s) du déploiement d'OOTS-France")
+    throw new TypeError("url doit être l'adresse http(s) du déploiement d'OOTS-France")
   }
-  const nue = ['http:', 'https:'].includes(url.protocol) && url.hostname !== '' &&
-    !url.username && !url.password && !url.search && !url.hash
-  if (!nue) throw new TypeError("adresse doit être l'adresse http(s) du déploiement d'OOTS-France, sans identifiants, paramètres ni ancre")
+  const bare = ['http:', 'https:'].includes(parsed.protocol) && parsed.hostname !== '' &&
+    !parsed.username && !parsed.password && !parsed.search && !parsed.hash
+  if (!bare) throw new TypeError("url doit être l'adresse http(s) du déploiement d'OOTS-France, sans identifiants, paramètres ni ancre")
 
-  let base = adresse
+  let base = url
   while (base.endsWith('/')) base = base.slice(0, -1)
   return base
 }
 
-function exigerFonction(fn) {
+function requireFunction(fn) {
   if (typeof fn !== 'function') throw new TypeError('une fonction est attendue')
 }
 
-function chaine(valeur) {
-  return typeof valeur === 'string' ? valeur : undefined
+function stringOrUndefined(value) {
+  return typeof value === 'string' ? value : undefined
 }
 
-function refuser(res, statut, code) {
-  repondreJson(res, statut, { code })
+function refuse(res, status, code) {
+  respondJson(res, status, { code })
 }
 
-function refuserEchange(res, echange) {
-  console.warn(`[oots-france] jeton refusé pour l'échange ${JSON.stringify(echange.slice(0, 128))}, étranger au dossier de la session`)
-  refuser(res, 403, 'echange_etranger')
+function refuseExchange(res, exchange) {
+  console.warn(`[oots-france] jeton refusé pour l'échange ${JSON.stringify(exchange.slice(0, 128))}, étranger au dossier de la session`)
+  refuse(res, 403, 'foreign_exchange')
 }
 
-function echec(res, erreur) {
-  if (erreur instanceof RefusDeScellement) {
-    if (erreur.statut >= 500) console.error(`[oots-france] ${erreur.message}`)
-    return refuser(res, erreur.statut, erreur.code)
+function fail(res, error) {
+  if (error instanceof SealingRefusal) {
+    if (error.status >= 500) console.error(`[oots-france] ${error.message}`)
+    return refuse(res, error.status, error.code)
   }
-  if (erreur instanceof CorpsTropLong) return refuser(res, 413, 'corps_trop_long')
-  if (erreur instanceof ErreurJeuDeCles) {
-    console.error(`[oots-france] ${erreur.message}`)
-    return refuser(res, 502, 'cles_oots_inutilisables')
+  if (error instanceof BodyTooLong) return refuse(res, 413, 'body_too_long')
+  if (error instanceof KeySetError) {
+    console.error(`[oots-france] ${error.message}`)
+    return refuse(res, 502, 'oots_keys_unusable')
   }
-  console.error('[oots-france]', erreur)
-  return refuser(res, 500, 'erreur_interne')
+  console.error('[oots-france]', error)
+  return refuse(res, 500, 'internal_error')
 }

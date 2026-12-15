@@ -8,8 +8,8 @@ RUN npm ci --no-audit --no-fund
 
 COPY src src
 COPY bin bin
-# Owned by `node`: `oots-france cle` writes each example's key into its `.env`.
-COPY --chown=node:node exemples exemples
+# Owned by `node`: `oots-france key` writes each example's key into its `.env`.
+COPY --chown=node:node examples examples
 RUN ln -s /kit/bin/oots-france.js /usr/local/bin/oots-france
 
 USER node
