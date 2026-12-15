@@ -98,7 +98,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'ne charge rien d’un export tronqué, et redémarre l’ancien cluster' do
-    output, = upgrade(FAUX_DUMP_TRONQUE: '1', RELANCE: 'make update')
+    output, = upgrade(FAUX_DUMP_TRONQUE: '1', RERUN: 'make update')
 
     expect(output).to include('« export »', 'relancer : make update')
     expect(index_of(/ -q -1 -d /)).to be_nil

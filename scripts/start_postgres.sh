@@ -13,8 +13,8 @@ cd "$(dirname "$0")/.."
 . scripts/postgres_versions.sh
 
 case "${1:-}" in
-  '') demarrePostgres ;;
-  --en-service) demarrePostgresEnService ;;
+  '') startPostgres ;;
+  --en-service) startPostgresInService ;;
   *) echo "❌ Option inconnue : $1 (seule --en-service existe)." >&2; exit 1 ;;
 esac
 scripts/ci/wait_for_postgres.sh

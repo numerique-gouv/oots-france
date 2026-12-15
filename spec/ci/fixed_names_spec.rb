@@ -43,7 +43,7 @@ RSpec.describe 'the fixed names of the accounts and the databases' do
     end
 
     it 'are those the server scripts name' do
-      expect(shell_constant('scripts/postgres_versions.sh', 'BASE_APPLICATION')).to eq(image.fetch('POSTGRES_DB'))
+      expect(shell_constant('scripts/postgres_versions.sh', 'APPLICATION_DATABASE')).to eq(image.fetch('POSTGRES_DB'))
     end
 
     it 'are those the image of tests.yml creates, the suite running on its own database' do

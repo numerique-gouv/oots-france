@@ -68,6 +68,21 @@ RSpec.describe 'scripts/update_server.sh' do
     expect(docker_calls.grep(/tag|config --images/)).to be_empty
   end
 
+  it 's’arrête avant d’arrêter les services quand .env.oots porte encore URL_OOTS_FRANCE, en nommant OOTS_FRANCE_URL' do
+    FileUtils.cp(File.join(ServerScriptSandbox::REPOSITORY, 'scripts/check_environment.sh'), path('scripts'))
+    write('.env.oots.template', "OOTS_FRANCE_URL=http://localhost:3000\n")
+    write('.env.oots', "URL_OOTS_FRANCE=http://localhost:3000\n")
+    a = commit('A')
+    commit('B')
+
+    output, status = update(departure: a)
+
+    expect(status).not_to be_success
+    expect(output).to include('OOTS_FRANCE_URL')
+    expect(docker_calls.grep(/ stop |compose build|compose up/)).to be_empty
+    expect(File).not_to exist(path('sauvegardes/.mise-a-jour'))
+  end
+
   it 'construit pour un serveur l’image sans navigateur ni compilateur' do
     write('.env.oots', "RAILS_ENV=production\n")
     commit('A')
