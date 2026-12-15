@@ -106,6 +106,37 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
     expect(docker_calls.drop(index_of(/pg_dump/))).to include('compose start postgres')
   end
 
+  # The export holds the whole database, personal data included: a dropped SSH
+  # session must not leave it behind.
+  %w[HUP INT TERM].each do |signal|
+    it "efface l’export quand un #{signal} interrompt la montée, et redémarre l’ancien cluster" do
+      FileUtils.mkdir_p(path('tmp'))
+      output, status = upgrade(FAUX_SIGNAL_PENDANT_EXPORT: signal, TMPDIR: path('tmp'))
+
+      expect(status.exitstatus).to eq(1), output
+      expect(Dir.children(path('tmp'))).to be_empty
+      expect(output).to include('« export »', 'PostgreSQL 18 reste en service')
+      expect(docker_calls.drop(index_of(/pg_dump/))).to include('compose start postgres')
+      expect(index_of(/ -q -1 -d /)).to be_nil
+    end
+  end
+
+  it 'mène la bascule à son terme quand un signal arrive entre ses deux déplacements' do
+    output, status = upgrade(FAUX_SIGNAL_PENDANT_BASCULE: 'TERM')
+
+    expect(status).to be_success, output
+    expect(switchover.size).to eq(2)
+    expect(output).to include('La base de l\'application est en PostgreSQL 19.')
+  end
+
+  it 'redémarre l’ancien cluster et le dit même quand un second signal arrive pendant le nettoyage' do
+    output, status = upgrade(FAUX_SIGNAL_PENDANT_EXPORT: 'INT', FAUX_SIGNAL_PENDANT_NETTOYAGE: 'INT')
+
+    expect(status.exitstatus).to eq(1), output
+    expect(output).to include('relancer : make upgrade-postgres')
+    expect(docker_calls.drop(index_of(/pg_dump/))).to include('compose start postgres')
+  end
+
   it 'arrête sur un écart des versions de schema_migrations' do
     output, status = upgrade(FAUX_MIGRATIONS: '20261101000000 20261204000000', FAUX_MIGRATIONS_APRES: '20261101000000')
 

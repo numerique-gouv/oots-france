@@ -85,6 +85,8 @@ BASCULEE=""
 ECARTE=""
 termine() {
   status=$?
+  # A second signal must not cut short the restart of the old cluster.
+  trap '' HUP INT TERM
   rm -f "$EXPORT"
   [ "$status" -ne 0 ] || return 0
   echo >&2
@@ -105,7 +107,11 @@ termine() {
   echo "   web, worker et fake-france-connect restent arrêtés. Lever la cause et relancer : $RELANCE" >&2
   exit 1
 }
+# The export holds the whole database, personal data included. A POSIX shell
+# killed by a signal does not run the EXIT trap, so a dropped SSH session would
+# leave it behind: each signal exits instead, and the exit runs `termine`.
 trap termine EXIT
+trap 'exit 1' HUP INT TERM
 
 PAS=préparation
 nettoie
@@ -187,19 +193,25 @@ echo "→ Bascule"
 docker stop "$CONTENEUR" > /dev/null
 docker rm "$CONTENEUR" > /dev/null
 docker compose stop postgres
+# A signal between a move and the flag recording it would make `termine` misread
+# the volume: the two moves ignore signals, and one arriving meanwhile is lost.
+trap '' HUP INT TERM
 volume "mv '$MONTEE' '$NEUF'"
 BASCULEE=1
 volume "mv '$ANCIEN' '$GARDE'"
 ECARTE=1
+trap 'exit 1' HUP INT TERM
 
 docker compose up --detach --no-deps postgres
 scripts/ci/wait_for_postgres.sh > /dev/null
 
 # The dump carries neither the application role nor its privileges, for the
-# reason scripts/backup_server.sh gives.
+# reason scripts/backup_server.sh gives. Laid on the tables the database holds:
+# a table a pending migration creates is covered when `db:privileges` runs
+# again after the migrations, as `make update` and `make database` do.
 PAS="droits du rôle applicatif"
 docker compose run --rm --no-deps web bundle exec rails db:privileges
-trap - EXIT
+trap - EXIT HUP INT TERM
 rm -f "$EXPORT"
 
 cat <<FIN

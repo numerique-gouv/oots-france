@@ -8,8 +8,18 @@ namespace :db do
       next
     end
 
-    ActiveRecord::Base.with_connection { |connection| DatabasePrivileges.new(connection, **role).apply! }
+    pending_migrations = ActiveRecord::Base.connection_pool.migration_context.needs_migration?
+    protected_tables = ActiveRecord::Base.with_connection do |connection|
+      DatabasePrivileges.new(connection, **role, pending_migrations:).apply!
+    end
 
-    puts "Rôle #{role[:username]} posé, #{DatabasePrivileges::APPEND_ONLY_TABLES.join(', ')} en ajout seul."
+    covered = ", #{protected_tables.join(', ')} en ajout seul" if protected_tables.any?
+    puts "Rôle #{role[:username]} posé#{covered}."
+
+    absent = DatabasePrivileges::APPEND_ONLY_TABLES - protected_tables
+    next if absent.empty?
+
+    puts "Tables en ajout seul absentes, des migrations étant en attente : #{absent.join(', ')}. " \
+         'Le passage de rails db:privileges qui suit les migrations les couvrira.'
   end
 end

@@ -95,8 +95,9 @@ docker compose stop web worker fake-france-connect
 [ -z "$ENTIERE" ] || docker compose stop -t 90 domibus
 
 # The dump carries neither owner nor privileges: `db:privileges` lays the
-# application role again, and creates it on a fresh volume. Loaded in one
-# transaction: an error leaves an empty database, never half of one.
+# application role again on the tables the backup holds, and creates it on a
+# fresh volume. Loaded in one transaction: an error leaves an empty database,
+# never half of one.
 echo "→ Base de l'application, depuis $NOM"
 printf 'DROP DATABASE IF EXISTS "%s" WITH (FORCE);\nCREATE DATABASE "%s";\n' "$BASE_APPLICATION" "$BASE_APPLICATION" | postgres -d postgres > /dev/null
 postgres -q -1 -d "$BASE_APPLICATION" < "$REPERTOIRE/application.sql" > /dev/null
