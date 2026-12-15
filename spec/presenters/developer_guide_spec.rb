@@ -13,8 +13,7 @@ RSpec.describe DeveloperGuide do
     expect(excerpts.reject { |excerpt| servers.any? { it.include?(excerpt.read) } }).to be_empty
   end
 
-  it 'takes the newest loader the deployment serves, at its own address' do
-    stub_const('Card::LoaderEndpoint::VERSIONS', %w[v1.0.7 v1.0.8])
+  it 'takes the current loader, at the address of the deployment' do
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
 
     expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/card/v1.0.8/loader.js')

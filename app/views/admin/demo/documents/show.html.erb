@@ -34,7 +34,7 @@
 <%# The loader and its stylesheet, pinned by their digests, as a service
     provider's portal links them (OOTS-395 RG2). %>
 <% content_for :head do %>
-  <% version = 'v1.0.8' %>
+  <% version = Card::LoaderEndpoint::CURRENT_VERSION %>
   <%= tag.link rel: 'stylesheet', href: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'css')}",
         integrity: Card::LoaderEndpoint.integrity(version, 'css'), crossorigin: 'anonymous' %>
   <%= tag.script src: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'js')}",

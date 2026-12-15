@@ -29,9 +29,7 @@ class DeveloperGuide
 
   def chapter(name) = CHAPTERS.fetch(name)
 
-  # The newest one: a new loader is served beside the old ones, and a portal
-  # starting today takes it.
-  def loader_version = Card::LoaderEndpoint::VERSIONS.last
+  def loader_version = Card::LoaderEndpoint::CURRENT_VERSION
 
   def loader_address(extension)
     "#{address}#{Rails.application.routes.url_helpers.card_loader_path(version: loader_version, extension:)}"
