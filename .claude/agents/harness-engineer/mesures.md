@@ -186,6 +186,8 @@ for f in .claude/agents/*.md .claude/agents/*/*.md .claude/skills/*/*.md CLAUDE.
 grep -lE '\]\([a-z-]+\.md\)' .claude/skills/*/*.md .claude/agents/*/*.md | grep -v SKILL.md
 # la forme
 python3 .claude/agents/harness-engineer/scripts/forme.py
+# la langue des fichiers que la passe a touchés, contre .claude/rules/textes.md — « retirer » au sens d'enlever se garde
+for f in $(git diff --name-only origin/main -- '*.md'); do python3 .claude/agents/spec-nerd/scripts/relire-le-jet.py --langue "$f"; done
 ```
 
 Un gabarit (`AAAA-MM-JJ-`, `OOTS-<n>`) sort naturellement du premier contrôle ; ce qui compte est un vrai chemin qui n'existe plus.
