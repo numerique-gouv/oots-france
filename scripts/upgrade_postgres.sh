@@ -206,7 +206,9 @@ docker compose up --detach --no-deps postgres
 scripts/ci/wait_for_postgres.sh > /dev/null
 
 # The dump carries neither the application role nor its privileges, for the
-# reason scripts/backup_server.sh gives.
+# reason scripts/backup_server.sh gives. Laid on the tables the database holds:
+# a table a pending migration creates is covered when `db:privileges` runs
+# again after the migrations, as `make update` and `make database` do.
 PAS="droits du rôle applicatif"
 docker compose run --rm --no-deps web bundle exec rails db:privileges
 trap - EXIT HUP INT TERM
