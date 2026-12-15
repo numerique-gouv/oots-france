@@ -144,7 +144,7 @@ end
 # type: the `DSD:ERR:0001` captured for France, whose signature covers the body
 # alone and so holds for any query.
 Étantdonné('aucun fournisseur publié en Autriche pour {string}') do |title|
-  stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr',
+  stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr',
     evidence_type: austrian_type_id(AUSTRIAN_TYPES.fetch(title)))
 end
 
@@ -894,7 +894,7 @@ ANSWER_ADDRESS = '*/card/v1/provider_classification*'.freeze
 
 # The Greek evidence type the Data Service Directory asks a question about on
 # the acceptance environment, the question it asks, and the list its
-# `sdg:ValueExpression` addresses — `dsd_classification_requise_el_8b3b6a31`.
+# `sdg:ValueExpression` addresses — `dsd_classification_required_el_8b3b6a31`.
 GREEK_TYPE = 'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/EL/8b3b6a31-9b62-48d7-8926-997df4f91bb5'.freeze
 GREEK_CODE_LIST =
   'https://query.cs.acc.oots.tech.ec.europa.eu/codelists/EL/ProjectathonTestCases/8b3b6a31-9b62-48d7-8926-997df4f91bb5'.freeze
@@ -924,7 +924,7 @@ QUESTION_ELEMENT = %r{<rim:Element xsi:type="rim:AnyValueType">.*?</rim:Element>
 # countries carries the name.
 Étantdonné('la Grèce posant une question sur le fournisseur de {string}') do |_title|
   stub_greece
-  stub_dsd_for_greece(common_services_answer('dsd_classification_requise_el_8b3b6a31'))
+  stub_dsd_for_greece(common_services_answer('dsd_classification_required_el_8b3b6a31'))
   stub_greek_answer({ QUESTIONS.fetch('Projectathon test case') => 'TC03' }, 'dsd_data_services_el_8b3b6a31_tc03')
   reload_the_page
 end
@@ -935,7 +935,7 @@ end
 Étantdonné('la Grèce posant une question de chaque type sur le fournisseur de {string}') do |_title|
   stub_directory_signature
   stub_greece
-  body = common_services_answer('dsd_classification_requise_el_8b3b6a31').first.sub(QUESTION_ELEMENT) do |codelist|
+  body = common_services_answer('dsd_classification_required_el_8b3b6a31').first.sub(QUESTION_ELEMENT) do |codelist|
     codelist + fabricated_question('boolean', 'Were you born abroad?') + fabricated_question('string', 'Your passport number')
   end
   stub_dsd_for_greece([body, { 'content-type' => 'application/x-ebrs+xml' }])
@@ -950,7 +950,7 @@ end
 # leaving it out asks nothing anybody could answer.
 Quand('la Grèce ne pose plus que sa question sans classification') do
   stub_directory_signature
-  body = common_services_answer('dsd_classification_requise_el_8b3b6a31').first.sub(REQUESTED_CONCEPTS, '')
+  body = common_services_answer('dsd_classification_required_el_8b3b6a31').first.sub(REQUESTED_CONCEPTS, '')
   stub_dsd_for_greece([body, { 'content-type' => 'application/x-ebrs+xml' }])
 end
 
@@ -963,7 +963,7 @@ end
 # is that same capture under the code the table of chapter 3.1.4 §4.4.2 gives
 # it, its signature doubled.
 Étantdonné('le Data Service Directory refusant la réponse {string} en {string}') do |value, code|
-  body, headers = common_services_answer('dsd_aucun_service_fr')
+  body, headers = common_services_answer('dsd_no_service_fr')
   unless code == 'DSD:ERR:0001'
     stub_directory_signature
     body = body.sub('DSD:ERR:0001', code)
@@ -1081,7 +1081,7 @@ def stub_greece
     country_names: CodeListStubs::DEFAULT_COUNTRY_NAMES.merge('EL' => 'Greece'))
   stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_el', country: 'EL')
   stub_request(:get, GREEK_CODE_LIST)
-    .to_return(body: Rails.root.join('spec/fixtures/common_services/liste_classification_el_projectathon.gc').read,
+    .to_return(body: Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read,
       headers: { 'Content-Type' => 'text/plain;charset=UTF-8' })
 end
 

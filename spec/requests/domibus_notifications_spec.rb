@@ -69,7 +69,7 @@ RSpec.describe 'POST /domibus/notifications' do
   end
 
   describe 'a request of ours that did not reach its recipient' do
-    let(:status_change) { built_envelope('domibus/changementStatut') }
+    let(:status_change) { built_envelope('domibus/statusChange') }
 
     it 'queues the reading of an attempt the gateway will retry' do
       expect { post '/domibus/notifications', params: status_change, headers: }

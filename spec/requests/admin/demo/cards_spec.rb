@@ -17,8 +17,8 @@ RSpec.describe 'Admin::Demo::Cards' do
     stub_directory_resolution
     stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_catalogue')
     stub_procedure_requirements('T1', 'eb_requirements_t1_fr')
-    stub_procedure_requirements('U1', 'eb_requirements_vides')
-    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+    stub_procedure_requirements('U1', 'eb_requirements_empty')
+    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
     stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_fi', country: 'FI')
     stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_data_services_fi')
   end
@@ -56,7 +56,7 @@ RSpec.describe 'Admin::Demo::Cards' do
       stub_request(:get, "#{DirectoryStubs::ACCEPTANCE}/eb/rest/search")
         .with(query: hash_excluding('procedure-id' => 'T1')).to_timeout
       stub_procedure_requirements('T1', 'eb_requirements_t1_fr')
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
       allow(Rails.logger).to receive(:warn).and_call_original
 
       get documents_path
@@ -73,7 +73,7 @@ RSpec.describe 'Admin::Demo::Cards' do
       stub_request(:get, "#{DirectoryStubs::ACCEPTANCE}/eb/rest/search")
         .with(query: hash_excluding('procedure-id' => 'T1')).to_timeout
       stub_procedure_requirements('T1', 'eb_requirements_t1_fr')
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
       allow(Rails.logger).to receive(:warn).and_call_original
 
       get documents_path(locale: 'en')

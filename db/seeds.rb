@@ -1131,7 +1131,7 @@ if Rails.env.development?
     ['AP_SEMEE_ECHEC_CODE', ConnectivityTest::FAILED, { error_code: 'EBMS:0005', error_detail: 'Connection refused' }],
     ['AP_SEMEE_ECHEC_SANS_CODE', ConnectivityTest::FAILED, {}],
     ['AP_SEMEE_SANS_VERDICT', ConnectivityTest::NO_VERDICT, {}],
-    # La faute que la passerelle rend vraiment (`soumissionRefusee.xml`).
+    # La faute que la passerelle rend vraiment (`submissionRefused.xml`).
     ['AP_SEMEE_NON_PARTIE', ConnectivityTest::NOT_SUBMITTED,
      { error_code: 'EBMS:0003', error_detail: 'ValueInconsistent detail: Receiver party could not be found for the value ' \
                                               'eu.domibus.api.model.PartyId@25429047[value=AP_SEMEE_NON_PARTIE,type=' \

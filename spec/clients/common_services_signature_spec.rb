@@ -170,7 +170,7 @@ RSpec.describe CommonServicesSignature do
     subject(:signature) { described_class.new(trust_store_path: italian, signer_unit: nil) }
 
     let(:italian) { Rails.root.join('config/certificats/services_communs_it_acc.pem').to_s }
-    let(:body_and_headers) { common_services_answer('eb_refus_version_it') }
+    let(:body_and_headers) { common_services_answer('eb_version_refusal_it') }
 
     it 'accepts it against the certificate declared for Italy' do
       expect { verify(body:) }.not_to raise_error

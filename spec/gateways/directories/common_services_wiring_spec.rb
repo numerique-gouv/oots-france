@@ -85,9 +85,9 @@ RSpec.describe 'Le câblage des annuaires centraux' do
     let(:silent_requirement) { requirement }
 
     before do
-      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_deux_fr')
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_deux_fr', requirement: publishing_requirement)
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', requirement: silent_requirement)
+      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_two_fr')
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_two_fr', requirement: publishing_requirement)
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty', requirement: silent_requirement)
     end
 
     it 'interroge chaque exigence sous son propre identifiant' do
@@ -125,7 +125,7 @@ RSpec.describe 'Le câblage des annuaires centraux' do
     # L'inverse du précédent : sans personne pour le compenser, le refus est la
     # réponse, et il reste un refus d'annuaire plutôt qu'un pays sans type.
     it 'relève le refus quand aucune des deux exigences ne publie' do
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides', requirement: publishing_requirement)
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty', requirement: publishing_requirement)
 
       expect { directory.required_evidence_for_procedure('00', 'FR') }
         .to raise_error(EvidenceTypeNotFound, /FR/)
@@ -181,7 +181,7 @@ RSpec.describe 'Le câblage des annuaires centraux' do
   # itself; the spec below says where it ends up, and why nothing else carries
   # it.
   it 'traduit le refus de l\'annuaire en l\'exception que les interacteurs attendent' do
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
     expect { directory.data_service('https://sr.acc.oots.tech.ec.europa.eu/x', 'FR') }
       .to raise_error(CountryCodeNotFound, /FR.*DSD:ERR:0001/m)
@@ -195,7 +195,7 @@ RSpec.describe 'Le câblage des annuaires centraux' do
   # a code. Every spec downstream of here types that reason by hand, so this is
   # the last point where a real answer still proves it.
   it 'garde le code du refus dans le motif que l\'interacteur transmet' do
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
     resolved = EvidenceRequest::ResolveProvider.call(
       common_services: directory, evidence_type: build(:evidence_type), country_code: 'FR',

@@ -36,7 +36,7 @@ RSpec.describe EvidenceRequestBuilder do
   end
 
   it 'renders the request as the reference message has it' do
-    expect(request).to be_equivalent_xml_to(reference_message('requete'))
+    expect(request).to be_equivalent_xml_to(reference_message('request'))
   end
 
   it 'is well-formed XML' do

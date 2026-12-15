@@ -202,7 +202,7 @@ RSpec.describe EvidenceRequest::ResolveEvidenceType do
     end
 
     it 'keeps a refusal by EB:ERR:0001 a refusal' do
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
 
       expect(resolved).to be_failure
       expect(resolved.error).to include(key: :unknown_procedure)
@@ -249,7 +249,7 @@ RSpec.describe EvidenceRequest::ResolveEvidenceType do
 
     it 'refuses a requirement the Evidence Broker does not know, naming it' do
       stub_directory_body('eb', 'evidence-types-by-requirement',
-        common_services_answer('eb_requirements_vides').first.sub('EB:ERR:0001', 'EB:ERR:0002'))
+        common_services_answer('eb_requirements_empty').first.sub('EB:ERR:0001', 'EB:ERR:0002'))
       stub_directory_signature
 
       expect(resolved).to be_failure
@@ -259,7 +259,7 @@ RSpec.describe EvidenceRequest::ResolveEvidenceType do
     end
 
     it 'refuses a requirement with no evidence type in the country asked, naming it' do
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
 
       expect(resolved).to be_failure
       expect(resolved.error).to include(key: :no_evidence_type)

@@ -38,7 +38,7 @@ RSpec.describe 'Admin::Demo::Home' do
     end
 
     it 'reads the title of the code list in English on a page read in English' do
-      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_vides')
+      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_empty')
 
       get admin_demo_home_path(version: 'v2.0', procedure: 'T1', locale: 'en')
       follow_redirect!
@@ -109,7 +109,7 @@ RSpec.describe 'Admin::Demo::Home' do
     # it never becomes the `CommonServicesError` the rescue above catches. The
     # page stands all the same, on the title the code list publishes.
     it 'stands, and still offers the way in, when the Evidence Broker refuses' do
-      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_vides')
+      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_empty')
 
       get admin_demo_home_path(version: 'v2.0', procedure: 'T1')
 
@@ -194,7 +194,7 @@ RSpec.describe 'Admin::Demo::Home' do
     it 'plays the procedure its address names, even one the Evidence Broker publishes nothing for' do
       stub_code_list(procedures: { 'U1' => 'Faire enregistrer un changement d’adresse' },
         procedure_names: { 'U1' => 'Registering a change of address' })
-      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_vides')
+      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_empty')
 
       get admin_demo_home_path(version: 'v2.0', procedure: 'U1')
 

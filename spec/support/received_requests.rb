@@ -32,7 +32,7 @@ module ReceivedRequests
   # edited in place: it has to be decoded, altered, and encoded back. Editing
   # the envelope string directly changes nothing at all — silently.
   def with_body
-    envelope = real_envelope('requete')
+    envelope = real_envelope('request')
     document = Nokogiri::XML(envelope)
     value = document.xpath('//payload/value').first
     value.content = Base64.strict_encode64(yield(Base64.decode64(value.text)))

@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe RequestedEvidenceTypeConformance do
-  subject(:request) { received(RetrievedMessageParser.new(real_envelope('requete'))) }
+  subject(:request) { received(RetrievedMessageParser.new(real_envelope('request'))) }
 
   def received(message) = judged(message)
 

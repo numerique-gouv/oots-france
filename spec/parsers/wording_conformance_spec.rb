@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe WordingConformance do
-  subject(:request) { received(RetrievedMessageParser.new(real_envelope('requete'))) }
+  subject(:request) { received(RetrievedMessageParser.new(real_envelope('request'))) }
 
   # The agent classified `ER`, which the parser hands the family once it has
   # counted it: what `R-EDM-REQ-C074` leaves standing.

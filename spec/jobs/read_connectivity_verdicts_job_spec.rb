@@ -5,13 +5,13 @@ RSpec.describe ReadConnectivityVerdictsJob do
 
   before do
     allow(DomibusClient).to receive(:new).and_return(gateway)
-    allow(gateway).to receive(:message_status).and_return(MessageStatusParser.new(built_envelope('domibus/statutEnFile')))
+    allow(gateway).to receive(:message_status).and_return(MessageStatusParser.new(built_envelope('domibus/statusQueued')))
   end
 
   it 'reads the verdict of every submitted test' do
     test = create(:connectivity_test, :submitted)
     allow(gateway).to receive(:message_status)
-      .and_return(MessageStatusParser.new(built_envelope('domibus/statutAcquitte')))
+      .and_return(MessageStatusParser.new(built_envelope('domibus/statusAcknowledged')))
 
     described_class.perform_now
 
@@ -44,7 +44,7 @@ RSpec.describe ReadConnectivityVerdictsJob do
     failing, passing = create_list(:connectivity_test, 2, :submitted)
     allow(gateway).to receive(:message_status).with(failing.message_id, role: 'SENDING').and_raise(ArgumentError)
     allow(gateway).to receive(:message_status).with(passing.message_id, role: 'SENDING')
-      .and_return(MessageStatusParser.new(built_envelope('domibus/statutAcquitte')))
+      .and_return(MessageStatusParser.new(built_envelope('domibus/statusAcknowledged')))
 
     expect { described_class.perform_now }.to raise_error(RowSweep::RowsFailed)
 
@@ -90,7 +90,7 @@ RSpec.describe ReadConnectivityVerdictsJob do
   it 'touches neither the exchanges nor the exchange log' do
     create(:connectivity_test, :submitted)
     allow(gateway).to receive(:message_status)
-      .and_return(MessageStatusParser.new(built_envelope('domibus/statutAcquitte')))
+      .and_return(MessageStatusParser.new(built_envelope('domibus/statusAcknowledged')))
 
     expect { described_class.perform_now }.not_to(change { [Exchange.count, AuditEvent.count] })
   end

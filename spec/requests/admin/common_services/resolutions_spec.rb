@@ -57,7 +57,7 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
   # The whole point of the page: a refusal at the last step must not take the
   # two answers already obtained off the screen.
   it 'keeps the steps already answered when the last one refuses' do
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
     get admin_common_services_resolution_path(procedure_code: '00', country_code: 'FR')
 
@@ -67,7 +67,7 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
   # The one page an operator opens to read a refusal closely, so the one where
   # saying the code twice costs most.
   it 'says the code once, and what happened above it' do
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
     get admin_common_services_resolution_path(procedure_code: '00', country_code: 'FR')
 
@@ -78,7 +78,7 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
   # An alert floating above the three steps leaves the reader to work out which
   # of them stopped: it belongs where the answer would have been.
   it 'shows the refusal at the step that met it, under its own heading' do
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
     get admin_common_services_resolution_path(procedure_code: '00', country_code: 'FR')
     body = response.body
@@ -89,7 +89,7 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
   end
 
   it 'names the step that refused even when it is the first' do
-    stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_vides')
+    stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_empty')
 
     get admin_common_services_resolution_path(procedure_code: 'T3', country_code: 'FR')
     body = response.body
@@ -121,7 +121,7 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
   end
 
   it 'reports a procedure the Evidence Broker does not know' do
-    stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_vides')
+    stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_empty')
 
     get admin_common_services_resolution_path(procedure_code: 'T3', country_code: 'FR')
 
@@ -129,7 +129,7 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
   end
 
   it 'names the step that refused when it is the one in the middle' do
-    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
 
     get admin_common_services_resolution_path(procedure_code: '00', country_code: 'FI')
     body = response.body
@@ -221,8 +221,8 @@ RSpec.describe 'Admin::CommonServices::Resolutions' do
   # do not. Every Italian answer is captured and verified for real.
   context 'when the country asked answers under the fallback' do
     before do
-      { 'eb' => %w[evidence-types-by-requirement eb_refus_version_it eb_evidence_types_it_v12],
-        'dsd' => %w[dataservices-by-evidencetype dsd_refus_version_it dsd_data_services_it_v12] }
+      { 'eb' => %w[evidence-types-by-requirement eb_version_refusal_it eb_evidence_types_it_v12],
+        'dsd' => %w[dataservices-by-evidencetype dsd_version_refusal_it dsd_data_services_it_v12] }
         .each do |service, (fragment, refusal, answer)|
           stub_italian(service, fragment, 'oots-cs:v2.0', refusal, status: 400)
           stub_italian(service, fragment, 'oots-cs:v1.2', answer)

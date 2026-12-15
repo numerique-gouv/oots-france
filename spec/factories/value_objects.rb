@@ -121,7 +121,7 @@ FactoryBot.define do
   end
 
   # The question the Greek Data Service Directory asks on the acceptance
-  # environment, as captured in `dsd_classification_requise_el_8b3b6a31`.
+  # environment, as captured in `dsd_classification_required_el_8b3b6a31`.
   factory :evidence_provider_classification do
     id { '1254f10f-406e-4f28-b1ba-d107b93fa264' }
     scheme_id { 'https://sr.acc.oots.tech.ec.europa.eu/codelists/EL/ProjectathonTestCases' }

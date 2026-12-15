@@ -20,7 +20,7 @@ module LcmResponses
   end
 
   def lcm_envelope(body, action: 'SubmitObjectsResponse', service: 'LifecycleManager')
-    document = Nokogiri::XML(real_envelope('erreurObjetIntrouvable'))
+    document = Nokogiri::XML(real_envelope('objectNotFoundError'))
     namespaces = OotsNamespaces::NAMESPACES
     document.at_xpath('//eb:Service', namespaces).content = service
     document.at_xpath('//eb:Action', namespaces).content = action

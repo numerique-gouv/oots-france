@@ -12,7 +12,7 @@ RSpec.describe IncomingMessage::Process do
     }
   end
   let(:gateway) { instance_double(DomibusClient, retrieve: message) }
-  let(:message) { RetrievedMessageParser.new(real_envelope('requete')) }
+  let(:message) { RetrievedMessageParser.new(real_envelope('request')) }
 
   before do
     RequesterRegistration.register!(siret: '00000000000002', name: 'Requêteur',
@@ -49,7 +49,7 @@ RSpec.describe IncomingMessage::Process do
   # Journalled in `Process`, before the handler: `SettleExchange` returns
   # early on an exchange it never opened, and the trace would go with it.
   it 'journals a response naming an exchange it never opened' do
-    allow(gateway).to receive(:retrieve).and_return(RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')))
+    allow(gateway).to receive(:retrieve).and_return(RetrievedMessageParser.new(real_envelope('objectNotFoundError')))
 
     process
 
@@ -58,7 +58,7 @@ RSpec.describe IncomingMessage::Process do
   end
 
   it 'hands an incoming response to the interactor that settles the exchange' do
-    allow(gateway).to receive(:retrieve).and_return(RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')))
+    allow(gateway).to receive(:retrieve).and_return(RetrievedMessageParser.new(real_envelope('objectNotFoundError')))
     allow(IncomingMessage::SettleExchange).to receive(:call!)
 
     process
@@ -83,7 +83,7 @@ RSpec.describe IncomingMessage::Process do
     end
 
     it 'settles the exchange under QueryManager as ever, and leaves the submission alone' do
-      allow(gateway).to receive(:retrieve).and_return(RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')))
+      allow(gateway).to receive(:retrieve).and_return(RetrievedMessageParser.new(real_envelope('objectNotFoundError')))
 
       expect { process }.to(change { exchange.reload.status })
 
@@ -98,7 +98,7 @@ RSpec.describe IncomingMessage::Process do
   # settled, and only the emission stops.
   describe 'a request whose ebMS identifiers are not UUIDs' do
     let(:message) do
-      envelope_where('requete', "//eb:UserMessage/eb:MessageProperties/eb:Property[@name='ExchangeId']",
+      envelope_where('request', "//eb:UserMessage/eb:MessageProperties/eb:Property[@name='ExchangeId']",
         'pas-un-uuid')
     end
 
@@ -115,7 +115,7 @@ RSpec.describe IncomingMessage::Process do
 
   describe 'an action it does not know' do
     let(:message) do
-      RetrievedMessageParser.new(real_envelope('requete').sub('ExecuteQueryRequest', 'SomethingElse'))
+      RetrievedMessageParser.new(real_envelope('request').sub('ExecuteQueryRequest', 'SomethingElse'))
     end
 
     # An unknown action must leave a trace. The message has arrived and the
@@ -162,7 +162,7 @@ RSpec.describe IncomingMessage::Process do
 
   describe 'a message whose body it cannot read' do
     # The header parses — so the exchange is known — and the body does not.
-    let(:message) { RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('objectNotFoundError')) }
 
     let!(:exchange) do
       create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id)
@@ -193,7 +193,7 @@ RSpec.describe IncomingMessage::Process do
   # request it answers, and the exchange is then abandoned.
   describe 'an error report whose root element is no query response' do
     let(:message) do
-      envelope_with_body('erreurObjetIntrouvable') { |body| body.gsub('query:QueryResponse', 'query:QueryRequest') }
+      envelope_with_body('objectNotFoundError') { |body| body.gsub('query:QueryResponse', 'query:QueryRequest') }
     end
 
     let!(:exchange) { create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id) }
@@ -221,7 +221,7 @@ RSpec.describe IncomingMessage::Process do
   # is abandoned exactly as the misrooted report is.
   describe 'an error report carrying no exception at all' do
     let(:message) do
-      envelope_with_body('erreurObjetIntrouvable') { |body| body.sub(%r{<rs:Exception.*?</rs:Exception>}m, '') }
+      envelope_with_body('objectNotFoundError') { |body| body.sub(%r{<rs:Exception.*?</rs:Exception>}m, '') }
     end
 
     let!(:exchange) { create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id) }
@@ -244,7 +244,7 @@ RSpec.describe IncomingMessage::Process do
   # the exchange. The one must not reach the other, or a message whose bytes we
   # merely could not keep would be treated as a message we could not read.
   describe 'a message whose first MIME part cannot be captured' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('requete')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('request')) }
 
     before { allow(message).to receive(:first_part).and_raise(UnreadableMessageError, 'partie illisible') }
 
@@ -287,7 +287,7 @@ RSpec.describe IncomingMessage::Process do
   # A list naming evidence the envelope does not carry is a response missing
   # its evidence: unreadable, on either request of an exchange.
   describe 'a response whose list names evidence it does not carry' do
-    let(:message) { RetrievedMessageParser.new(without_evidence(real_envelope('reponseAvecPieceJointe'))) }
+    let(:message) { RetrievedMessageParser.new(without_evidence(real_envelope('responseWithAttachment'))) }
 
     let!(:conversation) do
       create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id)
@@ -372,7 +372,7 @@ RSpec.describe IncomingMessage::Process do
   end
 
   describe 'a message that names its exchange but cannot be seen through' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('responseWithAttachment')) }
 
     let!(:exchange) do
       create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id)
@@ -551,7 +551,7 @@ RSpec.describe IncomingMessage::Process do
   # correlates only where the conversation holds a single exchange underway.
   describe 'an error arriving on the 1.2 line with no request identifier' do
     let(:message) do
-      earlier_line_envelope('erreurObjetIntrouvable') do |body|
+      earlier_line_envelope('objectNotFoundError') do |body|
         body.sub(/ requestId="[^"]*"/, '')
       end
     end
@@ -596,7 +596,7 @@ RSpec.describe IncomingMessage::Process do
     # newer line a request written in the older one has broken the same rule, and
     # judging the response by what it announces of itself would let that pass.
     describe 'when the correspondent answers on the other line' do
-      let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
+      let(:message) { RetrievedMessageParser.new(real_envelope('responseWithAttachment')) }
 
       it 'journals R-EDM-RESP-C002 all the same' do
         create(:exchange, :with_request_basis, :sent, :legacy_line, exchange_id: message.exchange_id,
@@ -791,7 +791,7 @@ RSpec.describe IncomingMessage::Process do
     # CA6.
     describe 'an error correlated by its conversation alone' do
       let(:message) do
-        earlier_line_envelope('erreurObjetIntrouvable') { |body| body.sub(/ requestId="[^"]*"/, '') }
+        earlier_line_envelope('objectNotFoundError') { |body| body.sub(/ requestId="[^"]*"/, '') }
       end
 
       it 'journals its arrival under the one exchange the conversation has underway' do
@@ -837,7 +837,7 @@ RSpec.describe IncomingMessage::Process do
 
     describe 'a request carrying no exchange identifier' do
       let(:message) do
-        envelope_without('requete', "//eb:UserMessage/eb:MessageProperties/eb:Property[@name='ExchangeId']")
+        envelope_without('request', "//eb:UserMessage/eb:MessageProperties/eb:Property[@name='ExchangeId']")
       end
 
       it 'opens nothing and journals both lines under no exchange' do

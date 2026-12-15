@@ -38,7 +38,7 @@ module PreviewRequests
   def flagged(body, flag) = body.dup.force_encoding(Encoding::UTF_8).sub(FLAG, "\\1#{flag}")
 
   def requested(line, exchange_id: nil, &)
-    message = line == :v1_2 ? earlier_line_envelope(&) : envelope_with_body('requete', &)
+    message = line == :v1_2 ? earlier_line_envelope(&) : envelope_with_body('request', &)
     return message if exchange_id.nil?
 
     document = Nokogiri::XML(message.raw)

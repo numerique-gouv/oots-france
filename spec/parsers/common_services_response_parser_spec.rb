@@ -5,14 +5,14 @@ RSpec.describe CommonServicesResponseParser do
   # body to be read regardless of the HTTP code: the status attribute is the
   # only thing that says whether the query succeeded.
   it 'reads the refusal from the document rather than from the transport' do
-    body = common_services_answer('eb_requirements_vides').first
+    body = common_services_answer('eb_requirements_empty').first
 
     expect { described_class.new(body) }
       .to raise_error(CommonServicesError, /EB:ERR:0001.*result set is empty/)
   end
 
   it 'carries the code so a refusal can be told from an outage' do
-    body = common_services_answer('dsd_aucun_service_fr').first
+    body = common_services_answer('dsd_no_service_fr').first
 
     described_class.new(body)
   rescue CommonServicesError => e
@@ -45,14 +45,14 @@ RSpec.describe CommonServicesResponseParser do
   # Chapter 3.6.2 §2.6 does not say what version a refusal of the versions asked
   # for announces, and Italy's announces none: it stands by its code.
   it 'reads a refusal announcing no version by its code' do
-    body = common_services_answer('dsd_refus_version_it').first
+    body = common_services_answer('dsd_version_refusal_it').first
 
     expect { described_class.new(body) }
       .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('DSD:ERR:0003') }
   end
 
   it 'refuses a refusal announcing another version, as not ours to read' do
-    body = common_services_answer('eb_requirements_vides').first.sub('oots-cs:v2.0', 'oots-cs:v1.0')
+    body = common_services_answer('eb_requirements_empty').first.sub('oots-cs:v2.0', 'oots-cs:v1.0')
 
     expect { described_class.new(body) }
       .to raise_error(CommonServicesError, /a répondu en oots-cs:v1.0/) { |error| expect(error.code).to be_nil }
@@ -87,21 +87,21 @@ RSpec.describe CommonServicesResponseParser do
 
     # CA25
     it 'reads a refusal announcing it by its code' do
-      body = common_services_answer('dsd_aucun_service_it_v12').first
+      body = common_services_answer('dsd_no_service_it_v12').first
 
       expect { described_class.new(body, specification: fallback) }
         .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('DSD:ERR:0001') }
     end
 
     it 'reads a refusal announcing nothing by its code' do
-      body = common_services_answer('dsd_refus_version_it').first
+      body = common_services_answer('dsd_version_refusal_it').first
 
       expect { described_class.new(body, specification: fallback) }
         .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('DSD:ERR:0003') }
     end
 
     it 'refuses a refusal announcing the 2.0, naming the 1.2 as expected' do
-      body = common_services_answer('dsd_aucun_service_it_v12').first.sub('oots-cs:v1.2', 'oots-cs:v2.0')
+      body = common_services_answer('dsd_no_service_it_v12').first.sub('oots-cs:v1.2', 'oots-cs:v2.0')
 
       expect { described_class.new(body, specification: fallback) }
         .to raise_error(CommonServicesError, /et non en oots-cs:v1.2/) { |error| expect(error.code).to be_nil }
@@ -116,7 +116,7 @@ RSpec.describe CommonServicesResponseParser do
 
   describe '.refusal?' do
     it 'is a RegRep refusal' do
-      expect(described_class.refusal?(common_services_answer('eb_refus_version_it').first)).to be(true)
+      expect(described_class.refusal?(common_services_answer('eb_version_refusal_it').first)).to be(true)
     end
 
     it 'is not an answer claiming success' do
@@ -131,7 +131,7 @@ RSpec.describe CommonServicesResponseParser do
   # Only the Evidence Broker makes `code` optional, so a refusal can legitimately
   # arrive without one and the message has to carry the whole meaning.
   it 'says what it can when the refusal carries no code' do
-    body = common_services_answer('eb_requirements_vides').first.sub(/ code="[^"]*"/, '')
+    body = common_services_answer('eb_requirements_empty').first.sub(/ code="[^"]*"/, '')
 
     expect { described_class.new(body) }.to raise_error(CommonServicesError, /result set is empty/)
   end
@@ -139,7 +139,7 @@ RSpec.describe CommonServicesResponseParser do
   # Neither is mandated by every service, and a refusal that names nothing at
   # all would otherwise reach the caller as an empty message.
   it 'falls back on the exception itself when it names nothing' do
-    body = common_services_answer('eb_requirements_vides').first
+    body = common_services_answer('eb_requirements_empty').first
       .sub(/ code="[^"]*"/, '').sub(/ message="[^"]*"/, '')
 
     expect { described_class.new(body) }.to raise_error(CommonServicesError, /L'annuaire a refusé : .*Exception/m)

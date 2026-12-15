@@ -39,13 +39,13 @@ module Oots
     # with the code and the rules constrain it, so a code never produced here is
     # a code never confronted with the rules.
     ERROR_SPECIMENS = {
-      'erreur' => EdmException::OBJECT_NOT_FOUND,
+      'error' => EdmException::OBJECT_NOT_FOUND,
       # The one specimen carrying a `detail`, so that the rules are asked
       # whether an exception naming the rule it refused conforms. No
       # `R-EDM-ERR-*` constrains the attribute, and nothing else would prove it.
-      'erreurRequeteInvalide' => EdmException::INVALID_REQUEST.with_detail('R-EDM-REQ-S016'),
-      'erreurCapaciteNonSupportee' => EdmException::UNSUPPORTED_CAPABILITY,
-      'erreurExpiration' => EdmException::TIMEOUT,
+      'invalidRequestError' => EdmException::INVALID_REQUEST.with_detail('R-EDM-REQ-S016'),
+      'unsupportedCapabilityError' => EdmException::UNSUPPORTED_CAPABILITY,
+      'expirationError' => EdmException::TIMEOUT,
     }.freeze
 
     # The one form nothing else produces: `R-EDM-ERR-C025` (FATAL) lets a
@@ -53,7 +53,7 @@ module Oots
     # `rs:InvalidRequestExceptionType`, which is what France answers a request
     # whose own identifier broke `R-EDM-REQ-S004`. Last, so that the sequential
     # identifiers of the seven specimens above do not shift.
-    IDENTIFIERLESS_SPECIMEN = 'erreurSansIdentifiantDeRequete'.freeze
+    IDENTIFIERLESS_SPECIMEN = 'errorWithoutRequestId'.freeze
 
     # The one specimen this repository must never emit, and the only one the
     # validation expects to be refused: `R-EDM-ebMS-017` and `-037` are FATAL,
@@ -64,7 +64,7 @@ module Oots
     #
     # A header alone: the two rules anchor on the ebMS header, and no RegRep body
     # carries either identifier.
-    MALFORMED_IDENTIFIERS_SPECIMEN = 'identifiantsMalformes'.freeze
+    MALFORMED_IDENTIFIERS_SPECIMEN = 'malformedIdentifiers'.freeze
 
     # Neither is a UUID, and they differ so that a report naming one is not read
     # as naming the other.
@@ -77,7 +77,7 @@ module Oots
     # `eb:MessageProperties` where 1.2.5 anchors it on `eb:Property`, counts each
     # of the four names once — so a two-property header breaks both, and naming
     # only one of them would fail a specimen that is exactly as intended.
-    EARLIER_LINE_SPECIMEN = 'versionAnterieure'.freeze
+    EARLIER_LINE_SPECIMEN = 'earlierVersion'.freeze
 
     # The one request the 1.2 line must refuse, and the only body the validation
     # expects to be refused: `R-EDM-REQ-C032` counts `sdg:DistributedAs`
@@ -88,15 +88,15 @@ module Oots
     #
     # A body alone: `EDM-REQ-C` is the only rule set that judges it, and no ebMS
     # header carries a distribution.
-    SEVERAL_DISTRIBUTIONS_SPECIMEN = 'requeteDeuxDistributions'.freeze
+    SEVERAL_DISTRIBUTIONS_SPECIMEN = 'requestTwoDistributions'.freeze
 
-    COMBINED_SUBMISSION_SPECIMEN = 'soumissionCombinee'.freeze
-    MISSING_REQUIREMENT_SPECIMEN = 'soumissionExigenceManquante'.freeze
+    COMBINED_SUBMISSION_SPECIMEN = 'combinedSubmission'.freeze
+    MISSING_REQUIREMENT_SPECIMEN = 'submissionMissingRequirement'.freeze
 
     # The prefixes of the files of a pair: what the correspondent sent, and
     # what France answers to the request it received.
-    CORRESPONDENT = 'correspondant'.freeze
-    RECEIVED = 'recue'.freeze
+    CORRESPONDENT = 'correspondent'.freeze
+    RECEIVED = 'received'.freeze
 
     def initialize(destination, specification: EdmSpecification.preferred)
       @destination = Pathname.new(destination)
@@ -106,7 +106,7 @@ module Oots
     def write_all
       write_requests
       write_responses
-      write('reponseDifferee', *deferred_response)
+      write('deferredResponse', *deferred_response)
 
       ERROR_SPECIMENS.each { |name, exception| write(name, *error_response(exception)) }
       write(IDENTIFIERLESS_SPECIMEN,
@@ -135,11 +135,11 @@ module Oots
     # or a `LegalPerson` and never both, so the rules of the second slot are
     # confronted by a document of its own or not at all.
     def write_requests
-      write('requete', *request)
-      write('requetePersonneMorale', *request(subject: legal_person))
-      write('requeteClassification', *request(provider_classifications: [code_list_classification]))
-      write('requeteTroisClassifications', *request(provider_classifications: three_classifications))
-      write('requeteFormatStructure', *request(service: structured_data_service))
+      write('request', *request)
+      write('requestLegalPerson', *request(subject: legal_person))
+      write('requestClassification', *request(provider_classifications: [code_list_classification]))
+      write('requestThreeClassifications', *request(provider_classifications: three_classifications))
+      write('requestStructuredFormat', *request(service: structured_data_service))
     end
 
     # One specimen per kind of subject, for the reason the requests have one:
@@ -147,10 +147,10 @@ module Oots
     # branch to two elements, so a document carrying the natural branch says
     # nothing of the rules the other answers to.
     def write_responses
-      write('reponse', *evidence_response)
-      write('reponsePersonneMorale', *evidence_response(subject: legal_person))
-      write('reponseStatutEtudiant', *student_status_response)
-      write('reponseStatutEtudiantPdf', *student_status_response(StudentStatus::ATTESTATION))
+      write('response', *evidence_response)
+      write('responseLegalPerson', *evidence_response(subject: legal_person))
+      write('responseStudentStatus', *student_status_response)
+      write('responseStudentStatusPdf', *student_status_response(StudentStatus::ATTESTATION))
     end
 
     def write(name, body, header)
@@ -158,7 +158,7 @@ module Oots
       write_header(name, header)
     end
 
-    def write_header(name, header) = destination.join("#{name}.entete.xml").write(header.strip)
+    def write_header(name, header) = destination.join("#{name}.header.xml").write(header.strip)
 
     # A preview location makes it the second request of chapter 4.9 §2 step 12,
     # which only a request that offered the preview can be.
@@ -241,10 +241,10 @@ module Oots
     # request. Last, so that the identifiers drawn above do not shift — the
     # second request last of all.
     def write_preview_specimens
-      write('erreurPrevisualisationRequise',
+      write('previewRequiredError',
         *error_response(EdmException::AUTHORIZATION, preview_location:))
-      write('reponseVide', *empty_response)
-      write('requeteSeconde', *second_request)
+      write('emptyResponse', *empty_response)
+      write('secondRequest', *second_request)
     end
 
     # Step 12 of chapter 4.9 §2, as France sends it once a correspondent asked
@@ -253,7 +253,7 @@ module Oots
     # from. Under a clock of its own, two minutes on: `R-EDM-REQ1_EDM-REQ2-02`
     # has the second request carry another `IssueDateTime` than the first.
     def second_request
-      refusal = correspondent.received('erreurPrevisualisationRequise')
+      refusal = correspondent.received('previewRequiredError')
 
       request(preview_location: refusal.body.preview_location, return_location: RETURN_LOCATION,
         clock: FrozenClock.new(TIMESTAMP + 120), conversation_id: refusal.conversation_id,
@@ -265,9 +265,9 @@ module Oots
     # above shifts.
     def write_conversation_specimens
       correspondent.copy_to(destination, CORRESPONDENT)
-      write('requetePremiere', *request(preview_possible: true))
+      write('firstRequest', *request(preview_possible: true))
 
-      AnswerSpecimens.new(correspondent.received('requete'), errors: ERROR_SPECIMENS, preview_location:, clock:, uuid:)
+      AnswerSpecimens.new(correspondent.received('request'), errors: ERROR_SPECIMENS, preview_location:, clock:, uuid:)
         .each { |name, body, header| write("#{RECEIVED}.#{name}", body, header) }
     end
 
@@ -339,7 +339,7 @@ module Oots
     # rules are asked about is exactly what they were asked about beside it.
     def write_several_distributions_request
       destination.join("#{SEVERAL_DISTRIBUTIONS_SPECIMEN}.xml")
-        .write(with_doubled_distribution(destination.join('requete.xml').read))
+        .write(with_doubled_distribution(destination.join('request.xml').read))
     end
 
     # The distribution of the rendered request, copied beside itself: the rule

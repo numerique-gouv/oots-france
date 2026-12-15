@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe FollowConnectivityTestJob do
   let(:gateway) { instance_double(DomibusClient) }
-  let(:status) { 'statutEnFile' }
+  let(:status) { 'statusQueued' }
 
   before do
     allow(DomibusClient).to receive(:new).and_return(gateway)
@@ -11,7 +11,7 @@ RSpec.describe FollowConnectivityTestJob do
   end
 
   context 'when the gateway has settled the test' do
-    let(:status) { 'statutAcquitte' }
+    let(:status) { 'statusAcknowledged' }
 
     it 'reads the verdict, and asks no more' do
       test = create(:connectivity_test, :submitted)

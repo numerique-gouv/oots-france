@@ -73,7 +73,7 @@ RSpec.describe Directories::ProductionSweep do
   end
 
   it "raises on any other refusal of the deployment's Data Service Directory" do
-    refused = common_services_answer('dsd_aucun_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0004')
+    refused = common_services_answer('dsd_no_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0004')
     serve_production_directories(snapshot_answers(data_services: { '19f0783e' => refused }))
 
     expect { sweep.call }.to raise_error(CommonServicesError) { |error| expect(error.code).to eq('DSD:ERR:0004') }

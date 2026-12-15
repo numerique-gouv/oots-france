@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe EvidenceResponseParser do
-  subject(:response) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')).body }
+  subject(:response) { RetrievedMessageParser.new(real_envelope('responseWithAttachment')).body }
 
   it 'reads the identifier of the request being answered' do
     expect(response.request_id).to start_with('urn:uuid:')
@@ -166,7 +166,7 @@ RSpec.describe EvidenceResponseParser do
     end
 
     it 'is not a success missing its list altogether' do
-      missing = envelope_with_body('reponseAvecPieceJointe') do |body|
+      missing = envelope_with_body('responseWithAttachment') do |body|
         body.sub(%r{<rim:RegistryObjectList>.*</rim:RegistryObjectList>}m, '')
       end
 
@@ -177,7 +177,7 @@ RSpec.describe EvidenceResponseParser do
     # The version announced does not decide where the evidence is looked for:
     # a flat list under a 2.0 announcement still carries its object.
     it 'is not a flat list announced on the 2.0 line' do
-      flat = envelope_with_body('reponseAvecPieceJointe') { |body| flattened_registry_objects(body) }
+      flat = envelope_with_body('responseWithAttachment') { |body| flattened_registry_objects(body) }
 
       expect(flat.body.specification).to eq(EdmSpecification::V2_0)
       expect(flat.body).not_to be_matches_nothing
@@ -189,12 +189,12 @@ RSpec.describe EvidenceResponseParser do
     end
 
     it 'is not what a deferral looks like, whatever its list holds' do
-      expect(RetrievedMessageParser.new(built_envelope('reponseDifferee')).body).not_to be_matches_nothing
+      expect(RetrievedMessageParser.new(built_envelope('deferredResponse')).body).not_to be_matches_nothing
     end
   end
 
   describe 'a response announcing the evidence for later' do
-    subject(:deferred) { RetrievedMessageParser.new(built_envelope('reponseDifferee')).body }
+    subject(:deferred) { RetrievedMessageParser.new(built_envelope('deferredResponse')).body }
 
     it 'is recognised by its status' do
       expect(deferred).to be_unavailable
@@ -305,7 +305,7 @@ RSpec.describe EvidenceResponseParser do
     end
 
     it 'finds nothing to say about an answer announcing the evidence for later' do
-      expect(RetrievedMessageParser.new(built_envelope('reponseDifferee')).body.violations).to be_empty
+      expect(RetrievedMessageParser.new(built_envelope('deferredResponse')).body.violations).to be_empty
     end
 
     # `R-EDM-RESP-S009` to `-S013`, one rule per slot, each counting exactly one.
@@ -855,7 +855,7 @@ RSpec.describe EvidenceResponseParser do
     # Nothing of the packaging refuses anything either: the evidence is
     # delivered, the journal names the rule, and the exchange settles.
     describe 'what a broken package costs the exchange' do
-      subject(:unclassified) { envelope_with_body('reponseAvecPieceJointe') { |body| body.gsub('MainEvidence', 'Annexe') } }
+      subject(:unclassified) { envelope_with_body('responseWithAttachment') { |body| body.gsub('MainEvidence', 'Annexe') } }
 
       it 'still delivers the evidence the header declares' do
         expect(unclassified.evidence(EvidenceType::PDF)).to have_attributes(mime_type: 'application/pdf', content: be_present)
@@ -905,14 +905,14 @@ RSpec.describe EvidenceResponseParser do
     def rules_broken_by(&) = without(&).violations.map(&:rule)
   end
 
-  def without(&) = envelope_with_body('reponseAvecPieceJointe', &).body
+  def without(&) = envelope_with_body('responseWithAttachment', &).body
 
   def about_an_organisation(subject = is_about_legal_person) = response_about_an_organisation(subject).body
 
   # The deferred answer is a built envelope, where `envelope_with_body` reads
-  # from `incoming/reel/`: altering it needs its own hand.
+  # from `incoming/real/`: altering it needs its own hand.
   def with_deferral
-    document = Nokogiri::XML(built_envelope('reponseDifferee'))
+    document = Nokogiri::XML(built_envelope('deferredResponse'))
     value = document.xpath('//payload/value').first
     value.content = Base64.strict_encode64(yield(Base64.decode64(value.text)))
 

@@ -132,10 +132,10 @@ RSpec.describe 'Admin::Declaration::Requirements' do
 
   describe 'GET /admin/declaration/exigences?listing=1' do
     before do
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
       stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_fr', requirement: published)
-      stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_deux_fr', requirement: combined)
-      stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+      stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_two_fr', requirement: combined)
+      stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
       stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_data_services_fr_1e4a95b7', evidence_type: tested_type)
     end
 
@@ -174,7 +174,7 @@ RSpec.describe 'Admin::Declaration::Requirements' do
     it 'shows the refusal of the Data Service Directory for another reason than an empty set' do
       stub_directory_signature
       stub_directory_body('dsd', 'dataservices-by-evidencetype',
-        common_services_answer('dsd_aucun_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0002'), evidence_type: tested_type)
+        common_services_answer('dsd_no_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0002'), evidence_type: tested_type)
 
       get admin_declaration_requirements_path(listing: 1)
 
@@ -183,7 +183,7 @@ RSpec.describe 'Admin::Declaration::Requirements' do
     end
 
     it 'says so of a type the Data Service Directory publishes no service for' do
-      stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr', evidence_type: tested_type)
+      stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr', evidence_type: tested_type)
 
       get admin_declaration_requirements_path(listing: 1)
 
@@ -282,7 +282,7 @@ RSpec.describe 'Admin::Declaration::Requirements' do
       before do
         stub_directory_signature
         stub_directory_body('eb', 'evidence-types-by-requirement',
-          common_services_answer('eb_requirements_vides').first.sub('EB:ERR:0001', 'EB:ERR:0002'))
+          common_services_answer('eb_requirements_empty').first.sub('EB:ERR:0001', 'EB:ERR:0002'))
       end
 
       it 'renders the alert alone, where the page has already said where it is' do

@@ -25,10 +25,10 @@ RSpec.describe ErrorResponseBuilder do
   # the code and the rules constrain it: a code never produced here is a code
   # never confronted with the rules.
   {
-    'erreur' => EdmException::OBJECT_NOT_FOUND,
-    'erreurRequeteInvalide' => EdmException::INVALID_REQUEST,
-    'erreurCapaciteNonSupportee' => EdmException::UNSUPPORTED_CAPABILITY,
-    'erreurExpiration' => EdmException::TIMEOUT,
+    'error' => EdmException::OBJECT_NOT_FOUND,
+    'invalidRequestError' => EdmException::INVALID_REQUEST,
+    'unsupportedCapabilityError' => EdmException::UNSUPPORTED_CAPABILITY,
+    'expirationError' => EdmException::TIMEOUT,
   }.each do |fixture, exception|
     it "renders the #{exception.code} response as the reference message has it" do
       rendered = described_class.new(**attributes, exception:).render

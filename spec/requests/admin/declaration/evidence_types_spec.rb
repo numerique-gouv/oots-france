@@ -26,7 +26,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
     stub_code_list
     stub_directory_resolution
     stub_directory_body('eb', 'requirements-by-procedure', *common_services_answer('eb_requirements_catalogue'))
-    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
     stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_fr', requirement: a_string_ending_with(published))
     # The one service captured in acceptance publishes another French type:
     # served here for this one, which the capture's signature cannot cover.

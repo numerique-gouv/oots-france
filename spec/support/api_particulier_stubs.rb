@@ -87,7 +87,7 @@ module ApiParticulierStubs
   end
 
   def student_status_request_about_an_organisation(formats: [StudentStatus::DATA.format])
-    envelope_with_body('requete') do |body|
+    envelope_with_body('request') do |body|
       for_student_status(body.dup.force_encoding(Encoding::UTF_8), formats)
         .sub(%r{<rim:Slot name="NaturalPerson">.*?</rim:Slot>}m) { legal_person_slot }
         .sub(PreviewRequests::REQUEST_ID, "\\1urn:uuid:#{SecureRandom.uuid}")

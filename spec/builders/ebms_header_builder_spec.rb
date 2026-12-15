@@ -19,7 +19,7 @@ RSpec.describe EbmsHeaderBuilder do
   end
 
   it 'renders the header as the reference message has it' do
-    expect(header).to be_equivalent_xml_to(reference_header('requete'))
+    expect(header).to be_equivalent_xml_to(reference_header('request'))
   end
 
   # R-EDM-ebMS-018: exactly four, and R-EDM-ebMS-019 names them. A fifth —

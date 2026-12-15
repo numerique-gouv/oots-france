@@ -11,11 +11,11 @@ RSpec.describe JournalledMessage do
   end
 
   it 'writes nothing while it reads' do
-    expect { read(RetrievedMessageParser.new(real_envelope('requete'))) }.not_to change(AuditEvent, :count)
+    expect { read(RetrievedMessageParser.new(real_envelope('request'))) }.not_to change(AuditEvent, :count)
   end
 
   describe 'a request another member state addressed to France' do
-    subject(:attributes) { read(RetrievedMessageParser.new(real_envelope('requete'))) }
+    subject(:attributes) { read(RetrievedMessageParser.new(real_envelope('request'))) }
 
     it 'says what ties the exchange together, and what the header alone gives' do
       expect(attributes).to include(ebms_action: EbmsAction::EXECUTE_QUERY_REQUEST,
@@ -41,7 +41,7 @@ RSpec.describe JournalledMessage do
   # raises would take with it the ones already read — which are exactly what an
   # auditor has left.
   describe 'a request one field of which cannot be read' do
-    subject(:attributes) { read(envelope_with_body('requete') { |body| body.sub('>ER<', '>IP<') }) }
+    subject(:attributes) { read(envelope_with_body('request') { |body| body.sub('>ER<', '>IP<') }) }
 
     it 'keeps the fields it did read' do
       expect(attributes).to include(request_id: 'urn:uuid:cdd87e02-2bdc-4ce6-bdc9-79e05adae700',
@@ -65,7 +65,7 @@ RSpec.describe JournalledMessage do
   describe 'an answer carrying evidence' do
     subject(:attributes) { read(message) }
 
-    let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('responseWithAttachment')) }
 
     it 'says the three identifiers chapter 4.8 asks the response flow for' do
       expect(attributes).to include(
@@ -153,7 +153,7 @@ RSpec.describe JournalledMessage do
   describe 'an answer that does not conform' do
     subject(:attributes) { read(message, exchange:) }
 
-    let(:message) { envelope_without_specification_slot('reponseAvecPieceJointe') }
+    let(:message) { envelope_without_specification_slot('responseWithAttachment') }
     let(:exchange) { nil }
 
     # `R-EDM-RESP-S009` counts an announcement that is not there.
@@ -176,7 +176,7 @@ RSpec.describe JournalledMessage do
 
   # Its header still reads, so it says as much of itself as any arrival does.
   def envelope_with_unknown_action
-    document = Nokogiri::XML(real_envelope('requete'))
+    document = Nokogiri::XML(real_envelope('request'))
     document.at_xpath('//eb:Action', OotsNamespaces::NAMESPACES).content = 'UneActionInconnue'
 
     RetrievedMessageParser.new(document.to_xml)

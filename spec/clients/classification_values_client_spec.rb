@@ -8,7 +8,7 @@ RSpec.describe ClassificationValuesClient do
   let(:address) do
     'https://query.cs.acc.oots.tech.ec.europa.eu/codelists/EL/ProjectathonTestCases/8b3b6a31-9b62-48d7-8926-997df4f91bb5'
   end
-  let(:list) { Rails.root.join('spec/fixtures/common_services/liste_classification_el_projectathon.gc').read }
+  let(:list) { Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read }
 
   before { stub_request(:get, address).to_return(body: list, headers: { 'Content-Type' => 'text/plain;charset=UTF-8' }) }
 

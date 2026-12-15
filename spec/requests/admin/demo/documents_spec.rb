@@ -120,7 +120,7 @@ RSpec.describe 'Admin::Demo::Documents' do
     # its section and says what is known — nothing was listed — rather than
     # standing under a heading followed by nothing.
     it 'says that nothing was listed when the Evidence Broker refuses' do
-      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_vides')
+      stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_empty')
 
       get admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
 

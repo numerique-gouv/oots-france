@@ -4,8 +4,8 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
   subject(:read) { described_class.call(test:, gateway:) }
 
   let(:test) { create(:connectivity_test, :submitted) }
-  let(:status) { 'statutAcquitte' }
-  let(:errors) { 'erreursRemise' }
+  let(:status) { 'statusAcknowledged' }
+  let(:errors) { 'deliveryErrors' }
   let(:gateway) { instance_double(DomibusClient) }
 
   before do
@@ -22,13 +22,13 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
   end
 
   context 'when acknowledged with a warning' do
-    let(:status) { 'statutAcquitteAvecAvertissement' }
+    let(:status) { 'statusAcknowledgedWithWarning' }
 
     it('reads an acknowledgement') { expect { read }.to change { test.reload.outcome }.to('acknowledged') }
   end
 
   context 'when the gateway gave up' do
-    let(:status) { 'statutEchec' }
+    let(:status) { 'statusFailed' }
 
     it 'reads a refusal for the configuration of the access point, by the last error' do
       read
@@ -40,7 +40,7 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
     # The refusal the correspondent returns in a SOAP fault, recorded under
     # `RECEIVING` beside the gateway's own `EBMS:0005`.
     context 'when the access point refused it in a fault' do
-      let(:errors) { 'erreursRemise.refusDistant' }
+      let(:errors) { 'deliveryErrors.remoteRefusal' }
 
       it 'reads the refusal for its configuration the correspondent signalled' do
         read
@@ -56,7 +56,7 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
       before do
         allow(gateway).to receive(:message_errors).with(test.message_id).and_raise(Faraday::ServerError, 'Duplicate')
         allow(gateway).to receive(:message_errors).with(test.message_id, role: 'SENDING')
-          .and_return(MessageErrorsParser.new(built_envelope('domibus/erreursRemise.connexion')))
+          .and_return(MessageErrorsParser.new(built_envelope('domibus/deliveryErrors.connection')))
       end
 
       it 'reads them as the side that sent' do
@@ -67,7 +67,7 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
     end
 
     context 'when the access point could not be reached' do
-      let(:errors) { 'erreursRemise.connexion' }
+      let(:errors) { 'deliveryErrors.connection' }
 
       it 'reads a failure with its code' do
         read
@@ -78,7 +78,7 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
     end
 
     context 'without any error recorded' do
-      let(:errors) { 'erreursRemise.vide' }
+      let(:errors) { 'deliveryErrors.empty' }
 
       it('reads a failure without a code, and logs the message') do
         allow(Rails.logger).to receive(:warn)
@@ -92,7 +92,7 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
   end
 
   context 'when the gateway no longer knows the message' do
-    let(:status) { 'statutInconnu' }
+    let(:status) { 'statusUnknown' }
 
     it 'closes the test without a verdict, and logs the message' do
       allow(Rails.logger).to receive(:warn)
@@ -105,7 +105,7 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
   end
 
   context 'when the message is still on its way' do
-    let(:status) { 'statutEnFile' }
+    let(:status) { 'statusQueued' }
 
     it('leaves the test pending') { expect { read }.not_to(change { test.reload.attributes }) }
   end
@@ -117,7 +117,7 @@ RSpec.describe ConnectivityTesting::ReadVerdict do
       allow(gateway).to receive(:message_status) do
         ConnectivityTest.find(test.id).update!(outcome: 'pending', message_id: 'nouveau@domibus.eu',
           requested_at: Time.current)
-        MessageStatusParser.new(built_envelope('domibus/statutAcquitte'))
+        MessageStatusParser.new(built_envelope('domibus/statusAcknowledged'))
       end
     end
 

@@ -253,7 +253,7 @@ RSpec.describe 'Admin::CommonServices::Requirements, les types de justificatif' 
   # The other side of that condition: a search that really turns up nothing
   # still says so.
   it 'keeps its empty state for a requirement no country satisfies' do
-    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_vides')
+    stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
 
     get admin_common_services_requirement_path(test_requirement)
 

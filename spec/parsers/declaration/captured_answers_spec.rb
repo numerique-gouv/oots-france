@@ -4,7 +4,7 @@ require 'rails_helper'
 # acceptance directories.
 RSpec.describe 'Reading what the directories publish for France' do
   it 'reads the procedures France declares on a requirement' do
-    reading = Declaration::RequirementsParser.new(common_services_answer('eb_requirements_deux_fr').first).requirements
+    reading = Declaration::RequirementsParser.new(common_services_answer('eb_requirements_two_fr').first).requirements
 
     expect(reading.flat_map(&:reference_frameworks).map { [it.identifier, it.procedure_code, it.country] }).to eq([
       %w[72b6bdcf-187c-4070-9dec-22c6efd8ca3c 00 FR],

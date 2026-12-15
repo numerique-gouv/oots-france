@@ -23,7 +23,7 @@ RSpec.describe ConnectivityTesting::SubmitTest do
 
     before do
       allow(gateway).to receive(:submit)
-        .and_raise(Faraday::ServerError.new('500', { status: 500, body: built_envelope('domibus/soumissionRefusee') }))
+        .and_raise(Faraday::ServerError.new('500', { status: 500, body: built_envelope('domibus/submissionRefused') }))
     end
 
     it 'settles the test as not submitted, with the code and the message of the fault' do
@@ -51,7 +51,7 @@ RSpec.describe ConnectivityTesting::SubmitTest do
     let(:gateway) { instance_double(DomibusClient) }
 
     before do
-      fault = built_envelope('domibus/soumissionRefusee').sub(%r{<soap:Detail>.*</soap:Detail>}, '')
+      fault = built_envelope('domibus/submissionRefused').sub(%r{<soap:Detail>.*</soap:Detail>}, '')
       allow(gateway).to receive(:submit).and_raise(Faraday::ServerError.new('500', { status: 500, body: fault }))
     end
 

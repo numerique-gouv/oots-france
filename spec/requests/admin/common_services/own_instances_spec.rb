@@ -22,7 +22,7 @@ RSpec.describe 'Admin::CommonServices pages reading the instance a member state 
     stub_directory_body('eb', 'requirements-by-procedure', *common_services_answer('eb_requirements_catalogue'))
     stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_fr')
     stub_italian('requirements-by-procedure', 'eb_requirements_it_v12')
-    stub_italian('evidence-types-by-requirement', 'eb_aucun_type_it_v12')
+    stub_italian('evidence-types-by-requirement', 'eb_no_type_it_v12')
     stub_italian('evidence-types-by-requirement', 'eb_evidence_types_it_v12', requirement: acceptance_nil)
     stub_italian('evidence-types-by-requirement', 'eb_evidence_types_it_prod_v12', requirement: production_nil)
     stub_italian('evidence-types-by-requirement', 'eb_evidence_types_it_005a80c1_v12',
@@ -33,7 +33,7 @@ RSpec.describe 'Admin::CommonServices pages reading the instance a member state 
   def stub_italian(query_fragment, fixture, requirement: nil)
     asked = { 'queryId' => a_string_including(query_fragment), 'country-code' => 'IT' }
     asked['requirement-id'] = requirement if requirement
-    refusal, refusal_headers = common_services_answer('eb_refus_version_it')
+    refusal, refusal_headers = common_services_answer('eb_version_refusal_it')
     answer, headers = common_services_answer(fixture)
 
     stub_request(:get, italian_search).with(query: hash_including(asked), headers: { 'Accept-Version' => 'oots-cs:v2.0' })
@@ -285,7 +285,7 @@ RSpec.describe 'Admin::CommonServices pages reading the instance a member state 
 
     it 'leads to the providers of an Italian type, asked of the Italian directory with its country' do
       dsd_search = "#{italy}/dsd/rest/search"
-      refusal, refusal_headers = common_services_answer('dsd_refus_version_it')
+      refusal, refusal_headers = common_services_answer('dsd_version_refusal_it')
       answer, headers = common_services_answer('dsd_data_services_it_v12')
       stub_request(:get, dsd_search).with(query: hash_including({}), headers: { 'Accept-Version' => 'oots-cs:v2.0' })
         .to_return(status: 400, body: refusal, headers: refusal_headers)
@@ -304,7 +304,7 @@ RSpec.describe 'Admin::CommonServices pages reading the instance a member state 
       it 'shows a French type of a requirement both publish, with no alert' do
         french = EvidenceTypesResponseParser.new(common_services_answer('eb_evidence_types_fr').first)
           .evidence_type_lists.flat_map(&:evidence_types).first
-        stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+        stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
         get admin_common_services_requirement_evidence_type_providers_path(nil_uuid, french.uuid)
 
