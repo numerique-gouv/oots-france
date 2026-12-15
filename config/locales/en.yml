@@ -2432,7 +2432,7 @@ en:
   preview_confirmations:
     create:
       preview_not_awaited: This exchange is not awaiting the confirmation of a preview.
-      resume_location_invalid: The return URL must be an absolute URL in https:// or http://
+      return_url_invalid: The return URL must be an absolute URL in https:// or http://
       provider_classifications_incomplete: Each providerClassification of the first request must be provided again
   error_pages:
     show:

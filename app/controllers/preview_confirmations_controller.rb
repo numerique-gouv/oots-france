@@ -76,7 +76,7 @@ class PreviewConfirmationsController < ActionController::API
   def check_resume_location
     return if WebAddress.new(confirmation[:returnUrl]).openable?
 
-    refuse_with(:resume_location_invalid)
+    refuse_with(:return_url_invalid)
   end
 
   def refuse_with(key) = refuse(key, I18n.t("preview_confirmations.create.#{key}"), exchange: @exchange)

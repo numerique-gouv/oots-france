@@ -49,7 +49,7 @@ module RendersContractRefusals
     invalid_configuration: :internal_server_error,
     bad_request: :unprocessable_content,
     preview_not_awaited: :conflict,
-    resume_location_invalid: :unprocessable_content,
+    return_url_invalid: :unprocessable_content,
     provider_classifications_incomplete: :unprocessable_content,
     too_many_requests: :too_many_requests,
   }.freeze

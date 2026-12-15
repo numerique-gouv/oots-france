@@ -3208,7 +3208,7 @@ fr:
   preview_confirmations:
     create:
       preview_not_awaited: Cet échange n'attend pas la confirmation d'une prévisualisation.
-      resume_location_invalid: L'adresse de retour doit être une adresse absolue en https:// ou http://
+      return_url_invalid: L'adresse de retour doit être une adresse absolue en https:// ou http://
       provider_classifications_incomplete: Chaque providerClassification de la première requête doit être redonnée
   # La page d'une erreur qu'aucune action n'a rendue elle-même, sur le modèle
   # « Pages d'erreur » du DSFR. Les pages 400 et 422 n'y ont pas de modèle :

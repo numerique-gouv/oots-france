@@ -408,7 +408,7 @@ paths:
           description: |
             Rien n'est émis.
 
-            - `resume_location_invalid` — `returnUrl` n'est pas une adresse qu'un navigateur peut ouvrir ;
+            - `return_url_invalid` — `returnUrl` n'est pas une adresse qu'un navigateur peut ouvrir ;
             - `provider_classification_invalid` — `providerClassification` n'est pas un objet de textes ;
             - `provider_classifications_incomplete` — il manque la réponse à une question que la première requête portait.
           content:
@@ -418,7 +418,7 @@ paths:
                   - $ref: '#/components/schemas/Refusal'
                   - properties:
                       code:
-                        enum: [resume_location_invalid, provider_classification_invalid, provider_classifications_incomplete]
+                        enum: [return_url_invalid, provider_classification_invalid, provider_classifications_incomplete]
         '500':
           $ref: '#/components/responses/InvalidConfiguration'
         '501':
