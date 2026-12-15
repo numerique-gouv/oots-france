@@ -10,4 +10,4 @@ Il n'y a ni estimation ni cycle : la priorité décide seule de l'ordre, et « M
 | `SHOULD` | `2 High` | `3 Medium` |
 | `COULD`, confort, outillage | `3 Medium` | `4 Low` |
 
-Produire un message invalide est plus grave que ne pas produire de message du tout. Et **un ticket bloqué n'est pas urgent, il est bloqué** : pose son `blockedBy`, descends-le d'un cran tant que le bloqueur tient. Un ticket sans chapitre dit en une phrase pourquoi il a la priorité qu'il a.
+Produire un message invalide est plus grave que ne pas produire de message du tout. **Pose le `blockedBy` d'un ticket bloqué et baisse sa priorité d'un cran** tant que le bloqueur n'est pas levé. Un ticket sans chapitre dit en une phrase pourquoi il a la priorité qu'il a.
