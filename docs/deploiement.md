@@ -283,6 +283,76 @@ $ make update
 
 **Une variable qu'aucun template ne déclare plus se supprime du `.env*` installé**, celles que `make check-env` signale au pas 3 : l'application ne la lit plus, et sa ligne laisserait croire qu'on y règle encore quelque chose. Le 2026-12-08 ([OOTS-391](https://linear.app/pole-api/issue/OOTS-391)), dix variables de `.env.oots` sont ainsi devenues des constantes du code, à la valeur que le template leur donnait : `DELAI_MAX_ATTENTE_DOMIBUS`, `DELAI_MAX_SERVICES_COMMUNS`, `DUREE_CACHE_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS`, `DEBIT_MAX_RESOLUTION_PAR_MINUTE`, `DELAI_REPONSE_LCM_MINUTES`, `DELAI_RESERVATION_REMISE_MINUTES`, `SUFFIXE_IDENTIFIANTS_DOMIBUS`, `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT` et `SECRET_CLIENT_FAUX_FRANCE_CONNECT`. Depuis [OOTS-395](https://linear.app/pole-api/issue/OOTS-395), la variable qui déclarait les deux entrées de la démarche de démonstration a disparu de même, et `make check-env` la signale : ces deux entrées sont des inscriptions en base, que `make setup` et `make update` posent ou remettent d'eux-mêmes (`rails demo:register`), à l'origine d'`OOTS_FRANCE_URL` et sous ses adresses — sans autre geste que de supprimer sa ligne.
 
+### Passer aux noms anglais des variables
+
+Le 2026-12-15 ([OOTS-416](https://linear.app/pole-api/issue/OOTS-416)), les variables de `.env` et de `.env.oots` ont pris les mots anglais du code qui les lit : `URL_OOTS_FRANCE` est devenue `OOTS_FRANCE_URL`, et ainsi de quarante-deux autres. Rien ne lit plus l'ancien nom. Un serveur installé avant porte encore ces lignes sous leur nom français, et deux choses se jouent dans l'ordre.
+
+**1. Avant `make update`, ajouter chaque variable sous son nouveau nom, à côté de l'ancienne**, avec la même valeur. Sans cela, `make update` s'arrête avant d'arrêter quoi que ce soit, sur `make check-env`, qui nomme chaque variable manquante. Joué depuis la racine du dépôt, ce qui suit recopie chaque ligne sous son nouveau nom dans le fichier qui la porte, et ne touche ni à l'ancienne ni à un nouveau nom déjà présent ; la liste qu'il lit est la correspondance complète, ancien nom puis nouveau :
+
+```sh
+while read -r ancien nouveau; do
+  for fichier in .env .env.oots; do
+    ligne=$(sed -n "s/^$ancien=/$nouveau=/p" "$fichier" | head -n 1)
+    [ -z "$ligne" ] || grep -q "^$nouveau=" "$fichier" && continue
+    [ -z "$(tail -c 1 "$fichier")" ] || echo >> "$fichier"
+    printf '%s\n' "$ligne" >> "$fichier"
+  done
+done <<'CORRESPONDANCE'
+PORT_FAUX_FRANCE_CONNECT PORT_FAKE_FRANCE_CONNECT
+INTERFACE_PUBLICATION_FAUX_FRANCE_CONNECT PUBLISH_INTERFACE_FAKE_FRANCE_CONNECT
+INTERFACE_PUBLICATION PUBLISH_INTERFACE
+UTILISATEUR_CONTENEURS CONTAINER_USER
+MOT_DE_PASSE_KEYSTORE_TRUSTSTORE KEYSTORE_TRUSTSTORE_PASSWORD
+MOT_DE_PASSE_ACTIVEMQ ACTIVEMQ_PASSWORD
+MOT_DE_PASSE_BASE_DE_DONNEES DATABASE_PASSWORD
+AVEC_REQUETE_PIECE_JUSTIFICATIVE EVIDENCE_REQUEST_ENABLED
+CLE_PRIVEE_JWK_EN_BASE64 PRIVATE_KEY_JWK_BASE64
+CLE_PRIVEE_JWK_SIGNATURE_EN_BASE64 DELIVERY_SIGNING_KEY_JWK_BASE64
+CLE_PRIVEE_JWK_DEMARCHE_EN_BASE64 FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64
+CLE_PRIVEE_JWK_SIGNATURE_DEMARCHE_EN_BASE64 DEMO_SIGNING_KEY_JWK_BASE64
+IDENTIFIANT_FOURNISSEUR_FRANCAIS FRENCH_PROVIDER_ID
+TYPE_IDENTIFIANT_FOURNISSEUR_FRANCAIS FRENCH_PROVIDER_ID_SCHEME
+NOM_FOURNISSEUR_FRANCAIS FRENCH_PROVIDER_NAME
+URL_API_PARTICULIER API_PARTICULIER_URL
+JETON_API_PARTICULIER API_PARTICULIER_TOKEN
+URL_OOTS_FRANCE OOTS_FRANCE_URL
+URL_FAUX_FRANCE_CONNECT FAKE_FRANCE_CONNECT_ISSUER
+URL_VRAI_FRANCE_CONNECT REAL_FRANCE_CONNECT_ISSUER
+IDENTIFIANT_CLIENT_VRAI_FRANCE_CONNECT REAL_FRANCE_CONNECT_CLIENT_ID
+SECRET_CLIENT_VRAI_FRANCE_CONNECT REAL_FRANCE_CONNECT_CLIENT_SECRET
+URL_PROCONNECT PROCONNECT_ISSUER
+IDENTIFIANT_CLIENT_PROCONNECT PROCONNECT_CLIENT_ID
+SECRET_CLIENT_PROCONNECT PROCONNECT_CLIENT_SECRET
+DOMAINES_AGENTS_PROCONNECT PROCONNECT_AGENT_DOMAINS
+ENVIRONNEMENT_SERVICES_COMMUNS COMMON_SERVICES_ENVIRONMENT
+URL_BASE_EVIDENCE_BROKER EVIDENCE_BROKER_BASE_URL
+URL_BASE_DATA_SERVICE_DIRECTORY DATA_SERVICE_DIRECTORY_BASE_URL
+IDENTIFIANT_PARTIE_LCM LCM_PARTY
+IDENTIFIANT_AUTORITE_LCM LCM_AUTHORITY_ID
+TYPE_IDENTIFIANT_AUTORITE_LCM LCM_AUTHORITY_ID_SCHEME
+IDENTIFIANT_EXPEDITEUR_DOMIBUS DOMIBUS_SENDER_ID
+URL_BASE_DOMIBUS DOMIBUS_BASE_URL
+MOT_DE_PASSE_API_REST DOMIBUS_PASSWORD
+MOT_DE_PASSE_NOTIFICATION_DOMIBUS GATEWAY_NOTIFICATION_PASSWORD
+CLE_CHIFFREMENT_JOURNAL AUDIT_TRAIL_PRIMARY_KEY
+CLE_CHIFFREMENT_DETERMINISTE_JOURNAL AUDIT_TRAIL_DETERMINISTIC_KEY
+SEL_DERIVATION_CLES_JOURNAL AUDIT_TRAIL_KEY_DERIVATION_SALT
+HOTE_BASE_DE_DONNEES DATABASE_HOST
+PORT_BASE_DE_DONNEES DATABASE_PORT
+UTILISATEUR_APPLICATIF_BASE_DE_DONNEES APPLICATION_DATABASE_USERNAME
+MOT_DE_PASSE_APPLICATIF_BASE_DE_DONNEES APPLICATION_DATABASE_PASSWORD
+CORRESPONDANCE
+```
+
+Puis `make check-env`, qui ne doit plus nommer aucune variable manquante, et `make update`.
+
+> [!WARNING]
+> **D'ici l'étape 2, ne pas suivre le conseil de `make check-env`** : il signale chaque ancien nom comme une ligne qu'aucun template ne déclare, et conseille de la supprimer. `make rollback` ramène un arbre qui les lit encore, et aucune sauvegarde ne porte de `.env*` : les supprimer avant, c'est s'interdire le retour.
+
+**2. Après, et pas avant que la mise à jour soit jugée saine, supprimer les anciens noms** de `.env` et de `.env.oots` — `make check-env` les nomme —, puis `docker compose up -d --force-recreate`.
+
+Les variables qu'on passe aux scripts ont changé de nom en même temps, sans rien à faire sur le serveur : `make restore BACKUP=… ONLY=… OVERWRITE=…`, `make update-certifs KEY=… CERTIFICATE=… CHAIN=…`, et `PMODE_FILE`, `KEYSTORE_TRUSTSTORE_DIR` et `DOMIBUS_ADMIN_PASSWORD` pour `scripts/configure_domibus.sh`.
+
 ### Passer aux noms fixes des comptes et des bases
 
 Le 2026-12-08 ([OOTS-402](https://linear.app/pole-api/issue/OOTS-402)), dix-neuf variables sont devenues des constantes du code ou ont disparu — les délais du chapitre 4.4.3 et leur interrupteur, la rétention du journal, le schéma du point d'accès, le destinataire d'API Particulier, les deux SIRET de la démarche de démonstration, les deux comptes entre l'application et la passerelle, les noms de la base de la passerelle, le nombre de sauvegardes et le truststore des annuaires —, et les six identifiants de la base de l'application sont ramenés à un mot de passe. `.env.domibus` et `.env.postgres` n'ont plus de template. Un serveur installé avant porte encore ces lignes et ces fichiers ; rien ne les lit plus, mais trois choses se jouent dans l'ordre.
