@@ -33,6 +33,8 @@ Lancer en parallèle, chacun avec `model: "sonnet"` explicitement (jamais omis n
 - `type-design-analyzer` — si de nouveaux types ont été introduits ;
 - `code-simplifier` — **toujours**, aux mêmes conditions que `code-reviewer`, et en parallèle des autres plutôt qu'en passe séquentielle finale (review-loop trie déjà bloquant/non-bloquant à l'étape 4, pas besoin de séquencer).
 
+Et, du dépôt, [`relecteur-langue`](../../agents/relecteur-langue.md) si le diff touche un texte qu'un humain lit : `config/locales/`, `docs/`, `README.md`, `kits/node/README.md`, `app/views/`, `app/components/`, un `.md` de `.claude/` ou `CLAUDE.md`. Il relit les phrases touchées et le corps de la PR contre [`.claude/rules/textes.md`](../../rules/textes.md), et propose une phrase pour chaque tic ; ses constats sont non bloquants. Ajouté le 2026-12-15 à la demande de l'utilisateur, après deux jours de corrections de langue faites à la main.
+
 **Sur une PR dont le ticket a le label `small-task`** (`get_issue` sur l'identifiant du titre de la PR), le lot se réduit aux deux permanents, sans aucun conditionnel : l'utilisateur a dit le ticket petit et que la revue ne s'imposait pas (« no review needed », OOTS-320, 2026-11-24), et ses trois conditionnels y ont pesé plus que planification et implémentation réunies, pour deux non-bloquants.
 
 
