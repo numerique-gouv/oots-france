@@ -390,7 +390,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     it 'counts a call whose card voucher this deployment did not sign' do
       get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE' },
-        headers: { Card::ResolutionVoucher::HEADER => 'carte' }
+        headers: { Card::ResolutionVoucher::HEADER => 'card' }
 
       expect_refusal(:too_many_requests, 'too_many_requests')
     end

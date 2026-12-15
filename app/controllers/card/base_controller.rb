@@ -69,7 +69,7 @@ module Card
     # The resolutions a card asks for, counted by the address of the browser
     # that asks them, in one bucket for every address of the card.
     def throttle_resolutions
-      return unless resolutions_exceeded?('carte')
+      return unless resolutions_exceeded?('card')
 
       announce_retry
       action_name == 'show' ? render('card/cards/unavailable', status: :too_many_requests) : head(:too_many_requests)
