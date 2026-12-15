@@ -4,7 +4,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   include ServerScriptSandbox
 
   def upgrade(**)
-    run_script('upgrade_postgres.sh', FAUX_VERSION_CLUSTER: '18', FAUX_MAJEUR_CONTENEUR: '18', FAUX_EN_ROUTE: 'postgres', **)
+    run_script('upgrade_postgres.sh', FAKE_CLUSTER_VERSION: '18', FAKE_CONTAINER_MAJOR: '18', FAKE_RUNNING: 'postgres', **)
   end
 
   def index_of(pattern)
@@ -41,7 +41,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'recrée l’ancien cluster sur l’image de sa version quand son conteneur a été retiré' do
-    upgrade(FAUX_MAJEUR_CONTENEUR: '')
+    upgrade(FAKE_CONTAINER_MAJOR: '')
 
     override = docker_calls.find { |call| call.match?(/compose -f docker-compose.yml -f \S+ up --detach --no-deps postgres/) }
     expect(override).not_to be_nil
@@ -65,8 +65,8 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'nomme la table qui diffère, et ne bascule pas' do
-    output, status = upgrade(FAUX_LIGNES_AVANT: "public.audit_events 3\npublic.exchanges 2",
-      FAUX_LIGNES_APRES: "public.audit_events 2\npublic.exchanges 2")
+    output, status = upgrade(FAKE_ROWS_BEFORE: "public.audit_events 3\npublic.exchanges 2",
+      FAKE_ROWS_AFTER: "public.audit_events 2\npublic.exchanges 2")
 
     expect(status.exitstatus).to eq(1)
     expect(output).to include('Les deux clusters diffèrent : public.audit_events', '« comparaison », avant la bascule')
@@ -76,18 +76,18 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'compare les versions de schema_migrations, et monte une base qui n’en a pas encore' do
-    _, status = upgrade(FAUX_MIGRATIONS: '20261101000000')
+    _, status = upgrade(FAKE_MIGRATIONS: '20261101000000')
     expect(status).to be_success
     expect(docker_calls.grep(/SELECT version FROM schema_migrations/).size).to eq(2)
 
     File.delete(path('docker.log'))
-    output, status = upgrade(FAUX_SANS_SCHEMA: '1')
+    output, status = upgrade(FAKE_NO_SCHEMA: '1')
     expect(status).to be_success, output
     expect(docker_calls.grep(/SELECT version FROM schema_migrations/)).to be_empty
   end
 
   it 'retire le cluster neuf et redémarre l’ancien quand le chargement échoue' do
-    output, status = upgrade(FAUX_CHARGEMENT_ECHOUE: '1')
+    output, status = upgrade(FAKE_LOAD_FAILS: '1')
 
     expect(status.exitstatus).to eq(1)
     expect(output).to include('« chargement »', 'PostgreSQL 18 reste en service', 'relancer : make upgrade-postgres')
@@ -98,7 +98,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'ne charge rien d’un export tronqué, et redémarre l’ancien cluster' do
-    output, = upgrade(FAUX_DUMP_TRONQUE: '1', RERUN: 'make update')
+    output, = upgrade(FAKE_DUMP_TRUNCATED: '1', RERUN: 'make update')
 
     expect(output).to include('« export »', 'relancer : make update')
     expect(index_of(/ -q -1 -d /)).to be_nil
@@ -111,7 +111,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   %w[HUP INT TERM].each do |signal|
     it "efface l’export quand un #{signal} interrompt la montée, et redémarre l’ancien cluster" do
       FileUtils.mkdir_p(path('tmp'))
-      output, status = upgrade(FAUX_SIGNAL_PENDANT_EXPORT: signal, TMPDIR: path('tmp'))
+      output, status = upgrade(FAKE_SIGNAL_DURING_EXPORT: signal, TMPDIR: path('tmp'))
 
       expect(status.exitstatus).to eq(1), output
       expect(Dir.children(path('tmp'))).to be_empty
@@ -122,7 +122,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'mène la bascule à son terme quand un signal arrive entre ses deux déplacements' do
-    output, status = upgrade(FAUX_SIGNAL_PENDANT_BASCULE: 'TERM')
+    output, status = upgrade(FAKE_SIGNAL_DURING_SWITCH: 'TERM')
 
     expect(status).to be_success, output
     expect(switchover.size).to eq(2)
@@ -130,7 +130,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'redémarre l’ancien cluster et le dit même quand un second signal arrive pendant le nettoyage' do
-    output, status = upgrade(FAUX_SIGNAL_PENDANT_EXPORT: 'INT', FAUX_SIGNAL_PENDANT_NETTOYAGE: 'INT')
+    output, status = upgrade(FAKE_SIGNAL_DURING_EXPORT: 'INT', FAKE_SIGNAL_DURING_CLEANUP: 'INT')
 
     expect(status.exitstatus).to eq(1), output
     expect(output).to include('relancer : make upgrade-postgres')
@@ -138,7 +138,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'arrête sur un écart des versions de schema_migrations' do
-    output, status = upgrade(FAUX_MIGRATIONS: '20261101000000 20261204000000', FAUX_MIGRATIONS_APRES: '20261101000000')
+    output, status = upgrade(FAKE_MIGRATIONS: '20261101000000 20261204000000', FAKE_MIGRATIONS_AFTER: '20261101000000')
 
     expect(status.exitstatus).to eq(1)
     expect(output).to include('schema_migrations (versions)')
@@ -146,7 +146,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'ne prend pas un comptage en échec pour deux bases vides' do
-    output, status = upgrade(FAUX_COMPTAGE_ECHOUE: '1')
+    output, status = upgrade(FAKE_COUNT_FAILS: '1')
 
     expect(status.exitstatus).to eq(1)
     expect(output).to include('« comparaison »')
@@ -154,7 +154,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'dit, sur un échec après la bascule, que la nouvelle version porte la base et qu’on corrige en avant' do
-    output, status = upgrade(FAUX_PRIVILEGES_ECHOUE: '1')
+    output, status = upgrade(FAKE_PRIVILEGES_FAIL: '1')
 
     expect(status.exitstatus).to eq(2)
     expect(output).to include('après la bascule', 'PostgreSQL 19 porte la base', '/var/lib/postgresql/18/avant-montee', 'corrige en avant')
@@ -162,7 +162,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'dit comment écarter l’ancien cluster quand la bascule s’arrête entre ses deux déplacements' do
-    output, status = upgrade(FAUX_ECART_ECHOUE: '1')
+    output, status = upgrade(FAKE_SET_ASIDE_FAILS: '1')
 
     expect(status.exitstatus).to eq(2)
     expect(output).to include('en pleine bascule', 'docker compose run --rm --no-deps --entrypoint mv postgres /var/lib/postgresql/18/docker /var/lib/postgresql/18/avant-montee')
@@ -170,7 +170,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'refuse, sans rien arrêter, une composition qui ne nomme aucune image postgres' do
-    output, status = upgrade(FAUX_VERSION_ARBRE: '')
+    output, status = upgrade(FAKE_TREE_VERSION: '')
 
     expect(status).not_to be_success
     expect(output).to include('aucune image postgres')
@@ -184,7 +184,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'refuse, sans rien arrêter, quand la copie d’une montée précédente est encore là' do
-    output, status = upgrade(FAUX_COPIE_EXISTE: '1')
+    output, status = upgrade(FAKE_COPY_EXISTS: '1')
 
     expect(status).not_to be_success
     expect(output).to include('/var/lib/postgresql/18/avant-montee existe déjà')
@@ -192,7 +192,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'n’a rien à monter quand la base est déjà de la version de l’arbre' do
-    output, status = upgrade(FAUX_VERSION_CLUSTER: '19')
+    output, status = upgrade(FAKE_CLUSTER_VERSION: '19')
 
     expect(status).to be_success, output
     expect(output).to include('Rien à monter')
@@ -200,7 +200,7 @@ RSpec.describe 'scripts/upgrade_postgres.sh' do
   end
 
   it 'refuse un arbre en retard sur la base' do
-    output, status = upgrade(FAUX_VERSION_ARBRE: '18', FAUX_VERSION_CLUSTER: '19')
+    output, status = upgrade(FAKE_TREE_VERSION: '18', FAKE_CLUSTER_VERSION: '19')
 
     expect(status).not_to be_success
     expect(output).to include('en retard sur la base')
