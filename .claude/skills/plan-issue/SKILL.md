@@ -5,7 +5,7 @@ description: Planifie une issue Linear d'OOTS-France contre le texte des TDD —
 
 # plan-issue
 
-Le mode plan du harnais produit de bons plans parce qu'il impose un ordre — comprendre, concevoir, **revoir**, écrire, faire approuver — et interdit d'écrire quoi que ce soit d'autre que le plan tant qu'il n'est pas approuvé. Ce skill reprend ces cinq phases et change deux choses : **la source n'est pas le code, ce sont les TDD**, une spécification publiée qui fixe le nom des éléments, leur cardinalité, l'ordre des slots, le libellé des exceptions — le dépôt, lui, peut se tromper, et l'a déjà fait ; et **l'accord ne passe pas par `ExitPlanMode`**, qui attend un utilisateur assis dans *ta* session — la phase 5 obtient le même accord autrement.
+Le mode plan du harnais produit de bons plans parce qu'il impose un ordre — comprendre, concevoir, **revoir**, écrire, faire approuver — et interdit d'écrire quoi que ce soit d'autre que le plan tant qu'il n'est pas approuvé. Ce skill reprend ces cinq phases et change deux choses : **la source est les TDD, pas le code** : une spécification publiée fixe le nom des éléments, leur cardinalité, l'ordre des slots, le libellé des exceptions, et le dépôt peut se tromper, il l'a déjà fait. Et **l'accord ne passe pas par `ExitPlanMode`**, qui suppose un utilisateur dans *ta* session : la phase 5 le demande autrement.
 
 ## Ce que ce skill n'est pas
 
@@ -18,7 +18,7 @@ Le mode plan du harnais produit de bons plans parce qu'il impose un ordre — co
 - **Un ticket Linear** (`OOTS-<n>`). Sans ticket, en créer un : un plan sans ticket ne se suit nulle part. Son projet est celui du chantier en cours, s'il en sort ; sinon le chantier vivant — ni `Completed` ni `Canceled` — dont la description revendique le sujet ; sinon **aucun projet**, et le plan le dit. « Reboot OOTS-France » ne prend que l'infrastructure et l'exploitation, jamais ce qu'on n'a pas su classer.
 - **Un arbre où travailler**, sur une branche partant d'un `main` à jour — un worktree, selon `CLAUDE.md` § Working in parallel with worktrees. Planifier contre un `main` d'il y a une semaine, c'est planifier contre un code qui a bougé.
 - **Le ticket passe `In Progress`** (`save_issue`) **avant** de planifier : un ticket resté sur `Backlog` laisse croire que personne n'y touche. Un statut ne recule jamais ([`spec-nerd/statuts.md`](../../agents/spec-nerd/statuts.md)).
-- **Le fichier de plan existe dès la phase 1**, à `.claude/plans/AAAA-MM-JJ-oots-<n>-<sujet>.md` du checkout principal — en chemin absolu depuis un worktree, `dirname "$(git rev-parse --git-common-dir)"` le donne, `.claude/plans/` étant git-ignored et donc absent des worktrees —, et se remplit à mesure. Un plan rédigé d'un bloc à la fin est un plan qu'on rationalise ; un plan écrit au fil des lectures garde la trace de ce qui a tranché quoi.
+- **Le fichier de plan existe dès la phase 1**, à `.claude/plans/AAAA-MM-JJ-oots-<n>-<sujet>.md` du checkout principal — en chemin absolu depuis un worktree, `dirname "$(git rev-parse --git-common-dir)"` le donne, `.claude/plans/` étant git-ignored et donc absent des worktrees —, et se remplit à mesure. Écris-le au fil des lectures : rédigé d'un bloc à la fin, il justifie après coup, alors qu'écrit en chemin il garde la trace de ce qui a tranché quoi.
 
 ## Phase 1 — Comprendre
 
@@ -29,7 +29,7 @@ Objectif : comprendre ce qui est demandé, et ce que la spécification en dit. D
 3. **La documentation du dépôt** : `CLAUDE.md`, `docs/glossaire.md` pour un terme, et le document propriétaire du sujet d'après le tableau « Documentation: one fact, one place » de `CLAUDE.md`. Pour une dépendance (Domibus, eDelivery, un annuaire de la Commission), sa doc publiée, puis sa source.
 4. **Le code et ses specs.** Cherche **activement ce qui se réutilise** — un interactor, un parser, un value object, une fabrique de specs, un composant — plutôt que de proposer du neuf là où il y a déjà de quoi faire. Note le chemin de chaque chose retenue : le plan les citera. Quand l'exploration est large, [`exploration.md`](exploration.md) dit comment la déléguer.
 
-Le test qui départage une question d'un arbitrage : **si la réponse pourrait exister dans un chapitre, ce n'est pas un arbitrage, c'est une lecture que tu n'as pas faite.** Et la lecture ne s'arrête pas au plan : **rouvre le chapitre pendant l'implémentation**, chaque fois qu'une question n'a pas sa réponse dans le code.
+Le test qui départage une question d'un arbitrage : **si la réponse peut se trouver dans un chapitre, ce n'est pas un arbitrage : lis le chapitre.** Et la lecture ne s'arrête pas au plan : **rouvre le chapitre pendant l'implémentation**, chaque fois qu'une question n'a pas sa réponse dans le code.
 
 ## Phase 2 — Concevoir
 
@@ -41,7 +41,7 @@ La règle de périmètre est celle de `CLAUDE.md` § This repository implements 
 
 ## Phase 3 — Revoir
 
-C'est la phase qu'on saute et qui fait la différence.
+Ne saute pas cette phase : c'est elle qui attrape les erreurs de conception.
 
 1. **Relis les fichiers critiques** repérés en phase 1 — pas les extraits, les fichiers. Une approche conçue sur un `grep` casse sur ce que le `grep` n'a pas montré.
 2. **Vérifie que le plan répond au ticket**, et pas à la question voisine que l'exploration a rendue plus intéressante.
@@ -54,14 +54,14 @@ Le fichier se complète selon [`gabarit-de-plan.md`](gabarit-de-plan.md) — un 
 
 ## Phase 5 — Faire approuver, s'il y a lieu
 
-**L'approbation n'est pas due d'office.** Avant de la demander, pose-toi la question qui décide s'il y a lieu :
+**Ne demande l'approbation que s'il reste une question.** Avant de la demander, pose-toi la question qui décide s'il y a lieu :
 
 > Reste-t-il, dans ce plan, une question dont la réponse n'est pas dans les TDD ?
 
 - **Non — ne demande rien, enchaîne.** Un plan que la spécification dicte de bout en bout n'a pas d'arbitrage à recevoir : faire relire un texte qu'on n'a pas le droit de contredire ne fait perdre du temps qu'à celui qui le relit. Dis-le quand même en une ligne — « je pars sur X, tout est dicté par le chapitre 4.2, le plan est là » — pour que l'autre puisse dire le contraire s'il le veut.
 - **Oui — soumets et arrête-toi**, selon [`soumettre.md`](soumettre.md) : toutes les questions d'un coup, et rien du code ne s'écrit avant la réponse.
 
-Le « non » se mérite, et trois choses le disqualifient : **une réponse crue plutôt que lue** — le test n'est pas « les TDD répondent sans doute », c'est « j'ai ouvert le chapitre et il répond » ; **un « je suppose », un « sans doute », un « à confirmer »** dans le plan — chacun est une question qui n'a pas dit son nom ; **un écran** — ce que la console d'exploitation montre, dans quel ordre, sous quels mots, n'est dicté par aucun chapitre.
+Ne réponds « non » que si aucune de ces trois choses n'est là : **une réponse crue plutôt que lue** — le test n'est pas « les TDD répondent sans doute », c'est « j'ai ouvert le chapitre et il répond » ; **un « je suppose », un « sans doute », un « à confirmer »** dans le plan — chacun est une question qui n'a pas dit son nom ; **un écran** — ce que la console d'exploitation montre, dans quel ordre, sous quels mots, n'est dicté par aucun chapitre.
 
 ## Après l'accord
 
@@ -71,5 +71,5 @@ Le « non » se mérite, et trois choses le disqualifient : **une réponse crue 
 
 ## Garde-fous
 
-- **Ne fais pas dire au chapitre ce qu'il ne dit pas pour t'épargner l'attente** : le doute qui tient après relecture est un vrai doute.
-- **N'énumère pas.** Un plan qui liste soixante fichiers et leurs numéros de ligne n'est plus lu ; il est approuvé sans l'être.
+- **Ne prête pas au chapitre ce qu'il ne dit pas pour éviter d'attendre** : un doute qui subsiste après relecture est réel.
+- **Ne liste pas tous les fichiers.** Un plan de soixante fichiers et de leurs numéros de ligne n'est pas lu, donc il est approuvé sans être relu.
