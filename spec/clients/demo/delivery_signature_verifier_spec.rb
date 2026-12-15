@@ -16,36 +16,36 @@ RSpec.describe Demo::DeliverySignatureVerifier do
 
   it 'answers the payload of a delivery OOTS-France signed' do
     expect(check(DeliverySignature.new.call('octets', exchange)))
-      .to include('echange' => exchange.exchange_id, 'empreinte' => DeliverySignature.digest('octets'))
+      .to include('exchange' => exchange.exchange_id, 'digest' => DeliverySignature.digest('octets'))
   end
 
   # Each claim that differs is named, so that the log tells a body altered on
   # the way from a delivery replayed under another exchange.
   it 'names the claims that differ from the delivery received' do
     expect { check(DeliverySignature.new.call('autres octets', exchange), conversation_id: 'autre') }
-      .to raise_error(described_class::Refused, /empreinte, conversation/)
+      .to raise_error(described_class::Refused, /digest, conversation/)
   end
 
   # This side's to fix, and not the sender's fault.
   it 'says a published key the gem cannot build is an unusable key set' do
-    stub_request(:get, "#{Settings.oots_france_url}/auth/cles_publiques")
+    stub_request(:get, "#{Settings.oots_france_url}/auth/public_keys")
       .to_return(body: { keys: [{ use: 'sig', kty: 'EC', crv: 'P-256', x: 'pas-du-base64-!!', y: 'y' }] }.to_json)
 
-    expect { check(DeliverySignature.new.call('octets', exchange)) }.to raise_error(UnusableKeySetError, /cles_publiques/)
+    expect { check(DeliverySignature.new.call('octets', exchange)) }.to raise_error(UnusableKeySetError, /public_keys/)
   end
 
   # The signature is read against the keys published under `use: sig` alone.
   it 'refuses a signature naming the key published to encrypt for' do
     enc_kid = PublicKeySet.new(JWT::JWK.new(oots_france_key).export).kid
 
-    expect { check(JWT.encode({ 'echange' => 'x' }, signing_key, 'ES256', kid: enc_kid)) }
+    expect { check(JWT.encode({ 'exchange' => 'x' }, signing_key, 'ES256', kid: enc_kid)) }
       .to raise_error(described_class::Refused)
   end
 
   # The algorithm is fixed by the verifier, never read from the token.
   it 'refuses a token announcing no signature algorithm at all' do
-    unsigned = JWT.encode({ 'echange' => exchange.exchange_id, 'conversation' => exchange.conversation_id,
-                            'empreinte' => DeliverySignature.digest('octets') }, nil, 'none', kid:)
+    unsigned = JWT.encode({ 'exchange' => exchange.exchange_id, 'conversation' => exchange.conversation_id,
+                            'digest' => DeliverySignature.digest('octets') }, nil, 'none', kid:)
 
     expect { check(unsigned) }.to raise_error(described_class::Refused)
   end

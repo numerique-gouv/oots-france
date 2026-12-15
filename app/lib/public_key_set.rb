@@ -1,8 +1,8 @@
 # A key set this deployment publishes, so that a correspondent can encrypt for
 # it — or check what it signed. Three routes serve them:
-# `/auth/cles_publiques` the key a French service provider encrypts for and the
+# `/auth/public_keys` the key a French service provider encrypts for and the
 # one the delivery of its evidence is signed with, `/demo/franceconnect/cles_publiques`
-# the key FranceConnect+ encrypts for, and `/demo/auth/cles_publiques` the key
+# the key FranceConnect+ encrypts for, and `/demo/auth/public_keys` the key
 # the demonstration procedure signs its beneficiary token with. Which key is a
 # question for the caller; this class is given one, and told what it is for —
 # `PublicKeySet.document` gathers several into one set.

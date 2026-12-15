@@ -171,7 +171,7 @@ RSpec.describe 'Accueil' do
       )
       expect(steps[3]).not_to include('chiffrée et signée avec vos clés', 'retour')
       expect(steps[1]).to include('FranceConnect+', 'eIDAS')
-      expect(response.body).not_to include('/api/v1/', '/auth/cles_publiques')
+      expect(response.body).not_to include('/api/v1/', '/auth/public_keys')
     end
 
     # OOTS-347, CA10; OOTS-353, CA7

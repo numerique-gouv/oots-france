@@ -49,7 +49,7 @@ app.post('/oots/document', limiteDeRemises, oots.reception(async ({ reference, e
   joindre(reference, { echange, conversation, format, empreinte: empreinteDe(contenu) })
 }))
 
-// 4. La soumission du dossier, qui porte dans `oots_echange` l'échange de chaque
+// 4. La soumission du dossier, qui porte dans `oots_exchange` l'échange de chaque
 // justificatif demandé. OOTS-France garde chaque justificatif vingt-quatre
 // heures, envoyé ou non : le serveur relit l'état, vérifie que l'échange est
 // celui du dossier de la session, et récupère le justificatif quand l'état porte
@@ -59,7 +59,7 @@ app.post('/dossier', express.json(), async (req, res) => {
   const courante = session(req)
   if (!courante) return res.sendStatus(401)
 
-  for (const echange of [req.body?.oots_echange].flat().filter((valeur) => typeof valeur === 'string' && valeur !== '')) {
+  for (const echange of [req.body?.oots_exchange].flat().filter((valeur) => typeof valeur === 'string' && valeur !== '')) {
     try {
       const etat = await oots.etat(echange)
       if (etat.reference !== courante.reference) return res.sendStatus(403)

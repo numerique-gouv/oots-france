@@ -17,7 +17,7 @@ class FakePortalController < ApplicationController
 
   # What the page reads of its address, which the move to the loop address
   # keeps.
-  CARRIED = %w[demarche lang oots_echange].freeze
+  CARRIED = %w[procedure lang oots_exchange].freeze
 
   layout false
 
@@ -35,7 +35,7 @@ class FakePortalController < ApplicationController
     return redirect_to(loop_address, allow_other_host: true) if request.host == 'localhost'
 
     cookies[SESSION] = { value: '1', httponly: true, same_site: :lax }
-    @procedure_code = params[:demarche].to_s.presence_in(ProcedureCode::ADMITTED) || 'T1'
+    @procedure_code = params[:procedure].to_s.presence_in(ProcedureCode::ADMITTED) || 'T1'
     @language = params[:lang].to_s.presence_in(%w[fr en])
   end
 
@@ -46,8 +46,8 @@ class FakePortalController < ApplicationController
   end
 
   # What the form sent, which the page lists.
-  helper_method def submitted = request.query_parameters.except('demarche', 'lang')
+  helper_method def submitted = request.query_parameters.except('procedure', 'lang')
 
   # What the portal resumes the card on, which a return or the form gave back.
-  helper_method def exchanges = params[:oots_echange].to_s
+  helper_method def exchanges = params[:oots_exchange].to_s
 end

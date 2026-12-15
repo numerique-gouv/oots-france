@@ -9,7 +9,7 @@ RSpec.describe Demo::Journey do
 
   describe '.opened' do
     # OOTS-395: the conversation is OOTS-France's to name, the request card
-    # sending no `idConversation`.
+    # sending no `conversationId`.
     it 'names the journey, and no conversation' do
       expect(journey.attributes).to eq('id' => '11111111-0000-4000-8000-000000000001',
         'specification' => EdmSpecification::V1_2, 'procedure_code' => '00')

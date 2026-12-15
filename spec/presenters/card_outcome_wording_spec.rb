@@ -5,7 +5,7 @@ RSpec.describe CardOutcomeWording do
 
   let(:request) { Card::Request.new(exchange_id: 'echange-1') }
   let(:answer) { Demo::ContractAnswer.new(status: 200, payload:) }
-  let(:payload) { { 'statut' => 'sent' } }
+  let(:payload) { { 'status' => 'sent' } }
 
   describe '#outcome' do
     # On a request with no `created_at`, which is one this register has not
@@ -15,7 +15,7 @@ RSpec.describe CardOutcomeWording do
     end
 
     it 'is a refusal when the exchange failed' do
-      payload.merge!('statut' => 'failed', 'codeErreur' => 'EDM:ERR:0004')
+      payload.merge!('status' => 'failed', 'edmErrorCode' => 'EDM:ERR:0004')
 
       expect(wording.outcome).to eq(:refused)
     end
@@ -23,7 +23,7 @@ RSpec.describe CardOutcomeWording do
     # Chapter 4.10 §4.2, informative: no administration refused, the use of
     # OOTS is impossible.
     it 'is an unavailability when the exchange failed with no code' do
-      payload['statut'] = 'failed'
+      payload['status'] = 'failed'
 
       expect(wording.outcome).to eq(:unavailable)
     end
@@ -31,7 +31,7 @@ RSpec.describe CardOutcomeWording do
     # Chapter 4.10 §2.1: the portal tells the user, and does not wait for the
     # screen's deadline to do so.
     it 'is a refusal, at once, when no evidence matched' do
-      payload['statut'] = 'unmatched'
+      payload['status'] = 'unmatched'
 
       expect(wording.outcome).to eq(:refused)
     end
@@ -39,7 +39,7 @@ RSpec.describe CardOutcomeWording do
     # Chapter 4.9 §1: a user deciding not to use the evidence is answered an
     # empty list, which the contract says as `declined`.
     it 'says the user declined the document on the preview space' do
-      payload['statut'] = 'declined'
+      payload['status'] = 'declined'
 
       expect(wording.outcome).to eq(:declined)
     end
@@ -50,13 +50,13 @@ RSpec.describe CardOutcomeWording do
       before { request.preview_address = 'https://ap.example/preview' }
 
       it 'stands while the user has not come back' do
-        payload['statut'] = 'pending'
+        payload['status'] = 'pending'
 
         expect(wording.outcome).to eq(:preview)
       end
 
       it 'stands on a confirmation that has just been made, the state still awaiting it' do
-        payload['statut'] = 'preview_required'
+        payload['status'] = 'preview_required'
 
         expect(wording.outcome).to eq(:preview)
       end
@@ -69,19 +69,19 @@ RSpec.describe CardOutcomeWording do
 
       # A second exchange may settle without the user coming back.
       it 'leaves as soon as the second exchange failed' do
-        payload.merge!('statut' => 'failed', 'codeErreur' => 'EDM:ERR:0004')
+        payload.merge!('status' => 'failed', 'edmErrorCode' => 'EDM:ERR:0004')
 
         expect(wording.outcome).to eq(:refused)
       end
 
       it 'leaves as soon as the second request could not be delivered' do
-        payload['statut'] = 'failed'
+        payload['status'] = 'failed'
 
         expect(wording.outcome).to eq(:unavailable)
       end
 
       it 'leaves as soon as the user declined' do
-        payload['statut'] = 'declined'
+        payload['status'] = 'declined'
 
         expect(wording.outcome).to eq(:declined)
       end
@@ -109,7 +109,7 @@ RSpec.describe CardOutcomeWording do
     end
 
     it 'says a confirmation that failed' do
-      payload['statut'] = 'preview_required'
+      payload['status'] = 'preview_required'
       wording = described_class.new(answer:, request:,
         unconfirmed: { key: :demo_preview_unconfirmed, errors: ['adresse refusée'] })
 
@@ -118,7 +118,7 @@ RSpec.describe CardOutcomeWording do
 
     # The card never holds the document: the state says it was delivered.
     it 'is delivered when the state says so' do
-      payload['statut'] = 'delivered'
+      payload['status'] = 'delivered'
 
       expect(wording.outcome).to eq(:delivered)
     end
@@ -126,13 +126,13 @@ RSpec.describe CardOutcomeWording do
     # Chapter 4.4 §3.3.2: the Unavailable Response settles the exchange, and the
     # portal « has an obligation to inform the user accordingly ».
     it 'is an announcement when the provider deferred the evidence' do
-      payload['statut'] = 'deferred'
+      payload['status'] = 'deferred'
 
       expect(wording.outcome).to eq(:deferred)
     end
 
     it 'reads a state it has nothing to say about as waiting' do
-      payload['statut'] = 'sent'
+      payload['status'] = 'sent'
 
       expect(wording.outcome).to eq(:pending)
     end
@@ -161,7 +161,7 @@ RSpec.describe CardOutcomeWording do
       # A delivery settles it whatever the clock says: an answer that arrived
       # is not a wait that ran out.
       it 'never gives up on a request the document has come back on' do
-        payload['statut'] = 'delivered'
+        payload['status'] = 'delivered'
 
         expect(wording.outcome).to eq(:delivered)
       end
@@ -169,26 +169,26 @@ RSpec.describe CardOutcomeWording do
       # A refusal is what happened, and saying the screen ran out of patience
       # instead would send the reader looking for an answer that was given.
       it 'leaves a refusal a refusal' do
-        payload.merge!('statut' => 'failed', 'codeErreur' => 'EDM:ERR:0004')
+        payload.merge!('status' => 'failed', 'edmErrorCode' => 'EDM:ERR:0004')
 
         expect(wording.outcome).to eq(:refused)
       end
 
       it 'leaves a failure of OOTS a failure of OOTS' do
-        payload['statut'] = 'failed'
+        payload['status'] = 'failed'
 
         expect(wording.outcome).to eq(:unavailable)
       end
 
       it 'leaves an answer that no evidence matches a refusal' do
-        payload['statut'] = 'unmatched'
+        payload['status'] = 'unmatched'
 
         expect(wording.outcome).to eq(:refused)
       end
 
       # The provider answered: the screen has nothing left to wait for.
       it 'leaves an announcement an announcement' do
-        payload['statut'] = 'deferred'
+        payload['status'] = 'deferred'
 
         expect(wording.outcome).to eq(:deferred)
       end
@@ -208,7 +208,7 @@ RSpec.describe CardOutcomeWording do
         end
 
         it 'says an announcement received after the return' do
-          payload['statut'] = 'deferred'
+          payload['status'] = 'deferred'
 
           expect(wording.outcome).to eq(:deferred)
         end
@@ -230,7 +230,7 @@ RSpec.describe CardOutcomeWording do
     end
 
     it 'holds it once the document is in hand' do
-      payload['statut'] = 'delivered'
+      payload['status'] = 'delivered'
 
       expect(wording).to be_holds_country
     end
@@ -242,19 +242,19 @@ RSpec.describe CardOutcomeWording do
     end
 
     it 'lets it go once the correspondent refused' do
-      payload.merge!('statut' => 'failed', 'codeErreur' => 'EDM:ERR:0004')
+      payload.merge!('status' => 'failed', 'edmErrorCode' => 'EDM:ERR:0004')
 
       expect(wording).not_to be_holds_country
     end
 
     it 'lets it go once OOTS could not deliver the request' do
-      payload['statut'] = 'failed'
+      payload['status'] = 'failed'
 
       expect(wording).not_to be_holds_country
     end
 
     it 'lets it go once the provider announced the evidence for later' do
-      payload['statut'] = 'deferred'
+      payload['status'] = 'deferred'
 
       expect(wording).not_to be_holds_country
     end
@@ -273,18 +273,18 @@ RSpec.describe CardOutcomeWording do
   end
 
   # Chapter 4.5.2: `ResponseAvailableDateTime`, which the contract publishes
-  # as `dateDisponibilite`.
+  # as `responseAvailableAt`.
   describe '#announced_for' do
-    before { payload['statut'] = 'deferred' }
+    before { payload['status'] = 'deferred' }
 
     it 'keeps the offset the date was published with' do
-      payload['dateDisponibilite'] = '2026-10-23T14:05:00+02:00'
+      payload['responseAvailableAt'] = '2026-10-23T14:05:00+02:00'
 
       expect(wording.announced_for).to have_attributes(utc_offset: 7200, hour: 14, min: 5)
     end
 
     it 'reads a date in UTC as such' do
-      payload['dateDisponibilite'] = '2026-10-23T12:05:00Z'
+      payload['responseAvailableAt'] = '2026-10-23T12:05:00Z'
 
       expect(wording.announced_for.strftime('%H:%M %:z')).to eq('12:05 +00:00')
     end
@@ -295,7 +295,7 @@ RSpec.describe CardOutcomeWording do
     end
 
     it 'is nothing when the date cannot be read' do
-      payload['dateDisponibilite'] = 'demain'
+      payload['responseAvailableAt'] = 'demain'
 
       expect(wording.announced_for).to be_nil
     end

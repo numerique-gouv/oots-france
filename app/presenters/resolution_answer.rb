@@ -10,7 +10,7 @@
 # that language beside it.
 class ResolutionAnswer
   STATUSES = %i[requestable line_not_spoken unannounced_specification classification_required no_provider
-                directory_unanswered].freeze
+                directory_unanswered].index_with(&:to_s).freeze
 
   def initialize(procedure_code:, country_code:, requirements:, combinations:, outcomes:)
     @procedure_code = procedure_code
@@ -22,9 +22,9 @@ class ResolutionAnswer
 
   def to_h
     {
-      codeDemarche: @procedure_code,
-      codePays: @country_code,
-      exigences: @requirements.map { |requirement| requirement_entry(requirement) },
+      procedureCode: @procedure_code,
+      countryCode: @country_code,
+      requirements: @requirements.map { |requirement| requirement_entry(requirement) },
     }
   end
 
@@ -33,8 +33,8 @@ class ResolutionAnswer
   def requirement_entry(requirement)
     {
       id: requirement.id,
-      intitules: requirement.descriptions,
-      combinaisons: @combinations.fetch(requirement.id).map { |list| combination_entry(list) },
+      descriptions: requirement.descriptions,
+      evidenceTypeLists: @combinations.fetch(requirement.id).map { |list| combination_entry(list) },
     }
   end
 
@@ -44,8 +44,8 @@ class ResolutionAnswer
     outcome = @outcomes.fetch(type.id)
 
     {
-      id: type.id, intitule: type.label, langue: type.label_language,
-      statut: outcome.status.to_s,
+      id: type.id, label: type.label, language: type.label_language,
+      status: STATUSES.fetch(outcome.status),
       **provider_entry(outcome),
       **questions_entry(outcome),
     }
@@ -58,8 +58,8 @@ class ResolutionAnswer
     provider = outcome.provider
     return {} if provider.nil?
 
-    entry = { fournisseur: { nom: provider.label, langue: provider.label_language }, formats: outcome.formats }
-    entry[:lignesAnnoncees] = provider.access_point.conforms_to if outcome.line_not_spoken? || outcome.unannounced_specification?
+    entry = { provider: { name: provider.label, language: provider.label_language }, formats: outcome.formats }
+    entry[:announcedLines] = provider.access_point.conforms_to if outcome.line_not_spoken? || outcome.unannounced_specification?
     entry
   end
 
@@ -72,10 +72,10 @@ class ResolutionAnswer
   # Chapter 3.1.4 §4.4.3.3: a question is a `codelist`, a `string` or a
   # `boolean`, and the portal answers it under its identifier.
   def question_entry(question, values)
-    entry = { id: question.id, libelles: question.descriptions, type: question.type }
-    entry[:valeurs] = code_list(values[question.id]) if question.code_list?
+    entry = { id: question.id, descriptions: question.descriptions, type: question.type }
+    entry[:values] = code_list(values[question.id]) if question.code_list?
     entry
   end
 
-  def code_list(values) = values&.map { |name, code| { code:, libelle: name } }
+  def code_list(values) = values&.map { |name, code| { code:, label: name } }
 end

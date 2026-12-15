@@ -16,7 +16,7 @@ RSpec.describe CallToken do
 
   # RG10 of OOTS-349: the optional claim that narrows the token to one exchange.
   it 'hands back the exchange the token narrows itself to' do
-    expect(opener.open(call_token(echange: 'aaaaaaaa-0000-4000-8000-000000000001')).exchange_id)
+    expect(opener.open(call_token(exchange: 'aaaaaaaa-0000-4000-8000-000000000001')).exchange_id)
       .to eq('aaaaaaaa-0000-4000-8000-000000000001')
   end
 
@@ -26,7 +26,7 @@ RSpec.describe CallToken do
     end
 
     it 'admits only the exchange it is narrowed to' do
-      opened = opener.open(call_token(echange: 'le-premier'))
+      opened = opener.open(call_token(exchange: 'le-premier'))
 
       expect(opened).to be_admits('le-premier')
       expect(opened).not_to be_admits('le-second')
@@ -68,8 +68,8 @@ RSpec.describe CallToken do
     'without exp' => -> { call_token(exp: nil) },
     'expired' => -> { call_token(exp: 1.minute.ago.to_i) },
     'expiring in ten minutes' => -> { call_token(exp: 10.minutes.from_now.to_i) },
-    'narrowed to an exchange that is no string' => -> { call_token(echange: 42) },
-    'narrowed to an empty exchange' => -> { call_token(echange: '') },
+    'narrowed to an exchange that is no string' => -> { call_token(exchange: 42) },
+    'narrowed to an empty exchange' => -> { call_token(exchange: '') },
     'without iss' => -> { call_token(iss: nil) },
     'signed with another algorithm' => lambda {
       JWT.encode({ 'iss' => '00000000000002', 'aud' => Settings.oots_france_url, 'exp' => 4.minutes.from_now.to_i },

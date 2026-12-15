@@ -1,5 +1,5 @@
 module Demo
-  # The demonstration procedure calling `POST /api/v1/demandes` over HTTP,
+  # The demonstration procedure calling `POST /api/v1/evidence_requests` over HTTP,
   # exactly as the server of a French service provider would.
   #
   # Over HTTP and not through `EvidenceRequest::Fetch`, which sits one method
@@ -7,11 +7,11 @@ module Demo
   # something. Calling the organizer directly would exercise neither the token,
   # nor the key publication, nor the body a real caller has to get right.
   #
-  # `previsualisation` is never sent: absent, the preview is offered, and only
+  # `preview` is never sent: absent, the preview is offered, and only
   # « applicable Union or national law » exempts a procedure from it — the SDG
   # regulation, article 14(5) —, none exempting this one.
   class EvidenceRequestClient
-    PATH = '/api/v1/demandes'.freeze
+    PATH = '/api/v1/evidence_requests'.freeze
 
     def initialize(connection: Faraday.new)
       @connection = connection
@@ -40,13 +40,13 @@ module Demo
               requirement_id: nil, evidence_type_id: nil, specification: nil,
               outside_procedure: false, provider_classifications: {})
       response = connection.post("#{Settings.oots_france_url}#{PATH}", {
-        codeDemarche: procedure_code,
-        codePays: country_code,
-        idExigence: requirement_id,
-        idTypeJustificatif: evidence_type_id,
+        procedureCode: procedure_code,
+        countryCode: country_code,
+        requirementId: requirement_id,
+        evidenceTypeId: evidence_type_id,
         specification:,
-        exigenceHorsDemarche: (true if outside_procedure),
-        classificationFournisseur: provider_classifications.presence,
+        requirementOutsideProcedure: (true if outside_procedure),
+        providerClassification: provider_classifications.presence,
       }.compact.to_json, ContractHeaders.call(token))
 
       ContractAnswer.from(response, path: PATH)

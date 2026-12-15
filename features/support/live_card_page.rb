@@ -9,7 +9,7 @@
 # No Capybara server: the stack serves the page, at `OOTS_FRANCE_URL`, and the
 # card from the loop address beside it (`Demo::CardOrigin`).
 module LiveCardPage
-  CARD_FRAME = 'oots-justificatif iframe'.freeze
+  CARD_FRAME = 'oots-request-card iframe'.freeze
 
   # What the stack may take: the card reads the real directories, and the
   # correspondent answers over the real gateway.

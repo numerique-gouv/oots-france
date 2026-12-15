@@ -42,8 +42,8 @@ RSpec.describe 'Developers::Integrations' do
       expect(loader['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last))
       expect(stylesheet['href']).to end_with("/carte/#{Card::LoaderEndpoint::VERSIONS.last}/chargeur.css")
       expect(stylesheet['integrity']).to eq(Card::LoaderEndpoint.integrity(Card::LoaderEndpoint::VERSIONS.last, 'css'))
-      expect(example.at_css('oots-justificatif').attributes.keys).to eq(%w[demarche jeton])
-      expect(example.at_css('oots-justificatif input[type="file"]')).to be_present
+      expect(example.at_css('oots-request-card').attributes.keys).to eq(%w[demarche jeton])
+      expect(example.at_css('oots-request-card input[type="file"]')).to be_present
       expect(section('page').at_css('pre').text).to include('<noscript>')
     end
 
@@ -53,20 +53,20 @@ RSpec.describe 'Developers::Integrations' do
       expect(main_text).not_to include('pays=')
       expect(section('page').css('table code').map(&:text)).not_to include('pays')
       expect(section('page').text.squish).to include(
-        'dix secondes', 'script-src', 'style-src', 'frame-src', 'frame-ancestors', 'oots_echange'
+        'dix secondes', 'script-src', 'style-src', 'frame-src', 'frame-ancestors', 'oots_exchange'
       )
     end
 
     # CA3
     it 'gives the three events as optional' do
       expect(section('page').text.squish).to include('Facultatif : écouter les événements')
-      expect(section('page').css('pre').last.text).to include('oots:etat', 'oots:recu', 'oots:sans-document')
+      expect(section('page').css('pre').last.text).to include('oots:state', 'oots:received', 'oots:no-document')
     end
 
     # CA4
     it 'leads to the description of the contract rather than listing its fields' do
       expect(section('api').css('a').pluck('href')).to include(api_documentation_path)
-      expect(section('api').text).not_to include('codeDemarche', 'idExigence', 'idTypeJustificatif')
+      expect(section('api').text).not_to include('procedureCode', 'requirementId', 'evidenceTypeId')
     end
 
     # CA8
@@ -97,7 +97,7 @@ RSpec.describe 'Developers::Integrations' do
         "app.post('/oots/jeton'", 'echangeDuDossier(req.body.echange, courante.reference)',
         'if (lu.corps.reference !== reference) return { refus: 403 }'
       )
-      expect(server.text.squish).to include('jamais depuis la page', 'documentARetirerAvant')
+      expect(server.text.squish).to include('jamais depuis la page', 'heldUntil')
     end
 
     # CA14

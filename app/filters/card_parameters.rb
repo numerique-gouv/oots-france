@@ -3,7 +3,7 @@
 # would be a third-party one and blocked —, so what the user chose before the
 # request travels in the fields of its forms, and is read back here.
 #
-# `origine` and `page` are what the loader says of the portal's page: the
+# `origin` and `page` are what the loader says of the portal's page: the
 # origin the card answers and the page the user is brought back to. Both are
 # checked against the origins the registrations carrying the procedure
 # declare, before any of them is used.
@@ -11,44 +11,44 @@ class CardParameters
   LANGUAGES = %w[fr en].freeze
 
   # What every request of the card carries, whatever the user chose.
-  # `specification` and `exigenceHorsDemarche` are set by the demonstration
+  # `specification` and `requirementOutsideProcedure` are set by the demonstration
   # alone, as on the contract, which describes neither.
-  BASE = %i[demarche exigence origine page lang specification exigenceHorsDemarche].freeze
+  BASE = %i[procedure requirement origin page lang specification requirementOutsideProcedure].freeze
 
   # The texts of what the button carries, of the requirement and of each type.
-  NAMED_TEXTS = %w[exigence intitule langue combinaison].freeze
-  TYPE_TEXTS = %w[id intitule langue fournisseur fournisseurLangue].freeze
+  NAMED_TEXTS = %w[requirement label language evidence_type_list].freeze
+  TYPE_TEXTS = %w[id label language provider provider_language].freeze
 
   def initialize(params)
     @params = params
   end
 
-  def procedure_code = text(:demarche)
+  def procedure_code = text(:procedure)
 
-  def requirement_id = text(:exigence).presence
+  def requirement_id = text(:requirement).presence
 
   # The deployment's own country until the user picks another: the portal names
   # none (OOTS-351, decision of 2026-12-04).
-  def country_code = text(:pays).presence&.upcase || Declaration::COUNTRY
+  def country_code = text(:country).presence&.upcase || Declaration::COUNTRY
 
-  def combination_id = text(:combinaison).presence
+  def combination_id = text(:evidence_type_list).presence
 
-  def origin = text(:origine)
+  def origin = text(:origin)
 
   # The line the journey plays, or none: the contract then resolves each
   # provider in the line it announces.
   def specification = EdmSpecification.find(text(:specification))
 
-  def outside_procedure? = text(:exigenceHorsDemarche).present?
+  def outside_procedure? = text(:requirementOutsideProcedure).present?
 
   def page = text(:page)
 
   def language = LANGUAGES.include?(text(:lang)) ? text(:lang) : LANGUAGES.first
 
   # The user's answers, by evidence type identifier, then by question
-  # identifier — the shape `classificationFournisseur` has on the contract.
+  # identifier — the shape `providerClassification` has on the contract.
   def answers
-    given = params[:reponses]
+    given = params[:answers]
     return {} unless given.respond_to?(:to_unsafe_h)
 
     given.to_unsafe_h.filter_map { |type, asked| [type, given_answers(asked)] if type.present? }.to_h.compact_blank
@@ -62,10 +62,10 @@ class CardParameters
   def base = BASE.index_with { |name| text(name).presence }.compact
 
   # The exchanges a zone follows, which its reload resumes on.
-  def exchanges = text(:echange).presence
+  def exchanges = text(:exchange).presence
 
   # What a form of the card carries beside the field it is about.
-  def carried(**chosen) = base.merge(pays: country_code, combinaison: combination_id, **chosen).compact_blank
+  def carried(**chosen) = base.merge(country: country_code, evidence_type_list: combination_id, **chosen).compact_blank
 
   # What the button carries of what the card showed — the requirement, its
   # combination and each type with its provider —, as `BuildsRequestCards#named`
@@ -73,7 +73,7 @@ class CardParameters
   # whatever arrived: the memory stores it, and every later reading renders it.
   def named
     @named ||= begin
-      parsed = JSON.parse(text(:lignes))
+      parsed = JSON.parse(text(:lines))
       parsed.is_a?(Hash) ? named_shape(parsed) : {}
     rescue JSON::ParserError
       {}

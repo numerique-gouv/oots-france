@@ -14,8 +14,8 @@ RSpec.describe BeneficiaryToken do
   let(:fetcher) { instance_double(JwksFetcher, call: JWT::JWK::Set.new([JWT::JWK.new(signing_key).export])) }
 
   let(:claims) do
-    { 'niveauGarantie' => 'Substantial', 'nomUsage' => 'Dupont', 'prenom' => 'Sophie',
-      'dateNaissance' => '1965-11-25', 'iss' => requester.id, 'aud' => Settings.oots_france_url,
+    { 'levelOfAssurance' => 'Substantial', 'familyName' => 'Dupont', 'givenName' => 'Sophie',
+      'dateOfBirth' => '1965-11-25', 'iss' => requester.id, 'aud' => Settings.oots_france_url,
       'exp' => 4.minutes.from_now.to_i, 'jti' => 'f0c1e9a4-3c55-4d4c-9b1d-4a5c3c1d2e7f' }
   end
 
@@ -38,12 +38,12 @@ RSpec.describe BeneficiaryToken do
     end
 
     it 'refuses a token that declares none' do
-      expect { opener.open(encrypt(sign(claims.except('niveauGarantie')))) }
+      expect { opener.open(encrypt(sign(claims.except('levelOfAssurance')))) }
         .to raise_error(InvalidTokenError, /Le niveau de garantie/)
     end
 
     it 'refuses a level the code list does not publish, naming it and the three admitted' do
-      expect { opener.open(encrypt(sign(claims.merge('niveauGarantie' => 'Medium')))) }
+      expect { opener.open(encrypt(sign(claims.merge('levelOfAssurance' => 'Medium')))) }
         .to raise_error(InvalidTokenError, /Medium.*Low, Substantial, High/)
     end
   end
@@ -57,14 +57,14 @@ RSpec.describe BeneficiaryToken do
     end
 
     it 'carries the place of birth as it was written' do
-      opened = opener.open(encrypt(sign(claims.merge('lieuNaissance' => 'Aarhus')))).beneficiary
+      opened = opener.open(encrypt(sign(claims.merge('placeOfBirth' => 'Aarhus')))).beneficiary
 
       expect(opened.place_of_birth).to eq('Aarhus')
     end
 
     it 'writes the sex in the vocabulary of the code list' do
       written = %w[male female unspecified].map do |announced|
-        opener.open(encrypt(sign(claims.merge('sexe' => announced)))).beneficiary.gender
+        opener.open(encrypt(sign(claims.merge('gender' => announced)))).beneficiary.gender
       end
 
       expect(written).to eq(%w[Male Female Unspecified])
@@ -74,7 +74,7 @@ RSpec.describe BeneficiaryToken do
     # publish, and refused naming what the portal sent: `Other` in the message
     # would send whoever reads it looking for a value nobody wrote.
     it 'refuses a sex the code list does not publish, naming what was sent' do
-      expect { opener.open(encrypt(sign(claims.merge('sexe' => 'other')))) }
+      expect { opener.open(encrypt(sign(claims.merge('gender' => 'other')))) }
         .to raise_error(InvalidTokenError, /other.*male, female, unspecified/)
     end
 
@@ -82,12 +82,12 @@ RSpec.describe BeneficiaryToken do
     # what a correspondent may send us, this token for what France writes, and
     # chapter 2.1 puts what France writes in the eIDAS profile.
     it 'refuses a sex written in the numeric profile the portal never sends' do
-      expect { opener.open(encrypt(sign(claims.merge('sexe' => '2')))) }
+      expect { opener.open(encrypt(sign(claims.merge('gender' => '2')))) }
         .to raise_error(InvalidTokenError, /2.*male, female, unspecified/)
     end
 
     it 'refuses a sex the token carries empty' do
-      expect { opener.open(encrypt(sign(claims.merge('sexe' => '')))) }
+      expect { opener.open(encrypt(sign(claims.merge('gender' => '')))) }
         .to raise_error(InvalidTokenError)
     end
   end
@@ -97,13 +97,13 @@ RSpec.describe BeneficiaryToken do
   # the correspondent refuses.
   describe 'the eIDAS identifier' do
     it 'carries an identifier of the shape the rule imposes' do
-      opened = opener.open(encrypt(sign(claims.merge('identifiantEidas' => 'ES/AT/02635542Y')))).beneficiary
+      opened = opener.open(encrypt(sign(claims.merge('eidasIdentifier' => 'ES/AT/02635542Y')))).beneficiary
 
       expect(opened.eidas_identifier).to eq('ES/AT/02635542Y')
     end
 
     it 'refuses an identifier the rule would not admit' do
-      expect { opener.open(encrypt(sign(claims.merge('identifiantEidas' => '02635542Y')))) }
+      expect { opener.open(encrypt(sign(claims.merge('eidasIdentifier' => '02635542Y')))) }
         .to raise_error(InvalidTokenError, %r{PAYS/PAYS/IDENTIFIANT})
     end
   end

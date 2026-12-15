@@ -62,7 +62,7 @@ class FakeRequester
   # A fresh one at each call: the contract spends a token on the call it
   # carries, and refuses it on the next.
   def beneficiary_token(oots_france_url, claims, requester_id:)
-    key_set = JSON.parse(Faraday.get("#{oots_france_url}/auth/cles_publiques").body)
+    key_set = JSON.parse(Faraday.get("#{oots_france_url}/auth/public_keys").body)
     published = JWT::JWK.new(key_set['keys'].find { |key| key['use'] == 'enc' })
 
     signed = JWT.encode(claims.merge(usable_once(oots_france_url, requester_id)),
@@ -86,7 +86,7 @@ class FakeRequester
   end
 
   def mount
-    @server.mount_proc('/auth/cles_publiques') do |_request, response|
+    @server.mount_proc('/auth/public_keys') do |_request, response|
       response['Content-Type'] = 'application/json'
       response.body = { keys: [JWT::JWK.new(SIGNING_KEY).export] }.to_json
     end
@@ -104,7 +104,7 @@ class FakeRequester
   def take_delivery(request, response)
     delivery = Rack::Utils.parse_nested_query(request.query_string.to_s)
 
-    return response.status = 400 if delivery['echange'].to_s.empty?
+    return response.status = 400 if delivery['exchange'].to_s.empty?
 
     @received_evidence = request.body
     @received_media_type = request.content_type

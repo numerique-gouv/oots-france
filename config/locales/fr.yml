@@ -738,7 +738,7 @@ fr:
         no_origin: Aucune origine déclarée.
         no_delivery_url: >-
           Aucune : votre serveur retire chaque justificatif par GET
-          /api/v1/demandes/{echange}/document, dans les 24 heures.
+          /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.
         exempted: Dispensée de prévisualisation.
         offered: La prévisualisation est offerte à l'usager.
       edit:
@@ -758,7 +758,7 @@ fr:
             jeton d'appel.
           delivery_url: >-
             OOTS-France y pousse chaque justificatif, signé. Laissée vide, votre serveur retire chaque
-            justificatif par GET /api/v1/demandes/{echange}/document, dans les 24 heures.
+            justificatif par GET /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.
           preview_exemption_basis: Le texte de droit français qui la prévoit.
         exempt: Dispenser cette démarche de prévisualisation
         # Écrits pour l'agent ; l'exploitant lit en console ceux de
@@ -1049,7 +1049,7 @@ fr:
             Avec la carte, choisissez le type « FR - Test with preview, without reauthentication » :
             la prévisualisation s'ouvre sans que l'usager ait à se réidentifier.
           api_html: >-
-            Avec l'API seule, demandez un justificatif de test avec <code>previsualisation</code> à
+            Avec l'API seule, demandez un justificatif de test avec <code>preview</code> à
             <code>false</code>. Il faut d'abord déclarer, dans votre espace, une dispense de
             prévisualisation pour <code>00</code>, avec comme base légale le test du système.
           sandbox_html: >-
@@ -1139,7 +1139,7 @@ fr:
         flow:
           signed_in_html: >-
             L'usager, connecté avec FranceConnect+, arrive à l'étape des pièces justificatives.
-            Votre page contient la carte, <code>&lt;oots-justificatif&gt;</code>, autour de votre
+            Votre page contient la carte, <code>&lt;oots-request-card&gt;</code>, autour de votre
             champ de fichier.
           loader_html: >-
             Le chargeur la remplace par une iframe servie par OOTS-France, qui affiche la carte, et
@@ -1165,7 +1165,7 @@ fr:
             continue comme d'habitude.
         page:
           intro_html: >-
-            <code>&lt;oots-justificatif&gt;</code> est un élément HTML défini par le chargeur, servi
+            <code>&lt;oots-request-card&gt;</code> est un élément HTML défini par le chargeur, servi
             par OOTS-France. Il insère à sa place une iframe qui affiche la carte, et vous transmet
             ses événements. Aucun code de la carte ne s'exécute dans votre page.
           example: Votre page
@@ -1179,7 +1179,7 @@ fr:
             JavaScript, l'élément n'est jamais défini : c'est le même champ, placé dans un
             <code>&lt;noscript&gt;</code> à côté, qui prend le relais.
           exchanges_html: >-
-            La carte ajoute au formulaire un champ caché <code>oots_echange</code>, qui contient les
+            La carte ajoute au formulaire un champ caché <code>oots_exchange</code>, qui contient les
             identifiants des échanges en cours, séparés par une espace. Votre serveur le lit à la
             soumission.
           attributes:
@@ -1190,14 +1190,14 @@ fr:
               meaning: Description
             "yes": oui
             "no": non
-            demarche_html: Le code de la démarche, parmi ceux de votre inscription.
-            jeton_html: L'adresse de votre route de jeton, appelée par le chargeur avec le cookie de session.
-            exigence_html: >-
+            procedure_html: Le code de la démarche, parmi ceux de votre inscription.
+            token_route_html: L'adresse de votre route de jeton, appelée par le chargeur avec le cookie de session.
+            requirement_html: >-
               L'exigence à prouver, telle que publiée par l'Evidence Broker. Par défaut, la première
               de la démarche. Une carte par exigence.
             lang_html: <code>fr</code> ou <code>en</code>. Par défaut, la langue de la page.
-            echange_html: >-
-              La valeur de <code>oots_echange</code>, à renvoyer à la carte pour qu'elle retrouve
+            exchange_html: >-
+              La valeur de <code>oots_exchange</code>, à renvoyer à la carte pour qu'elle retrouve
               l'état de ses demandes.
           policy_html: >-
             Si votre page définit une politique de sécurité du contenu (CSP), autorisez l'origine
@@ -1272,9 +1272,9 @@ fr:
             body_html: >-
               OOTS-France conserve le justificatif chiffré pendant 24 heures après son arrivée, qu'il
               vous ait été envoyé ou non, et le renvoie à chaque appel jusqu'à cette échéance ; l'état
-              de l'échange l'indique dans <code>documentARetirerAvant</code>. Sans adresse de
+              de l'échange l'indique dans <code>heldUntil</code>. Sans adresse de
               réception, ou si l'envoi a échoué, votre serveur le récupère à la soumission du
-              formulaire, jamais depuis la page : pour chaque échange de <code>oots_echange</code>, il
+              formulaire, jamais depuis la page : pour chaque échange de <code>oots_exchange</code>, il
               relit l'état, vérifie que l'échange appartient au dossier de la session, puis récupère
               le justificatif.
         kit:
@@ -1298,7 +1298,7 @@ fr:
           default_html: >-
             <strong>Par défaut, l'usager peut prévisualiser son justificatif.</strong> La requête
             l'indique avec <code>PossibilityForPreview</code>, obligatoire selon le %{request} ; le
-            contrat le met à vrai quand <code>previsualisation</code> est absent. L'administration
+            contrat le met à vrai quand <code>preview</code> est absent. L'administration
             qui détient le justificatif doit alors passer par son espace de prévisualisation avant
             de le transmettre (%{flow}).
           request: chapitre 4.5.1 §2.6
@@ -1309,7 +1309,7 @@ fr:
               Le %{request} n'autorise ce paramètre à faux que « <em lang="en">when such an
               exemption is required for the execution of the specific procedure</em> ». Une démarche
               concernée déclare sa dispense, avec sa base légale, dans l'espace du fournisseur de
-              service ; elle peut alors envoyer <code>previsualisation</code> à <code>false</code>.
+              service ; elle peut alors envoyer <code>preview</code> à <code>false</code>.
               Sans dispense déclarée, la demande est refusée avec
               <code>422 exemption_not_declared</code>. Même dispensée, la prévisualisation reste
               imposée par l'administration étrangère si l'identité ne correspond pas à une seule
@@ -1352,7 +1352,7 @@ fr:
               action: Proposer à l'usager votre champ de fichier habituel ; réessayer plus tard.
           body_html: >-
             Chaque erreur contient un <code>code</code> stable, sur lequel baser votre traitement, et
-            un message <code>erreur</code> destiné à vos logs. La %{description} les liste toutes,
+            un message <code>error</code> destiné à vos logs. La %{description} les liste toutes,
             route par route. Un échange peut aussi se terminer sans document : son état vaut alors
             <code>declined</code>, <code>unmatched</code>, <code>deferred</code> ou
             <code>failed</code>.
@@ -1885,12 +1885,12 @@ fr:
       # ni le chemin ni la requête de l'adresse.
       refused: "l'adresse de réception, sur %{host}, a répondu %{status}"
     jwks_fetcher:
-      # Le champ `erreur` d'une demande refusée sous
+      # Le champ `error` d'une demande refusée sous
       # `requester_keys_unreachable` quand l'hôte de l'adresse des clés est
       # interne.
       internal_host: "l'adresse des clés que l'inscription déclare désigne un hôte interne (%{host})"
     requester_key_set:
-      # Le champ `erreur` d'une demande refusée sous
+      # Le champ `error` d'une demande refusée sous
       # `requester_keys_unreachable`, selon ce que l'adresse des clés a rendu :
       # un corps qui n'est pas du JSON, un statut d'erreur (l'hôte et le
       # statut), ou rien (l'hôte et le texte de l'erreur de transport). Jamais
@@ -1899,7 +1899,7 @@ fr:
       refused: "l'adresse des clés que l'inscription déclare, sur %{host}, a répondu %{status}"
       unreachable: "l'adresse des clés que l'inscription déclare, sur %{host}, n'a pas répondu : %{error}"
     refuse_redirection:
-      # Motif d'une remise refusée, au journal applicatif, et champ `erreur`
+      # Motif d'une remise refusée, au journal applicatif, et champ `error`
       # d'une demande refusée sous `requester_keys_unreachable`, quand l'adresse
       # appelée répond une redirection : le statut seul, ni l'adresse ni le corps.
       redirected: "l'adresse a répondu %{status}, une redirection qu'OOTS-France ne suit pas"
@@ -1985,7 +1985,7 @@ fr:
     # demande : signé, non chiffré, sans bénéficiaire.
     call_token:
       claim_missing: "Le jeton d'appel ne porte pas de claim %{claim}."
-      exchange_unusable: "Le claim echange, facultatif, est l'identifiant non vide d'une demande."
+      exchange_unusable: "Le claim exchange, facultatif, est l'identifiant non vide d'une demande."
       invalid: "Jeton d'appel invalide : %{error}"
       long_lived: "Le jeton d'appel expire à plus de %{minutes} minutes : il est refusé."
     # Deux refus posés sur le document de découverte : ce dépôt appelle
@@ -2074,7 +2074,7 @@ fr:
       documents:
         refused: "Faux portail : remise refusée, signature invalide : %{error}"
     # Les phrases des refus du contrat requêteur que ni un interacteur ni un
-    # contrôle du corps ne dit : chacune voyage dans `erreur`, sous son `code`.
+    # contrôle du corps ne dit : chacune voyage dans `error`, sous son `code`.
     renders_contract_refusals:
       service_closed: Le requêtage n'est pas ouvert sur ce déploiement.
       unreadable_body: Le corps de la demande n'est pas un JSON lisible.
@@ -2089,7 +2089,7 @@ fr:
     # où les réponses sont nommées par type de justificatif puis par question.
     resolutions:
       too_many_requests: Trop d'appels à la résolution depuis cette adresse dans la minute ; réessayer après le délai que dit l'en-tête Retry-After
-      provider_classification_invalid: Chaque classificationFournisseur doit être nommée par l'identifiant d'un type de justificatif, puis par l'UUID de sa classification, et porter une valeur
+      provider_classification_invalid: Chaque providerClassification doit être nommée par l'identifiant d'un type de justificatif, puis par l'UUID de sa classification, et porter une valeur
     admin:
       demo:
         # Écrit dans le log : l'écran du choix de la démarche perd les pieds
@@ -3193,15 +3193,15 @@ fr:
     text_invalid: "Doit être une chaîne : %{names}"
     flag_invalid: "Doit valoir true ou false, en booléen JSON : %{names}"
     conversation_invalid: L'identifiant de conversation doit être un UUID
-    provider_classification_invalid: Chaque classificationFournisseur doit être nommée par l'UUID de sa classification et porter une valeur
+    provider_classification_invalid: Chaque providerClassification doit être nommée par l'UUID de sa classification et porter une valeur
     specification_invalid: "La version demandée doit être %{spoken}"
     format_invalid: "Le format demandé doit être l'un de %{spoken}"
-    # Une exigence demandée hors de sa démarche (`exigenceHorsDemarche`) : il
+    # Une exigence demandée hors de sa démarche (`requirementOutsideProcedure`) : il
     # n'y a rien d'où partir sans elle, et le code de démarche n'est plus
     # vérifié par l'Evidence Broker — R-EDM-REQ-C003 le borne à la liste
     # `Procedures` et à `00`.
     outside_procedure:
-      requirement_required: Une exigence demandée hors de sa démarche doit être nommée en idExigence
+      requirement_required: Une exigence demandée hors de sa démarche doit être nommée en requirementId
       procedure_invalid: Le code de démarche doit être un code de la liste Procedures, ou 00
   # La confirmation d'une prévisualisation qu'un correspondant demande, second
   # appel de l'interface requêteur.
@@ -3209,7 +3209,7 @@ fr:
     create:
       preview_not_awaited: Cet échange n'attend pas la confirmation d'une prévisualisation.
       resume_location_invalid: L'adresse de retour doit être une adresse absolue en https:// ou http://
-      provider_classifications_incomplete: Chaque classificationFournisseur de la première requête doit être redonnée
+      provider_classifications_incomplete: Chaque providerClassification de la première requête doit être redonnée
   # La page d'une erreur qu'aucune action n'a rendue elle-même, sur le modèle
   # « Pages d'erreur » du DSFR. Les pages 400 et 422 n'y ont pas de modèle :
   # leurs mots sont à nous, sur la forme du 404.
@@ -3326,7 +3326,7 @@ fr:
       fetch_providers:
         malformed_question: "Question du Data Service Directory non conforme, pas posée (%{id}) : %{errors}"
     # La lecture des annuaires avant toute demande : `not_in_procedure` part
-    # dans `erreur`, `unanswered` dans le log, la réponse ne disant que le
+    # dans `error`, `unanswered` dans le log, la réponse ne disant que le
     # statut du type.
     portal_resolution:
       fetch_requirements:
@@ -3396,7 +3396,7 @@ fr:
       # demandé au Data Service Directory.
       evidence_type_unchosen: Aucun type de justificatif choisi parmi ceux que le pays publie
       # Les trois refus du retrait d'un justificatif gardé, rendus au
-      # fournisseur de service dans le champ `erreur`.
+      # fournisseur de service dans le champ `error`.
       evidence_erased: >-
         Le justificatif est effacé : vingt-quatre heures ont passé depuis son arrivée, ou il ne se
         déchiffrait plus.
@@ -3570,11 +3570,11 @@ fr:
         unannounced: >-
           Le point d'accès %{access_point} annonce %{announced} ; la version demandée, %{requested},
           n'en est pas : la requête n'est pas émise.
-      # L'exigence que l'appelant a nommée en `idExigence` n'est aucune de celles
+      # L'exigence que l'appelant a nommée en `requirementId` n'est aucune de celles
       # que l'Evidence Broker publie pour cette démarche. Sans le pays : les
       # exigences d'une démarche se lisent dans notre propre juridiction
       # (`Declaration::COUNTRY`), jamais dans le pays
-      # interrogé, qui ne sert qu'à en peupler les types — nommer `codePays`
+      # interrogé, qui ne sert qu'à en peupler les types — nommer `countryCode`
       # ici enverrait l'appelant le corriger en vain.
       #
       # Le refus redit l'exigence : c'est la seule valeur que l'appelant puisse

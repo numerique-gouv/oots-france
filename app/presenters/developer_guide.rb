@@ -21,9 +21,9 @@ class DeveloperGuide
   REFUSALS = %i[invalid_token unknown_requester procedure_not_registered exemption_not_declared
                 unknown_evidence_type evidence_erased common_services_refused].freeze
 
-  ROUTES = { resolution: 'GET /api/v1/resolution', request: 'POST /api/v1/demandes',
-             state: 'GET /api/v1/demandes/{echange}', preview: 'POST /api/v1/demandes/{echange}/previsualisation',
-             document: 'GET /api/v1/demandes/{echange}/document', keys: 'GET /auth/cles_publiques' }.freeze
+  ROUTES = { resolution: 'GET /api/v1/resolution', request: 'POST /api/v1/evidence_requests',
+             state: 'GET /api/v1/evidence_requests/{exchange}', preview: 'POST /api/v1/evidence_requests/{exchange}/preview',
+             document: 'GET /api/v1/evidence_requests/{exchange}/document', keys: 'GET /auth/public_keys' }.freeze
 
   def address = Settings.oots_france_url
 
@@ -58,10 +58,10 @@ class DeveloperGuide
       </head>
 
       <form method="post" action="/dossier" enctype="multipart/form-data">
-        <oots-justificatif demarche="#{ProcedureCode::SYSTEM_CHECK}" jeton="/oots/jeton">
+        <oots-request-card demarche="#{ProcedureCode::SYSTEM_CHECK}" jeton="/oots/jeton">
           <label for="diplome">Diplôme</label>
           <input type="file" id="diplome" name="diplome">
-        </oots-justificatif>
+        </oots-request-card>
         <noscript>
           <label for="diplome-sans-script">Diplôme</label>
           <input type="file" id="diplome-sans-script" name="diplome">
@@ -73,15 +73,15 @@ class DeveloperGuide
 
   def events_example
     <<~JS
-      const carte = document.querySelector('oots-justificatif')
+      const carte = document.querySelector('oots-request-card')
 
-      carte.addEventListener('oots:etat', (evenement) => {
+      carte.addEventListener('oots:state', (evenement) => {
         // { echange, statut }, à chaque changement d'état
       })
-      carte.addEventListener('oots:recu', (evenement) => {
+      carte.addEventListener('oots:received', (evenement) => {
         // { echange, conversation, format }
       })
-      carte.addEventListener('oots:sans-document', (evenement) => {
+      carte.addEventListener('oots:no-document', (evenement) => {
         // { statut } : declined, unmatched, deferred, failed ou indisponible
       })
     JS

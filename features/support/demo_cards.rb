@@ -8,7 +8,7 @@
 # boundary, and the resolution is left to reach this application, which answers
 # it from the doubled directories.
 module DemoCards
-  CARD_FRAME = 'oots-justificatif iframe'.freeze
+  CARD_FRAME = 'oots-request-card iframe'.freeze
 
   def demo_url = page.server.base_url.sub(Demo::CardOrigin::LOOP, Demo::CardOrigin::LOCAL)
 
@@ -67,23 +67,23 @@ module DemoCards
 
   def stub_evidence_request_for(uuid, exchange_id)
     answered_demand(stub_request(:post, "#{Settings.oots_france_url}#{DemoContractStubs::PATH}")
-      .with(body: hash_including('idExigence' => requirement_uri(uuid))),
-      status: 202, body: { echange: exchange_id, conversation: DemoContractStubs::ACCEPTED_CONVERSATION,
-                           statut: 'pending' }.to_json)
+      .with(body: hash_including('requirementId' => requirement_uri(uuid))),
+      status: 202, body: { exchange: exchange_id, conversation: DemoContractStubs::ACCEPTED_CONVERSATION,
+                           status: 'pending' }.to_json)
   end
 
   def stub_evidence_request_for_type(evidence_type_id, exchange_id, status: 202, error: nil)
-    body = status == 202 ? { echange: exchange_id, conversation: DemoContractStubs::ACCEPTED_CONVERSATION, statut: 'pending' } : { erreur: error }
+    body = status == 202 ? { exchange: exchange_id, conversation: DemoContractStubs::ACCEPTED_CONVERSATION, status: 'pending' } : { error: error }
 
     answered_demand(stub_request(:post, "#{Settings.oots_france_url}#{DemoContractStubs::PATH}")
-      .with(body: hash_including('idTypeJustificatif' => evidence_type_id)), status:, body: body.to_json)
+      .with(body: hash_including('evidenceTypeId' => evidence_type_id)), status:, body: body.to_json)
   end
 
-  def stub_exchange_state(exchange_id = accepted_body.fetch(:echange), status: 200, **state)
+  def stub_exchange_state(exchange_id = accepted_body.fetch(:exchange), http_status: 200, **state)
     references = sealed_references
     stub_request(:get, "#{Settings.oots_france_url}#{DemoContractStubs::PATH}/#{exchange_id}").to_return do
-      { status:, headers: { 'Content-Type' => 'application/json' },
-        body: { echange: exchange_id, conversation: accepted_body.fetch(:conversation),
+      { status: http_status, headers: { 'Content-Type' => 'application/json' },
+        body: { exchange: exchange_id, conversation: accepted_body.fetch(:conversation),
                 reference: references[exchange_id] }.compact.merge(state).to_json }
     end
   end
@@ -94,7 +94,7 @@ module DemoCards
     references = sealed_references
     key = oots_france_key
     stub.to_return do |request|
-      exchange_id = JSON.parse(body)['echange']
+      exchange_id = JSON.parse(body)['exchange']
       references[exchange_id] = sealed_reference(request, key) if exchange_id
       { status:, body:, headers: { 'Content-Type' => 'application/json' } }
     end

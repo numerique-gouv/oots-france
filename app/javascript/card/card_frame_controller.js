@@ -31,13 +31,13 @@ export default class extends Controller {
     // The content and not the body: the DSFR stretches the body over the
     // frame, whose height is what is being set.
     const content = this.element.querySelector('main')
-    this.resizing = new ResizeObserver(() => this.post({ type: 'oots:hauteur', hauteur: this.height(content) }))
+    this.resizing = new ResizeObserver(() => this.post({ type: 'oots:height', height: this.height(content) }))
     this.resizing.observe(content)
     this.watching = new MutationObserver(() => this.report())
     this.watching.observe(this.element, { subtree: true, childList: true, attributes: true,
       attributeFilter: ['data-state', 'data-status', 'data-issue', 'data-exchange', 'data-card-issue'] })
 
-    this.post({ type: 'oots:pret' })
+    this.post({ type: 'oots:ready' })
     this.report()
     if (this.hasResumedTarget) this.resume()
   }
@@ -63,7 +63,7 @@ export default class extends Controller {
         this.settle(id, null)
       }, TOKEN_DEADLINE)
       this.waiting.set(id, (token) => { clearTimeout(timer); resolve(token) })
-      this.post(exchange ? { type: 'oots:jeton', id, echange: exchange } : { type: 'oots:jeton', id })
+      this.post(exchange ? { type: 'oots:token', id, exchange } : { type: 'oots:token', id })
     })
   }
 
@@ -84,7 +84,7 @@ export default class extends Controller {
     if (event.source !== window.parent || event.origin !== this.originValue) return
 
     const message = event.data || {}
-    if (message.type === 'oots:jeton') this.settle(message.id, typeof message.jeton === 'string' ? message.jeton : null)
+    if (message.type === 'oots:token') this.settle(message.id, typeof message.token === 'string' ? message.token : null)
   }
 
   settle(id, token) {
@@ -102,7 +102,7 @@ export default class extends Controller {
 
     this.callTokens(exchanges).then((tokens) => {
       const body = this.carriedForm()
-      tokens.forEach(([exchange, token]) => body.set(`jetons[${exchange}]`, token))
+      tokens.forEach(([exchange, token]) => body.set(`tokens[${exchange}]`, token))
 
       return fetch(this.resumeUrlValue, { method: 'POST', body, headers: { 'Accept': 'text/html' } })
     }).then((response) => {
@@ -113,7 +113,7 @@ export default class extends Controller {
       console.error(error)
       this.resumedTarget.hidden = true
       this.resumeFailureTarget.hidden = false
-      this.resumeFailureTarget.dataset.cardIssue = 'indisponible'
+      this.resumeFailureTarget.dataset.cardIssue = 'unavailable'
     })
   }
 
@@ -123,8 +123,8 @@ export default class extends Controller {
     const followed = blocks.filter((block) => block.dataset.exchange)
     const issues = blocks.map((block) => block.dataset.issue).filter(Boolean)
     const state = {
-      echanges: followed.map((block) => block.dataset.exchange),
-      blocs: followed.map((block) => ({ echange: block.dataset.exchange, statut: block.dataset.status || null,
+      exchanges: followed.map((block) => block.dataset.exchange),
+      blocks: followed.map((block) => ({ exchange: block.dataset.exchange, status: block.dataset.status || null,
         conversation: block.dataset.conversation || null, format: block.dataset.format || null })),
       issue: this.element.querySelector('[data-card-issue]:not([hidden])')?.dataset.cardIssue || issues.at(-1) || null,
     }
@@ -132,7 +132,7 @@ export default class extends Controller {
     if (said === this.said) return
 
     this.said = said
-    this.post({ type: 'oots:etat', ...state })
+    this.post({ type: 'oots:state', ...state })
   }
 
   post(message) {

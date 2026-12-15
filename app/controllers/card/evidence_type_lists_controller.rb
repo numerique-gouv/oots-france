@@ -6,7 +6,7 @@ module Card
     before_action :throttle_resolutions
 
     def update
-      answer_with_card carried.with(reponses: nil)
+      answer_with_card carried.with(answers: nil)
     end
   end
 end

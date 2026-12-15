@@ -199,7 +199,7 @@ jobs:
         run: |
           set -o pipefail
           verifier() {
-            docker compose exec -T "$@" kit-node-avec oots-france verifier --cles http://localhost:4100/auth/cles_publiques
+            docker compose exec -T "$@" kit-node-avec oots-france verifier --cles http://localhost:4100/auth/public_keys
           }
           verifier
           if verifier -e OOTS_SIRET=00000000000099 | tee inconnu.log; then exit 1; fi

@@ -1,6 +1,6 @@
-# The refusals of the requester contract, `/api/v1/demandes`, and how each is
+# The refusals of the requester contract, `/api/v1/evidence_requests`, and how each is
 # rendered: a JSON carrying `code`, a stable name an integration programs
-# against, and `erreur`, a sentence a person reads. One reason, one code; the
+# against, and `error`, a sentence a person reads. One reason, one code; the
 # same reason, the same code on every route.
 #
 # The statuses: neither the gateway nor the central directories are the
@@ -75,7 +75,7 @@ module RendersContractRefusals
     status = REFUSALS.fetch(key)
     response.set_header('WWW-Authenticate', bearer_challenge) if status == :unauthorized
 
-    render json: { code: key, erreur: reason }, status:
+    render json: { code: key, error: reason }, status:
   end
 
   def refuse_failure(result)

@@ -12,7 +12,7 @@ def card_origin = page.server.base_url.sub('127.0.0.1', 'localhost')
   stub_oots_france_public_keys
   stub_resolution
   stub_evidence_request
-  stub_exchange_state(statut: 'sent')
+  stub_exchange_state(status: 'sent')
 end
 
 Étantdonné('un portail de test inscrit sous la démarche {string}') do |procedure_code|
@@ -20,8 +20,8 @@ end
 end
 
 Étantdonné('un pays {string} qui ne déclare aucun fournisseur pour le justificatif') do |country_code|
-  stub_resolution(resolution_body([card_type(statut: 'no_provider')], country: country_code),
-    query: { 'codePays' => country_code })
+  stub_resolution(resolution_body([card_type(status: 'no_provider')], country: country_code),
+    query: { 'countryCode' => country_code })
 end
 
 Étantdonné("l'usager sur la page du portail de test") do
@@ -34,14 +34,14 @@ Quand("l'usager demande le document depuis la carte") do
 end
 
 Quand("l'usager choisit le pays {string} dans la carte") do |country_code|
-  within_card { find("select[name='pays'] option[value='#{country_code}']").select_option }
+  within_card { find("select[name='country'] option[value='#{country_code}']").select_option }
 end
 
 # The document route is not doubled: the card fetches it from this
 # application, under the call token the fake portal seals, which the contract
 # opens with the key the fake portal signs with.
 Étantdonné("l'échange ouvert par la carte réglé par un document que la France garde") do
-  stub_exchange_state(statut: 'delivered', format: 'application/pdf', documentARetirerAvant: 1.hour.from_now.iso8601)
+  stub_exchange_state(status: 'delivered', format: 'application/pdf', heldUntil: 1.hour.from_now.iso8601)
   allow(Settings).to receive(:evidence_request_enabled?).and_return(true)
 
   portal_keys = 'https://portail-de-test.example/cles'
@@ -72,11 +72,11 @@ Alors('la carte de demande affiche {string}') do |text|
 end
 
 Alors("la page du portail de test n'affiche pas son champ de fichier") do
-  expect(page).to have_no_field('diplome')
+  expect(page).to have_no_field('diploma')
 end
 
 Alors('la page du portail de test affiche son champ de fichier') do
-  expect(page).to have_field('diplome')
+  expect(page).to have_field('diploma')
 end
 
 Alors('le formulaire du portail de test contient l\'échange ouvert dans {string}') do |name|
@@ -100,7 +100,7 @@ Alors('le contrat ne reçoit aucune demande') do
   expect(contract_demands).to be_empty
 end
 
-DOCUMENT_ADDRESS = '*/api/v1/demandes/*/document'.freeze
+DOCUMENT_ADDRESS = '*/api/v1/evidence_requests/*/document'.freeze
 
 def document_requests = intercepted_requests(pattern: DOCUMENT_ADDRESS)
 

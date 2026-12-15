@@ -10,7 +10,7 @@ module Card
   # and the digest is checked only on a response the page may read —, and
   # nothing of a controller's request handling has anything to do with it.
   class LoaderEndpoint
-    VERSIONS = %w[v1.0.6 v1.0.7].freeze
+    VERSIONS = %w[v1.0.8].freeze
 
     TYPES = { 'js' => 'text/javascript; charset=utf-8', 'css' => 'text/css; charset=utf-8' }.freeze
 

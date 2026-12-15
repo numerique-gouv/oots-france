@@ -199,7 +199,7 @@ make console
 
 ```sh
 $ curl -s https://<domaine>/up                                                     # 200
-$ curl -s -X POST https://<domaine>/api/v1/demandes -H 'Content-Type: application/json' -d '{}'
+$ curl -s -X POST https://<domaine>/api/v1/evidence_requests -H 'Content-Type: application/json' -d '{}'
 {"code":"invalid_token","erreur":"Le jeton doit être porté dans l'en-tête Authorization: Bearer."}
 ```
 
@@ -425,7 +425,7 @@ L'image `postgres` refuse de démarrer à côté d'un cluster d'une autre versio
 
 `rails db:privileges` ne s'arrête sur une table en ajout seul manquante que si aucune migration n'attend : sur une base à jour, cette table passerait pour protégée sans l'être.
 
-**Un échec avant la bascule laisse l'ancien cluster intact et en service** : le cluster neuf est retiré, `postgres` redémarre sur l'image de l'ancienne version, et l'application reste arrêtée. La sortie nomme le pas qui a échoué — `préparation`, `export`, `chargement`, `comparaison`, `bascule` — et les deux issues : lever la cause et relancer `make update`, qui repart du début sans nettoyage, ou `make rollback`, qui ramène l'arbre à la version qui tourne et lit le schéma sur ce même `postgres`, sans le recréer.
+**Un échec avant la bascule laisse l'ancien cluster intact et en service** : le cluster neuf est retiré, `postgres` redémarre sur l'image de l'ancienne version, et l'application reste arrêtée. La sortie nomme le pas qui a échoué — `préparation`, `export`, `loading`, `comparaison`, `bascule` — et les deux issues : lever la cause et relancer `make update`, qui repart du début sans nettoyage, ou `make rollback`, qui ramène l'arbre à la version qui tourne et lit le schéma sur ce même `postgres`, sans le recréer.
 
 **Après la bascule, on corrige en avant.** Une fois la nouvelle version en service, tant que le commit consigné pour le retour nomme l'ancienne, `make rollback` refuse de le ramener — aucune image de l'ancienne version ne servirait la base — et aucune sortie de `make update` ni de `make restore` ne le propose : une migration qui échoue nomme `make restore BACKUP=<celle d'avant la montée> ONLY=application OVERWRITE=application`, qui recharge la sauvegarde dans le cluster en service, puis une mise à jour qui porte le correctif. Une mise à jour qui aboutit le dit en finissant : la base a changé de version majeure, et `make rollback` refusera de revenir. De même, `make update` refuse un arbre qui nomme une version plus ancienne que celle du cluster, avant de rien arrêter ni construire. Hors de `make update`, `make backup`, `make restore`, `make setup`, `make database` et `make database-test` refusent de démarrer `postgres` sur une autre version que celle du cluster, et nomment `make upgrade-postgres` quand l'arbre est le plus récent.
 

@@ -3,16 +3,16 @@ require 'rails_helper'
 RSpec.describe Demo::ContractAnswer do
   subject(:answer) { described_class.new(status: 202, payload:) }
 
-  let(:payload) { { 'echange' => 'un-échange', 'conversation' => 'une-conversation' } }
+  let(:payload) { { 'exchange' => 'un-échange', 'conversation' => 'une-conversation' } }
 
   it 'reads the two identifiers under the names the contract publishes them' do
     expect(answer).to have_attributes(exchange_id: 'un-échange', conversation_id: 'une-conversation')
   end
 
-  # Chapter 4.5.2: `ResponseAvailableDateTime`, published as `dateDisponibilite`.
+  # Chapter 4.5.2: `ResponseAvailableDateTime`, published as `responseAvailableAt`.
   describe '#available_at' do
     it 'reads the date in the offset it is published with' do
-      payload['dateDisponibilite'] = '2026-10-23T14:05:00+02:00'
+      payload['responseAvailableAt'] = '2026-10-23T14:05:00+02:00'
 
       expect(answer.available_at).to have_attributes(utc_offset: 7200, hour: 14, min: 5)
     end
@@ -22,7 +22,7 @@ RSpec.describe Demo::ContractAnswer do
     end
 
     it 'is nothing when the date cannot be read, and says so in the log' do
-      payload['dateDisponibilite'] = 'demain'
+      payload['responseAvailableAt'] = 'demain'
       allow(Rails.logger).to receive(:warn)
 
       expect(answer.available_at).to be_nil
@@ -47,7 +47,7 @@ RSpec.describe Demo::ContractAnswer do
     # acceptance is keyed on the pair, and a row missing either could never have
     # a delivery placed against it.
     it 'is not a 202 naming the exchange without its conversation' do
-      expect(described_class.new(status: 202, payload: { 'echange' => 'un-echange' })).not_to be_accepted
+      expect(described_class.new(status: 202, payload: { 'exchange' => 'un-echange' })).not_to be_accepted
     end
 
     it 'is not a 202 naming the conversation without its exchange' do
@@ -75,7 +75,7 @@ RSpec.describe Demo::ContractAnswer do
   end
 
   it 'hands on the message a refusal carried' do
-    refused = described_class.new(status: 422, payload: { 'erreur' => 'EB:ERR:0001' })
+    refused = described_class.new(status: 422, payload: { 'error' => 'EB:ERR:0001' })
 
     expect(refused.error).to eq('EB:ERR:0001')
   end

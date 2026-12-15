@@ -26,7 +26,7 @@ module Demo
     # The contract not having answered at all, carrying why: the zone says the
     # outage in the place it would say a refusal, so the outage travels as one
     # rather than beside the wording as a second thing to thread through.
-    def self.unreached(error: nil) = new(status: UNREACHED, payload: { 'erreur' => error }.compact)
+    def self.unreached(error: nil) = new(status: UNREACHED, payload: { 'error' => error }.compact)
 
     attr_reader :status, :payload
 
@@ -65,18 +65,18 @@ module Demo
 
     def readable? = status == READABLE
 
-    def exchange_id = payload['echange']
+    def exchange_id = payload['exchange']
 
     def conversation_id = payload['conversation']
 
-    def error = payload['erreur']
+    def error = payload['error']
 
     # What `state_of` adds when the contract is asked about an exchange rather
     # than for a new one. `exchange_status` and not `status`, which this class
     # already owes to HTTP.
-    def exchange_status = payload['statut']
+    def exchange_status = payload['status']
 
-    def edm_error_code = payload['codeErreur']
+    def edm_error_code = payload['edmErrorCode']
 
     # The instant a `deferred` exchange announced the evidence for, as
     # `ExchangeState` writes it: ISO 8601, in the deployment's time zone, the
@@ -85,7 +85,7 @@ module Demo
     # is no fault; one this contract cannot have written is read as none, and
     # logged.
     def available_at
-      announced = payload['dateDisponibilite']
+      announced = payload['responseAvailableAt']
       return if announced.blank?
 
       Time.iso8601(announced)
@@ -96,17 +96,17 @@ module Demo
       nil
     end
 
-    def preview_location = payload['adressePrevisualisation']
+    def preview_location = payload['previewLocation']
 
     # What `ExchangeState#presented_link` adds to the answer of a confirmation:
     # the verb the link is followed with, and the form a `POST` or a `PUT` sends.
-    def preview_method = payload['methodePrevisualisation']
+    def preview_method = payload['previewMethod']
 
-    def preview_body = payload['corpsPrevisualisation']
+    def preview_body = payload['previewBody']
 
-    # One `{langue, texte}` per language the correspondent wrote, which the state
+    # One `{language, text}` per language the correspondent wrote, which the state
     # carries only while it waits for the confirmation.
-    def preview_descriptions = Array(payload['descriptionPrevisualisation']).grep(Hash)
+    def preview_descriptions = Array(payload['previewDescriptions']).grep(Hash)
 
     def preview_required? = exchange_status == 'preview_required'
 

@@ -6,7 +6,7 @@ module Card
   # (OOTS-351 RG25).
   class PreviewConfirmationsController < BaseController
     def create
-      confirmed = followed_exchanges.find { |each| each.exchange_id == params[:echange].to_s }
+      confirmed = followed_exchanges.find { |each| each.exchange_id == params[:exchange].to_s }
       followed = confirmed&.wording&.awaiting_confirmation? ? followed_after(confirmed) : followed_exchanges
 
       render_fragment followed_zone(followed)
@@ -24,7 +24,7 @@ module Card
     # No token from the portal, or nothing kept of the answers the request was
     # sent on, which the confirmation owes the contract (OOTS-351 RG46).
     def confirm(confirmed)
-      token = params[:jeton].presence
+      token = params[:token].presence
       return unconfirmable(confirmed) if token.nil? || confirmed.request.nil?
 
       result = Card::ConfirmPreview.call(request: confirmed.request, token:, resume_location:,
@@ -34,15 +34,15 @@ module Card
 
     def unconfirmable(confirmed)
       Rails.logger.warn(LogLine.t('controllers.card.preview_confirmations.unconfirmed',
-        exchange: confirmed.exchange_id, token: params[:jeton].present?, memory: confirmed.request.present?))
+        exchange: confirmed.exchange_id, token: params[:token].present?, memory: confirmed.request.present?))
       I18n.t('controllers.card.preview_confirmations.unconfirmable')
     end
 
     # The portal's page, with the exchanges the card follows (OOTS-351 RG19).
     def resume_location
       address = URI.parse(carried.page)
-      kept = URI.decode_www_form(address.query.to_s).reject { |(name, _)| name == 'oots_echange' }
-      address.query = URI.encode_www_form([*kept, ['oots_echange', call_tokens.keys.join(' ')]])
+      kept = URI.decode_www_form(address.query.to_s).reject { |(name, _)| name == 'oots_exchange' }
+      address.query = URI.encode_www_form([*kept, ['oots_exchange', call_tokens.keys.join(' ')]])
       address.fragment = nil
       address.to_s
     end

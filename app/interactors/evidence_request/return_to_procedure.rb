@@ -24,7 +24,7 @@ module EvidenceRequest
       address = URI.parse(exchange.resume_location)
       carried = URI.decode_www_form(address.query.to_s)
       address.query = URI.encode_www_form(
-        [*carried, ['echange', exchange.exchange_id], ['conversation', exchange.conversation_id]],
+        [*carried, ['exchange', exchange.exchange_id], ['conversation', exchange.conversation_id]],
       )
 
       address.to_s

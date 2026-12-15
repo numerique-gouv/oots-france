@@ -1,6 +1,6 @@
 module Demo
   # Checks the `Oots-Signature` header of a delivery as any service provider
-  # checks it: against the key `/auth/cles_publiques` publishes under
+  # checks it: against the key `/auth/public_keys` publishes under
   # `use: sig`, named by the `kid` of its header, in the one algorithm the
   # contract signs with; then the digest it signs against the body received, and
   # the exchange and conversation it signs against those of the address —
@@ -21,7 +21,7 @@ module Demo
     # `Faraday::Error` travels on: a key set out of reach is no fault of the
     # sender's.
     def call(signature, body:, exchange_id:, conversation_id:)
-      expected = { 'empreinte' => DeliverySignature.digest(body), 'echange' => exchange_id,
+      expected = { 'digest' => DeliverySignature.digest(body), 'exchange' => exchange_id,
                    'conversation' => conversation_id }
       payload = verified_payload(signature)
       differing = expected.reject { |claim, value| payload[claim] == value }.keys
@@ -72,6 +72,6 @@ module Demo
         I18n.t('clients.demo.delivery_signature_verifier.unusable', url: key_set_url, error: e.message)
     end
 
-    def key_set_url = "#{Settings.oots_france_url}/auth/cles_publiques"
+    def key_set_url = "#{Settings.oots_france_url}/auth/public_keys"
   end
 end

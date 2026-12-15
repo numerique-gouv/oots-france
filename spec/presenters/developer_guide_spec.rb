@@ -17,7 +17,7 @@ RSpec.describe DeveloperGuide do
     stub_const('Card::LoaderEndpoint::VERSIONS', %w[v1.0.6 v1.0.7])
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
 
-    expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/carte/v1.0.7/chargeur.js')
+    expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/card/v1.0.8/loader.js')
     expect(guide.loader_integrity('css')).to eq(Card::LoaderEndpoint.integrity('v1.0.7', 'css'))
   end
 

@@ -22,7 +22,7 @@ RSpec.describe ExchangeState do
       freeze_time do
         exchange.hold_evidence!(part)
 
-        expect(described_class.new(exchange).to_h).to include(documentARetirerAvant: 24.hours.from_now.iso8601)
+        expect(described_class.new(exchange).to_h).to include(heldUntil: 24.hours.from_now.iso8601)
       end
     end
 
@@ -30,7 +30,7 @@ RSpec.describe ExchangeState do
       freeze_time do
         exchange.hold_evidence!(part, pushed: true)
 
-        expect(described_class.new(exchange).to_h).to include(documentARetirerAvant: 24.hours.from_now.iso8601)
+        expect(described_class.new(exchange).to_h).to include(heldUntil: 24.hours.from_now.iso8601)
       end
     end
 
@@ -38,21 +38,21 @@ RSpec.describe ExchangeState do
       exchange.hold_evidence!(part)
       exchange.held_evidence.destroy!
 
-      expect(described_class.new(exchange.reload).to_h).not_to have_key(:documentARetirerAvant)
+      expect(described_class.new(exchange.reload).to_h).not_to have_key(:heldUntil)
     end
 
     it 'says nothing past the term, though the sweep has not run' do
       exchange.hold_evidence!(part)
 
       travel_to(25.hours.from_now) do
-        expect(described_class.new(exchange).to_h).not_to have_key(:documentARetirerAvant)
+        expect(described_class.new(exchange).to_h).not_to have_key(:heldUntil)
       end
     end
 
     it 'says nothing of an exchange settled without holding' do
       exchange.delivered!
 
-      expect(described_class.new(exchange).to_h).not_to have_key(:documentARetirerAvant)
+      expect(described_class.new(exchange).to_h).not_to have_key(:heldUntil)
     end
   end
 end

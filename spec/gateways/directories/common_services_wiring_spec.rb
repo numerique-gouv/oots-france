@@ -190,7 +190,7 @@ RSpec.describe 'Le câblage des annuaires centraux' do
   # One hop further, on the same real refusal: the code the directory named has
   # to survive into the reason an interactor hands on, that reason being the
   # only carrier there is. `EvidenceRequestsController#report_failure` joins it
-  # into the `erreur` of the JSON answer and into the `detail:` of the
+  # into the `error` of the JSON answer and into the `detail:` of the
   # `request_refused` journal line, neither of which has a field of its own for
   # a code. Every spec downstream of here types that reason by hand, so this is
   # the last point where a real answer still proves it.

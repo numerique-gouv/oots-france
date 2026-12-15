@@ -27,7 +27,7 @@
 # threads. This includes Active Record's `pool` parameter in `database.yml`.
 #
 # Five and not the generated three: this application re-enters itself while
-# serving a request. The routes of `/api/v1/demandes` open the caller's
+# serving a request. The routes of `/api/v1/evidence_requests` open the caller's
 # beneficiary token, and authenticating it means fetching that caller's key set
 # over HTTP — which is this deployment itself whenever the caller is the
 # demonstration procedure. A thread count too low deadlocks there in silence,

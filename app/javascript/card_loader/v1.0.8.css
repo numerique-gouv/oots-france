@@ -1,21 +1,21 @@
-/* OOTS-France — the stylesheet of the loader of the request card, version 1.0.7.
+/* OOTS-France — the stylesheet of the loader of the request card, version 1.0.8.
    Linked in the page's head, where it applies before the first paint.
 
-   Until the card is ready, <oots-justificatif> shows a placeholder shaped like
+   Until the card is ready, <oots-request-card> shows a placeholder shaped like
    the card at rest — its box, its shadow, the outline of its lines, and a
    spinner — and the portal's own field stays hidden: before the loader runs,
-   on the undefined element; after, while the loader marks it `data-oots-etat=
-   "chargement"`. The loader then keeps the field hidden until an ending
+   on the undefined element; after, while the loader marks it `data-oots-state=
+   "loading"`. The loader then keeps the field hidden until an ending
    without a document. Without JavaScript the element is never defined and
    shows nothing: the field a portal puts in a <noscript> beside it stands
    alone.
 
    This file never changes: a portal pins it by its digest. */
-oots-justificatif:not(:defined) {
+oots-request-card:not(:defined) {
   display: none;
 }
 
-oots-justificatif {
+oots-request-card {
   display: block;
   position: relative;
 }
@@ -23,30 +23,30 @@ oots-justificatif {
 /* Inset as the frame insets the card, by a padding rather than a margin: a
    margin would collapse through the element, and the page around it would
    move by that much when the frame takes its place. */
-oots-justificatif:not(:defined),
-oots-justificatif[data-oots-etat="chargement"] {
+oots-request-card:not(:defined),
+oots-request-card[data-oots-state="loading"] {
   padding: 4px;
 }
 
 /* The card at rest: the box of a DSFR card with its shadow, its pictogram,
    title, list, rule, line and button. */
-oots-justificatif:not(:defined)::before,
-oots-justificatif[data-oots-etat="chargement"]::before {
-  --oots-fond: #fff;
-  --oots-trait: #eee;
+oots-request-card:not(:defined)::before,
+oots-request-card[data-oots-state="loading"]::before {
+  --oots-background: #fff;
+  --oots-line: #eee;
   content: "";
   display: block;
   box-sizing: border-box;
   height: 332px;
-  background-color: var(--oots-fond);
+  background-color: var(--oots-background);
   background-image:
-    linear-gradient(var(--oots-trait), var(--oots-trait)),
-    linear-gradient(var(--oots-trait), var(--oots-trait)),
-    linear-gradient(var(--oots-trait), var(--oots-trait)),
-    linear-gradient(var(--oots-trait), var(--oots-trait)),
-    linear-gradient(var(--oots-trait), var(--oots-trait)),
-    linear-gradient(var(--oots-trait), var(--oots-trait)),
-    linear-gradient(var(--oots-trait), var(--oots-trait));
+    linear-gradient(var(--oots-line), var(--oots-line)),
+    linear-gradient(var(--oots-line), var(--oots-line)),
+    linear-gradient(var(--oots-line), var(--oots-line)),
+    linear-gradient(var(--oots-line), var(--oots-line)),
+    linear-gradient(var(--oots-line), var(--oots-line)),
+    linear-gradient(var(--oots-line), var(--oots-line)),
+    linear-gradient(var(--oots-line), var(--oots-line));
   background-repeat: no-repeat;
   background-size: 40px 40px, 55% 24px, 30% 12px, calc(100% - 136px) 40px, calc(100% - 64px) 1px, 50% 16px, calc(100% - 64px) 40px;
   background-position: 32px 32px, 104px 36px, 104px 78px, 104px 100px, 32px 172px, 32px 200px, 32px 252px;
@@ -54,8 +54,8 @@ oots-justificatif[data-oots-etat="chargement"]::before {
 }
 
 /* The spinner, in the middle of the placeholder. */
-oots-justificatif:not(:defined)::after,
-oots-justificatif[data-oots-etat="chargement"]::after {
+oots-request-card:not(:defined)::after,
+oots-request-card[data-oots-state="loading"]::after {
   content: "";
   position: absolute;
   top: calc(50% - 10px);
@@ -66,31 +66,31 @@ oots-justificatif[data-oots-etat="chargement"]::after {
   border: 2px solid #000091;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: oots-justificatif-tourne 0.8s linear infinite;
+  animation: oots-request-card-spin 0.8s linear infinite;
 }
 
 @media (prefers-color-scheme: dark) {
-  oots-justificatif:not(:defined)::before,
-  oots-justificatif[data-oots-etat="chargement"]::before {
-    --oots-fond: #1e1e1e;
-    --oots-trait: #2a2a2a;
+  oots-request-card:not(:defined)::before,
+  oots-request-card[data-oots-state="loading"]::before {
+    --oots-background: #1e1e1e;
+    --oots-line: #2a2a2a;
   }
 
-  oots-justificatif:not(:defined)::after,
-  oots-justificatif[data-oots-etat="chargement"]::after {
+  oots-request-card:not(:defined)::after,
+  oots-request-card[data-oots-state="loading"]::after {
     border-color: #8585f6;
     border-right-color: transparent;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  oots-justificatif[data-oots-etat="chargement"]::after {
+  oots-request-card[data-oots-state="loading"]::after {
     animation: none;
   }
 }
 
 /* What a screen reader reads of the waiting, which the loader writes. */
-.oots-justificatif-annonce {
+.oots-request-card-announcement {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -104,41 +104,41 @@ oots-justificatif[data-oots-etat="chargement"]::after {
    seconds the placeholder goes and the field comes back, as when the card
    never says it is ready. Last, so that it wins over the rules above. */
 @media (scripting: enabled) {
-  oots-justificatif:not(:defined) {
+  oots-request-card:not(:defined) {
     display: block;
   }
 
   /* Out of the flow and unseen rather than `display: none`, which no
      animation can lift: an element without a box runs none. */
-  oots-justificatif:not(:defined) > * {
+  oots-request-card:not(:defined) > * {
     position: absolute;
     visibility: hidden;
-    animation: oots-justificatif-retour 0s 10s forwards;
+    animation: oots-request-card-back 0s 10s forwards;
   }
 
-  oots-justificatif:not(:defined)::before {
-    animation: oots-justificatif-fin-attente 0s 10s forwards;
+  oots-request-card:not(:defined)::before {
+    animation: oots-request-card-end-wait 0s 10s forwards;
   }
 
-  oots-justificatif:not(:defined)::after {
-    animation: oots-justificatif-fin-attente 0s 10s forwards, oots-justificatif-tourne 0.8s linear infinite;
+  oots-request-card:not(:defined)::after {
+    animation: oots-request-card-end-wait 0s 10s forwards, oots-request-card-spin 0.8s linear infinite;
   }
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: reduce) {
-  oots-justificatif:not(:defined)::after {
-    animation: oots-justificatif-fin-attente 0s 10s forwards;
+  oots-request-card:not(:defined)::after {
+    animation: oots-request-card-end-wait 0s 10s forwards;
   }
 }
 
-@keyframes oots-justificatif-tourne {
+@keyframes oots-request-card-spin {
   to { transform: rotate(360deg); }
 }
 
-@keyframes oots-justificatif-fin-attente {
+@keyframes oots-request-card-end-wait {
   to { display: none; }
 }
 
-@keyframes oots-justificatif-retour {
+@keyframes oots-request-card-back {
   to { position: static; visibility: visible; }
 }

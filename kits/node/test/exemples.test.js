@@ -107,8 +107,8 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
       faux.gardes.set('ech-6', { format: 'application/pdf', contenu: Buffer.from('%PDF-1.7 gardé') })
       const cookie = await connecter('DOSSIER-7')
 
-      assert.equal((await poster(`${adresse}/dossier`, { oots_echange: 'ech-7' }, cookie)).statut, 403)
-      const { statut, corps } = await poster(`${adresse}/dossier`, { oots_echange: ['ech-6'] }, cookie)
+      assert.equal((await poster(`${adresse}/dossier`, { oots_exchange: 'ech-7' }, cookie)).statut, 403)
+      const { statut, corps } = await poster(`${adresse}/dossier`, { oots_exchange: ['ech-6'] }, cookie)
 
       assert.equal(statut, 200)
       assert.deepEqual(corps.map(({ echange, conversation, format }) => ({ echange, conversation, format })),
@@ -128,7 +128,7 @@ for (const exemple of ['avec-le-kit', 'sans-le-kit']) {
                                 documentARetirerAvant: '2026-12-05T10:00:00Z' })
       faux.gardes.set('ech-11', { format: 'application/pdf', contenu })
 
-      const { statut, corps } = await poster(`${adresse}/dossier`, { oots_echange: ['ech-11'] }, await connecter('DOSSIER-11'))
+      const { statut, corps } = await poster(`${adresse}/dossier`, { oots_exchange: ['ech-11'] }, await connecter('DOSSIER-11'))
 
       assert.equal(statut, 200)
       assert.deepEqual(corps.map(({ echange }) => echange), ['ech-11'])

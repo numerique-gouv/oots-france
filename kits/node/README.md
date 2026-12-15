@@ -60,7 +60,7 @@ Placez la route de jeton derrière la session de votre portail : c'est elle qui 
 
 ## Les exemples et les tests
 
-[`exemples/avec-le-kit`](exemples/avec-le-kit/serveur.js) et [`exemples/sans-le-kit`](exemples/sans-le-kit/serveur.js) sont deux serveurs Express aux mêmes routes ; `/connexion` y tient lieu du retour de FranceConnect+, et `POST /dossier`, la soumission du formulaire, relit l'état de chaque échange que porte `oots_echange`, vérifie qu'il est celui du dossier de la session, et récupère le justificatif quand l'état porte `documentARetirerAvant` et que l'adresse de réception du serveur ne l'a pas reçu. La CI les joue contre la pile entière ([`docs/test_e2e.md`](../../docs/test_e2e.md)).
+[`exemples/avec-le-kit`](exemples/avec-le-kit/serveur.js) et [`exemples/sans-le-kit`](exemples/sans-le-kit/serveur.js) sont deux serveurs Express aux mêmes routes ; `/connexion` y tient lieu du retour de FranceConnect+, et `POST /dossier`, la soumission du formulaire, relit l'état de chaque échange que porte `oots_exchange`, vérifie qu'il est celui du dossier de la session, et récupère le justificatif quand l'état porte `documentARetirerAvant` et que l'adresse de réception du serveur ne l'a pas reçu. La CI les joue contre la pile entière ([`docs/test_e2e.md`](../../docs/test_e2e.md)).
 
 ```sh
 npm ci && npm test   # contre un faux OOTS-France en node:http, exemples compris

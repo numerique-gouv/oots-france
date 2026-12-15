@@ -7,17 +7,16 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   # The user's answers to the questions of the Data Service Directory, which may
   # describe the subject as the token does.
-  :classificationFournisseur,
-  # The same answers, and the tokens a portal sealed for the request card —
-  # `jeton` and every `jetons[<exchange>]` —, which the card posts as
-  # parameters: the beneficiary token names the user.
-  :reponses, :jeton,
+  :providerClassification,
+  # The same answers, which the request card posts as parameters; the tokens it
+  # posts beside them, `token` and every `tokens[<exchange>]`, fall under `:token`.
+  :answers,
   # The criteria of the search by subject, which the journal keeps only encrypted.
   :family_name, :given_name, :date_of_birth, :legal_person_identifier,
   # The authorization code FranceConnect+ returns the user with, which the
   # request log would otherwise write in clear on the return address. Anchored,
   # where every entry above matches a substring: a bare `:code` would take
-  # `codeDemarche` and `codePays` with it, and the support of FranceConnect asks
+  # `procedureCode` and `countryCode` with it, and the support of FranceConnect asks
   # for the `state` and the call's parameters to be readable.
   /\Acode\z/
 ]

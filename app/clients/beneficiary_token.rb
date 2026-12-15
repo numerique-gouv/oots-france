@@ -70,13 +70,13 @@ class BeneficiaryToken
 
   def beneficiary(payload)
     NaturalPerson.new(
-      level_of_assurance: payload['niveauGarantie'],
-      family_name: payload['nomUsage'],
-      given_name: payload['prenom'],
-      date_of_birth: payload['dateNaissance'],
-      eidas_identifier: payload['identifiantEidas'],
-      place_of_birth: payload['lieuNaissance'],
-      gender: gender(payload['sexe']),
+      level_of_assurance: payload['levelOfAssurance'],
+      family_name: payload['familyName'],
+      given_name: payload['givenName'],
+      date_of_birth: payload['dateOfBirth'],
+      eidas_identifier: payload['eidasIdentifier'],
+      place_of_birth: payload['placeOfBirth'],
+      gender: gender(payload['gender']),
     ).validate!(:token_beneficiary, error: InvalidTokenError)
   end
 

@@ -5,7 +5,7 @@ Rails.application.routes.draw do
   # stack, to learn when the application answers.
   get '/up', to: 'rails/health#show', as: :rails_health_check
 
-  get '/auth/cles_publiques', to: 'auth#cles_publiques'
+  get '/auth/public_keys', to: 'auth#public_keys'
 
   # The public page of available evidence, read from a copy of the production
   # directories.
@@ -45,7 +45,7 @@ Rails.application.routes.draw do
   # reads a requester's signing keys at the address its registration declares,
   # which `Demo::Registrations` writes under `/demo`.
   scope :demo, as: :demo do
-    get 'auth/cles_publiques', to: 'demo/auth#cles_publiques'
+    get 'auth/public_keys', to: 'demo/auth#public_keys'
     get 'franceconnect/cles_publiques', to: 'france_connect#cles_publiques'
     get 'franceconnect/retour_connexion', to: 'france_connect#retour_connexion'
     get 'franceconnect/retour_deconnexion', to: 'france_connect#retour_deconnexion'
@@ -64,19 +64,19 @@ Rails.application.routes.draw do
   scope 'api/v1', as: :api do
     get 'openapi.json', to: 'api_descriptions#show', as: :description, format: false
 
-    post 'demandes', to: 'evidence_requests#create', as: :evidence_requests
+    post 'evidence_requests', to: 'evidence_requests#create', as: :evidence_requests
 
     # The exchange settles afterwards, on another connection: the procedure
     # reads back here the state of the exchange whose identifier it was given.
-    get 'demandes/:exchange_id', to: 'evidence_requests#show', as: :evidence_request
+    get 'evidence_requests/:exchange_id', to: 'evidence_requests#show', as: :evidence_request
 
     # The evidence France holds twenty-four hours for a procedure, withdrawn by
     # its server and opened by the user's request card.
-    get 'demandes/:exchange_id/document', to: 'held_evidences#show', as: :held_evidence, format: false
+    get 'evidence_requests/:exchange_id/document', to: 'held_evidences#show', as: :held_evidence, format: false
 
     # Chapter 4.9: the procedure confirms the preview a correspondent asked for,
     # and France emits the second request.
-    post 'demandes/:exchange_id/previsualisation', to: 'preview_confirmations#create', as: :preview_confirmation
+    post 'evidence_requests/:exchange_id/preview', to: 'preview_confirmations#create', as: :preview_confirmation
 
     # What the directories publish for a procedure in a country, read before
     # any request: it asks the directories alone, and opens nothing.
@@ -89,20 +89,20 @@ Rails.application.routes.draw do
   # The request card a service provider frames in its portal's page, client of
   # the contract above and of nothing else (OOTS-351, decision D1): its page, and what
   # its lists, its button and its waiting ask, each answering a fragment.
-  scope 'carte/v1', module: :card do
+  scope 'card/v1', module: :card do
     get '/', to: 'cards#show', as: :card
-    post 'reprise', to: 'cards#resume', as: :card_resume
-    patch 'pays', to: 'countries#update', as: :card_country
-    patch 'combinaison', to: 'evidence_type_lists#update', as: :card_evidence_type_list
-    patch 'classification_fournisseur', to: 'provider_classifications#update', as: :card_provider_classification
-    post 'demande', to: 'requests#create', as: :card_request
-    post 'etat', to: 'states#create', as: :card_state
-    post 'previsualisation', to: 'preview_confirmations#create', as: :card_preview_confirmation
+    post 'resume', to: 'cards#resume', as: :card_resume
+    patch 'country', to: 'countries#update', as: :card_country
+    patch 'evidence_type_list', to: 'evidence_type_lists#update', as: :card_evidence_type_list
+    patch 'provider_classification', to: 'provider_classifications#update', as: :card_provider_classification
+    post 'request', to: 'requests#create', as: :card_request
+    post 'state', to: 'states#create', as: :card_state
+    post 'preview_confirmation', to: 'preview_confirmations#create', as: :card_preview_confirmation
   end
 
   # The loader that frames the card and its stylesheet, one address per
   # version, each never changing (OOTS-351 RG3).
-  get 'carte/:version/chargeur.:extension', to: Card::LoaderEndpoint, as: :card_loader, format: false,
+  get 'card/:version/loader.:extension', to: Card::LoaderEndpoint, as: :card_loader, format: false,
     constraints: { version: Regexp.union(Card::LoaderEndpoint::VERSIONS),
                    extension: Regexp.union(Card::LoaderEndpoint::TYPES.keys) }
 
@@ -110,9 +110,9 @@ Rails.application.routes.draw do
   # card is looked at: on a development machine and in the suites, and
   # nowhere else, as the development session of the console.
   if Rails.env.local?
-    get 'faux_portail', to: 'fake_portal#show', as: :fake_portal
-    post 'faux_portail/jeton', to: 'fake_portal/tokens#create', as: :fake_portal_token
-    post 'faux_portail/document', to: 'fake_portal/documents#create', as: :fake_portal_document
+    get 'fake_portal', to: 'fake_portal#show', as: :fake_portal
+    post 'fake_portal/token', to: 'fake_portal/tokens#create', as: :fake_portal_token
+    post 'fake_portal/document', to: 'fake_portal/documents#create', as: :fake_portal_document
   end
 
   # Where a correspondent's preview space sends the user back (chapter 4.9 §5):
@@ -179,10 +179,11 @@ Rails.application.routes.draw do
         resource :documents, only: :show, controller: 'documents'
         # A card the user adds to the documents page, beyond those the
         # Evidence Broker lists for the procedure, and takes off it again.
-        resources :cartes, only: %i[create destroy], param: :exigence, controller: 'cards'
+        resources :cards, only: %i[create destroy], path: 'cartes', param: :requirement
         # The token route the card of each requirement names: a beneficiary
-        # token for `{}`, a call token for an exchange of this card.
-        post 'cartes/:exigence/jeton', to: 'tokens#create', as: :jeton
+        # token for `{}`, a call token for an exchange of this card. Read by the
+        # loader alone, and so in English where the pages around it are French.
+        post 'cards/:requirement/token', to: 'tokens#create', as: :card_token
       end
     end
   end

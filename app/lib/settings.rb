@@ -203,7 +203,7 @@ module Settings
     def private_key_jwk = decode_jwk('PRIVATE_KEY_JWK_BASE64')
 
     # The key the delivery of the evidence is signed with, which
-    # `/auth/cles_publiques` publishes beside the one above: one decrypts what a
+    # `/auth/public_keys` publishes beside the one above: one decrypts what a
     # service provider sends, this one signs what it receives. An EC key on
     # P-256, `DeliverySignature` signing in ES256.
     def delivery_signing_key_jwk = decode_jwk('DELIVERY_SIGNING_KEY_JWK_BASE64')

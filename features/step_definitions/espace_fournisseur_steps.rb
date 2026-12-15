@@ -7,7 +7,7 @@
   agent = ProviderAgent.demonstration
   @registration = RequesterRegistration.register!(
     siret: agent.siret, name: 'Fournisseur de service de démonstration', agent_emails: [agent.email],
-    jwks_url: 'https://demarche-exemple.gouv.fr/auth/cles_publiques',
+    jwks_url: 'https://demarche-exemple.gouv.fr/auth/public_keys',
     delivery_url: 'https://demarche-exemple.gouv.fr/oots/document', origins: ['https://demarche-exemple.gouv.fr'],
     procedures: { first => nil, second => nil }
   )

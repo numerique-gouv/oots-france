@@ -1,6 +1,6 @@
 # The two evidence types of « Compound test evidence », the combination Greece
 # publishes for « (TEST) Test Requirement » in `eb_evidence_types_el`, by the
-# title the card shows: what the contract receives in `idTypeJustificatif`, and
+# title the card shows: what the contract receives in `evidenceTypeId`, and
 # the exchange the double opens for each.
 GREEK_COMBINED_TYPES = {
   'Projectathon test evidence' => '8b3b6a31-9b62-48d7-8926-997df4f91bb5',
@@ -65,8 +65,8 @@ end
 # handing the link the zone presents once it has confirmed it.
 Étantdonné('le fournisseur demandant une prévisualisation pour chaque document de la combinaison') do
   GREEK_EXCHANGES.each_value do |exchange|
-    stub_exchange_state(exchange, statut: 'preview_required', adressePrevisualisation: PREVIEW_SPACE)
-    stub_preview_confirmation(exchange, adressePrevisualisation: PREVIEW_SPACE)
+    stub_exchange_state(exchange, status: 'preview_required', previewLocation: PREVIEW_SPACE)
+    stub_preview_confirmation(exchange, previewLocation: PREVIEW_SPACE)
   end
 end
 
@@ -91,7 +91,7 @@ end
 Quand("l'espace de prévisualisation ramène l'usager par l'adresse de retour de la demande de {string}") do |title|
   resume = URI(confirmed_resume_location(GREEK_EXCHANGES.fetch(title)))
   query = Rack::Utils.parse_query(resume.query)
-    .merge('echange' => GREEK_EXCHANGES.fetch(title), 'conversation' => DemoContractStubs::ACCEPTED_CONVERSATION)
+    .merge('exchange' => GREEK_EXCHANGES.fetch(title), 'conversation' => DemoContractStubs::ACCEPTED_CONVERSATION)
 
   Card::Request.returned!(GREEK_EXCHANGES.fetch(title))
   await_registered_exchanges
@@ -103,30 +103,30 @@ end
 # The contract publishes the exchange `delivered`, the document held by France
 # until the procedure withdraws it.
 Quand('le justificatif de {string} est remis') do |title|
-  stub_exchange_state(asked_exchange(title), statut: 'delivered', format: 'application/pdf',
-    documentARetirerAvant: 1.hour.from_now.iso8601)
+  stub_exchange_state(asked_exchange(title), status: 'delivered', format: 'application/pdf',
+    heldUntil: 1.hour.from_now.iso8601)
 end
 
 # The empty list of chapter 4.9 §1, which the contract reports as `declined`.
 Quand("l'usager écarte le document de {string} sur l'espace de prévisualisation") do |title|
-  stub_exchange_state(GREEK_EXCHANGES.fetch(title), statut: 'declined')
+  stub_exchange_state(GREEK_EXCHANGES.fetch(title), status: 'declined')
 end
 
 # Asking again is a new exchange (chapter 4.4 §4.1): the contract opens another
 # for whatever is asked of this type next.
 Quand('le fournisseur refuse la demande de {string}') do |title|
-  stub_exchange_state(GREEK_EXCHANGES.fetch(title), statut: 'failed', codeErreur: 'EDM:ERR:0003')
+  stub_exchange_state(GREEK_EXCHANGES.fetch(title), status: 'failed', edmErrorCode: 'EDM:ERR:0003')
   stub_evidence_request_for_type(greek_type_id(title), SECOND_EXCHANGE)
   (@asked_again ||= {})[title] = SECOND_EXCHANGE
-  stub_exchange_state(SECOND_EXCHANGE, statut: 'pending')
+  stub_exchange_state(SECOND_EXCHANGE, status: 'pending')
 end
 
 Quand('chaque demande de la combinaison est refusée') do
-  GREEK_EXCHANGES.each_value { |exchange| stub_exchange_state(exchange, statut: 'failed', codeErreur: 'EDM:ERR:0003') }
+  GREEK_EXCHANGES.each_value { |exchange| stub_exchange_state(exchange, status: 'failed', edmErrorCode: 'EDM:ERR:0003') }
 end
 
 Quand('le fournisseur répond à la demande de {string} par une réponse différée') do |title|
-  stub_exchange_state(GREEK_EXCHANGES.fetch(title), statut: 'deferred', dateDisponibilite: '2026-10-23T14:05:00+02:00')
+  stub_exchange_state(GREEK_EXCHANGES.fetch(title), status: 'deferred', responseAvailableAt: '2026-10-23T14:05:00+02:00')
 end
 
 Alors("la liste des combinaisons de la carte offre, dans l'ordre :") do |table|
@@ -166,12 +166,12 @@ Alors("le contrat a reçu, dans l'ordre et sous la même conversation, les deman
   expected = table.hashes.map { |row| greek_type_id(row.fetch('type')) }
 
   wait_until("Le contrat n'a pas reçu les #{expected.size} demandes attendues.") { every_demand.size >= expected.size }
-  expect(every_demand.map { |demand| demand_body(demand)['idTypeJustificatif'] }).to eq(expected)
+  expect(every_demand.map { |demand| demand_body(demand)['evidenceTypeId'] }).to eq(expected)
   expect(conversations_asked.uniq.size).to eq(1)
 end
 
 Alors("le contrat n'a reçu de demande que pour {string}") do |title|
-  expect(every_demand.map { |demand| demand_body(demand)['idTypeJustificatif'] }).to eq([greek_type_id(title)])
+  expect(every_demand.map { |demand| demand_body(demand)['evidenceTypeId'] }).to eq([greek_type_id(title)])
 end
 
 Alors("la zone affiche, dans l'ordre :") do |table|
@@ -241,7 +241,7 @@ def stub_greek_combination
     evidence_type: greek_type_id('Simple test evidence'))
   GREEK_EXCHANGES.each do |title, exchange|
     stub_evidence_request_for_type(greek_type_id(title), exchange)
-    stub_exchange_state(exchange, statut: 'pending')
+    stub_exchange_state(exchange, status: 'pending')
   end
 end
 
@@ -292,9 +292,9 @@ end
 # The address the card asked the contract to bring the user back to.
 def confirmed_resume_location(exchange)
   confirmation = WebMock::RequestRegistry.instance.requested_signatures.hash.keys
-    .find { |signature| signature.method == :post && signature.uri.path == "#{DemoContractStubs::PATH}/#{exchange}/previsualisation" }
+    .find { |signature| signature.method == :post && signature.uri.path == "#{DemoContractStubs::PATH}/#{exchange}/preview" }
 
-  JSON.parse(confirmation.body)['adresseRetour']
+  JSON.parse(confirmation.body)['returnUrl']
 end
 
 # What an element says, less what `DirectoryValueComponent` adds for a screen

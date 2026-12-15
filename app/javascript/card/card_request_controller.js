@@ -163,8 +163,8 @@ export default class extends Controller {
     const beneficiary = flags.click ? frame.token() : Promise.resolve(null)
 
     return Promise.all([beneficiary, frame.callTokens(this.exchanges())]).then(([token, callTokens]) => {
-      if (token) body.set('jeton', token)
-      callTokens.forEach(([exchange, callToken]) => body.set(`jetons[${exchange}]`, callToken))
+      if (token) body.set('token', token)
+      callTokens.forEach(([exchange, callToken]) => body.set(`tokens[${exchange}]`, callToken))
 
       return this.send(url, { method: 'POST', body }, flags)
     })
@@ -190,7 +190,7 @@ export default class extends Controller {
     this.confirmed.add(exchange)
 
     const body = this.frame.carriedForm()
-    body.set('echange', exchange)
+    body.set('exchange', exchange)
 
     clearTimeout(this.timer)
     this.clicks += 1

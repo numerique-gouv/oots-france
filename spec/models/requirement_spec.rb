@@ -54,7 +54,7 @@ RSpec.describe Requirement do
 
     # `StrictValidation` interpolates `full_messages` into the error it raises,
     # which `EvidenceRequestsController#report_failure` writes to the exchange
-    # log and returns as the `erreur` of its JSON answer: this sentence is read
+    # log and returns as the `error` of its JSON answer: this sentence is read
     # by the procedure that called the API, not on a screen. Read out in full
     # because the generic message Rails falls back on also names the attribute,
     # and would satisfy every assertion above.

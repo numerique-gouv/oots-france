@@ -1,7 +1,7 @@
 require 'rails_helper'
 
-RSpec.describe 'POST /api/v1/demandes' do
-  let(:parameters) { { codeDemarche: ProcedureCode::SYSTEM_CHECK, codePays: 'FR' } }
+RSpec.describe 'POST /api/v1/evidence_requests' do
+  let(:parameters) { { procedureCode: ProcedureCode::SYSTEM_CHECK, countryCode: 'FR' } }
   let(:requester) { build(:evidence_requester) }
   let(:exchange) { create(:exchange) }
   let(:fetch_result) { Interactor::Context.build(exchange:) }
@@ -20,7 +20,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
     expect(response).to have_http_status(:accepted)
     expect(response.parsed_body).to include(
-      'echange' => exchange.exchange_id, 'conversation' => exchange.conversation_id, 'statut' => 'pending',
+      'exchange' => exchange.exchange_id, 'conversation' => exchange.conversation_id, 'status' => 'pending',
     )
   end
 
@@ -41,16 +41,16 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters)
 
       expect(response).to have_http_status(:not_implemented)
-      expect(response.parsed_body).to include('code' => 'service_closed', 'erreur' => be_present)
+      expect(response.parsed_body).to include('code' => 'service_closed', 'error' => be_present)
       expect(EvidenceRequest::Authenticate).not_to have_received(:call)
     end
 
     # CA4 of OOTS-388: refused before any token is read, on every route.
     {
-      'POST /api/v1/demandes' => [:post, '/api/v1/demandes'],
-      'POST /api/v1/demandes/:exchange_id/previsualisation' => [:post, '/api/v1/demandes/%<id>s/previsualisation'],
-      'GET /api/v1/demandes/:exchange_id' => [:get, '/api/v1/demandes/%<id>s'],
-      'GET /api/v1/demandes/:exchange_id/document' => [:get, '/api/v1/demandes/%<id>s/document'],
+      'POST /api/v1/evidence_requests' => [:post, '/api/v1/evidence_requests'],
+      'POST /api/v1/evidence_requests/:exchange_id/preview' => [:post, '/api/v1/evidence_requests/%<id>s/preview'],
+      'GET /api/v1/evidence_requests/:exchange_id' => [:get, '/api/v1/evidence_requests/%<id>s'],
+      'GET /api/v1/evidence_requests/:exchange_id/document' => [:get, '/api/v1/evidence_requests/%<id>s/document'],
     }.each do |route, (verb, path)|
       it "writes the refusal of #{route} to the application log, not to the exchange log" do
         allow(Settings).to receive(:evidence_request_enabled?).and_return(false)
@@ -80,7 +80,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(response.parsed_body['code']).to eq('invalid_token')
       expect(response.headers['WWW-Authenticate']).to eq('Bearer')
       expect(lines.sole).to eq(LogLine.t('controllers.renders_contract_refusals.turned_away',
-        code: 'invalid_token', verb: 'POST', path: '/api/v1/demandes',
+        code: 'invalid_token', verb: 'POST', path: '/api/v1/evidence_requests',
         reason: I18n.t('controllers.renders_contract_refusals.token_missing')))
     end
 
@@ -88,7 +88,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'writes neither the token nor the body of an unreadable request' do
       token = requester_token
       lines = turned_away_lines do
-        post '/api/v1/demandes', params: '{pas du json', headers: bearer(token).merge('Content-Type' => 'application/json')
+        post '/api/v1/evidence_requests', params: '{pas du json', headers: bearer(token).merge('Content-Type' => 'application/json')
       end
 
       expect(lines.sole).to include(I18n.t('controllers.renders_contract_refusals.unreadable_body'))
@@ -100,11 +100,11 @@ RSpec.describe 'POST /api/v1/demandes' do
     # Refused by a `before_action` rather than by a failed interactor, which is
     # exactly how a refusal escapes being journalled if nobody looks.
     it 'journals a refusal pronounced before any interactor runs' do
-      demand(parameters.merge(idConversation: 'pas-un-uuid'))
+      demand(parameters.merge(conversationId: 'pas-un-uuid'))
 
       expect(AuditEvent.last).to have_attributes(
         event_type: 'request_refused', evidence_requester_id: requester.id,
-        country_code: parameters[:codePays], detail: I18n.t('evidence_requests.conversation_invalid'),
+        country_code: parameters[:countryCode], detail: I18n.t('evidence_requests.conversation_invalid'),
       )
     end
 
@@ -127,9 +127,9 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body['erreur']).to include(*refusal_cause)
-      expect(response.parsed_body['erreur']).not_to include('status 500')
-      expect(AuditEvent.last).to have_attributes(event_type: 'request_refused', detail: response.parsed_body['erreur'])
+      expect(response.parsed_body['error']).to include(*refusal_cause)
+      expect(response.parsed_body['error']).not_to include('status 500')
+      expect(AuditEvent.last).to have_attributes(event_type: 'request_refused', detail: response.parsed_body['error'])
     end
 
     # A central directory that is down is upstream of the caller in the same
@@ -165,7 +165,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters)
 
       expect(response).to have_http_status(:bad_gateway)
-      expect(response.parsed_body['erreur']).to include('oots-edm:v1.2', 'oots-edm:v2.0')
+      expect(response.parsed_body['error']).to include('oots-edm:v1.2', 'oots-edm:v2.0')
     end
 
     # Neither 422 nor 502: a message this deployment cannot build is upstream of
@@ -179,7 +179,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters)
 
       expect(response).to have_http_status(:internal_server_error)
-      expect(response.parsed_body).to include('erreur' => /cette installation/)
+      expect(response.parsed_body).to include('error' => /cette installation/)
     end
 
     # A refusal here produces no ebMS message at all, so the gateway holds no
@@ -192,8 +192,8 @@ RSpec.describe 'POST /api/v1/demandes' do
       expect(AuditEvent.last).to have_attributes(
         event_type: 'request_refused',
         evidence_requester_id: requester.id,
-        procedure_code: parameters[:codeDemarche],
-        country_code: parameters[:codePays],
+        procedure_code: parameters[:procedureCode],
+        country_code: parameters[:countryCode],
         detail: 'Aucun fournisseur',
       )
     end
@@ -209,7 +209,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     let(:exigence) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
 
     it 'passes on the one it was given' do
-      demand(parameters.merge(idExigence: exigence))
+      demand(parameters.merge(requirementId: exigence))
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(requirement_id: exigence))
     end
@@ -229,20 +229,20 @@ RSpec.describe 'POST /api/v1/demandes' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:unknown_requirement, "L'exigence « #{exigence} » n'est pas une exigence de la démarche"))
 
-      demand(parameters.merge(idExigence: exigence))
+      demand(parameters.merge(requirementId: exigence))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to include(exigence)
+      expect(response.parsed_body['error']).to include(exigence)
     end
   end
 
   # RG6 of OOTS-263: the evidence type the screens of the demonstration name,
-  # the whole identifier the Evidence Broker publishes, like `idExigence`.
+  # the whole identifier the Evidence Broker publishes, like `requirementId`.
   describe 'the evidence type the caller may name' do
     let(:type) { 'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/AT/198ab7cc-0000' }
 
     it 'passes on the one it was given' do
-      demand(parameters.merge(idTypeJustificatif: type))
+      demand(parameters.merge(evidenceTypeId: type))
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(evidence_type_id: type))
     end
@@ -257,10 +257,10 @@ RSpec.describe 'POST /api/v1/demandes' do
       allow(EvidenceRequest::Fetch).to receive(:call)
         .and_return(failure(:unknown_evidence_type, "Le type de justificatif « #{type} » n'est pas publié"))
 
-      demand(parameters.merge(idTypeJustificatif: type))
+      demand(parameters.merge(evidenceTypeId: type))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to include(type)
+      expect(response.parsed_body['error']).to include(type)
       expect(AuditEvent.find_by(event_type: 'request_refused').detail).to include(type)
     end
   end
@@ -271,7 +271,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     let(:answer) { { '1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03' } }
 
     it 'passes on the answers it was given, by classification' do
-      demand(parameters.merge(classificationFournisseur: answer))
+      demand(parameters.merge(providerClassification: answer))
 
       expect(EvidenceRequest::Fetch).to have_received(:call)
         .with(hash_including(provider_classification_answers: answer))
@@ -285,7 +285,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
     # An answer may describe the subject, as the token does.
     it 'filters the answers from the request log' do
-      demand(parameters.merge(classificationFournisseur: { answer.keys.first => 'AB123456' }))
+      demand(parameters.merge(providerClassification: { answer.keys.first => 'AB123456' }))
 
       expect(request.filtered_parameters.to_s).not_to include('AB123456')
     end
@@ -293,10 +293,10 @@ RSpec.describe 'POST /api/v1/demandes' do
     # `R-EDM-REQ-C023` (FATAL) refuses an empty value, and an answer that is
     # no value at all is no answer.
     it 'refuses a blank answer, or one that is no value, before calling anything' do
-      demand(parameters.merge(classificationFournisseur: { answer.keys.first => ' ' }))
+      demand(parameters.merge(providerClassification: { answer.keys.first => ' ' }))
       expect(response).to have_http_status(:unprocessable_content)
 
-      demand(parameters.merge(classificationFournisseur: 'TC03'))
+      demand(parameters.merge(providerClassification: 'TC03'))
       expect(response).to have_http_status(:unprocessable_content)
 
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
@@ -304,7 +304,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
     # `R-EDM-REQ-C019` (FATAL) would refuse the slot further on.
     it 'refuses an answer not named by a UUID, before calling anything' do
-      demand(parameters.merge(classificationFournisseur: { 'test-case' => 'TC03' }))
+      demand(parameters.merge(providerClassification: { 'test-case' => 'TC03' }))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
@@ -327,7 +327,7 @@ RSpec.describe 'POST /api/v1/demandes' do
   # procedure.
   describe 'a requirement asked for outside its procedure' do
     let(:exigence) { 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b' }
-    let(:outside) { parameters.merge(codeDemarche: 'T1', idExigence: exigence, exigenceHorsDemarche: true) }
+    let(:outside) { parameters.merge(procedureCode: 'T1', requirementId: exigence, requirementOutsideProcedure: true) }
 
     it 'passes the flag on' do
       demand(outside)
@@ -343,11 +343,11 @@ RSpec.describe 'POST /api/v1/demandes' do
     end
 
     it 'refuses it without a requirement to start from, before calling anything' do
-      demand(outside.except(:idExigence))
+      demand(outside.except(:requirementId))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('parameter_missing')
-      expect(response.parsed_body['erreur']).to include('idExigence')
+      expect(response.parsed_body['error']).to include('requirementId')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused')
     end
@@ -356,11 +356,11 @@ RSpec.describe 'POST /api/v1/demandes' do
     # Evidence Broker is skipped, so the contract does, before anything is
     # decrypted or asked of a directory.
     it 'refuses a code neither the list nor the system check is, before calling anything' do
-      demand(outside.merge(codeDemarche: 'Z9'))
+      demand(outside.merge(procedureCode: 'Z9'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('unknown_procedure')
-      expect(response.parsed_body['erreur']).to include('Procedures')
+      expect(response.parsed_body['error']).to include('Procedures')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused', procedure_code: 'Z9')
     end
@@ -372,7 +372,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(outside)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to include(exigence)
+      expect(response.parsed_body['error']).to include(exigence)
     end
   end
 
@@ -380,7 +380,7 @@ RSpec.describe 'POST /api/v1/demandes' do
   # that two requests can be said to be one user's.
   describe 'the conversation the caller may name' do
     it 'passes on the one it was given' do
-      demand(parameters.merge(idConversation: '5fe50e16-d6b8-4005-b5ec-0ab097f34448'))
+      demand(parameters.merge(conversationId: '5fe50e16-d6b8-4005-b5ec-0ab097f34448'))
 
       expect(EvidenceRequest::Fetch).to have_received(:call)
         .with(hash_including(conversation_id: '5fe50e16-d6b8-4005-b5ec-0ab097f34448'))
@@ -396,14 +396,14 @@ RSpec.describe 'POST /api/v1/demandes' do
     # every message of this exchange. Refused before anything is decrypted or
     # any directory called.
     it 'refuses one that is not a UUID, before calling anything' do
-      demand(parameters.merge(idConversation: 'pas-un-uuid'))
+      demand(parameters.merge(conversationId: 'pas-un-uuid'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
     it 'journals that refusal, which no gateway log would hold' do
-      demand(parameters.merge(idConversation: 'pas-un-uuid'))
+      demand(parameters.merge(conversationId: 'pas-un-uuid'))
 
       expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused',
         detail: I18n.t('evidence_requests.conversation_invalid'))
@@ -435,7 +435,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(specification: 'oots-edm:v1.2'))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to include('oots-edm:v1.2', 'oots-edm:v2.0')
+      expect(response.parsed_body['error']).to include('oots-edm:v1.2', 'oots-edm:v2.0')
     end
 
     %w[oots-edm:v1.0 2.0].each do |value|
@@ -443,7 +443,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters.merge(specification: value))
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body['erreur']).to include('oots-edm:v2.0', 'oots-edm:v1.2')
+        expect(response.parsed_body['error']).to include('oots-edm:v2.0', 'oots-edm:v1.2')
         expect(EvidenceRequest::Fetch).not_to have_received(:call)
         expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
       end
@@ -471,7 +471,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       demand(parameters.merge(format: 'text/plain'))
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['erreur']).to include('application/json', 'image/svg+xml')
+      expect(response.parsed_body['error']).to include('application/json', 'image/svg+xml')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
     end
@@ -519,7 +519,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange)
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to include('statut' => 'failed', 'codeErreur' => 'EDM:ERR:0004')
+      expect(response.parsed_body).to include('status' => 'failed', 'edmErrorCode' => 'EDM:ERR:0004')
     end
 
     # Chapter 4.5.2: « the Online Procedure Portal may use this information to
@@ -532,7 +532,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange)
 
       expect(response.parsed_body).to include(
-        'statut' => 'deferred', 'dateDisponibilite' => '2026-09-01T10:00:00+02:00',
+        'status' => 'deferred', 'responseAvailableAt' => '2026-09-01T10:00:00+02:00',
       )
     end
 
@@ -542,8 +542,8 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       read_state(exchange)
 
-      expect(response.parsed_body).to include('statut' => 'unmatched')
-      expect(response.parsed_body).not_to include('codeErreur', 'dateDisponibilite')
+      expect(response.parsed_body).to include('status' => 'unmatched')
+      expect(response.parsed_body).not_to include('edmErrorCode', 'responseAvailableAt')
     end
 
     # The request never reached the correspondent: no code a server generates
@@ -553,8 +553,8 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       read_state(exchange)
 
-      expect(response.parsed_body).to include('statut' => 'failed')
-      expect(response.parsed_body).not_to include('codeErreur')
+      expect(response.parsed_body).to include('status' => 'failed')
+      expect(response.parsed_body).not_to include('edmErrorCode')
     end
 
     it 'says nothing of a date on an exchange nobody deferred' do
@@ -562,7 +562,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       read_state(exchange)
 
-      expect(response.parsed_body).not_to have_key('dateDisponibilite')
+      expect(response.parsed_body).not_to have_key('responseAvailableAt')
     end
 
     # CA1 of OOTS-67: chapter 4.9 §5 has the portal build its launch page from
@@ -574,9 +574,9 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange)
 
       expect(response.parsed_body).to include(
-        'statut' => 'preview_required',
-        'adressePrevisualisation' => 'https://previsualisation.example.si/espace',
-        'descriptionPrevisualisation' => [{ 'langue' => 'EN', 'texte' => 'Check' }, { 'langue' => 'FR', 'texte' => 'Vérifiez' }],
+        'status' => 'preview_required',
+        'previewLocation' => 'https://previsualisation.example.si/espace',
+        'previewDescriptions' => [{ 'language' => 'EN', 'text' => 'Check' }, { 'language' => 'FR', 'text' => 'Vérifiez' }],
       )
     end
 
@@ -587,15 +587,15 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       read_state(confirmed)
 
-      expect(response.parsed_body).to include('statut' => 'sent')
-      expect(response.parsed_body.keys).not_to include('adressePrevisualisation', 'descriptionPrevisualisation')
+      expect(response.parsed_body).to include('status' => 'sent')
+      expect(response.parsed_body.keys).not_to include('previewLocation', 'previewDescriptions')
     end
 
     it 'answers 404 under its own code for an exchange it never opened' do
       read_state('un-echange-inconnu')
 
       expect(response).to have_http_status(:not_found)
-      expect(response.parsed_body).to include('code' => 'unknown_exchange', 'erreur' => be_present)
+      expect(response.parsed_body).to include('code' => 'unknown_exchange', 'error' => be_present)
     end
 
     # RG6 of OOTS-349: a reading spends nothing, and the beneficiary token is not asked.
@@ -619,7 +619,7 @@ RSpec.describe 'POST /api/v1/demandes' do
       read_state(exchange)
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to include('echange' => exchange.exchange_id)
+      expect(response.parsed_body).to include('exchange' => exchange.exchange_id)
     end
 
     # CA2 of OOTS-349.
@@ -647,7 +647,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       expect(response).to have_http_status(:unauthorized)
       expect(response.parsed_body['code']).to eq('invalid_token')
-      expect(response.parsed_body.keys).not_to include('statut', 'codeErreur')
+      expect(response.parsed_body.keys).not_to include('status', 'edmErrorCode')
       expect(response.headers['WWW-Authenticate']).to eq('Bearer')
     end
 
@@ -721,13 +721,13 @@ RSpec.describe 'POST /api/v1/demandes' do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
-        'erreur' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
+        'error' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
     end
 
     # CA10 of OOTS-349: a token narrowed to one exchange reads that one alone.
     it 'reads the exchange a narrowed token names, and no other' do
       other = create(:exchange)
-      token = call_token(echange: exchange.exchange_id)
+      token = call_token(exchange: exchange.exchange_id)
 
       read_state(exchange, token:)
       expect(response).to have_http_status(:ok)
@@ -764,7 +764,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters)
 
         expect(response).to have_http_status(status)
-        expect(response.parsed_body).to eq('code' => code, 'erreur' => 'motif')
+        expect(response.parsed_body).to eq('code' => code, 'error' => 'motif')
       end
     end
 
@@ -780,7 +780,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
     it 'answers a body that is no JSON under a code of its own, outside the exchange log' do
       lines = turned_away_lines do
-        post '/api/v1/demandes', params: '{pas du json', headers: bearer('un-jeton').merge('Content-Type' => 'application/json')
+        post '/api/v1/evidence_requests', params: '{pas du json', headers: bearer('un-jeton').merge('Content-Type' => 'application/json')
       end
 
       expect(response).to have_http_status(:bad_request)
@@ -790,7 +790,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     end
 
     it 'answers a text carrying a null character as an unreadable body, outside the exchange log' do
-      lines = turned_away_lines { demand(parameters.merge(codeDemarche: "R\u00001")) }
+      lines = turned_away_lines { demand(parameters.merge(procedureCode: "R\u00001")) }
 
       expect(response).to have_http_status(:bad_request)
       expect(response.parsed_body['code']).to eq('unreadable_body')
@@ -799,14 +799,14 @@ RSpec.describe 'POST /api/v1/demandes' do
     end
 
     it 'answers a query string carrying a null character as an unreadable body' do
-      post '/api/v1/demandes?codeDemarche=R%001&codePays=XX', params: {}, as: :json, headers: bearer('un-jeton')
+      post '/api/v1/evidence_requests?procedureCode=R%001&countryCode=XX', params: {}, as: :json, headers: bearer('un-jeton')
 
       expect(response).to have_http_status(:bad_request)
       expect(response.parsed_body['code']).to eq('unreadable_body')
     end
 
     it 'answers an exchange identifier carrying a null character as an unreadable request' do
-      get '/api/v1/demandes/a%00b'
+      get '/api/v1/evidence_requests/a%00b'
 
       expect(response).to have_http_status(:bad_request)
       expect(response.parsed_body['code']).to eq('unreadable_body')
@@ -835,20 +835,20 @@ RSpec.describe 'POST /api/v1/demandes' do
 
   # RG2 of OOTS-345: the two parameters without which nothing can be asked.
   describe 'the procedure and the country' do
-    %i[codeDemarche codePays].each do |name|
+    %i[procedureCode countryCode].each do |name|
       it "refuses a request without #{name}, before calling anything" do
         demand(parameters.except(name))
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.parsed_body['code']).to eq('parameter_missing')
-        expect(response.parsed_body['erreur']).to include(name.to_s)
+        expect(response.parsed_body['error']).to include(name.to_s)
         expect(EvidenceRequest::Fetch).not_to have_received(:call)
       end
     end
 
     # CA26.
     it 'refuses a country code that is no country\'s' do
-      demand(parameters.merge(codePays: 'ZZ'))
+      demand(parameters.merge(countryCode: 'ZZ'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('unknown_country')
@@ -859,7 +859,7 @@ RSpec.describe 'POST /api/v1/demandes' do
   # A JSON body may carry numbers and lists where a text is awaited.
   describe 'a value of the wrong JSON type' do
     it 'refuses a country code that is no string, before calling anything' do
-      demand(parameters.merge(codePays: 33))
+      demand(parameters.merge(countryCode: 33))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('parameter_invalid')
@@ -867,7 +867,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     end
 
     it 'refuses a flag sent as a list rather than reading it absent' do
-      demand(parameters.merge(previsualisation: [false]))
+      demand(parameters.merge(preview: [false]))
 
       expect(response.parsed_body['code']).to eq('parameter_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
@@ -884,7 +884,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     end
 
     it 'is waived when the caller says false' do
-      demand(parameters.merge(previsualisation: false))
+      demand(parameters.merge(preview: false))
 
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(preview_possible: false))
     end
@@ -892,7 +892,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     # Read as true, `"false"` would take from the caller the exemption it
     # believes it declared; read as false, the user's preview.
     it 'is refused as anything but a JSON boolean' do
-      demand(parameters.merge(previsualisation: 'false'))
+      demand(parameters.merge(preview: 'false'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('parameter_invalid')
@@ -1012,7 +1012,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     # CA8 of OOTS-388: once the token is spent, the caller is known, and its
     # refusals go to the exchange log under its name.
     it 'journals the refusal of a request it has authenticated, under the requester' do
-      lines = turned_away_lines { demand(parameters.except(:codePays), token: requester_token) }
+      lines = turned_away_lines { demand(parameters.except(:countryCode), token: requester_token) }
 
       expect(response.parsed_body['code']).to eq('parameter_missing')
       expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused', evidence_requester_id: siret)
@@ -1065,7 +1065,7 @@ RSpec.describe 'POST /api/v1/demandes' do
     it 'refuses a token a refused request has already spent' do
       token = requester_token
 
-      demand(parameters.except(:codePays), token:)
+      demand(parameters.except(:countryCode), token:)
       demand(parameters, token:)
 
       expect(response.parsed_body['code']).to eq('invalid_token')
@@ -1074,7 +1074,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
     # CA14, from the registration in the database to the flag handed on.
     it 'waives the preview under a procedure whose registration declares the exemption' do
-      demand(parameters.merge(codeDemarche: 'T1', previsualisation: false), token: requester_token)
+      demand(parameters.merge(procedureCode: 'T1', preview: false), token: requester_token)
 
       expect(response).to have_http_status(:accepted)
       expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(preview_possible: false))
@@ -1132,7 +1132,7 @@ RSpec.describe 'POST /api/v1/demandes' do
         demand(parameters, token: requester_token)
         expect(response).to have_http_status(:bad_gateway)
         expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
-          'erreur' => a_string_including("n'est pas un document JSON"))
+          'error' => a_string_including("n'est pas un document JSON"))
 
         demand(parameters, token: requester_token)
         expect(response).to have_http_status(:accepted)
@@ -1180,7 +1180,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
         expect(response).to have_http_status(:bad_gateway)
         expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
-          'erreur' => a_string_including("l'adresse des clés que l'inscription déclare désigne un hôte interne"))
+          'error' => a_string_including("l'adresse des clés que l'inscription déclare désigne un hôte interne"))
         expect(a_request(:get, 'https://mairie.example/cles')).not_to have_been_made
       end
     end
@@ -1213,7 +1213,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
         expect(response).to have_http_status(:bad_gateway)
         expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
-          'erreur' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
+          'error' => "l'adresse des clés que l'inscription déclare, sur mairie.example, a répondu 404")
       end
 
       # CA5.
@@ -1222,7 +1222,7 @@ RSpec.describe 'POST /api/v1/demandes' do
 
         demand(parameters, token: requester_token)
 
-        expect(response.parsed_body['erreur'])
+        expect(response.parsed_body['error'])
           .to start_with("l'adresse des clés que l'inscription déclare, sur mairie.example, n'a pas répondu : ")
           .and(satisfy { |error| error.exclude?('/oots/cles') && error.exclude?('s3cr3t') })
       end
@@ -1262,14 +1262,14 @@ RSpec.describe 'POST /api/v1/demandes' do
     end
 
     it 'refuses a procedure the registration does not carry, and sends nothing' do
-      demand(parameters.merge(codeDemarche: 'R1'))
+      demand(parameters.merge(procedureCode: 'R1'))
 
       expect(response).to have_http_status(:forbidden)
       expect(response.parsed_body['code']).to eq('procedure_not_registered')
     end
 
     it 'refuses to waive the preview under a procedure that declares no exemption, and sends nothing' do
-      demand(parameters.merge(codeDemarche: 'T1', previsualisation: false))
+      demand(parameters.merge(procedureCode: 'T1', preview: false))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('exemption_not_declared')
@@ -1292,11 +1292,11 @@ RSpec.describe 'POST /api/v1/demandes' do
 
   def read_state(exchange, token: call_token)
     exchange_id = exchange.is_a?(Exchange) ? exchange.exchange_id : exchange
-    get "/api/v1/demandes/#{exchange_id}", headers: token ? bearer(token) : {}
+    get "/api/v1/evidence_requests/#{exchange_id}", headers: token ? bearer(token) : {}
   end
 
   def demand(body, token: 'un-jeton')
-    post '/api/v1/demandes', params: body, as: :json, headers: token ? bearer(token) : {}
+    post '/api/v1/evidence_requests', params: body, as: :json, headers: token ? bearer(token) : {}
   end
 
   # A real context rather than a double: `Interactor::Context` answers through

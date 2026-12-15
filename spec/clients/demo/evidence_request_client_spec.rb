@@ -10,8 +10,8 @@ RSpec.describe Demo::EvidenceRequestClient do
   it 'asks the contract under the body and the header a service provider sends' do
     answer
 
-    expect(evidence_request_query).to eq('codeDemarche' => 'T1', 'codePays' => 'FR')
-    expect(WebMock).to have_requested(:post, "#{Settings.oots_france_url}/api/v1/demandes")
+    expect(evidence_request_query).to eq('procedureCode' => 'T1', 'countryCode' => 'FR')
+    expect(WebMock).to have_requested(:post, "#{Settings.oots_france_url}/api/v1/evidence_requests")
       .with(headers: { 'Authorization' => 'Bearer un-jeton-chiffré', 'Content-Type' => 'application/json' })
   end
 
@@ -21,56 +21,56 @@ RSpec.describe Demo::EvidenceRequestClient do
   it 'says nothing of the preview, which the contract then offers' do
     answer
 
-    expect(evidence_request_query).not_to have_key('previsualisation')
+    expect(evidence_request_query).not_to have_key('preview')
   end
 
   it 'asks outside the procedure as a JSON boolean' do
     described_class.new.fetch(procedure_code: 'T1', country_code: 'FR', token: 'un-jeton-chiffré', outside_procedure: true)
 
-    expect(evidence_request_query['exigenceHorsDemarche']).to be(true)
+    expect(evidence_request_query['requirementOutsideProcedure']).to be(true)
   end
 
   # A card names no conversation: the contract draws one per request.
   it 'names no conversation' do
     answer
 
-    expect(evidence_request_query).not_to have_key('idConversation')
+    expect(evidence_request_query).not_to have_key('conversationId')
   end
 
   it 'names no evidence type when the card named none' do
     answer
 
-    expect(evidence_request_query).not_to have_key('idTypeJustificatif')
+    expect(evidence_request_query).not_to have_key('evidenceTypeId')
   end
 
   it 'sends the answers the card was resolved on, one per question, and none where it asked nothing' do
     described_class.new.fetch(procedure_code: 'T1', country_code: 'EL',
       token: 'un-jeton-chiffré', provider_classifications: { '1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03' })
 
-    expect(evidence_request_query['classificationFournisseur']).to eq('1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03')
+    expect(evidence_request_query['providerClassification']).to eq('1254f10f-406e-4f28-b1ba-d107b93fa264' => 'TC03')
 
     answer
-    expect(evidence_request_query).not_to have_key('classificationFournisseur')
+    expect(evidence_request_query).not_to have_key('providerClassification')
   end
 
   it 'names the evidence type the card named, whole' do
     described_class.new.fetch(procedure_code: 'T1', country_code: 'AT',
       token: 'un-jeton-chiffré', evidence_type_id: 'https://sr/AT/198ab7cc')
 
-    expect(evidence_request_query['idTypeJustificatif']).to eq('https://sr/AT/198ab7cc')
+    expect(evidence_request_query['evidenceTypeId']).to eq('https://sr/AT/198ab7cc')
   end
 
   it 'reads the two identifiers the acceptance returns' do
     expect(answer).to have_attributes(
       accepted?: true,
-      exchange_id: accepted_body.fetch(:echange),
+      exchange_id: accepted_body.fetch(:exchange),
       conversation_id: accepted_body.fetch(:conversation),
     )
   end
 
   describe 'a refusal' do
     it 'is an answer and not an exception: the page has to show it' do
-      stub_evidence_request(status: 422, body: { erreur: 'EB:ERR:0001' }.to_json)
+      stub_evidence_request(status: 422, body: { error: 'EB:ERR:0001' }.to_json)
 
       expect(answer).to have_attributes(accepted?: false, status: 422, error: 'EB:ERR:0001')
     end

@@ -14,7 +14,7 @@ module FakePortal
 
     def verify
       Demo::DeliverySignatureVerifier.new.call(request.headers['Oots-Signature'], body: request.raw_post,
-        exchange_id: params[:echange], conversation_id: params[:conversation])
+        exchange_id: params[:exchange], conversation_id: params[:conversation])
     end
   end
 end

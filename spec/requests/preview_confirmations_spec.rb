@@ -1,8 +1,8 @@
 require 'rails_helper'
 
-RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
+RSpec.describe 'POST /api/v1/evidence_requests/:exchange/preview' do
   let(:exchange) { create(:exchange, :preview_required, :with_request_basis) }
-  let(:parameters) { { adresseRetour: 'https://demarche.example.fr/reprise' } }
+  let(:parameters) { { returnUrl: 'https://demarche.example.fr/reprise' } }
   let(:requester) { build(:evidence_requester, id: exchange.evidence_requester_id) }
   let(:beneficiary) { build(:natural_person) }
   let(:confirmed) do
@@ -24,7 +24,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
   end
 
   def confirm(params = parameters, awaiting: exchange, token: 'un-jeton')
-    post("/api/v1/demandes/#{awaiting.exchange_id}/previsualisation", params:, as: :json,
+    post("/api/v1/evidence_requests/#{awaiting.exchange_id}/preview", params:, as: :json,
       headers: token ? bearer(token) : {})
   end
 
@@ -34,10 +34,10 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
 
     expect(response).to have_http_status(:accepted)
     expect(response.parsed_body).to include(
-      'echange' => exchange.exchange_id, 'statut' => 'sent',
-      'adressePrevisualisation' => exchange.preview_location, 'methodePrevisualisation' => 'GET',
+      'exchange' => exchange.exchange_id, 'status' => 'sent',
+      'previewLocation' => exchange.preview_location, 'previewMethod' => 'GET',
     )
-    expect(response.parsed_body).not_to have_key('corpsPrevisualisation')
+    expect(response.parsed_body).not_to have_key('previewBody')
   end
 
   it 'hands the chain what the token names and the address it was given' do
@@ -65,7 +65,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
     end
 
     it 'hands the chain the answer given again' do
-      confirm(parameters.merge(classificationFournisseur: { question.id => 'TC03' }))
+      confirm(parameters.merge(providerClassification: { question.id => 'TC03' }))
 
       expect(response).to have_http_status(:accepted)
       expect(EvidenceRequest::ConfirmPreview).to have_received(:call)
@@ -73,7 +73,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
     end
 
     it 'refuses an answer that is no text, before emitting anything' do
-      confirm(parameters.merge(classificationFournisseur: { question.id => { 'valeur' => 'TC03' } }))
+      confirm(parameters.merge(providerClassification: { question.id => { 'valeur' => 'TC03' } }))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('provider_classification_invalid')
@@ -94,7 +94,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm(token: nil)
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body).to include('code' => 'invalid_token', 'erreur' => be_present)
+      expect(response.parsed_body).to include('code' => 'invalid_token', 'error' => be_present)
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 
@@ -105,7 +105,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
       confirm
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.parsed_body).to eq('code' => 'invalid_token', 'erreur' => 'déjà présenté')
+      expect(response.parsed_body).to eq('code' => 'invalid_token', 'error' => 'déjà présenté')
     end
 
     # RG9 of OOTS-345: another requester's exchange is as unknown as one that
@@ -122,7 +122,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
     end
 
     it 'refuses an address to bring the user back to that is not one' do
-      confirm(parameters.merge(adresseRetour: 'retour'))
+      confirm(parameters.merge(returnUrl: 'retour'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
@@ -153,7 +153,7 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
     end
 
     it 'journals the refusal, which no gateway log would hold' do
-      confirm(parameters.merge(adresseRetour: 'retour'))
+      confirm(parameters.merge(returnUrl: 'retour'))
 
       expect(AuditEvent.last).to have_attributes(event_type: 'request_refused', exchange_id: exchange.exchange_id)
     end
@@ -178,8 +178,8 @@ RSpec.describe 'POST /api/v1/demandes/:echange/previsualisation' do
 
     confirm(awaiting: legacy)
 
-    expect(response.parsed_body).to include('methodePrevisualisation' => 'POST',
-      'corpsPrevisualisation' => 'returnurl=https%3A%2F%2Foots.example.fr%2Fretour%2Fx&returnmethod=GET')
+    expect(response.parsed_body).to include('previewMethod' => 'POST',
+      'previewBody' => 'returnurl=https%3A%2F%2Foots.example.fr%2Fretour%2Fx&returnmethod=GET')
   end
 
   def failure(key, message)

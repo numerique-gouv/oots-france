@@ -663,7 +663,7 @@ en:
         no_origin: No origin declared.
         no_delivery_url: >-
           None: your server retrieves each piece of evidence by GET
-          /api/v1/demandes/{echange}/document, within 24 hours.
+          /api/v1/evidence_requests/{exchange}/document, within 24 hours.
         exempted: Exempted from the preview.
         offered: The preview is offered to the user.
       edit:
@@ -683,7 +683,7 @@ en:
             and the call token.
           delivery_url: >-
             OOTS-France pushes each piece of evidence there, signed. Left empty, your server
-            retrieves each piece of evidence by GET /api/v1/demandes/{echange}/document, within 24 hours.
+            retrieves each piece of evidence by GET /api/v1/evidence_requests/{exchange}/document, within 24 hours.
           preview_exemption_basis: The French legal text that provides for it.
         exempt: Exempt this procedure from the preview
         refusals:
@@ -940,7 +940,7 @@ en:
             With the card, choose the type “FR - Test with preview, without reauthentication”: the
             preview opens without the user having to sign in again.
           api_html: >-
-            With the API alone, request a test evidence with <code>previsualisation</code> set to
+            With the API alone, request a test evidence with <code>preview</code> set to
             <code>false</code>. You first need to declare, in your space, a preview exemption for
             <code>00</code>, with testing the system as its legal basis.
           sandbox_html: >-
@@ -1028,7 +1028,7 @@ en:
         flow:
           signed_in_html: >-
             The user, signed in with FranceConnect+, reaches the supporting documents step. Your
-            page contains the card, <code>&lt;oots-justificatif&gt;</code>, around your file field.
+            page contains the card, <code>&lt;oots-request-card&gt;</code>, around your file field.
           loader_html: >-
             The loader replaces it with an iframe served by OOTS-France, which displays the card,
             and asks your token route for tokens with the session cookie.
@@ -1052,7 +1052,7 @@ en:
             as usual.
         page:
           intro_html: >-
-            <code>&lt;oots-justificatif&gt;</code> is an HTML element defined by the loader, served by
+            <code>&lt;oots-request-card&gt;</code> is an HTML element defined by the loader, served by
             OOTS-France. It inserts an iframe in its place that displays the card, and forwards its
             events to you. No code of the card runs in your page.
           example: Your page
@@ -1066,7 +1066,7 @@ en:
             element is never defined: the same field, placed in a <code>&lt;noscript&gt;</code> next
             to it, takes over.
           exchanges_html: >-
-            The card adds a hidden field <code>oots_echange</code> to the form, containing the
+            The card adds a hidden field <code>oots_exchange</code> to the form, containing the
             identifiers of the ongoing exchanges, separated by a space. Your server reads it on
             submission.
           attributes:
@@ -1077,14 +1077,14 @@ en:
               meaning: Description
             "yes": "yes"
             "no": "no"
-            demarche_html: The procedure code, among those of your registration.
-            jeton_html: The address of your token route, called by the loader with the session cookie.
-            exigence_html: >-
+            procedure_html: The procedure code, among those of your registration.
+            token_route_html: The address of your token route, called by the loader with the session cookie.
+            requirement_html: >-
               The requirement to prove, as published by the Evidence Broker. Defaults to the first
               one of the procedure. One card per requirement.
             lang_html: <code>fr</code> or <code>en</code>. Defaults to the language of the page.
-            echange_html: >-
-              The value of <code>oots_echange</code>, to pass back to the card so it restores the
+            exchange_html: >-
+              The value of <code>oots_exchange</code>, to pass back to the card so it restores the
               state of its requests.
           policy_html: >-
             If your page sets a content security policy (CSP), allow the origin of OOTS-France in
@@ -1155,9 +1155,9 @@ en:
             body_html: >-
               OOTS-France keeps the evidence encrypted for 24 hours after it arrives, whether it was
               sent to you or not, and returns it on every call until then; the state of the exchange
-              shows this in <code>documentARetirerAvant</code>. Without a reception address, or if the
+              shows this in <code>heldUntil</code>. Without a reception address, or if the
               delivery failed, your server fetches it when the form is submitted, never from the
-              page: for each exchange in <code>oots_echange</code>, it reads the state again, checks
+              page: for each exchange in <code>oots_exchange</code>, it reads the state again, checks
               that the exchange belongs to the case of the session, then fetches the evidence.
         kit:
           badge: Option
@@ -1179,7 +1179,7 @@ en:
           default_html: >-
             <strong>By default, the user can preview their evidence.</strong> The request says so
             with <code>PossibilityForPreview</code>, mandatory under %{request}; the contract sets
-            it to true when <code>previsualisation</code> is absent. The administration holding the
+            it to true when <code>preview</code> is absent. The administration holding the
             evidence must then go through its preview space before sending it (%{flow}).
           request: chapter 4.5.1 §2.6
           flow: chapter 4.9 §2
@@ -1189,7 +1189,7 @@ en:
               %{request} only allows this flag to be false “<em>when such an exemption is required
               for the execution of the specific procedure</em>”. Such a procedure declares its
               exemption, with its legal basis, in the service provider space; it can then send
-              <code>previsualisation</code> set to <code>false</code>. Without a declared exemption,
+              <code>preview</code> set to <code>false</code>. Without a declared exemption,
               the request is refused with <code>422 exemption_not_declared</code>. Even when exempted,
               the foreign administration still requires the preview if the identity does not match a
               single person (%{flow}): the card then shows it as usual.
@@ -1231,7 +1231,7 @@ en:
               action: Offer the user your usual file field; try again later.
           body_html: >-
             Each error contains a stable <code>code</code>, to base your handling on, and an
-            <code>erreur</code> message meant for your logs. The %{description} lists them all, route
+            <code>error</code> message meant for your logs. The %{description} lists them all, route
             by route. An exchange can also end without a document: its state is then
             <code>declined</code>, <code>unmatched</code>, <code>deferred</code> or
             <code>failed</code>.
@@ -1609,7 +1609,7 @@ en:
       unexpected_algorithms: Beneficiary token encrypted with %{announced}, expected %{expected}.
     call_token:
       claim_missing: "The call token carries no %{claim} claim."
-      exchange_unusable: "The echange claim, optional, is the non-empty identifier of a request."
+      exchange_unusable: "The exchange claim, optional, is the non-empty identifier of a request."
       invalid: "Invalid call token: %{error}"
       long_lived: "The call token expires more than %{minutes} minutes ahead: it is refused."
     france_connect_client:
@@ -1683,7 +1683,7 @@ en:
       turned_away: "Contract call refused before authentication, outside the exchange log: %{code}, %{verb} %{path} — %{reason}"
     resolutions:
       too_many_requests: Too many calls to the resolution from this address within the minute; try again after the delay the Retry-After header gives
-      provider_classification_invalid: Each classificationFournisseur must be named by the identifier of an evidence type, then by the UUID of its classification, and carry a value
+      provider_classification_invalid: Each providerClassification must be named by the identifier of an evidence type, then by the UUID of its classification, and carry a value
     admin:
       demo:
         procedures:
@@ -2423,17 +2423,17 @@ en:
     text_invalid: "Must be a string: %{names}"
     flag_invalid: "Must be true or false, as a JSON boolean: %{names}"
     conversation_invalid: The conversation identifier must be a UUID
-    provider_classification_invalid: Each classificationFournisseur must be named by the UUID of its classification and carry a value
+    provider_classification_invalid: Each providerClassification must be named by the UUID of its classification and carry a value
     specification_invalid: "The requested version must be %{spoken}"
     format_invalid: "The requested format must be one of %{spoken}"
     outside_procedure:
-      requirement_required: A requirement requested outside its procedure must be named in idExigence
+      requirement_required: A requirement requested outside its procedure must be named in requirementId
       procedure_invalid: The procedure code must be a code from the Procedures list, or 00
   preview_confirmations:
     create:
       preview_not_awaited: This exchange is not awaiting the confirmation of a preview.
       resume_location_invalid: The return URL must be an absolute URL in https:// or http://
-      provider_classifications_incomplete: Each classificationFournisseur of the first request must be provided again
+      provider_classifications_incomplete: Each providerClassification of the first request must be provided again
   error_pages:
     show:
       mention: Error %{status}

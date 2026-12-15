@@ -7,7 +7,8 @@
 # without them: the contract hands the questions of a type only while it is
 # `classification_required`, and a line answered keeps showing its questions.
 class CardCombinationWording
-  NAMED = %w[requestable line_not_spoken unannounced_specification].freeze
+  UNSPOKEN = %w[line_not_spoken unannounced_specification].freeze
+  NAMED = ['requestable', *UNSPOKEN].freeze
 
   # One evidence type of the combination, as the resolution names it.
   class Line
@@ -21,15 +22,15 @@ class CardCombinationWording
 
     def evidence_type_uuid = EvidenceType.new(id: evidence_type_id).uuid
 
-    def evidence_type = entry['intitule'].presence
+    def evidence_type = entry['label'].presence
 
-    def evidence_type_language = (entry['langue'] if evidence_type)
+    def evidence_type_language = (entry['language'] if evidence_type)
 
-    def provider = entry.dig('fournisseur', 'nom').presence
+    def provider = entry.dig('provider', 'name').presence
 
-    def provider_language = (entry.dig('fournisseur', 'langue') if provider)
+    def provider_language = (entry.dig('provider', 'language') if provider)
 
-    def status = entry['statut']
+    def status = entry['status']
 
     # Named, and so offered — `line_not_spoken` and `unannounced_specification`
     # name a provider the card then says it cannot ask.
@@ -37,7 +38,7 @@ class CardCombinationWording
       provider.present? && evidence_type.present? && NAMED.include?(status)
     end
 
-    def unspoken? = %w[line_not_spoken unannounced_specification].include?(status)
+    def unspoken? = UNSPOKEN.include?(status)
 
     def published_nothing? = status == 'no_provider'
 
@@ -75,7 +76,7 @@ class CardCombinationWording
 
   def requirement_entry
     @requirement_entry ||= begin
-      requirements = Array(answered['exigences']).grep(Hash)
+      requirements = Array(answered['requirements']).grep(Hash)
       requirements.find { |entry| entry['id'] == @requirement_id } || requirements.first
     end
   end
@@ -90,7 +91,7 @@ class CardCombinationWording
 
   def requirement_language = (chosen_wording&.first&.upcase if requirement)
 
-  def combinations = Array(requirement_entry&.dig('combinaisons')).grep(Hash)
+  def combinations = Array(requirement_entry&.dig('evidenceTypeLists')).grep(Hash)
 
   def choosable? = combinations.many?
 
@@ -124,20 +125,20 @@ class CardCombinationWording
   attr_reader :answered, :asked, :answers, :refused_status
 
   def chosen_wording
-    wordings = requirement_entry&.dig('intitules')
+    wordings = requirement_entry&.dig('descriptions')
     return if wordings.blank?
 
     wordings.find { |language, _| language.to_s.casecmp?('EN') } || wordings.first
   end
 
   def asked_type(type_id)
-    Array(asked['exigences']).grep(Hash).flat_map { Array(it['combinaisons']) }
+    Array(asked['requirements']).grep(Hash).flat_map { Array(it['evidenceTypeLists']) }
       .flat_map { Array(it['types']) }.find { |entry| entry['id'] == type_id }
   end
 
   def label(entry)
     types = Array(entry['types'])
-    names = types.map { it['intitule'].presence || it['id'] }
+    names = types.map { it['label'].presence || it['id'] }
     return names.first if names.one?
 
     I18n.t('presenters.card_combination_wording.and', first: names[..-2].join(I18n.t('presenters.card_combination_wording.separator')),
@@ -145,7 +146,7 @@ class CardCombinationWording
   end
 
   def label_language(entry)
-    languages = Array(entry['types']).pluck('langue').uniq
+    languages = Array(entry['types']).pluck('language').uniq
     languages.first if languages.one?
   end
 end

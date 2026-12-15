@@ -1,6 +1,6 @@
 # The evidence France keeps for a French service provider for `RETENTION`
 # after it arrived, whether it was pushed to the provider's delivery address or
-# not: `GET /api/v1/demandes/:exchange_id/document` hands it over until then, to
+# not: `GET /api/v1/evidence_requests/:exchange_id/document` hands it over until then, to
 # the provider's server as often as it asks, and to the user's request card.
 # `reached_requester_at` says when it reached the provider — pushed, or first
 # withdrawn by its server —, which decides whether a withdrawal

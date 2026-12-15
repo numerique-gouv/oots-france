@@ -35,12 +35,12 @@ RSpec.describe EvidenceForwarder do
   # `ConversationId` whose messages « MUST relate to that user ». Both, because
   # a service provider leading two users at once places a delivery on neither
   # without them — and under the names
-  # `GET /api/v1/demandes/:echange` answers, so that one vocabulary reaches a caller.
+  # `GET /api/v1/evidence_requests/:exchange` answers, so that one vocabulary reaches a caller.
   it 'carries the two identifiers the receiver correlates on' do
     forwarder.deliver(evidence, requester, exchange)
 
     expect(a_request(:post, 'https://fournisseur.example/oots/document')
-      .with(query: { echange: exchange.exchange_id, conversation: exchange.conversation_id }))
+      .with(query: { exchange: exchange.exchange_id, conversation: exchange.conversation_id }))
       .to have_been_made
   end
 
@@ -199,7 +199,7 @@ RSpec.describe EvidenceForwarder do
     end
 
     # CA1 and CA4 of OOTS-346: an ES256 JWS, naming by `kid` the key
-    # `/auth/cles_publiques` publishes under `use: sig`.
+    # `/auth/public_keys` publishes under `use: sig`.
     it 'signs in ES256 with the published signing key, naming it' do
       forwarder.deliver(evidence, requester, exchange)
 
@@ -216,8 +216,8 @@ RSpec.describe EvidenceForwarder do
       payload, = verified
 
       expect(payload).to eq(
-        'echange' => exchange.exchange_id, 'conversation' => exchange.conversation_id,
-        'empreinte' => OpenSSL::Digest::SHA256.hexdigest(evidence.content), 'iat' => clock.now.to_i,
+        'exchange' => exchange.exchange_id, 'conversation' => exchange.conversation_id,
+        'digest' => OpenSSL::Digest::SHA256.hexdigest(evidence.content), 'iat' => clock.now.to_i,
       )
     end
 

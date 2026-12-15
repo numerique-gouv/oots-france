@@ -30,7 +30,7 @@ module Demo
 
     def delivery
       {
-        exchange_id: params[:echange],
+        exchange_id: params[:exchange],
         conversation_id: params[:conversation],
         signature: request.headers[DeliverySignature::HEADER],
         evidence: request.raw_post,

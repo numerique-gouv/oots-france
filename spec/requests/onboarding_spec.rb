@@ -105,7 +105,7 @@ RSpec.describe 'Onboarding' do
       expect(section('parcours').css('ol > li')[1].text.squish)
         .to include("Le justificatif est déposé sur l'adresse de réception (webhook) qu'elle inscrit si vous en " \
                     'déclarez une, facultative : sans elle, votre serveur le retire par ' \
-                    'GET /api/v1/demandes/{echange}/document dans les vingt-quatre heures.')
+                    'GET /api/v1/evidence_requests/{exchange}/document dans les vingt-quatre heures.')
       expect(section('faq').at_css('#faq-received').text.squish).to include("l'adresse de réception (webhook) que l'équipe inscrit")
     end
 

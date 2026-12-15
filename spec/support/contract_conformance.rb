@@ -14,7 +14,7 @@ require 'json_schemer'
 module ContractConformance
   module_function
 
-  DEMONSTRATION_FIELDS = %w[specification exigenceHorsDemarche].freeze
+  DEMONSTRATION_FIELDS = %w[specification requirementOutsideProcedure].freeze
 
   def check!(request, response)
     operation, pointer = operation_for(request)

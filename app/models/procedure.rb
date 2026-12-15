@@ -6,7 +6,7 @@
 # therefore built rather than read.
 #
 # The code is the only part of any of this a request carries, in its
-# `codeDemarche`.
+# `procedureCode`.
 class Procedure
   attr_reader :code, :declarations
 

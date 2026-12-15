@@ -13,7 +13,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   let(:requesters) do
     RequesterRegistration.exists?(siret: '00000000000002') || RequesterRegistration.register!(
       siret: '00000000000002', name: 'Requêteur',
-      jwks_url: 'http://localhost:4000/auth/cles_publiques', delivery_url: 'http://localhost:4000/oots/document',
+      jwks_url: 'http://localhost:4000/auth/public_keys', delivery_url: 'http://localhost:4000/oots/document',
       procedures: { '00' => nil }
     )
     Directories::EvidenceRequesters.new

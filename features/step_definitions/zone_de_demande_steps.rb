@@ -7,15 +7,15 @@
 # reason it names neither — one scenario is about a click whose own answer is
 # lost being retried as a reading, and telling the two apart is what it has to
 # prove.
-ZONE_ADDRESS = '*/carte/v1/*'.freeze
-CLICK_PATH = '/carte/v1/demande'.freeze
-READING_PATH = '/carte/v1/etat'.freeze
+ZONE_ADDRESS = '*/card/v1/*'.freeze
+CLICK_PATH = '/card/v1/request'.freeze
+READING_PATH = '/card/v1/state'.freeze
 
 # The address a card's list posts the chosen country to.
-COUNTRY_ADDRESS = '*/carte/v1/pays*'.freeze
+COUNTRY_ADDRESS = '*/card/v1/country*'.freeze
 
 # The address a card's list posts the chosen evidence type to.
-EVIDENCE_TYPE_LIST_ADDRESS = '*/carte/v1/combinaison*'.freeze
+EVIDENCE_TYPE_LIST_ADDRESS = '*/card/v1/evidence_type_list*'.freeze
 
 # The two evidence types Austria publishes for « (TEST) Test Requirement », in
 # `eb_evidence_types_at`, by the title the list shows: what the contract
@@ -33,7 +33,7 @@ DOCUMENTS_PAGE = %r{\A/admin/demo/v\d\.\d/T1/documents\z}
 
 # Where a card names its country: its list, or the box of a card following a
 # request, which offers none.
-NAMED_COUNTRY = 'select[name=pays] option:checked, .fr-card__desc .country-tag'.freeze
+NAMED_COUNTRY = 'select[name=country] option:checked, .fr-card__desc .country-tag'.freeze
 
 # What the foot of a card says under the questions of the Data Service
 # Directory: the document and its provider, or the refusal standing in for them.
@@ -103,7 +103,7 @@ SECOND_EXCHANGE = 'aaaaaaaa-0000-4000-8000-000000000002'.freeze
   stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_data_services_fi')
   stub_oots_france_public_keys
   stub_evidence_request
-  stub_exchange_state(statut: 'pending')
+  stub_exchange_state(status: 'pending')
 end
 
 # The whole European flow as the browser walks it: the departure is clicked, the
@@ -175,7 +175,7 @@ end
 Étantdonné('les deux exigences de la démarche affichées') do
   stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_t1_fr')
   stub_evidence_request_for(REQUIREMENTS.fetch('seconde'), SECOND_EXCHANGE)
-  stub_exchange_state(SECOND_EXCHANGE, statut: 'pending')
+  stub_exchange_state(SECOND_EXCHANGE, status: 'pending')
 
   visit admin_demo_documents_path(version: 'v2.0', procedure: 'T1')
 
@@ -295,13 +295,13 @@ Quand('deux interrogations de suite n\'obtiennent aucune réponse exploitable') 
 end
 
 Quand('le fournisseur refuse la demande') do
-  stub_exchange_state(statut: 'failed', codeErreur: 'EDM:ERR:0003')
+  stub_exchange_state(status: 'failed', edmErrorCode: 'EDM:ERR:0003')
 end
 
 # The contract publishes the exchange `delivered`: the evidence went to the
 # procedure, which keeps nothing of it, and the card says it arrived.
 Quand('le justificatif est remis') do
-  stub_exchange_state(statut: 'delivered', format: 'application/pdf')
+  stub_exchange_state(status: 'delivered', format: 'application/pdf')
 end
 
 Quand("l'usager recharge la page des justificatifs") do
@@ -461,7 +461,7 @@ Alors('le contrat a reçu la demande pour le type {string}') do |title|
   asked = austrian_type_id(AUSTRIAN_TYPES.fetch(title))
 
   wait_until("Le contrat n'a reçu aucune demande pour le type #{title}.") do
-    contract_demands.any? { |demand| demand_body(demand)['idTypeJustificatif'] == asked }
+    contract_demands.any? { |demand| demand_body(demand)['evidenceTypeId'] == asked }
   end
 end
 
@@ -521,7 +521,7 @@ end
 
 Alors('le contrat a reçu la demande pour le pays {string}') do |code|
   wait_until("Le contrat n'a reçu aucune demande pour le pays #{code}.") do
-    contract_demands.any? { |demand| demand_body(demand)['codePays'] == code }
+    contract_demands.any? { |demand| demand_body(demand)['countryCode'] == code }
   end
 end
 
@@ -531,7 +531,7 @@ Alors('le contrat a reçu la demande de la {word} carte') do |rank|
   asked = requirement_uri(REQUIREMENTS.fetch(rank))
 
   wait_until("Le contrat n'a reçu aucune demande pour la #{rank} exigence.") do
-    contract_demands.any? { |demand| demand_body(demand)['idExigence'] == asked }
+    contract_demands.any? { |demand| demand_body(demand)['requirementId'] == asked }
   end
 end
 
@@ -638,7 +638,7 @@ Quand('le justificatif est remis et gardé par la France') do
     evidence_requester_id: Demo::Entrance::CONSOLE.requester_id).hold_evidence!(@held_document)
   allow(EvidenceRequest::Withdraw).to receive(:call).and_call_original
 
-  stub_exchange_state(statut: 'delivered', format: 'application/pdf', documentARetirerAvant: 1.hour.from_now.iso8601)
+  stub_exchange_state(status: 'delivered', format: 'application/pdf', heldUntil: 1.hour.from_now.iso8601)
 end
 
 Quand("l'usager ouvre le document depuis la carte") do
@@ -662,15 +662,15 @@ end
 
 Alors("le contrat reçoit une demande pour l'exigence et le justificatif que la carte nomme") do
   wait_until("Le contrat n'a reçu aucune demande.") { contract_demands.any? }
-  expect(evidence_request_query).to include('idExigence' => requirement_uri(CONTEXT_REQUIREMENT),
-    'idTypeJustificatif' => CONTEXT_TYPE)
+  expect(evidence_request_query).to include('requirementId' => requirement_uri(CONTEXT_REQUIREMENT),
+    'evidenceTypeId' => CONTEXT_TYPE)
 end
 
 Alors("cette demande contient un jeton du bénéficiaire scellé par la démarche de démonstration sur l'identité que FranceConnect+ a attestée") do
   expect(demand_claims).to include('iss' => Demo::Entrance::CONSOLE.requester_id,
-    'nomUsage' => FranceConnectStubs::DANISH_USERINFO.fetch('family_name'),
-    'prenom' => FranceConnectStubs::DANISH_USERINFO.fetch('given_name'),
-    'dateNaissance' => FranceConnectStubs::DANISH_USERINFO.fetch('birthdate'))
+    'familyName' => FranceConnectStubs::DANISH_USERINFO.fetch('family_name'),
+    'givenName' => FranceConnectStubs::DANISH_USERINFO.fetch('given_name'),
+    'dateOfBirth' => FranceConnectStubs::DANISH_USERINFO.fetch('birthdate'))
 end
 
 # A withdrawal not by the requester's server is one under a token narrowed to
@@ -701,7 +701,7 @@ end
 # Chapter 4.4 §3.3.2, the Unavailable Response: the contract publishes the
 # exchange `deferred`, with the date the provider gave, or none.
 Quand('le fournisseur répond par une réponse différée au {string}') do |date|
-  announce(dateDisponibilite: date)
+  announce(responseAvailableAt: date)
 end
 
 Quand('le fournisseur répond par une réponse différée sans date') do
@@ -740,10 +740,10 @@ end
 # The contract then opens another exchange for whatever is asked next, so that
 # asking again is told apart from reading the first exchange twice.
 def announce(**date)
-  stub_exchange_state(statut: 'deferred', **date)
-  stub_evidence_request(body: { echange: SECOND_EXCHANGE, conversation: DemoContractStubs::ACCEPTED_CONVERSATION,
-                                statut: 'pending' }.to_json)
-  stub_exchange_state(SECOND_EXCHANGE, statut: 'pending')
+  stub_exchange_state(status: 'deferred', **date)
+  stub_evidence_request(body: { exchange: SECOND_EXCHANGE, conversation: DemoContractStubs::ACCEPTED_CONVERSATION,
+                                status: 'pending' }.to_json)
+  stub_exchange_state(SECOND_EXCHANGE, status: 'pending')
 end
 
 def zone_requests = intercepted_requests(pattern: ZONE_ADDRESS)
@@ -890,7 +890,7 @@ end
 
 # The address a card posts the answers to the questions of the Data Service
 # Directory to, in either line.
-ANSWER_ADDRESS = '*/carte/v1/classification_fournisseur*'.freeze
+ANSWER_ADDRESS = '*/card/v1/provider_classification*'.freeze
 
 # The Greek evidence type the Data Service Directory asks a question about on
 # the acceptance environment, the question it asks, and the list its
@@ -1059,7 +1059,7 @@ end
 Alors('le contrat a reçu la demande avec la réponse {string} à la question {string}') do |value, question|
   wait_until("Le contrat n'a reçu aucune demande portant la réponse #{value}.") do
     contract_demands.any? do |demand|
-      demand_body(demand).dig('classificationFournisseur', QUESTIONS.fetch(question)) == value
+      demand_body(demand).dig('providerClassification', QUESTIONS.fetch(question)) == value
     end
   end
 end

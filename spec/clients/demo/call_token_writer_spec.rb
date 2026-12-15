@@ -14,8 +14,8 @@ RSpec.describe Demo::CallTokenWriter do
 
     before do
       RequesterRegistration.register!(siret: '00000000000003', name: 'Université',
-        jwks_url: 'http://oots.test/demo/auth/cles_publiques', procedures: { '00' => nil })
-      stub_request(:get, 'http://oots.test/demo/auth/cles_publiques')
+        jwks_url: 'http://oots.test/demo/auth/public_keys', procedures: { '00' => nil })
+      stub_request(:get, 'http://oots.test/demo/auth/public_keys')
         .to_return(body: PublicKeySet.new(Settings.demo_signing_key_jwk, use: 'sig').to_h.to_json,
           headers: { 'Content-Type' => 'application/json' })
     end

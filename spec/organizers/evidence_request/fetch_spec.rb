@@ -185,7 +185,7 @@ RSpec.describe EvidenceRequest::Fetch do
   end
 
   # The other question the steps cannot answer separately: what a requirement
-  # named in `idExigence` costs when the country serves it with nothing. The
+  # named in `requirementId` costs when the country serves it with nothing. The
   # refusal has to come before the exchange is opened, so that a caller correcting
   # its parameter is not made to read back an exchange that never left.
   describe 'a procedure resting on two requirements' do
@@ -205,7 +205,7 @@ RSpec.describe EvidenceRequest::Fetch do
 
     # Chapter 4.5.1 §3.1 lets several `sdg:Requirement` travel in one request
     # only where a single evidence type proves them all, so one request carries
-    # one requirement and `idExigence` says which.
+    # one requirement and `requirementId` says which.
     context 'when the caller names the second' do
       let(:arguments) { super().merge(requirement_id: second.id) }
 
@@ -260,7 +260,7 @@ RSpec.describe EvidenceRequest::Fetch do
     end
   end
 
-  # CA6 and CA7 of OOTS-263: the type a caller names in `idTypeJustificatif` is
+  # CA6 and CA7 of OOTS-263: the type a caller names in `evidenceTypeId` is
   # the one the request asks for, in its `EvidenceTypeClassification` and in the
   # journal line that says what left — and one the country does not publish for
   # the requirement is refused before anything is opened.

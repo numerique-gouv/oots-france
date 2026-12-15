@@ -89,14 +89,14 @@ RSpec.describe 'Admin::Demo::Cards' do
     # OOTS-395 RG7: a request card like the others, asking outside the
     # procedure, its cross outside the frame.
     it 'adds the card under those of the procedure, outside it, with a cross of its own' do
-      post cartes_path, params: { exigence: ajoutee }
+      post cartes_path, params: { requirement: ajoutee }
 
       expect(response).to redirect_to(documents_path(anchor: "exigence-#{ajoutee}"))
       get documents_path
 
       expect(cards.map { |card| card.parent['id'] }).to eq(["exigence-#{premiere}", "exigence-#{seconde}", "exigence-#{ajoutee}"])
-      expect(cards.last['exigence']).to eq(requirement_uri(ajoutee))
-      expect(cards.pluck('exigence-hors-demarche')).to eq([nil, nil, 'true'])
+      expect(cards.last['requirement']).to eq(requirement_uri(ajoutee))
+      expect(cards.pluck('requirement-outside-procedure')).to eq([nil, nil, 'true'])
       expect(cards.map { |card| card.parent.css('button').map { |button| button['title'] } })
         .to eq([[], [], ['Retirer ce document']])
       expect(cards.last.parent.at_css('button').text.squish).to eq('Retirer ce document')
@@ -110,7 +110,7 @@ RSpec.describe 'Admin::Demo::Cards' do
         .with(query: hash_excluding('procedure-id' => 'T1')).to_timeout
       allow(Rails.logger).to receive(:warn).and_call_original
 
-      post cartes_path, params: { exigence: ajoutee }
+      post cartes_path, params: { requirement: ajoutee }
 
       expect(response).to redirect_to(documents_path)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -126,7 +126,7 @@ RSpec.describe 'Admin::Demo::Cards' do
       expect(options.first.to_h).to include('value' => '', 'disabled' => 'disabled', 'selected' => 'selected')
       expect(response.parsed_body.at_css('main select#exigence-a-ajouter')['required']).to be_present
 
-      post cartes_path, params: { exigence: '' }
+      post cartes_path, params: { requirement: '' }
 
       expect(response).to redirect_to(documents_path)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -137,7 +137,7 @@ RSpec.describe 'Admin::Demo::Cards' do
     it 'adds nothing of a requirement the catalogue no longer holds, and logs it' do
       allow(Rails.logger).to receive(:warn).and_call_original
 
-      post cartes_path, params: { exigence: '12345678-1234-1234-1234-123456789012' }
+      post cartes_path, params: { requirement: '12345678-1234-1234-1234-123456789012' }
 
       expect(response).to redirect_to(documents_path)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -146,7 +146,7 @@ RSpec.describe 'Admin::Demo::Cards' do
 
     # No form renders a value that is no UUID, and no directory is asked about it.
     it 'refuses a value that is no UUID, asking no directory' do
-      post cartes_path, params: { exigence: '../x' }
+      post cartes_path, params: { requirement: '../x' }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(Demo::Card.added(journey_id)).to be_empty
@@ -157,12 +157,12 @@ RSpec.describe 'Admin::Demo::Cards' do
     # on the card already there.
     it 'adds no second card of a requirement the page already carries' do
       get documents_path
-      post cartes_path, params: { exigence: premiere }
+      post cartes_path, params: { requirement: premiere }
 
       expect(response).to redirect_to(documents_path(anchor: "exigence-#{premiere}"))
 
-      post cartes_path, params: { exigence: ajoutee }
-      post cartes_path, params: { exigence: ajoutee }
+      post cartes_path, params: { requirement: ajoutee }
+      post cartes_path, params: { requirement: ajoutee }
 
       expect(response).to redirect_to(documents_path(anchor: "exigence-#{ajoutee}"))
       get documents_path
@@ -175,7 +175,7 @@ RSpec.describe 'Admin::Demo::Cards' do
   describe 'DELETE /admin/demo/v2.0/T1/cartes/:exigence' do
     before do
       get documents_path
-      post cartes_path, params: { exigence: ajoutee }
+      post cartes_path, params: { requirement: ajoutee }
       registered_request('echange-ajoute', journey_id:, requirement_uuid: ajoutee)
     end
 
@@ -186,15 +186,15 @@ RSpec.describe 'Admin::Demo::Cards' do
       get documents_path
       expect(response.parsed_body.css("main #exigence-#{ajoutee}")).to be_empty
       expect(Demo::Request.where(requirement_uuid: ajoutee).count).to eq(1)
-      expect(a_request(:any, %r{/api/v1/demandes})).not_to have_been_made
+      expect(a_request(:any, %r{/api/v1/evidence_requests})).not_to have_been_made
     end
 
     it 'brings it back on the exchange it opened, when added again' do
       delete carte_path(ajoutee)
-      post cartes_path, params: { exigence: ajoutee }
+      post cartes_path, params: { requirement: ajoutee }
       get documents_path
 
-      expect(response.parsed_body.at_css("main #exigence-#{ajoutee} oots-justificatif")['echange']).to eq('echange-ajoute')
+      expect(response.parsed_body.at_css("main #exigence-#{ajoutee} oots-request-card")['exchange']).to eq('echange-ajoute')
     end
 
     it 'leaves the cards of the procedure where they are' do
@@ -209,7 +209,7 @@ RSpec.describe 'Admin::Demo::Cards' do
   # the procedure of the page it left from.
   it 'opens the next journey without them, under the procedure it departs from' do
     get documents_path
-    post cartes_path, params: { exigence: ajoutee }
+    post cartes_path, params: { requirement: ajoutee }
 
     identify_demo_user(procedure: 'R1')
 
@@ -219,15 +219,15 @@ RSpec.describe 'Admin::Demo::Cards' do
 
   def documents_path(**) = admin_demo_documents_path(version: 'v2.0', procedure:, **)
 
-  def cartes_path = admin_demo_cartes_path(version: 'v2.0', procedure:)
+  def cartes_path = admin_demo_cards_path(version: 'v2.0', procedure:)
 
-  def carte_path(uuid) = admin_demo_carte_path(exigence: uuid, version: 'v2.0', procedure:)
+  def carte_path(uuid) = admin_demo_card_path(requirement: uuid, version: 'v2.0', procedure:)
 
   def added_label = response.parsed_body.at_css("main label[for='exigence-a-ajouter']")
 
   def options = response.parsed_body.css('main select#exigence-a-ajouter option')
 
-  def cards = response.parsed_body.css('main oots-justificatif')
+  def cards = response.parsed_body.css('main oots-request-card')
 
   def journey_id = Demo::Journey.from_session(session[:demo_journey]).id
 

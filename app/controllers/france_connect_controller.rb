@@ -8,7 +8,7 @@ class FranceConnectController < ApplicationController
   include RefusesIdentification
 
   # The « Client keys url » of the demonstration procedure. Distinct from the
-  # key of `/auth/cles_publiques`, which opens the beneficiary token of a French
+  # key of `/auth/public_keys`, which opens the beneficiary token of a French
   # service provider — `Settings.france_connect_private_key_jwk` says why.
   def cles_publiques = render(json: PublicKeySet.new(Settings.france_connect_private_key_jwk).to_h)
 

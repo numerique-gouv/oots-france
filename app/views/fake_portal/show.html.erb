@@ -12,10 +12,10 @@
     <%# No icon of its own: the browser asks for none. %>
     <link rel="icon" href="data:,">
     <%= stylesheet_link_tag 'dsfr.min' %>
-    <link rel="stylesheet" href="<%= Settings.oots_france_url %><%= card_loader_path(version: 'v1.0.6', extension: 'css') %>"
-          integrity="<%= Card::LoaderEndpoint.integrity('v1.0.6', 'css') %>" crossorigin="anonymous">
-    <%= tag.script src: "#{Settings.oots_france_url}#{card_loader_path(version: 'v1.0.6', extension: 'js')}",
-          integrity: Card::LoaderEndpoint.integrity('v1.0.6'), crossorigin: 'anonymous', defer: true %>
+    <link rel="stylesheet" href="<%= Settings.oots_france_url %><%= card_loader_path(version: 'v1.0.8', extension: 'css') %>"
+          integrity="<%= Card::LoaderEndpoint.integrity('v1.0.8', 'css') %>" crossorigin="anonymous">
+    <%= tag.script src: "#{Settings.oots_france_url}#{card_loader_path(version: 'v1.0.8', extension: 'js')}",
+          integrity: Card::LoaderEndpoint.integrity('v1.0.8'), crossorigin: 'anonymous', defer: true %>
   </head>
   <body>
     <main class="fr-container fr-my-4w">
@@ -23,19 +23,19 @@
       <p class="fr-text--lead"><%= t('fake_portal.show.lead') %></p>
 
       <%= form_with url: fake_portal_path, method: :get, local: true, class: 'fr-col-12 fr-col-md-8' do %>
-        <%= hidden_field_tag :demarche, @procedure_code, id: nil %>
+        <%= hidden_field_tag :procedure, @procedure_code, id: nil %>
         <%= hidden_field_tag :lang, @language, id: nil if @language %>
-        <%= content_tag 'oots-justificatif', nil, demarche: @procedure_code, jeton: fake_portal_token_path,
-              lang: @language, echange: exchanges.presence do %>
+        <%= content_tag 'oots-request-card', nil, procedure: @procedure_code, 'token-route': fake_portal_token_path,
+              lang: @language, exchange: exchanges.presence do %>
           <div class="fr-upload-group">
-            <label class="fr-label" for="diplome"><%= t('fake_portal.show.upload_label') %></label>
-            <input class="fr-upload" type="file" id="diplome" name="diplome">
+            <label class="fr-label" for="diploma"><%= t('fake_portal.show.upload_label') %></label>
+            <input class="fr-upload" type="file" id="diploma" name="diploma">
           </div>
         <% end %>
         <noscript>
           <div class="fr-upload-group">
-            <label class="fr-label" for="diplome-sans-script"><%= t('fake_portal.show.upload_label') %></label>
-            <input class="fr-upload" type="file" id="diplome-sans-script" name="diplome">
+            <label class="fr-label" for="diploma-without-script"><%= t('fake_portal.show.upload_label') %></label>
+            <input class="fr-upload" type="file" id="diploma-without-script" name="diploma">
           </div>
         </noscript>
         <button class="fr-btn fr-mt-3w" type="submit"><%= t('fake_portal.show.submit') %></button>
@@ -53,7 +53,7 @@
       <h2 class="fr-h5 fr-mt-4w"><%= t('fake_portal.show.events') %></h2>
       <ol id="evenements"></ol>
       <%= javascript_tag nonce: true do %>
-        ['oots:etat', 'oots:recu', 'oots:sans-document'].forEach(function (name) {
+        ['oots:state', 'oots:received', 'oots:no-document'].forEach(function (name) {
           document.addEventListener(name, function (event) {
             var item = document.createElement('li')
             item.textContent = name + ' ' + JSON.stringify(event.detail)
