@@ -2,6 +2,7 @@
 """Rereads a ticket draft the way a contradicteur would, for what a script can settle.
 
     relire-le-jet.py <jet.md> [--base <commit>]
+    relire-le-jet.py --langue <fichier.md>     LANGUE alone, for any text: a PR body, a file of the harness
 
 Run it from the repository root, on the draft file, before the first contradicteur pass
 and after every correction. It is a reading aid, not a gate: it prints six sections and
@@ -39,6 +40,8 @@ CHEMIN_GITHUB = re.compile(r"github\.com/numerique-gouv/oots-france/blob/[^/]+/(
 TICKET = re.compile(r"OOTS-\d+")
 TICKET_LIE = re.compile(r"\[OOTS-\d+\]\(https://linear\.app/[^)]+\)")
 URL_NUE = re.compile(r"(?<![(<`])https?://[^\s)>`]+")
+# « porter sur » is the plain French for « be about », which textes.md does not refuse.
+PORTER_SUR = re.compile(r"\s+(que\s+)?sur\b")
 BASE = re.compile(r"Spécifié contre `main` à `?([0-9a-f]{7,40})`?")
 
 
@@ -193,6 +196,8 @@ def langue(texte):
     for numero, ligne in enumerate(texte.splitlines(), 1):
         for motif in motifs:
             for m in motif.finditer(ligne):
+                if PORTER_SUR.match(ligne, m.end()) and m.group(0).lower().startswith("port"):
+                    continue
                 constats.append(f"ligne {numero} : « {m.group(0)} » — {ligne.strip()[:100]}")
     return constats
 
@@ -216,8 +221,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("jet")
     parser.add_argument("--base", help="commit de main contre lequel le jet est écrit (par défaut, lu dans le jet)")
+    parser.add_argument("--langue", action="store_true", help="ne rendre que la section LANGUE, pour un texte qui n'est pas un ticket")
     args = parser.parse_args()
     texte = open(args.jet, encoding="utf-8").read()
+    if args.langue:
+        for constat in langue(texte):
+            print(f"{args.jet}: {constat}")
+        return
     base = args.base or (BASE.search(texte).group(1) if BASE.search(texte) else None)
 
     f = forme(texte)
