@@ -129,7 +129,7 @@ Everything else goes: no restating the code in prose, no walking the reader thro
 
 ## Commands
 
-`make` lists what it can do; `make <target>` runs it. The targets are the commands this file used to spell out, in one place both a human and a workflow can read.
+`make` lists what it can do; `make <target>` runs it.
 
 ```sh
 make               # the list, with one line each
@@ -246,6 +246,7 @@ Rules:
 | [`ouvrier`](.claude/agents/ouvrier.md) | Delivers one ticket end to end in its own worktree — plan, implementation, PR, convergence — and never merges |
 | [`designer-ux`](.claude/agents/designer-ux.md) | Draws the mockups of a workstream from the existing screens, publishes them as a claude.ai artifact and handles the user's comments on it; writes no code. Launched by `orchestrateur` |
 | [`harness-engineer`](.claude/agents/harness-engineer.md) | Rereads the harness against the latest runs, measures its shape, fixes it where the rule will be read, and plans the measurement of each change. Audits, opens the PR, never merges; `/harness-engineer` launches it |
+| [`revue-architecture`](.claude/agents/revue-architecture.md) | Proposed every 20 PRs: rereads `main` for layers, duplication, dead code and false docs; audits, changes nothing |
 
 | Skill | What it does |
 | --- | --- |
