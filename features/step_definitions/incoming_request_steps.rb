@@ -24,7 +24,7 @@ Quand('le requêteur étranger envoie deux fois la même requête') do
   body = @correspondent.request
 
   @first_exchange_id = @correspondent.submit(body)
-  patiente_jusqu_a('la première requête soit servie') do
+  poll_until('la première requête soit servie') do
     ServerAuditEvent.exists?(exchange_id: @first_exchange_id, event_type: 'response_sent')
   end
 
@@ -91,7 +91,7 @@ Quand('le requêteur étranger envoie une requête pour le statut étudiant d\'u
 end
 
 def answered
-  patiente_jusqu_a('la France ait répondu') do
+  poll_until('la France ait répondu') do
     ServerAuditEvent.exists?(exchange_id: @exchange_id, event_type: 'response_sent')
   end
 
@@ -109,7 +109,7 @@ Alors('la France répond une liste vide, sans justificatif') do
 end
 
 Alors('la France sert le justificatif dans une réponse en {string}') do |version|
-  patiente_jusqu_a('la France ait répondu') do
+  poll_until('la France ait répondu') do
     ServerAuditEvent.exists?(request_id: @request_id, event_type: 'response_sent')
   end
 
@@ -145,7 +145,7 @@ end
 # itself over the loopback gateway, so the refusal comes back to the very
 # application that issued it and no third party holds it.
 def refusal
-  patiente_jusqu_a('la France ait refusé') do
+  poll_until('la France ait refusé') do
     ServerAuditEvent.exists?(exchange_id: @exchange_id, event_type: 'error_sent')
   end
 

@@ -4,12 +4,12 @@
 # France's own.
 
 Quand('le portail demande un justificatif pour la démarche {string} en acceptant que l\'usager le voie d\'abord') do |procedure|
-  @response = demande(procedure, preview: true, beneficiaire: BENEFICIAIRE_PREVISUALISE)
+  @response = request_evidence(procedure, preview: true, beneficiary: PREVIEWED_BENEFICIARY)
 end
 
 # Chapter 4.9 §5: the portal builds its launch page from the description.
 Alors('le portail lit l\'adresse de l\'espace de prévisualisation et sa description') do
-  state = etat_de_l_echange
+  state = exchange_state
 
   expect(state['previewLocation']).to start_with(oots_france_url)
   expect(state['previewDescriptions']).to include(include('language' => be_present, 'text' => be_present))
@@ -17,7 +17,7 @@ end
 
 Quand('le portail confirme la prévisualisation avec son jeton et l\'adresse où reprendre la démarche') do
   response = Faraday.post("#{oots_france_url}/api/v1/evidence_requests/#{@exchange_id}/preview",
-    { returnUrl: "#{FAKE_REQUESTER_URL}/oots/callback" }.to_json, contract_headers(BENEFICIAIRE_PREVISUALISE))
+    { returnUrl: "#{FAKE_REQUESTER_URL}/oots/callback" }.to_json, contract_headers(PREVIEWED_BENEFICIARY))
 
   expect(response.status).to eq(202)
   @confirmation = JSON.parse(response.body)
@@ -36,7 +36,7 @@ end
 # runs in parallel with the visit (chapter 4.9 §2 step 12): the space is asked
 # again until it sends the user, through France's relay, to the portal.
 Quand('l\'usager est ramené au portail') do
-  patiente_jusqu_a('l\'espace ramène l\'usager au portail') do
+  poll_until('l\'espace ramène l\'usager au portail') do
     next true if @fake_requester.received_return.present?
 
     space_browser.follow_address(@confirmation.fetch('previewLocation'))

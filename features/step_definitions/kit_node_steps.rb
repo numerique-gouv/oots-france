@@ -21,7 +21,7 @@ KIT_NODE_DELIVERIES = {
   /^un portail de démarche français bâti (avec le kit|sans le kit), inscrit comme fournisseur de service(?: (sans adresse de réception|avec une adresse de réception qui refuse le justificatif))?$/,
 ) do |server, delivery|
   @kit_server = KIT_NODE_SERVERS.fetch(server)
-  patiente_jusqu_a("le serveur #{server} réponde") { kit_server_answers? }
+  poll_until("le serveur #{server} réponde") { kit_server_answers? }
 
   ServerRequesterRegistration.register(siret: @kit_server[:siret], url: @kit_server[:url],
     procedures: [ProcedureCode::SYSTEM_CHECK, ProcedureCode::BIRTH_REGISTRATION].index_with { FAKE_REQUESTER_EXEMPTION },
@@ -66,7 +66,7 @@ Alors('la France refuse le même jeton présenté une seconde fois, de code {str
 end
 
 Alors('le journal des échanges contient l\'usager tel que FranceConnect+ l\'a nommé') do
-  patiente_jusqu_a('le journal porte la requête') { journal.exists?(event_type: 'request_sent') }
+  poll_until('le journal porte la requête') { journal.exists?(event_type: 'request_sent') }
 
   expect(journal.find_by!(event_type: 'request_sent').evidence_subject_key).to eq('dupont|sophie|1965-11-25')
 end
@@ -77,7 +77,7 @@ end
 Alors('le portail reçoit le justificatif pour le dossier de l\'usager') do
   conversation = JSON.parse(@response.body)['conversation']
 
-  patiente_jusqu_a('le justificatif soit envoyé au portail') do
+  poll_until('le justificatif soit envoyé au portail') do
     JSON.parse(kit_get('/case', @kit_session).body)
       .any? { |received| received['exchange'] == @exchange_id && received['conversation'] == conversation }
   end
@@ -91,7 +91,7 @@ Alors('le portail lit l\'état de l\'échange, qui contient la référence {stri
 end
 
 Alors('l\'état de l\'échange, lu par le portail, contient l\'instant avant lequel récupérer le justificatif') do
-  patiente_jusqu_a('la France garde le justificatif') do
+  poll_until('la France garde le justificatif') do
     JSON.parse(kit_get("/exchanges/#{@exchange_id}", @kit_session).body)['heldUntil'].present?
   end
 end

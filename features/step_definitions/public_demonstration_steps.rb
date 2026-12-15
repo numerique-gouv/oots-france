@@ -2,36 +2,36 @@
 # holds no session of the console. The walk itself is the console's, and its
 # steps in `procedure_steps.rb` serve both actors.
 Étantdonné('un visiteur sans session de l\'espace d\'administration') do
-  @navigateur = DemoBrowser.new(procedure_url)
-  @racine = '/demonstration'
+  @browser = DemoBrowser.new(procedure_url)
+  @root = '/demonstration'
 end
 
 Quand('le visiteur ouvre la démarche de démonstration depuis la page d\'accueil du site') do
-  @navigateur.visit('/')
-  lien = Nokogiri::HTML(@navigateur.body).css('header .fr-nav__link').find { |candidat| candidat.text.strip == 'Démo' } ||
-         raise("Aucun lien « Démo » dans l'en-tête : #{@navigateur.body}")
+  @browser.visit('/')
+  link = Nokogiri::HTML(@browser.body).css('header .fr-nav__link').find { |candidate| candidate.text.strip == 'Démo' } ||
+         raise("Aucun lien « Démo » dans l'en-tête : #{@browser.body}")
 
-  @navigateur.visit(lien['href'])
+  @browser.visit(link['href'])
 end
 
 Alors('le visiteur arrive sur l\'écran du choix de la version, sous le bandeau de démonstration') do
-  page = Nokogiri::HTML(@navigateur.body)
+  page = Nokogiri::HTML(@browser.body)
 
-  expect(URI.parse(@navigateur.current_url).path).to eq(racine_de_la_demarche)
+  expect(URI.parse(@browser.current_url).path).to eq(procedure_root)
   expect(page.at_css('.fr-notice--info .fr-notice__title')&.text&.strip).to eq('Démonstration — données fictives')
-  expect(page.css('.fr-card__title a').map { |carte| carte.text.strip }).to include('OOTS 2.0', 'OOTS 1.2')
+  expect(page.css('.fr-card__title a').map { |card| card.text.strip }).to include('OOTS 2.0', 'OOTS 1.2')
 end
 
 # Under the SIRET of the public entrance, registered under a name of its own,
 # distinct from the console's.
 Alors('le journal des échanges contient le départ de la requête, envoyée par la démarche de démonstration publique') do
-  depart = depart_de_la_requete
+  departure = request_departure
 
-  expect(depart.evidence_requester_id).to eq(Demo::Entrance::PUBLIC.requester_id)
-  expect(depart.evidence_requester_id).not_to eq(Demo::Entrance::CONSOLE.requester_id)
-  expect(depart.procedure_code).to eq(@demarche)
+  expect(departure.evidence_requester_id).to eq(Demo::Entrance::PUBLIC.requester_id)
+  expect(departure.evidence_requester_id).not_to eq(Demo::Entrance::CONSOLE.requester_id)
+  expect(departure.procedure_code).to eq(@procedure)
 end
 
-Alors('cette requête nomme le requêteur {string}') do |nom|
-  expect(Nokogiri::XML(depart_de_la_requete.regrep_body).text).to include(nom)
+Alors('cette requête nomme le requêteur {string}') do |name|
+  expect(Nokogiri::XML(request_departure.regrep_body).text).to include(name)
 end
