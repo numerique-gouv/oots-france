@@ -629,11 +629,10 @@ RSpec.describe Exchange do
       exchange.confirm_preview!(return_token: token, resume_location: 'https://demarche.example.fr/reprise')
     end
 
-    it 'reopens the row for the second request, under its return address' do
+    it 'reopens the row for the second request, under its return token' do
       expect(confirm(awaiting)).to be(true)
       expect(awaiting.reload).to have_attributes(status: 'pending', settled_at: nil,
-        resume_location: 'https://demarche.example.fr/reprise',
-        return_location: "#{Settings.oots_france_url}/retour/3f2c1a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b")
+        resume_location: 'https://demarche.example.fr/reprise', return_token: '3f2c1a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b')
       expect(awaiting).to be_preview_confirmed
     end
 

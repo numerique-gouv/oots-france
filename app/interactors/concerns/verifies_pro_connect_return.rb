@@ -30,7 +30,10 @@ module VerifiesProConnectReturn
 
   def verified_id_token = token.id_token_claims(context.id_token, nonce: expected[:nonce])
 
-  def client = context.client ||= ProConnectClient.new(instance: context.instance, entrance:)
+  def client
+    context.client ||= ProConnectClient.new(instance: context.instance, entrance:,
+      redirect_uri: PublicAddress.pro_connect_sign_in(entrance))
+  end
 
   def token = context.token ||= ProConnectToken.new(client:)
 

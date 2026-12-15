@@ -53,7 +53,7 @@ module ProConnectSession
   def pro_connect_failed(reasons)
     Rails.logger.warn(reasons.join(' '))
 
-    redirect_to pro_connect_entrance.sign_in_page_path, alert: :'admin.sessions.pro_connect_failed'
+    redirect_to public_send(:"#{pro_connect_entrance.sign_in_page}_path"), alert: :'admin.sessions.pro_connect_failed'
   end
 
   def pro_connect_entrance = ProConnectEntrance::CONSOLE

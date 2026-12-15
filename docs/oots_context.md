@@ -173,8 +173,10 @@ app/javascript/      Contrôleurs Stimulus des pages et de la carte de demande,
 app/middleware/      Ce que Rack appelle hors des contrôleurs : les pages
                      d'erreur du site (exceptions_app), et le middleware qui
                      refuse, sous le contrat requêteur, un chemin illisible
-app/lib/             Settings (seule porte sur l'environnement), horloge, UUID,
-                     jeu de clés publiques, production des messages spécimens
+app/lib/             Settings (seule porte sur l'environnement), PublicAddress
+                     (les adresses publiques du déploiement, composées de ses
+                     routes), horloge, UUID, jeu de clés publiques, production
+                     des messages spécimens
 spec/                RSpec, miroir de app/, avec fabriques FactoryBot et les
                      messages de référence figés dans spec/fixtures/
 features/            Scénarios Cucumber de bout en bout, en Gherkin français,

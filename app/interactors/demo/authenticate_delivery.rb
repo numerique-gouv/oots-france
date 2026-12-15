@@ -38,6 +38,6 @@ module Demo
         conversation_id: delivered.conversation_id)
     end
 
-    def verifier = context.delivery_verifier ||= DeliverySignatureVerifier.new
+    def verifier = context.delivery_verifier ||= DeliverySignatureVerifier.new(key_set_url: PublicAddress.key_set)
   end
 end

@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Demo::DeliverySignatureVerifier do
-  subject(:verifier) { described_class.new }
+  subject(:verifier) { described_class.new(key_set_url: PublicAddress.key_set) }
 
   let(:exchange) { Exchange.new(exchange_id: 'aaaaaaaa-0000-4000-8000-000000000001', conversation_id: 'conversation') }
   let(:signing_key) { JWT::JWK.new(Settings.delivery_signing_key_jwk).signing_key }

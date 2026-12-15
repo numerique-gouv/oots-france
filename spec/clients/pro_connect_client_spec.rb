@@ -1,7 +1,12 @@
 require 'rails_helper'
 
 RSpec.describe ProConnectClient do
-  subject!(:client) { described_class.new(instance: stub_pro_connect) }
+  subject!(:client) { addressed(ProConnectEntrance::CONSOLE) }
+
+  def addressed(entrance)
+    described_class.new(instance: stub_pro_connect, entrance:, redirect_uri: PublicAddress.pro_connect_sign_in(entrance),
+      post_logout_redirect_uri: PublicAddress.pro_connect_sign_out(entrance))
+  end
 
   def query(url) = URI.decode_www_form(URI.parse(url).query).to_h
 
@@ -17,7 +22,7 @@ RSpec.describe ProConnectClient do
   # CA2 of OOTS-348: the service provider space asks for the SIRET, on its own
   # return addresses; the console never does.
   context 'when it serves the service provider space' do
-    subject(:client) { described_class.new(instance: stub_pro_connect, entrance: ProConnectEntrance::PROVIDER_SPACE) }
+    subject(:client) { addressed(ProConnectEntrance::PROVIDER_SPACE) }
 
     it 'asks for the SIRET as well, back to the address the space declares' do
       expect(query(client.authorization_url(state: 's' * 32, nonce: 'n' * 32))).to include(

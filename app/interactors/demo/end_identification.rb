@@ -26,6 +26,9 @@ module Demo
 
     private
 
-    def client = context.client ||= FranceConnectClient.new(instance: context.instance)
+    def client
+      context.client ||= FranceConnectClient.new(instance: context.instance,
+        post_logout_redirect_uri: PublicAddress.demo_france_connect_sign_out)
+    end
   end
 end

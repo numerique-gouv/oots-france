@@ -1,6 +1,6 @@
 module Demo
   # Checks the `Oots-Signature` header of a delivery as any service provider
-  # checks it: against the key `/auth/public_keys` publishes under
+  # checks it: against the key the deployment's key set publishes under
   # `use: sig`, named by the `kid` of its header, in the one algorithm the
   # contract signs with; then the digest it signs against the body received, and
   # the exchange and conversation it signs against those of the address —
@@ -14,7 +14,8 @@ module Demo
   class DeliverySignatureVerifier
     class Refused < StandardError; end
 
-    def initialize(key_fetcher: JwksFetcher.new)
+    def initialize(key_set_url:, key_fetcher: JwksFetcher.new)
+      @key_set_url = key_set_url
       @key_fetcher = key_fetcher
     end
 
@@ -32,7 +33,7 @@ module Demo
 
     private
 
-    attr_reader :key_fetcher
+    attr_reader :key_set_url, :key_fetcher
 
     # A callback rather than a set: the decoder asks again with `invalidate` for
     # a `kid` the cached set lacks, which is what lets a newly published key be
@@ -71,7 +72,5 @@ module Demo
       raise UnusableKeySetError,
         I18n.t('clients.demo.delivery_signature_verifier.unusable', url: key_set_url, error: e.message)
     end
-
-    def key_set_url = "#{Settings.oots_france_url}/auth/public_keys"
   end
 end

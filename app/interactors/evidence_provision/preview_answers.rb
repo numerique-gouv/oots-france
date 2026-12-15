@@ -16,9 +16,10 @@ module EvidenceProvision
     # once the user has identified (`lookup_pending`).
     def preview_required(**evidence)
       message = context.message
-      session = PreviewSession.issue(token: uuid.next, conversation_id: message.conversation_id,
-        specification: message.specification, first_request: message.raw, exchange_id: previewed_exchange_id,
-        **(evidence.presence || previewed_evidence))
+      token = uuid.next
+      session = PreviewSession.issue(token:, location: PublicAddress.preview_session(token, message.specification),
+        conversation_id: message.conversation_id, specification: message.specification, first_request: message.raw,
+        exchange_id: previewed_exchange_id, **(evidence.presence || previewed_evidence))
 
       preview_refusal(session.location)
     end

@@ -44,7 +44,7 @@ class PreviewIdentificationsController < ApplicationController
     Demo::CompleteIdentification.call(
       code: params[:code], state: params[:state], expected: departure,
       announced_error: params[:error], error_description: params[:error_description],
-      return_path: preview_franceconnect_login_callback_path
+      redirect_uri: PublicAddress.preview_france_connect_sign_in
     )
   end
 

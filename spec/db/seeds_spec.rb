@@ -383,7 +383,8 @@ RSpec.describe 'db/seeds.rb' do
     expect(events.pluck(:event_type))
       .to eq(%w[request_sent error_received request_sent return_to_procedure response_received evidence_delivered])
     expect(events.where(event_type: 'request_sent').last.preview_location).to eq(delivered.preview_location)
-    expect(events.find_sole_by(event_type: 'return_to_procedure').preview_location).to eq(delivered.return_location)
+    expect(events.find_sole_by(event_type: 'return_to_procedure').preview_location)
+      .to eq(PublicAddress.preview_return(delivered.return_token))
     expect(events.find_sole_by(event_type: 'response_received').request_id).to eq(delivered.request_id)
     expect(declined).to have_attributes(status: 'declined', preview_confirmed_at: be_present)
     expect(AuditEvent.where(exchange_id: declined.exchange_id, event_type: 'evidence_delivered')).to be_none

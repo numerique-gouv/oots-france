@@ -1,7 +1,10 @@
 require 'rails_helper'
 
 RSpec.describe FranceConnectClient do
-  subject(:client) { described_class.new(instance: fake_france_connect) }
+  subject(:client) do
+    described_class.new(instance: fake_france_connect, redirect_uri: PublicAddress.demo_france_connect_sign_in,
+      post_logout_redirect_uri: PublicAddress.demo_france_connect_sign_out)
+  end
 
   before { stub_france_connect }
 
@@ -23,9 +26,10 @@ RSpec.describe FranceConnectClient do
     it 'never serves the document of one issuer to a client built on another' do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
       real = stub_real_france_connect
-      described_class.new(instance: real).authorization_url(state: 's' * 32, nonce: 'n' * 32)
+      back = PublicAddress.demo_france_connect_sign_in
+      described_class.new(instance: real, redirect_uri: back).authorization_url(state: 's' * 32, nonce: 'n' * 32)
 
-      address = described_class.new(instance: fake_france_connect)
+      address = described_class.new(instance: fake_france_connect, redirect_uri: back)
         .authorization_url(state: 's' * 32, nonce: 'n' * 32)
 
       expect(address).to start_with(FranceConnectStubs::AUTHORIZATION_ENDPOINT)
@@ -142,10 +146,18 @@ RSpec.describe FranceConnectClient do
     end
 
     # Declared to FranceConnect+, which refuses an address it was not given:
-    # derived from this deployment's own URL and never from the request.
-    it 'names the two declared addresses under the procedure URL' do
+    # the ones its caller gives, never derived from the request.
+    it 'names the two declared addresses it was given' do
       expect(client.redirect_uri).to eq('http://oots.test/demo/franceconnect/retour_connexion')
       expect(client.post_logout_redirect_uri).to eq('http://oots.test/demo/franceconnect/retour_deconnexion')
+    end
+
+    it 'refuses to build an address it was not given' do
+      unaddressed = described_class.new(instance: fake_france_connect)
+
+      expect { unaddressed.authorization_url(state: 's', nonce: 'n') }.to raise_error(ArgumentError, /redirect_uri/)
+      expect { unaddressed.end_session_url(id_token_hint: 'x', state: 's') }
+        .to raise_error(ArgumentError, /post_logout_redirect_uri/)
     end
   end
 
@@ -215,7 +227,8 @@ RSpec.describe FranceConnectClient do
       stub_real_france_connect
       stub_france_connect_tokens(france_connect_id_token_claims, issuer: FranceConnectStubs::REAL_ISSUER)
 
-      described_class.new(instance: real_france_connect).exchange('un-code')
+      described_class.new(instance: real_france_connect, redirect_uri: PublicAddress.demo_france_connect_sign_in)
+        .exchange('un-code')
 
       expect(a_request(:post, "#{FranceConnectStubs::REAL_ISSUER}/token").with do |request|
         URI.decode_www_form(request.body).to_h.values_at('client_id', 'client_secret') ==

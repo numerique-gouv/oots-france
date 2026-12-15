@@ -22,7 +22,7 @@ module DemoCards
   # environment sets no `EVIDENCE_REQUEST_ENABLED`.
   def serve_demo_under_localhost
     allow(Settings).to receive_messages(oots_france_url: demo_url, evidence_request_enabled?: true)
-    Demo::Registrations.register!
+    Demo::Registrations.register!(**PublicAddress.demo_registration(Demo::Registrations.address))
   end
 
   def card_frames(**) = all(CARD_FRAME, **)
