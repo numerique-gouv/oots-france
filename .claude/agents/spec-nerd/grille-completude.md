@@ -8,7 +8,7 @@ La question est une seule : **un ouvrier peut-il l'implémenter seul, tel qu'il 
 
 Un ouvrier lit des dizaines de tickets ; il retrouve chaque chose à sa place ou il la cherche. La forme est celle de `gabarit-issue.md`, et elle se vérifie point par point :
 
-1. **Le titre** commence par `US - `, puis le sujet en deux ou trois mots et deux-points, puis ce qui sera vrai, verbe à l'infinitif : `US - Requête rejouée : rejeter une requête dont l'identifiant a déjà été traité`, pas `US - Rejeu des requêtes` ni `US - Rejeter une requête dont…`, dont le début ne dit pas le sujet.
+1. **Le titre** commence par `US - `, puis une phrase qui dit ce qui sera vrai, verbe à l'infinitif, le sujet dans ses premiers mots : `US - Ne plus recopier la version du chargeur dans les vues`, pas `US - Rejeu des requêtes`, qui ne dit pas ce qui sera vrai, ni `US - Faire échouer dans GoodJob un job de…`, dont le début ne dit pas le sujet. Les deux-points ne sont pas exigés ([`gabarit-issue.md`](gabarit-issue.md)).
 2. **L'en-tête** est un tableau à deux colonnes avec ses quatre lignes, `Chapitre`, `Acteur`, `Priorité`, `Description`, et la description contient ses trois segments en gras — *En tant que*, *je dois*, *afin que* — dans cet ordre, en une phrase.
 3. **Les sections** sont là, sous leur titre exact et dans cet ordre : `## Contexte` (facultatif), `## Règles de gestion`, `## Critères d'acceptance`, `## Hors périmètre`, `## Vérification`. Une section vide se retire ; une section renommée se renomme.
 4. **Les règles de gestion** sont un tableau `RG | Description | Source`, numérotées `RG1`, `RG2`… sans trou, **une règle par ligne** : une RG qui dit deux choses (« …, et … ») se coupe en deux, sinon un CA ne peut pas la couvrir.

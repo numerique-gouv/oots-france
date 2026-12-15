@@ -58,11 +58,8 @@ def lignes_tableau(corps, prefixe):
 def forme(texte):
     constats = []
     titre = next((l for l in texte.splitlines() if l.strip()), "")
-    if not re.match(r"#?\s*US - \S", titre):
+    if not re.match(r"#?\s*(\[Human\]\s*)?US - \S", titre):
         constats.append(f"le titre ne commence pas par `US - ` : « {titre[:80]} »")
-    debut = re.sub(r"^#?\s*(\[Human\]\s*)?(US - )?", "", titre)
-    if ":" not in debut[:40]:
-        constats.append(f"le début du titre ne dit pas le sujet : pas de « Sujet : » dans ses 40 premiers caractères — « {debut[:60]} »")
     for label in EN_TETE:
         if not re.search(rf"^\| \*\*{label}\*\* \|", texte, re.M):
             constats.append(f"l'en-tête n'a pas de ligne `{label}`")
