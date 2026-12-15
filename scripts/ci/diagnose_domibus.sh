@@ -9,17 +9,17 @@
 # Usage: scripts/ci/diagnose_domibus.sh
 # Never fails: it only documents a failure already observed.
 
-URL_DOMIBUS="${URL_DOMIBUS:-http://localhost:${PORT_DOMIBUS:-8180}/domibus}"
+DOMIBUS_URL="${DOMIBUS_URL:-http://localhost:${PORT_DOMIBUS:-8180}/domibus}"
 DOMIBUS_ADMIN="${DOMIBUS_ADMIN:-admin}"
-DOMIBUS_MOT_DE_PASSE_ADMIN="${DOMIBUS_MOT_DE_PASSE_ADMIN:-123456}"
+DOMIBUS_ADMIN_PASSWORD="${DOMIBUS_ADMIN_PASSWORD:-123456}"
 
 BOCAL=$(mktemp)
 trap 'rm -f "$BOCAL"' EXIT
 
 curl -sS -c "$BOCAL" -o /dev/null \
-  -X POST "$URL_DOMIBUS/rest/public/security/authentication" \
+  -X POST "$DOMIBUS_URL/rest/public/security/authentication" \
   -H 'Content-Type: application/json' \
-  -d "{\"username\":\"$DOMIBUS_ADMIN\",\"password\":\"$DOMIBUS_MOT_DE_PASSE_ADMIN\"}" || exit 0
+  -d "{\"username\":\"$DOMIBUS_ADMIN\",\"password\":\"$DOMIBUS_ADMIN_PASSWORD\"}" || exit 0
 
 JETON=$(awk '/XSRF-TOKEN/ { print $7 }' "$BOCAL")
 
@@ -28,7 +28,7 @@ montre() {
   echo "───────── $1"
   # Angular's `)]}',` prefix is dropped before display; `python3` reformats what
   # is JSON and lets the rest through as it is.
-  curl -sS -b "$BOCAL" -H "X-XSRF-TOKEN: $JETON" "$URL_DOMIBUS/$2" \
+  curl -sS -b "$BOCAL" -H "X-XSRF-TOKEN: $JETON" "$DOMIBUS_URL/$2" \
     | tail -c +7 \
     | python3 -c "
 import json, sys
@@ -62,8 +62,8 @@ montre "Certificats de confiance (truststore)" "rest/internal/admin/truststore/l
 # reaches OOTS-France, which therefore has nothing to log, and the page
 # following the exchange waits for ever. Comparing the two is the only place
 # that drift becomes visible from this side.
-COMMANDE_DOMIBUS="${COMMANDE_DOMIBUS:-docker compose exec -T domibus}"
-CONFIG_DOMIBUS="${CONFIG_DOMIBUS:-/data/tomcat/conf/domibus}"
+DOMIBUS_COMMAND="${DOMIBUS_COMMAND:-docker compose exec -T domibus}"
+DOMIBUS_CONFIG_DIR="${DOMIBUS_CONFIG_DIR:-/data/tomcat/conf/domibus}"
 
 echo
 echo "───────── Adresse de notification vers le dorsal"
@@ -74,8 +74,8 @@ echo "───────── Adresse de notification vers le dorsal"
 # vide, et ce script affirmerait « jamais écrite » d'un fichier qu'il n'a pas lu.
 # Il ne tourne qu'après un échec, c'est-à-dire au moment où un conteneur mort est
 # le plus probable.
-if SORTIE=$($COMMANDE_DOMIBUS sed -n 's/^wsplugin.push.rules.oots.endpoint=//p' \
-  "$CONFIG_DOMIBUS/plugins/config/ws-plugin.properties" 2>&1); then
+if SORTIE=$($DOMIBUS_COMMAND sed -n 's/^wsplugin.push.rules.oots.endpoint=//p' \
+  "$DOMIBUS_CONFIG_DIR/plugins/config/ws-plugin.properties" 2>&1); then
   CONFIGUREE=$(printf '%s' "$SORTIE" | tr -d '\r')
   echo "  configurée sur la passerelle : ${CONFIGUREE:-(absente : la notification n'a jamais été écrite)}"
 else

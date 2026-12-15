@@ -26,14 +26,14 @@ RACINE=$(cd "$(dirname "$0")/../.." && pwd)
 [ -n "$PORT_DOMIBUS" ] || [ ! -f "$RACINE/.env" ] || \
   PORT_DOMIBUS=$(sed -n 's/^PORT_DOMIBUS=//p' "$RACINE/.env" | head -n 1)
 
-URL_DOMIBUS="${URL_DOMIBUS:-http://localhost:${PORT_DOMIBUS:-8180}/domibus}"
+DOMIBUS_URL="${DOMIBUS_URL:-http://localhost:${PORT_DOMIBUS:-8180}/domibus}"
 DELAI_MAX="${1:-600}"
 
-echo "Attente de $URL_DOMIBUS (au plus ${DELAI_MAX} s)…"
+echo "Attente de $DOMIBUS_URL (au plus ${DELAI_MAX} s)…"
 
 DEBUT=$(date +%s)
 while true; do
-  CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$URL_DOMIBUS/rest/public/application/title" || true)
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$DOMIBUS_URL/rest/public/application/title" || true)
   if [ "$CODE" = "200" ]; then
     echo "Domibus répond après $(($(date +%s) - DEBUT)) s."
     exit 0

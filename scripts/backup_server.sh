@@ -13,7 +13,7 @@
 #   name  the UTC date to give the directory, AAAA-MM-JJTHHMMSS; now by default
 #
 # `postgres` is started on the tree's image, and refused when the cluster is of
-# another major version; POSTGRES_EN_SERVICE=1, which scripts/update_server.sh
+# another major version; POSTGRES_RUNNING=1, which scripts/update_server.sh
 # sets before an upgrade, starts the cluster in service on its own version.
 
 set -e
@@ -42,7 +42,7 @@ if [ -e "$FINAL" ] || [ -e "$EN_COURS" ]; then
 fi
 
 echo "→ Bases"
-scripts/start_postgres.sh ${POSTGRES_EN_SERVICE:+--en-service}
+scripts/start_postgres.sh ${POSTGRES_RUNNING:+--en-service}
 docker compose up --detach --no-deps mysql
 scripts/ci/wait_for_mysql.sh
 

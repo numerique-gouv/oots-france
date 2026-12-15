@@ -40,7 +40,7 @@ if [ -z "${OOTS_FRANCE_URL:-}" ]; then
 fi
 
 # The guard of scripts/ci/prepare_environment.sh, played here too, and with
-# another remedy: that one offers FORCER=1, which on a server would destroy the
+# another remedy: that one offers FORCE=1, which on a server would destroy the
 # only copy of secrets nothing can recover. The list comes from the templates,
 # as it does there, so a template added later is covered without being named.
 EXISTANTS=""

@@ -11,7 +11,7 @@
 # Usage: scripts/ci/prepare_environment.sh
 #
 # Recognised variables:
-#   FORCER=1  overwrites existing files (see the guard below)
+#   FORCE=1  overwrites existing files (see the guard below)
 #   <any variable a template declares>  replaces the value it carries
 #   RAILS_ENV, SECRET_KEY_BASE  added to .env.oots, which no template declares
 
@@ -33,16 +33,16 @@ done
 
 # These files are not versioned: overwriting them destroys a local configuration
 # nothing can recover. On a runner they do not exist and the script writes
-# without asking; elsewhere it stops, short of an explicit FORCER=1.
+# without asking; elsewhere it stops, short of an explicit FORCE=1.
 EXISTANTS=""
 for fichier in $FICHIERS; do
   [ -e "$fichier" ] && EXISTANTS="$EXISTANTS $fichier"
 done
 
-if [ -n "$EXISTANTS" ] && [ "$FORCER" != "1" ]; then
+if [ -n "$EXISTANTS" ] && [ "$FORCE" != "1" ]; then
   echo "❌ Refus d'écraser une configuration existante :$EXISTANTS" >&2
   echo "   Ces fichiers ne sont pas versionnés : leur contenu serait perdu." >&2
-  echo "   Relancer avec FORCER=1 pour les remplacer malgré tout." >&2
+  echo "   Relancer avec FORCE=1 pour les remplacer malgré tout." >&2
   exit 1
 fi
 
@@ -322,6 +322,6 @@ done
 # construction, the loop above refusing every line it cannot read. The check
 # stays all the same: it is the one that reads the two files rather than the
 # rule that writes them, and it costs a `grep` per variable.
-CONSEIL="Corriger la ligne fautive du template, ou scripts/ci/prepare_environment.sh." scripts/check_environment.sh
+REMEDY="Corriger la ligne fautive du template, ou scripts/ci/prepare_environment.sh." scripts/check_environment.sh
 
 echo "Fichiers$FICHIERS écrits."

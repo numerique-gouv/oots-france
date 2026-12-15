@@ -106,7 +106,7 @@ if [ -n "$INCONNUES" ]; then
       echo "   La sauvegarde prise avant elles, $SAUVEGARDE, n'existe plus."
     else
       echo "   Restaurer la sauvegarde prise avant elles, ce qui efface ce qui s'est écrit depuis, puis relancer le retour :"
-      echo "     make restore SAUVEGARDE=$SAUVEGARDE SEULEMENT=application ECRASER=application"
+      echo "     make restore BACKUP=$SAUVEGARDE ONLY=application OVERWRITE=application"
       echo "     make rollback"
     fi
   } >&2

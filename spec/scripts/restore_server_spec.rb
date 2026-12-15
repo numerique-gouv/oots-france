@@ -27,18 +27,18 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'refuse d’écraser une base de l’application qui porte une table, sans y toucher' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      SEULEMENT: 'application', FAUX_BASE_EXISTE: '1', FAUX_TABLES: '12')
+      ONLY: 'application', FAUX_BASE_EXISTE: '1', FAUX_TABLES: '12')
 
     expect(status).not_to be_success
-    expect(output).to include('porte 12 tables', 'ECRASER=application')
+    expect(output).to include('porte 12 tables', 'OVERWRITE=application')
     expect(touching_calls).to be_empty
   end
 
   it 'refuse la restauration entière sans la demande expresse pour la passerelle, sans rien arrêter' do
-    output, status = run_script('restore_server.sh', '2026-12-01T000000', ECRASER: 'application')
+    output, status = run_script('restore_server.sh', '2026-12-01T000000', OVERWRITE: 'application')
 
     expect(status).not_to be_success
-    expect(output).to include('ECRASER="application passerelle"')
+    expect(output).to include('OVERWRITE="application passerelle"')
     expect(docker_calls).to be_empty
   end
 
@@ -46,7 +46,7 @@ RSpec.describe 'scripts/restore_server.sh' do
     write('domibus/ancien', 'à garder')
 
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      SEULEMENT: 'application', ECRASER: 'application passerelle', FAUX_BASE_EXISTE: '1', FAUX_TABLES: '12')
+      ONLY: 'application', OVERWRITE: 'application passerelle', FAUX_BASE_EXISTE: '1', FAUX_TABLES: '12')
 
     expect(status).to be_success, output
     stop = docker_calls.index('compose stop web worker fake-france-connect')
@@ -63,7 +63,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'laisse l’application arrêtée quand la sauvegarde précède la version de l’arbre' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      SEULEMENT: 'application', ECRASER: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_EN_ATTENTE: '20261204000000')
+      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_EN_ATTENTE: '20261204000000')
 
     expect(status).to be_success, output
     expect(output).to include('20261204000000', 'make rollback')
@@ -72,7 +72,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'refuse un cluster d’une autre version que l’arbre en nommant la montée, sans rien toucher' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      SEULEMENT: 'application', ECRASER: 'application', FAUX_VERSION_CLUSTER: '18')
+      ONLY: 'application', OVERWRITE: 'application', FAUX_VERSION_CLUSTER: '18')
 
     expect(status).not_to be_success
     expect(output).to include('make upgrade-postgres')
@@ -89,7 +89,7 @@ RSpec.describe 'scripts/restore_server.sh' do
     write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{head}\nSAUVEGARDE=2026-12-01T000000\n")
 
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      SEULEMENT: 'application', ECRASER: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_EN_ATTENTE: '20261204000000')
+      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_EN_ATTENTE: '20261204000000')
 
     expect(status).to be_success, output
     expect(output).to include('corriger en avant', 'make update')
@@ -98,7 +98,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'laisse l’application arrêtée quand la sauvegarde porte une migration que l’arbre ne connaît pas' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      SEULEMENT: 'application', ECRASER: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_SANS_FICHIER: '20261204000000')
+      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_SANS_FICHIER: '20261204000000')
 
     expect(status).to be_success, output
     expect(output).to include('20261204000000', 'make update')
@@ -108,7 +108,7 @@ RSpec.describe 'scripts/restore_server.sh' do
   it 'refuse un export tronqué avant de rien toucher' do
     write("#{backup}/application.sql", "CREATE TABLE a (\n")
 
-    output, status = run_script('restore_server.sh', '2026-12-01T000000', SEULEMENT: 'application', ECRASER: 'application')
+    output, status = run_script('restore_server.sh', '2026-12-01T000000', ONLY: 'application', OVERWRITE: 'application')
 
     expect(status).not_to be_success
     expect(output).to include('application.sql est tronqué')
@@ -118,7 +118,7 @@ RSpec.describe 'scripts/restore_server.sh' do
   it 'refuse la restauration entière d’une sauvegarde qui ne porte pas la passerelle' do
     FileUtils.rm(path(backup, 'passerelle.sql'))
 
-    output, status = run_script('restore_server.sh', '2026-12-01T000000', ECRASER: 'application passerelle')
+    output, status = run_script('restore_server.sh', '2026-12-01T000000', OVERWRITE: 'application passerelle')
 
     expect(status).not_to be_success
     expect(output).to include('ne porte pas la passerelle')
@@ -126,7 +126,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'redémarre ce qui tournait quand le schéma remis est celui de l’arbre' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      SEULEMENT: 'application', ECRASER: 'application', FAUX_EN_ROUTE: 'postgres web worker')
+      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'postgres web worker')
 
     expect(status).to be_success, output
     expect(docker_calls).to include('compose up --detach --no-deps web worker')
@@ -141,7 +141,7 @@ RSpec.describe 'scripts/restore_server.sh' do
     end
 
     def restore_whole
-      run_script('restore_server.sh', '2026-12-01T000000', ECRASER: 'application passerelle', FAUX_EN_ROUTE: 'domibus')
+      run_script('restore_server.sh', '2026-12-01T000000', OVERWRITE: 'application passerelle', FAUX_EN_ROUTE: 'domibus')
     end
 
     it 'arrête la passerelle, remplace sa base, puis la redémarre' do
@@ -192,7 +192,7 @@ RSpec.describe 'scripts/restore_server.sh' do
   end
 
   it 'refuse une sauvegarde qu’il ne connaît pas' do
-    output, status = run_script('restore_server.sh', 'inconnue', SEULEMENT: 'application')
+    output, status = run_script('restore_server.sh', 'inconnue', ONLY: 'application')
 
     expect(status).not_to be_success
     expect(output).to include('Aucune sauvegarde sauvegardes/inconnue complète')

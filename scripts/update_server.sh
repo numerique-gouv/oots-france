@@ -16,8 +16,8 @@
 #
 # What a pull changes in the gateway's configuration is not its business:
 # scripts/configure_domibus.sh is — the notification it writes, alone with
-# `notification`; the PMode and the certificates, only when FICHIER_PMODE and
-# REPERTOIRE_KEYSTORE_TRUSTSTORE name them. docs/deploiement.md says when to
+# `notification`; the PMode and the certificates, only when PMODE_FILE and
+# KEYSTORE_TRUSTSTORE_DIR name them. docs/deploiement.md says when to
 # replay it.
 #
 # Usage: make update   (or scripts/update_server.sh)
@@ -153,11 +153,11 @@ sauvegarde() {
   GARDEE=$(etatMiseAJour SAUVEGARDE)
   SAUVEGARDE=$(date -u +%Y-%m-%dT%H%M%S)
   echo "→ Sauvegarde avant $1 : $SAUVEGARDE"
-  if ! POSTGRES_EN_SERVICE=1 scripts/backup_server.sh "$SAUVEGARDE"; then
+  if ! POSTGRES_RUNNING=1 scripts/backup_server.sh "$SAUVEGARDE"; then
     echo >&2
     echo "❌ La sauvegarde a échoué : $2. Lever la cause et rejouer make update, ou revenir :" >&2
     if apresMontee && [ -n "$GARDEE" ]; then
-      echo "     make restore SAUVEGARDE=$GARDEE SEULEMENT=application ECRASER=application" >&2
+      echo "     make restore BACKUP=$GARDEE ONLY=application OVERWRITE=application" >&2
     fi
     retour
     exit 1
@@ -198,7 +198,7 @@ echo "→ Migrations en attente"
 if ! EN_ATTENTE=$(migrationsEnAttente); then
   if [ -n "$MONTEE" ]; then
     echo "❌ L'état des migrations est illisible, après la montée : la base est en PostgreSQL $POSTGRES_ARBRE, aucune migration n'a été jouée. Lever la cause et rejouer make update ; pour remettre la base d'avant la mise à jour :" >&2
-    echo "     make restore SAUVEGARDE=$A_RESTAURER SEULEMENT=application ECRASER=application" >&2
+    echo "     make restore BACKUP=$A_RESTAURER ONLY=application OVERWRITE=application" >&2
     retour
   else
     echo "❌ L'état des migrations est illisible : rien n'a été arrêté ni migré." >&2
@@ -244,7 +244,7 @@ else
     else
       echo "   Pour revenir à la version précédente, dans cet ordre :" >&2
     fi
-    echo "     make restore SAUVEGARDE=$A_RESTAURER SEULEMENT=application ECRASER=application" >&2
+    echo "     make restore BACKUP=$A_RESTAURER ONLY=application OVERWRITE=application" >&2
     retour
     exit 1
   fi
@@ -310,8 +310,8 @@ cat <<'FIN'
 
    Si elle touchait la notification de la passerelle, rejouer
    scripts/configure_domibus.sh notification puis redémarrer la passerelle ;
-   le PMode ou les certificats se rechargent en nommant FICHIER_PMODE et
-   REPERTOIRE_KEYSTORE_TRUSTSTORE : docs/deploiement.md, « Mettre à jour ».
+   le PMode ou les certificats se rechargent en nommant PMODE_FILE et
+   KEYSTORE_TRUSTSTORE_DIR : docs/deploiement.md, « Mettre à jour ».
 FIN
 
 if [ -n "$PASSERELLE_A_MONTER" ]; then

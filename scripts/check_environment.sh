@@ -11,14 +11,14 @@
 # Usage: make check-env   (or scripts/check_environment.sh)
 #
 # Recognised variables:
-#   CONSEIL=…  replaces the remedy line, for a caller that knows better what is
+#   REMEDY=…  replaces the remedy line, for a caller that knows better what is
 #              to be completed (scripts/ci/prepare_environment.sh uses it)
 
 set -e
 
 cd "$(dirname "$0")/.."
 
-CONSEIL="${CONSEIL:-Compléter ces fichiers à la main : leurs valeurs sont locales, et le template les décrit.}"
+REMEDY="${REMEDY:-Compléter ces fichiers à la main : leurs valeurs sont locales, et le template les décrit.}"
 
 ERREURS=""
 signale() {
@@ -127,7 +127,7 @@ fi
 # the ones after it, and cost as many round trips as there are files.
 if [ -n "$ERREURS" ]; then
   echo "$ERREURS" >&2
-  echo "   $CONSEIL" >&2
+  echo "   $REMEDY" >&2
   exit 1
 fi
 

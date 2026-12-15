@@ -14,12 +14,12 @@
 # place, and refuses to run if there is none.
 #
 # Usage: make update-certifs   (asks what to update, then for each file)
-#        DOMIBUS_MOT_DE_PASSE_ADMIN=… make update-certifs PMODE=<AP_FR_01.xml> TRUSTSTORE=<gateway_truststore.jks> \
-#          [CLE=<oots_acceptance_keystore.jks> CERTIFICAT=<OOTS_AP_ACC_FR_001.pem> CHAINE=<OOTS_AP_ACC_FR_001-bundle.pem>]
-#   MOT_DE_PASSE_TRUSTSTORE_PUBLIE  password of the published truststore (test123)
-#   MOT_DE_PASSE_KEYSTORE_CLE       keystore password of the keystore CLE names, when it is one
-#   MOT_DE_PASSE_KEYPAIR            keypair password of the key inside it, when it differs
-#   ALIAS_CLE                       the key's alias, when that keystore holds several
+#        DOMIBUS_ADMIN_PASSWORD=… make update-certifs PMODE=<AP_FR_01.xml> TRUSTSTORE=<gateway_truststore.jks> \
+#          [KEY=<oots_acceptance_keystore.jks> CERTIFICATE=<OOTS_AP_ACC_FR_001.pem> CHAIN=<OOTS_AP_ACC_FR_001-bundle.pem>]
+#   PUBLISHED_TRUSTSTORE_PASSWORD  password of the published truststore (test123)
+#   KEY_KEYSTORE_PASSWORD       keystore password of the keystore KEY names, when it is one
+#   KEYPAIR_PASSWORD            keypair password of the key inside it, when it differs
+#   KEY_ALIAS                       the key's alias, when that keystore holds several
 
 set -e
 
@@ -34,14 +34,14 @@ trap 'rm -rf "$TEMPORAIRE"' EXIT
 
 PMODE="${1:-}"
 TRUSTSTORE="${2:-}"
-DOMIBUS_MOT_DE_PASSE_ADMIN="${DOMIBUS_MOT_DE_PASSE_ADMIN:-}"
-MOT_DE_PASSE_TRUSTSTORE_PUBLIE="${MOT_DE_PASSE_TRUSTSTORE_PUBLIE:-test123}"
-CLE="${CLE:-}"
-MOT_DE_PASSE_KEYSTORE_CLE="${MOT_DE_PASSE_KEYSTORE_CLE:-}"
-MOT_DE_PASSE_KEYPAIR="${MOT_DE_PASSE_KEYPAIR:-}"
-ALIAS_CLE="${ALIAS_CLE:-}"
-CERTIFICAT="${CERTIFICAT:-}"
-CHAINE="${CHAINE:-}"
+DOMIBUS_ADMIN_PASSWORD="${DOMIBUS_ADMIN_PASSWORD:-}"
+PUBLISHED_TRUSTSTORE_PASSWORD="${PUBLISHED_TRUSTSTORE_PASSWORD:-test123}"
+KEY="${KEY:-}"
+KEY_KEYSTORE_PASSWORD="${KEY_KEYSTORE_PASSWORD:-}"
+KEYPAIR_PASSWORD="${KEYPAIR_PASSWORD:-}"
+KEY_ALIAS="${KEY_ALIAS:-}"
+CERTIFICATE="${CERTIFICATE:-}"
+CHAIN="${CHAIN:-}"
 PARTIE="AP_FR_01"
 NOUVEAU_KEYSTORE=""
 INTERACTIF=""
@@ -81,8 +81,8 @@ demandeSecret() {
 if [ -z "$PMODE" ] || [ -z "$TRUSTSTORE" ]; then
   if [ ! -t 0 ]; then
     echo "❌ Aucune question possible : l'entrée n'est pas un clavier (ssh sans -t, cron, redirection). Tout se donne à la commande :" >&2
-    echo "   DOMIBUS_MOT_DE_PASSE_ADMIN=… make update-certifs PMODE=<AP_FR_01.xml> TRUSTSTORE=<gateway_truststore.jks> \\" >&2
-    echo "     [CLE=<oots_acceptance_keystore.jks> CERTIFICAT=<OOTS_AP_ACC_FR_001.pem> CHAINE=<OOTS_AP_ACC_FR_001-bundle.pem>]" >&2
+    echo "   DOMIBUS_ADMIN_PASSWORD=… make update-certifs PMODE=<AP_FR_01.xml> TRUSTSTORE=<gateway_truststore.jks> \\" >&2
+    echo "     [KEY=<oots_acceptance_keystore.jks> CERTIFICATE=<OOTS_AP_ACC_FR_001.pem> CHAIN=<OOTS_AP_ACC_FR_001-bundle.pem>]" >&2
     exit 1
   fi
 
@@ -112,35 +112,35 @@ QUESTION
   TRUSTSTORE=$(chemin "$(demande "  Truststore" gateway_truststore.jks)")
   if [ -n "$NOUVEAU_KEYSTORE" ]; then
     echo "Notre clé privée : le keystore où keytool l'a créée avant le CSR (.jks, .p12), ou son fichier PEM :" >&2
-    CLE=$(chemin "$(demande "  Clé privée")")
-    if ! estPem "$CLE" && [ -z "$MOT_DE_PASSE_KEYSTORE_CLE" ]; then
-      MOT_DE_PASSE_KEYSTORE_CLE=$(demandeSecret "  Keystore password, le mot de passe de ce keystore")
-      MOT_DE_PASSE_KEYPAIR=$(demandeSecret "  Keypair password, le mot de passe de la clé (Entrée s'il est le même)")
+    KEY=$(chemin "$(demande "  Clé privée")")
+    if ! estPem "$KEY" && [ -z "$KEY_KEYSTORE_PASSWORD" ]; then
+      KEY_KEYSTORE_PASSWORD=$(demandeSecret "  Keystore password, le mot de passe de ce keystore")
+      KEYPAIR_PASSWORD=$(demandeSecret "  Keypair password, le mot de passe de la clé (Entrée s'il est le même)")
     fi
     echo "Le certificat que la PKI a rendu pour elle :" >&2
-    CERTIFICAT=$(chemin "$(demande "  Certificat rendu par la PKI" OOTS_AP_ACC_FR_001.pem)")
-    CHAINE=$(chemin "$(demande "  Sa chaîne" OOTS_AP_ACC_FR_001-bundle.pem)")
+    CERTIFICATE=$(chemin "$(demande "  Certificat rendu par la PKI" OOTS_AP_ACC_FR_001.pem)")
+    CHAIN=$(chemin "$(demande "  Sa chaîne" OOTS_AP_ACC_FR_001-bundle.pem)")
   fi
-  if [ -z "$DOMIBUS_MOT_DE_PASSE_ADMIN" ]; then
-    DOMIBUS_MOT_DE_PASSE_ADMIN=$(demandeSecret "Mot de passe du compte admin de la console Domibus")
+  if [ -z "$DOMIBUS_ADMIN_PASSWORD" ]; then
+    DOMIBUS_ADMIN_PASSWORD=$(demandeSecret "Mot de passe du compte admin de la console Domibus")
   fi
   echo >&2
 else
   PMODE=$(chemin "$PMODE")
   TRUSTSTORE=$(chemin "$TRUSTSTORE")
-  CLE=$(chemin "$CLE")
-  CERTIFICAT=$(chemin "$CERTIFICAT")
-  CHAINE=$(chemin "$CHAINE")
+  KEY=$(chemin "$KEY")
+  CERTIFICATE=$(chemin "$CERTIFICATE")
+  CHAIN=$(chemin "$CHAIN")
 fi
 
-if [ -z "$DOMIBUS_MOT_DE_PASSE_ADMIN" ]; then
-  echo "❌ Le mot de passe du compte admin de la console Domibus est à donner : DOMIBUS_MOT_DE_PASSE_ADMIN=…" >&2
+if [ -z "$DOMIBUS_ADMIN_PASSWORD" ]; then
+  echo "❌ Le mot de passe du compte admin de la console Domibus est à donner : DOMIBUS_ADMIN_PASSWORD=…" >&2
   exit 1
 fi
 
-REPERTOIRE_KEYSTORE_TRUSTSTORE=domibus/keystores
-KEYSTORE="$REPERTOIRE_KEYSTORE_TRUSTSTORE/gateway_keystore.p12"
-TRUSTSTORE_PASSERELLE="$REPERTOIRE_KEYSTORE_TRUSTSTORE/gateway_truststore.p12"
+KEYSTORE_TRUSTSTORE_DIR=domibus/keystores
+KEYSTORE="$KEYSTORE_TRUSTSTORE_DIR/gateway_keystore.p12"
+TRUSTSTORE_PASSERELLE="$KEYSTORE_TRUSTSTORE_DIR/gateway_truststore.p12"
 PMODE_PASSERELLE="domibus/$(basename "$PMODE")"
 
 # The values of a .env* cannot be sourced with `.`: they carry JSON braces and
@@ -155,15 +155,15 @@ lisVariable() {
   echo "$valeur"
 }
 
-if [ -n "$NOUVEAU_KEYSTORE$CLE$CERTIFICAT$CHAINE" ]; then
-  if [ -z "$CLE" ] || [ -z "$CERTIFICAT" ] || [ -z "$CHAINE" ]; then
-    echo "❌ CLE, CERTIFICAT et CHAINE se donnent ensemble, ou pas du tout." >&2
+if [ -n "$NOUVEAU_KEYSTORE$KEY$CERTIFICATE$CHAIN" ]; then
+  if [ -z "$KEY" ] || [ -z "$CERTIFICATE" ] || [ -z "$CHAIN" ]; then
+    echo "❌ KEY, CERTIFICATE et CHAIN se donnent ensemble, ou pas du tout." >&2
     exit 1
   fi
   NOUVEAU_KEYSTORE=oui
 fi
 
-for fichier in "$PMODE" "$TRUSTSTORE" ${NOUVEAU_KEYSTORE:+"$CLE" "$CERTIFICAT" "$CHAINE"}; do
+for fichier in "$PMODE" "$TRUSTSTORE" ${NOUVEAU_KEYSTORE:+"$KEY" "$CERTIFICATE" "$CHAIN"}; do
   if [ ! -f "$fichier" ]; then
     echo "❌ Fichier introuvable : $fichier" >&2
     exit 1
@@ -174,7 +174,7 @@ done
 # own key there, it would upload a keystore that cannot sign.
 if [ -z "$NOUVEAU_KEYSTORE" ] && [ ! -f "$KEYSTORE" ]; then
   echo "❌ $KEYSTORE manque : la première fois, c'est le choix 2, qui installe aussi notre certificat —" >&2
-  echo "   ou, à la commande : CLE=<oots_acceptance_keystore.jks> CERTIFICAT=<OOTS_AP_ACC_FR_001.pem> CHAINE=<OOTS_AP_ACC_FR_001-bundle.pem>" >&2
+  echo "   ou, à la commande : KEY=<oots_acceptance_keystore.jks> CERTIFICATE=<OOTS_AP_ACC_FR_001.pem> CHAIN=<OOTS_AP_ACC_FR_001-bundle.pem>" >&2
   exit 1
 fi
 
@@ -196,14 +196,14 @@ lanceKeytool() {
 # key is the certificate's is marked, and offered by default.
 choisisCle() {
   echo "$1" > "$TEMPORAIRE/alias"
-  attendue=$(openssl x509 -in "$CERTIFICAT" -noout -pubkey)
-  echo "  $CLE contient plusieurs clés privées :" >&2
+  attendue=$(openssl x509 -in "$CERTIFICATE" -noout -pubkey)
+  echo "  $KEY contient plusieurs clés privées :" >&2
   numero=0
   defaut=""
   while IFS= read -r alias; do
     numero=$((numero + 1))
     publique=$(lanceKeytool -exportcert -rfc -alias "$alias" -keystore source \
-      -storepass "$MOT_DE_PASSE_KEYSTORE_CLE" 2> /dev/null | openssl x509 -noout -pubkey 2> /dev/null || true)
+      -storepass "$KEY_KEYSTORE_PASSWORD" 2> /dev/null | openssl x509 -noout -pubkey 2> /dev/null || true)
     if [ -n "$publique" ] && [ "$publique" = "$attendue" ]; then
       echo "    $numero. $alias — celle du certificat de la PKI" >&2
       defaut=$numero
@@ -227,44 +227,44 @@ choisisCle() {
 # taken out of there, under a password of the script's own, as the PEM openssl
 # works with.
 extraisCle() {
-  cp "$CLE" "$TEMPORAIRE/source"
-  if ! lanceKeytool -list -keystore source -storepass "$MOT_DE_PASSE_KEYSTORE_CLE" \
+  cp "$KEY" "$TEMPORAIRE/source"
+  if ! lanceKeytool -list -keystore source -storepass "$KEY_KEYSTORE_PASSWORD" \
     > "$TEMPORAIRE/liste" 2>&1; then
-    echo "❌ $CLE ne s'ouvre pas — keystore password erroné ? keytool a répondu :" >&2
+    echo "❌ $KEY ne s'ouvre pas — keystore password erroné ? keytool a répondu :" >&2
     sed 's/^/   /' "$TEMPORAIRE/liste" >&2
     exit 1
   fi
-  if [ -z "$ALIAS_CLE" ]; then
-    ALIAS_CLE=$(sed -n 's/^\([^,]*\), .*PrivateKeyEntry.*/\1/p' "$TEMPORAIRE/liste")
-    case "$(echo "$ALIAS_CLE" | grep -c .)" in
+  if [ -z "$KEY_ALIAS" ]; then
+    KEY_ALIAS=$(sed -n 's/^\([^,]*\), .*PrivateKeyEntry.*/\1/p' "$TEMPORAIRE/liste")
+    case "$(echo "$KEY_ALIAS" | grep -c .)" in
       1) ;;
-      0) echo "❌ $CLE ne contient aucune clé privée." >&2; exit 1 ;;
+      0) echo "❌ $KEY ne contient aucune clé privée." >&2; exit 1 ;;
       *)
         if [ -z "$INTERACTIF" ]; then
-          echo "❌ $CLE contient plusieurs clés privées, $(echo $ALIAS_CLE) : désigner la bonne par ALIAS_CLE=…" >&2
+          echo "❌ $KEY contient plusieurs clés privées, $(echo $KEY_ALIAS) : désigner la bonne par KEY_ALIAS=…" >&2
           exit 1
         fi
-        ALIAS_CLE=$(choisisCle "$ALIAS_CLE")
+        KEY_ALIAS=$(choisisCle "$KEY_ALIAS")
         ;;
     esac
   fi
   if ! lanceKeytool -importkeystore -noprompt \
-    -srckeystore source -srcstorepass "$MOT_DE_PASSE_KEYSTORE_CLE" \
-    -srcalias "$ALIAS_CLE" -srckeypass "${MOT_DE_PASSE_KEYPAIR:-$MOT_DE_PASSE_KEYSTORE_CLE}" \
+    -srckeystore source -srcstorepass "$KEY_KEYSTORE_PASSWORD" \
+    -srcalias "$KEY_ALIAS" -srckeypass "${KEYPAIR_PASSWORD:-$KEY_KEYSTORE_PASSWORD}" \
     -destkeystore cle.p12 -deststoretype PKCS12 \
     -deststorepass extraction -destkeypass extraction > "$TEMPORAIRE/extraction" 2>&1; then
-    echo "❌ La clé « $ALIAS_CLE » ne s'ouvre pas — keypair password erroné ? keytool a répondu :" >&2
+    echo "❌ La clé « $KEY_ALIAS » ne s'ouvre pas — keypair password erroné ? keytool a répondu :" >&2
     sed 's/^/   /' "$TEMPORAIRE/extraction" >&2
     exit 1
   fi
   if ! openssl pkcs12 -in "$TEMPORAIRE/cle.p12" -passin pass:extraction -nocerts -nodes \
     -out "$TEMPORAIRE/cle.pem" 2> "$TEMPORAIRE/conversion"; then
-    echo "❌ La clé « $ALIAS_CLE » ne se convertit pas en PEM ; openssl a répondu :" >&2
+    echo "❌ La clé « $KEY_ALIAS » ne se convertit pas en PEM ; openssl a répondu :" >&2
     sed 's/^/   /' "$TEMPORAIRE/conversion" >&2
     exit 1
   fi
-  echo "  clé « $ALIAS_CLE » lue dans $CLE"
-  CLE="$TEMPORAIRE/cle.pem"
+  echo "  clé « $KEY_ALIAS » lue dans $KEY"
+  KEY="$TEMPORAIRE/cle.pem"
 }
 
 # Built aside and checked before anything under domibus/ is touched: a key that
@@ -272,22 +272,22 @@ extraisCle() {
 # symptom but messages never acknowledged. The alias is the party's name, the
 # one docker-compose.yml gives domibus.security.key.private.alias.
 if [ -n "$NOUVEAU_KEYSTORE" ]; then
-  echo "→ Keystore : $CLE et $CERTIFICAT, sous l'alias $PARTIE"
-  if ! estPem "$CLE"; then
-    if [ -z "$MOT_DE_PASSE_KEYSTORE_CLE" ]; then
-      echo "❌ $CLE est un keystore : donner son keystore password par MOT_DE_PASSE_KEYSTORE_CLE=…" >&2
+  echo "→ Keystore : $KEY et $CERTIFICATE, sous l'alias $PARTIE"
+  if ! estPem "$KEY"; then
+    if [ -z "$KEY_KEYSTORE_PASSWORD" ]; then
+      echo "❌ $KEY est un keystore : donner son keystore password par KEY_KEYSTORE_PASSWORD=…" >&2
       exit 1
     fi
     extraisCle
   fi
-  if [ "$(openssl x509 -in "$CERTIFICAT" -noout -pubkey)" != "$(openssl pkey -in "$CLE" -pubout)" ]; then
-    echo "❌ La clé donnée n'est pas celle de $CERTIFICAT : chercher celle qui a signé le CSR." >&2
+  if [ "$(openssl x509 -in "$CERTIFICATE" -noout -pubkey)" != "$(openssl pkey -in "$KEY" -pubout)" ]; then
+    echo "❌ La clé donnée n'est pas celle de $CERTIFICATE : chercher celle qui a signé le CSR." >&2
     exit 1
   fi
-  openssl pkcs12 -export -name "$PARTIE" -inkey "$CLE" \
-    -in "$CERTIFICAT" -certfile "$CHAINE" \
+  openssl pkcs12 -export -name "$PARTIE" -inkey "$KEY" \
+    -in "$CERTIFICATE" -certfile "$CHAIN" \
     -out "$TEMPORAIRE/gateway_keystore.p12" -passout "pass:$KEYSTORE_TRUSTSTORE_PASSWORD"
-  openssl x509 -in "$CERTIFICAT" -noout -subject -enddate | sed 's/^/  /'
+  openssl x509 -in "$CERTIFICATE" -noout -subject -enddate | sed 's/^/  /'
 fi
 
 # The aliases are kept as the Commission wrote them: the gateway looks a peer's
@@ -297,7 +297,7 @@ fi
 echo "→ Conversion du truststore $TRUSTSTORE"
 cp "$TRUSTSTORE" "$TEMPORAIRE/publie.jks"
 lanceKeytool -importkeystore -noprompt \
-  -srckeystore publie.jks -srcstoretype JKS -srcstorepass "$MOT_DE_PASSE_TRUSTSTORE_PUBLIE" \
+  -srckeystore publie.jks -srcstoretype JKS -srcstorepass "$PUBLISHED_TRUSTSTORE_PASSWORD" \
   -destkeystore gateway_truststore.p12 -deststoretype PKCS12 \
   -deststorepass "$KEYSTORE_TRUSTSTORE_PASSWORD" > /dev/null
 lanceKeytool -list -keystore gateway_truststore.p12 -storepass "$KEYSTORE_TRUSTSTORE_PASSWORD" \
@@ -319,8 +319,8 @@ if [ -n "$NOUVEAU_KEYSTORE" ]; then
 fi
 cp "$PMODE" "$PMODE_PASSERELLE"
 
-DOMIBUS_MOT_DE_PASSE_ADMIN="$DOMIBUS_MOT_DE_PASSE_ADMIN" \
-  REPERTOIRE_KEYSTORE_TRUSTSTORE="$REPERTOIRE_KEYSTORE_TRUSTSTORE" FICHIER_PMODE="$PMODE_PASSERELLE" \
+DOMIBUS_ADMIN_PASSWORD="$DOMIBUS_ADMIN_PASSWORD" \
+  KEYSTORE_TRUSTSTORE_DIR="$KEYSTORE_TRUSTSTORE_DIR" PMODE_FILE="$PMODE_PASSERELLE" \
   scripts/configure_domibus.sh
 
 # The notification rules configure_domibus.sh writes take effect only on a

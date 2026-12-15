@@ -11,8 +11,8 @@
 # only where they are missing: a live front's configuration is not what someone
 # restoring a database asks to lose.
 #
-# Usage: make restore SAUVEGARDE=<nom> [SEULEMENT=application] [ECRASER="application passerelle"]
-#   (or SEULEMENT=… ECRASER=… scripts/restore_server.sh <nom>)
+# Usage: make restore BACKUP=<nom> [ONLY=application] [OVERWRITE="application passerelle"]
+#   (or ONLY=… OVERWRITE=… scripts/restore_server.sh <nom>)
 
 set -e
 
@@ -24,26 +24,26 @@ refuse() {
 }
 
 demande() {
-  case " $ECRASER " in *" $1 "*) return 0 ;; esac
+  case " $OVERWRITE " in *" $1 "*) return 0 ;; esac
   return 1
 }
 
 NOM="$1"
-[ -n "$NOM" ] || refuse "Nommer la sauvegarde : make restore SAUVEGARDE=<nom>, parmi : $(ls -1 sauvegardes 2>/dev/null | grep -v '\.en-cours$' | tr '\n' ' ')"
+[ -n "$NOM" ] || refuse "Nommer la sauvegarde : make restore BACKUP=<nom>, parmi : $(ls -1 sauvegardes 2>/dev/null | grep -v '\.en-cours$' | tr '\n' ' ')"
 REPERTOIRE="sauvegardes/$NOM"
 
-case "${SEULEMENT:-}" in
+case "${ONLY:-}" in
   '') ENTIERE=1 ;;
   application) ENTIERE="" ;;
-  *) refuse "SEULEMENT ne connaît que « application » (laissé vide : la sauvegarde entière)." ;;
+  *) refuse "ONLY ne connaît que « application » (laissé vide : la sauvegarde entière)." ;;
 esac
 
 [ -f "$REPERTOIRE/application.sql" ] || refuse "Aucune sauvegarde $REPERTOIRE complète."
 if [ -n "$ENTIERE" ]; then
   [ -f "$REPERTOIRE/passerelle.sql" ] && [ -f "$REPERTOIRE/domibus.tgz" ] \
-    || refuse "$REPERTOIRE ne porte pas la passerelle : SEULEMENT=application, ou une autre sauvegarde."
+    || refuse "$REPERTOIRE ne porte pas la passerelle : ONLY=application, ou une autre sauvegarde."
   demande passerelle \
-    || refuse "La restauration entière écrase la base et le répertoire de la passerelle : le demander par ECRASER=\"application passerelle\"."
+    || refuse "La restauration entière écrase la base et le répertoire de la passerelle : le demander par OVERWRITE=\"application passerelle\"."
 fi
 
 # Checked again before anything is destroyed, as scripts/backup_server.sh
@@ -77,7 +77,7 @@ if [ -n "$EXISTE" ]; then
   TABLES=$(postgres -d "$BASE_APPLICATION" -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
 fi
 if [ "$TABLES" -gt 0 ] && ! demande application; then
-  refuse "La base $BASE_APPLICATION porte $TABLES tables, que la restauration effacerait avec tout ce qui s'y est écrit depuis la sauvegarde : le demander par ECRASER=application."
+  refuse "La base $BASE_APPLICATION porte $TABLES tables, que la restauration effacerait avec tout ce qui s'y est écrit depuis la sauvegarde : le demander par OVERWRITE=application."
 fi
 
 # What runs now is what runs after, as long as the schema put back is the one

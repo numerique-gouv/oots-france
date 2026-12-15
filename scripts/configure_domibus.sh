@@ -19,10 +19,10 @@
 # Every variable below is taken from the command line first; failing that, the
 # ones marked with a file are read from it, and the script stops before touching
 # the gateway when one without a default has no value.
-#   URL_DOMIBUS                 console URL; failing that, PORT_DOMIBUS (.env,
+#   DOMIBUS_URL                 console URL; failing that, PORT_DOMIBUS (.env,
 #                               else 8180) composes http://localhost:<port>/domibus
 #   DOMIBUS_ADMIN               console admin account (admin)
-#   DOMIBUS_MOT_DE_PASSE_ADMIN  console password (123456) — in no file
+#   DOMIBUS_ADMIN_PASSWORD  console password (123456) — in no file
 #   DOMIBUS_PASSWORD       the password of the Plugin User to create
 #                               (.env.oots) — 16 to 32 characters,
 #                               with an upper case, a lower case, a digit and a
@@ -42,12 +42,12 @@
 #                               notification address towards us is composed — a
 #                               worktree shifts it; URL_NOTIFICATION overrides the
 #                               whole address
-#   FICHIER_PMODE               PMode to load; failing that, the gateway's own is
+#   PMODE_FILE               PMode to load; failing that, the gateway's own is
 #                               kept when it declares our access point, and
 #                               exemples/configuration_PMode_Domibus.xml goes
 #                               only to a gateway that has no such PMode — it
 #                               declares AP_FR_01 alone
-#   REPERTOIRE_KEYSTORE_TRUSTSTORE
+#   KEYSTORE_TRUSTSTORE_DIR
 #                               where to read keystore and truststore to upload;
 #                               failing that, the gateway's are kept when its
 #                               keystore holds our access point's key, and
@@ -110,16 +110,16 @@ if [ -z "$ETAPE" ]; then
   exige DOMIBUS_PASSWORD .env.oots
   exige KEYSTORE_TRUSTSTORE_PASSWORD .env
   exige DOMIBUS_SENDER_ID .env.oots
-  if [ -z "${URL_DOMIBUS:-}" ]; then
+  if [ -z "${DOMIBUS_URL:-}" ]; then
     PORT_DOMIBUS=$(valeurDe PORT_DOMIBUS .env)
-    URL_DOMIBUS="http://localhost:${PORT_DOMIBUS:-8180}/domibus"
+    DOMIBUS_URL="http://localhost:${PORT_DOMIBUS:-8180}/domibus"
   fi
 fi
 
 DOMIBUS_ADMIN="${DOMIBUS_ADMIN:-admin}"
-DOMIBUS_MOT_DE_PASSE_ADMIN="${DOMIBUS_MOT_DE_PASSE_ADMIN:-123456}"
-FICHIER_PMODE="${FICHIER_PMODE:-}"
-REPERTOIRE_KEYSTORE_TRUSTSTORE="${REPERTOIRE_KEYSTORE_TRUSTSTORE:-}"
+DOMIBUS_ADMIN_PASSWORD="${DOMIBUS_ADMIN_PASSWORD:-123456}"
+PMODE_FILE="${PMODE_FILE:-}"
+KEYSTORE_TRUSTSTORE_DIR="${KEYSTORE_TRUSTSTORE_DIR:-}"
 PMODE_EXEMPLE="$(dirname "$0")/../exemples/configuration_PMode_Domibus.xml"
 PARTIE="${DOMIBUS_SENDER_ID:-}"
 
@@ -129,10 +129,10 @@ PARTIE="${DOMIBUS_SENDER_ID:-}"
 # machine where that numeric id happens to be the operator's, reading directly
 # works by coincidence; elsewhere — a continuous integration runner — the file is
 # not even readable.
-COMMANDE_DOMIBUS="${COMMANDE_DOMIBUS:-docker compose exec -T domibus}"
-CONFIG_DOMIBUS="${CONFIG_DOMIBUS:-/data/tomcat/conf/domibus}"
-PROPRIETES_PLUGIN="$CONFIG_DOMIBUS/plugins/config/ws-plugin.properties"
-KEYSTORE_PASSERELLE="$CONFIG_DOMIBUS/keystores/gateway_keystore.p12"
+DOMIBUS_COMMAND="${DOMIBUS_COMMAND:-docker compose exec -T domibus}"
+DOMIBUS_CONFIG_DIR="${DOMIBUS_CONFIG_DIR:-/data/tomcat/conf/domibus}"
+PROPRIETES_PLUGIN="$DOMIBUS_CONFIG_DIR/plugins/config/ws-plugin.properties"
+KEYSTORE_PASSERELLE="$DOMIBUS_CONFIG_DIR/keystores/gateway_keystore.p12"
 
 BOCAL=$(mktemp)
 REPONSE=$(mktemp)
@@ -177,12 +177,12 @@ messageDomibus() {
 }
 
 authentifie() {
-  echo "→ Authentification sur $URL_DOMIBUS en tant que $DOMIBUS_ADMIN"
+  echo "→ Authentification sur $DOMIBUS_URL en tant que $DOMIBUS_ADMIN"
   if ! curl -sS -f -c "$BOCAL" -o /dev/null \
-    -X POST "$URL_DOMIBUS/rest/public/security/authentication" \
+    -X POST "$DOMIBUS_URL/rest/public/security/authentication" \
     -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$DOMIBUS_ADMIN\",\"password\":\"$DOMIBUS_MOT_DE_PASSE_ADMIN\"}"; then
-    echo "❌ Authentification refusée sur $URL_DOMIBUS (passerelle joignable ? identifiants ?)." >&2
+    -d "{\"username\":\"$DOMIBUS_ADMIN\",\"password\":\"$DOMIBUS_ADMIN_PASSWORD\"}"; then
+    echo "❌ Authentification refusée sur $DOMIBUS_URL (passerelle joignable ? identifiants ?)." >&2
     exit 1
   fi
 
@@ -197,7 +197,7 @@ authentifie() {
 
 pmodeIllisible() {
   echo "❌ PMode de la passerelle illisible ($1) : rien n'est remplacé. $(messageDomibus)" >&2
-  echo "   Pour en charger un quand même : FICHIER_PMODE=<fichier> scripts/configure_domibus.sh" >&2
+  echo "   Pour en charger un quand même : PMODE_FILE=<fichier> scripts/configure_domibus.sh" >&2
   exit 1
 }
 
@@ -208,11 +208,11 @@ pmodeIllisible() {
 # PMode cannot be read is left alone, the example loaded there could replace the
 # Technical Support Dashboard's.
 choisisPMode() {
-  if [ -n "$FICHIER_PMODE" ]; then
+  if [ -n "$PMODE_FILE" ]; then
     return
   fi
   echo "→ PMode en place sur la passerelle"
-  codePMode=$(appelAvecCode "$URL_DOMIBUS/rest/internal/admin/pmode/current")
+  codePMode=$(appelAvecCode "$DOMIBUS_URL/rest/internal/admin/pmode/current")
   [ "$codePMode" = "200" ] || pmodeIllisible "$codePMode"
   idPMode=$(corpsDomibus | python3 -c "
 import json, sys
@@ -223,11 +223,11 @@ if courant is not None:
 ") || pmodeIllisible "$codePMode"
   if [ -z "$idPMode" ]; then
     echo "  aucun : le PMode d'exemple sera chargé"
-    FICHIER_PMODE="$PMODE_EXEMPLE"
+    PMODE_FILE="$PMODE_EXEMPLE"
     return
   fi
 
-  codePMode=$(appelAvecCode "$URL_DOMIBUS/rest/internal/admin/pmode/$idPMode?noAudit=true")
+  codePMode=$(appelAvecCode "$DOMIBUS_URL/rest/internal/admin/pmode/$idPMode?noAudit=true")
   [ "$codePMode" = "200" ] || pmodeIllisible "$codePMode"
   if corpsDomibus | python3 -c "
 import sys
@@ -242,12 +242,12 @@ declaree = any(
 )
 sys.exit(0 if declaree else 3)
 " "$PARTIE" 2> /dev/null; then
-    echo "  conservé ; FICHIER_PMODE=<fichier> en charge un autre"
+    echo "  conservé ; PMODE_FILE=<fichier> en charge un autre"
   else
     case $? in
       3)
         echo "  ne déclare pas $PARTIE : le PMode d'exemple sera chargé"
-        FICHIER_PMODE="$PMODE_EXEMPLE"
+        PMODE_FILE="$PMODE_EXEMPLE"
         ;;
       *) pmodeIllisible "$codePMode" ;;
     esac
@@ -268,8 +268,8 @@ sys.exit(0 if declaree else 3)
 # processes are dropped from what is uploaded. None carries a message ours sends
 # or receives; the file on disk is left as published.
 verifiePMode() {
-  echo "→ Vérification de la partie $PARTIE dans $FICHIER_PMODE"
-  if ! python3 - "$FICHIER_PMODE" "$PARTIE" "$PMODE_CHARGE" <<'PYTHON'
+  echo "→ Vérification de la partie $PARTIE dans $PMODE_FILE"
+  if ! python3 - "$PMODE_FILE" "$PARTIE" "$PMODE_CHARGE" <<'PYTHON'
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -373,46 +373,46 @@ porteLaCle() {
 keystoreIllisible() {
   echo "❌ Keystore de la passerelle illisible ($1), et rien ne prouve qu'aucun fichier n'est à $KEYSTORE_PASSERELLE : rien n'est remplacé." >&2
   echo "   $(messageDomibus)" >&2
-  echo "   Pour charger des stores quand même : REPERTOIRE_KEYSTORE_TRUSTSTORE=<répertoire> scripts/configure_domibus.sh" >&2
+  echo "   Pour charger des stores quand même : KEYSTORE_TRUSTSTORE_DIR=<répertoire> scripts/configure_domibus.sh" >&2
   exit 1
 }
 
 choisisStores() {
-  if [ -n "$REPERTOIRE_KEYSTORE_TRUSTSTORE" ]; then
+  if [ -n "$KEYSTORE_TRUSTSTORE_DIR" ]; then
     return
   fi
   echo "→ Keystore en place sur la passerelle"
-  codeKeystore=$(appelAvecCode "$URL_DOMIBUS/rest/internal/admin/keystore/list")
+  codeKeystore=$(appelAvecCode "$DOMIBUS_URL/rest/internal/admin/keystore/list")
   if [ "$codeKeystore" = "200" ]; then
     aliasCles=$(aliasDuKeystore) || keystoreIllisible "$codeKeystore"
     if porteLaCle "$aliasCles"; then
       echo "  clé $PARTIE présente : keystore et truststore conservés ;"
-      echo "  REPERTOIRE_KEYSTORE_TRUSTSTORE=<répertoire> en charge d'autres"
+      echo "  KEYSTORE_TRUSTSTORE_DIR=<répertoire> en charge d'autres"
       return
     fi
   else
     # Asked as a word rather than read from an exit code: `docker compose exec`
     # also fails when the stack is down, and that is no proof of an absent file.
-    presence=$($COMMANDE_DOMIBUS sh -c "if [ -e '$KEYSTORE_PASSERELLE' ]; then echo present; else echo absent; fi" || true)
+    presence=$($DOMIBUS_COMMAND sh -c "if [ -e '$KEYSTORE_PASSERELLE' ]; then echo present; else echo absent; fi" || true)
     [ "$presence" = "absent" ] || keystoreIllisible "$codeKeystore"
   fi
   STORES_ENGENDRES=$(mktemp -d)
-  REPERTOIRE_KEYSTORE_TRUSTSTORE="$STORES_ENGENDRES"
-  echo "  aucune clé $PARTIE : génération du keystore et du truststore dans $REPERTOIRE_KEYSTORE_TRUSTSTORE"
-  DESTINATION="$REPERTOIRE_KEYSTORE_TRUSTSTORE" KEYSTORE_TRUSTSTORE_PASSWORD="$KEYSTORE_TRUSTSTORE_PASSWORD" \
+  KEYSTORE_TRUSTSTORE_DIR="$STORES_ENGENDRES"
+  echo "  aucune clé $PARTIE : génération du keystore et du truststore dans $KEYSTORE_TRUSTSTORE_DIR"
+  DESTINATION="$KEYSTORE_TRUSTSTORE_DIR" KEYSTORE_TRUSTSTORE_PASSWORD="$KEYSTORE_TRUSTSTORE_PASSWORD" \
     "$(dirname "$0")/generate_certificates.sh" > /dev/null
 
   # generate_certificates.sh names its key itself: under another access point
   # its stores would be uploaded over the gateway's — over the PKI's key, when
   # only the name changed — before the check that follows the upload refuses them.
-  if ! entrees=$(openssl pkcs12 -in "$REPERTOIRE_KEYSTORE_TRUSTSTORE/gateway_keystore.p12" -nokeys \
+  if ! entrees=$(openssl pkcs12 -in "$KEYSTORE_TRUSTSTORE_DIR/gateway_keystore.p12" -nokeys \
     -passin "pass:$KEYSTORE_TRUSTSTORE_PASSWORD"); then
     echo "❌ openssl ne sait pas lire le keystore engendré : rien n'est téléversé." >&2
     exit 1
   fi
   if ! printf '%s\n' "$entrees" | grep -qix "[[:space:]]*friendlyName: $PARTIE"; then
     echo "❌ scripts/generate_certificates.sh n'a pas engendré de clé $PARTIE : rien n'est téléversé." >&2
-    echo "   Donner des stores faits pour $PARTIE : REPERTOIRE_KEYSTORE_TRUSTSTORE=<répertoire> scripts/configure_domibus.sh" >&2
+    echo "   Donner des stores faits pour $PARTIE : KEYSTORE_TRUSTSTORE_DIR=<répertoire> scripts/configure_domibus.sh" >&2
     exit 1
   fi
 }
@@ -426,7 +426,7 @@ choisisStores() {
 # location are forced at start-up, see docker-compose.yml.
 chargeStore() {
   storeNom="$1"
-  storeFichier="$REPERTOIRE_KEYSTORE_TRUSTSTORE/gateway_$1.p12"
+  storeFichier="$KEYSTORE_TRUSTSTORE_DIR/gateway_$1.p12"
 
   if [ ! -f "$storeFichier" ]; then
     echo "❌ Fichier introuvable : $storeFichier" >&2
@@ -441,7 +441,7 @@ chargeStore() {
     -F "file=@$storeFichier" \
     --form-string "password=$KEYSTORE_TRUSTSTORE_PASSWORD" \
     --form-string "allowChangingDiskStoreProps=true" \
-    "$URL_DOMIBUS/rest/internal/admin/$storeNom/save")
+    "$DOMIBUS_URL/rest/internal/admin/$storeNom/save")
   if [ "$storeCode" != "200" ]; then
     echo "❌ Chargement du $storeNom refusé ($storeCode) : $(messageDomibus)" >&2
     exit 1
@@ -457,27 +457,27 @@ chargeStores() {
   chargeStore keystore
 
   echo "→ Vérification de la clé $PARTIE dans le keystore"
-  appelAvecCode "$URL_DOMIBUS/rest/internal/admin/keystore/list" > /dev/null
+  appelAvecCode "$DOMIBUS_URL/rest/internal/admin/keystore/list" > /dev/null
   aliasCles=$(aliasDuKeystore || true)
   if ! porteLaCle "$aliasCles"; then
     echo "❌ Le keystore chargé n'a pas de clé $PARTIE (alias : ${aliasCles:-aucun})." >&2
-    echo "   Un keystore d'avant le mode legacy ? Supprimer $REPERTOIRE_KEYSTORE_TRUSTSTORE/*.p12," >&2
+    echo "   Un keystore d'avant le mode legacy ? Supprimer $KEYSTORE_TRUSTSTORE_DIR/*.p12," >&2
     echo "   relancer scripts/generate_certificates.sh, puis ce script." >&2
     exit 1
   fi
 }
 
 chargePMode() {
-  echo "→ Chargement du PMode $FICHIER_PMODE"
+  echo "→ Chargement du PMode $PMODE_FILE"
   # Domibus answers 200 while reporting the PMode's warnings: those of the example
   # PMode (identical initiator and responder roles) are expected, the gateway
   # talking to itself. The file sent is the temporary copy, whose name curl cannot
   # infer a type from: Domibus refuses anything but XML (DOM_001), hence the type
   # and name given explicitly.
   codeChargement=$(appelAvecCode \
-    -F "file=@$PMODE_CHARGE;filename=$(basename "$FICHIER_PMODE");type=text/xml" \
+    -F "file=@$PMODE_CHARGE;filename=$(basename "$PMODE_FILE");type=text/xml" \
     --form-string "description=Configuration automatique" \
-    "$URL_DOMIBUS/rest/internal/admin/pmode")
+    "$DOMIBUS_URL/rest/internal/admin/pmode")
   if [ "$codeChargement" != "200" ]; then
     echo "❌ Chargement du PMode refusé ($codeChargement) : $(messageDomibus)" >&2
     exit 1
@@ -488,7 +488,7 @@ chargePMode() {
 # that the script can be replayed without error.
 creePluginUser() {
   echo "→ Vérification du Plugin User $COMPTE_PLUGIN"
-  existe=$(appelAuthentifie "$URL_DOMIBUS/rest/internal/admin/plugin/users?pageSize=100&page=0&authType=BASIC" \
+  existe=$(appelAuthentifie "$DOMIBUS_URL/rest/internal/admin/plugin/users?pageSize=100&page=0&authType=BASIC" \
     | sansPrefixeJSON \
     | python3 -c "
 import json, sys
@@ -502,7 +502,7 @@ print('oui' if any(u.get('userName') == sys.argv[1] for u in utilisateurs) else 
   fi
   echo "  création"
   codeUtilisateur=$(appelAvecCode \
-    -X PUT "$URL_DOMIBUS/rest/internal/admin/plugin/users" \
+    -X PUT "$DOMIBUS_URL/rest/internal/admin/plugin/users" \
     -H 'Content-Type: application/json' \
     -d "[{\"userName\":\"$COMPTE_PLUGIN\",\"password\":\"$DOMIBUS_PASSWORD\",\"authRoles\":\"ROLE_ADMIN\",\"authenticationType\":\"BASIC\",\"status\":\"NEW\",\"active\":true,\"suspended\":false,\"domain\":\"default\",\"originalUser\":null,\"certificateId\":null}]")
   if [ "$codeUtilisateur" != "204" ]; then
@@ -526,7 +526,7 @@ filtresIllisibles() {
 # written when the WS plugin already leads.
 metLePluginWSEnTete() {
   echo "→ Filtres de message : backendWSPlugin en tête"
-  codeFiltres=$(appelAvecCode "$URL_DOMIBUS/rest/internal/admin/messagefilters")
+  codeFiltres=$(appelAvecCode "$DOMIBUS_URL/rest/internal/admin/messagefilters")
   [ "$codeFiltres" = "200" ] || filtresIllisibles "$codeFiltres"
   statutFiltres=0
   reordonnes=$(corpsDomibus | python3 -c "
@@ -551,7 +551,7 @@ if ordonnes != filtres:
     return
   fi
   codeFiltres=$(appelAvecCode \
-    -X PUT "$URL_DOMIBUS/rest/internal/admin/messagefilters" \
+    -X PUT "$DOMIBUS_URL/rest/internal/admin/messagefilters" \
     -H 'Content-Type: application/json' \
     -d "$reordonnes")
   if [ "$codeFiltres" != "200" ]; then
@@ -568,7 +568,7 @@ testeLaPasserelle() {
   echo "→ Vérification de l'accès à l'annuaire des parties"
   codePartie=$(curl -sS -o /dev/null -w '%{http_code}' \
     -u "$COMPTE_PLUGIN:$DOMIBUS_PASSWORD" \
-    "$URL_DOMIBUS/ext/party?name=$PARTIE" || true)
+    "$DOMIBUS_URL/ext/party?name=$PARTIE" || true)
   if [ "$codePartie" != "200" ]; then
     echo "❌ L'annuaire des parties répond $codePartie au Plugin User $COMPTE_PLUGIN." >&2
     exit 1
@@ -581,7 +581,7 @@ testeLaPasserelle() {
   # and the end-to-end test fails, the gateway is out of the picture.
   echo "→ Test de connectivité $PARTIE → $PARTIE"
   codeTest=$(appelAvecCode \
-    -X POST "$URL_DOMIBUS/rest/internal/admin/testing" \
+    -X POST "$DOMIBUS_URL/rest/internal/admin/testing" \
     -H 'Content-Type: application/json' \
     -d "{\"sender\":\"$PARTIE\",\"receiver\":\"$PARTIE\"}")
   if [ "$codeTest" != "200" ]; then
@@ -602,7 +602,7 @@ testeLaPasserelle() {
   for _ in $(seq 1 30); do
     sleep 1
     statut=$(appelAuthentifie \
-      "$URL_DOMIBUS/rest/internal/admin/testing/connectionmonitor?senderPartyId=$PARTIE&partyIds=$PARTIE" \
+      "$DOMIBUS_URL/rest/internal/admin/testing/connectionmonitor?senderPartyId=$PARTIE&partyIds=$PARTIE" \
       | sansPrefixeJSON \
       | python3 -c "
 import json, sys
@@ -628,11 +628,11 @@ print((partie.get('lastSent') or {}).get('messageStatus') or '')
 # `wsplugin.push.rules` is marked non-writable, and exists only in the plugin's
 # properties file. They therefore take effect only when the gateway restarts.
 ecrisNotification() {
-  if ! $COMMANDE_DOMIBUS test -f "$PROPRIETES_PLUGIN" 2> /dev/null; then
+  if ! $DOMIBUS_COMMAND test -f "$PROPRIETES_PLUGIN" 2> /dev/null; then
     echo "❌ Fichier de propriétés du plugin introuvable : $PROPRIETES_PLUGIN" >&2
-    echo "   Commande employée pour atteindre la passerelle : $COMMANDE_DOMIBUS" >&2
+    echo "   Commande employée pour atteindre la passerelle : $DOMIBUS_COMMAND" >&2
     echo "   La passerelle a-t-elle démarré au moins une fois ? La régler autrement :" >&2
-    echo "   COMMANDE_DOMIBUS='docker exec -i <conteneur>' scripts/configure_domibus.sh" >&2
+    echo "   DOMIBUS_COMMAND='docker exec -i <conteneur>' scripts/configure_domibus.sh" >&2
     exit 1
   fi
 
@@ -667,7 +667,7 @@ ecrisNotification() {
   # is perfectly silent. The alert appears in the administration console with no
   # further configuration; sending it by email would take an SMTP server and the
   # addresses `domibus.alert.{sender,receiver}.email`.
-  $COMMANDE_DOMIBUS sh -s <<FIN_PROPRIETES
+  $DOMIBUS_COMMAND sh -s <<FIN_PROPRIETES
 set -e
 sed -i -e '/^# --- OOTS-France : notification vers le dorsal/,/^# --- fin OOTS-France\$/d' \
        -e '/^# --- OOTS-France: push to backend/,/^# --- end OOTS-France\$/d' "$PROPRIETES_PLUGIN"
@@ -698,14 +698,14 @@ fi
 
 authentifie
 choisisPMode
-if [ -n "$FICHIER_PMODE" ]; then
+if [ -n "$PMODE_FILE" ]; then
   verifiePMode
 fi
 choisisStores
-if [ -n "$REPERTOIRE_KEYSTORE_TRUSTSTORE" ]; then
+if [ -n "$KEYSTORE_TRUSTSTORE_DIR" ]; then
   chargeStores
 fi
-if [ -n "$FICHIER_PMODE" ]; then
+if [ -n "$PMODE_FILE" ]; then
   chargePMode
 fi
 creePluginUser
@@ -715,13 +715,13 @@ ecrisNotification
 
 if [ -n "$STORES_ENGENDRES" ]; then
   STORES="keystore et truststore engendrés et chargés"
-elif [ -n "$REPERTOIRE_KEYSTORE_TRUSTSTORE" ]; then
-  STORES="keystore et truststore chargés depuis $REPERTOIRE_KEYSTORE_TRUSTSTORE"
+elif [ -n "$KEYSTORE_TRUSTSTORE_DIR" ]; then
+  STORES="keystore et truststore chargés depuis $KEYSTORE_TRUSTSTORE_DIR"
 else
   STORES="keystore et truststore conservés"
 fi
-if [ -n "$FICHIER_PMODE" ]; then
-  PMODE="PMode $FICHIER_PMODE chargé"
+if [ -n "$PMODE_FILE" ]; then
+  PMODE="PMode $PMODE_FILE chargé"
 else
   PMODE="PMode conservé"
 fi

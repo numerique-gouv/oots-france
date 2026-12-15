@@ -63,7 +63,7 @@ end
 
 # The script is exercised as it ships, as a process, from a throwaway directory
 # carrying its own .env and .env.oots. The gateway is replaced by the local
-# shell (`COMMANDE_DOMIBUS=env`) and a configuration directory of the spec's, and
+# shell (`DOMIBUS_COMMAND=env`) and a configuration directory of the spec's, and
 # the console by an address nothing listens on: any call to it would fail the
 # run, so a success proves none was made. Where a decision is the subject, a
 # FakeDomibusConsole answers instead, and what the script asked it is the proof.
@@ -72,7 +72,7 @@ RSpec.describe 'scripts/configure_domibus.sh' do
   READ_VARIABLES = %w[
     PORT_OOTS_FRANCE PORT_DOMIBUS URL_NOTIFICATION KEYSTORE_TRUSTSTORE_PASSWORD
     DOMIBUS_PASSWORD GATEWAY_NOTIFICATION_PASSWORD
-    FICHIER_PMODE REPERTOIRE_KEYSTORE_TRUSTSTORE DOMIBUS_MOT_DE_PASSE_ADMIN DOMIBUS_SENDER_ID
+    PMODE_FILE KEYSTORE_TRUSTSTORE_DIR DOMIBUS_ADMIN_PASSWORD DOMIBUS_SENDER_ID
   ].freeze
   PLUGIN_PROPERTIES = "wsplugin.push.enabled=false\nwsplugin.mode=PUSH".freeze
 
@@ -114,9 +114,9 @@ RSpec.describe 'scripts/configure_domibus.sh' do
 
   def run_script(*, **variables)
     environment = READ_VARIABLES.product([nil]).to_h.merge(
-      'COMMANDE_DOMIBUS' => 'env',
-      'CONFIG_DOMIBUS' => File.join(directory, 'config'),
-      'URL_DOMIBUS' => 'http://127.0.0.1:9/domibus'
+      'DOMIBUS_COMMAND' => 'env',
+      'DOMIBUS_CONFIG_DIR' => File.join(directory, 'config'),
+      'DOMIBUS_URL' => 'http://127.0.0.1:9/domibus'
     ).merge(variables.transform_keys(&:to_s))
     Open3.capture2e(environment, CONFIGURE_DOMIBUS, *, chdir: directory)
   end
@@ -186,8 +186,8 @@ RSpec.describe 'scripts/configure_domibus.sh' do
     expect(output).not_to include('Authentification')
   end
 
-  it 'composes the console address out of PORT_DOMIBUS when URL_DOMIBUS is not given' do
-    output, = run_script(URL_DOMIBUS: nil, PORT_DOMIBUS: '9')
+  it 'composes the console address out of PORT_DOMIBUS when DOMIBUS_URL is not given' do
+    output, = run_script(DOMIBUS_URL: nil, PORT_DOMIBUS: '9')
 
     expect(output).to include('Authentification sur http://localhost:9/domibus')
   end
@@ -206,7 +206,7 @@ RSpec.describe 'scripts/configure_domibus.sh' do
       console = FakeDomibusConsole.new(
         { 'POST /rest/public/security/authentication' => [200, ''] }.merge(routes)
       )
-      output, = run_script(URL_DOMIBUS: console.url, **variables)
+      output, = run_script(DOMIBUS_URL: console.url, **variables)
       [output, console.requests, console.bodies]
     ensure
       console&.stop
@@ -341,7 +341,7 @@ RSpec.describe 'scripts/configure_domibus.sh' do
       output, requests = run_against(
         { 'GET /rest/internal/admin/pmode/current' => current_pmode,
           'GET /rest/internal/admin/pmode/7' => [200, EXAMPLE_PMODE] },
-        COMMANDE_DOMIBUS: 'false'
+        DOMIBUS_COMMAND: 'false'
       )
 
       expect(output).to include('Keystore de la passerelle illisible (500)')
@@ -422,8 +422,8 @@ RSpec.describe 'scripts/configure_domibus.sh' do
         { 'POST /rest/internal/admin/truststore/save' => [200, ''],
           'POST /rest/internal/admin/keystore/save' => [200, ''],
           'GET /rest/internal/admin/keystore/list' => keystore_with_key },
-        FICHIER_PMODE: File.expand_path('../../exemples/configuration_PMode_Domibus.xml', __dir__),
-        REPERTOIRE_KEYSTORE_TRUSTSTORE: stores
+        PMODE_FILE: File.expand_path('../../exemples/configuration_PMode_Domibus.xml', __dir__),
+        KEYSTORE_TRUSTSTORE_DIR: stores
       )
 
       expect(requests).to include(*UPLOADS)

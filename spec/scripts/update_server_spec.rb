@@ -167,7 +167,7 @@ RSpec.describe 'scripts/update_server.sh' do
       output, status = migrate(FAUX_PREPARE_ECHOUE: '1')
 
       expect(status).not_to be_success
-      expect(output).to include('Échouée : 20261204000000', 'make restore SAUVEGARDE=2026-12-01T000000', 'make rollback')
+      expect(output).to include('Échouée : 20261204000000', 'make restore BACKUP=2026-12-01T000000', 'make rollback')
       expect(state).to include('SAUVEGARDE' => '2026-12-01T000000')
       expect(docker_calls.grep(/compose up .*web/)).to be_empty
     end
@@ -179,7 +179,7 @@ RSpec.describe 'scripts/update_server.sh' do
 
       taken = Dir.children(path('sauvegardes')).grep(/\A\d/).first
       expect(state).to include('SAUVEGARDE' => taken)
-      expect(output).to include("make restore SAUVEGARDE=#{taken}")
+      expect(output).to include("make restore BACKUP=#{taken}")
     end
   end
 
@@ -252,7 +252,7 @@ RSpec.describe 'scripts/update_server.sh' do
       output, status = upgrade(FAUX_STATUT_ILLISIBLE: '1')
 
       expect(status).not_to be_success
-      expect(output).to include('après la montée', 'PostgreSQL 19', 'make restore SAUVEGARDE=')
+      expect(output).to include('après la montée', 'PostgreSQL 19', 'make restore BACKUP=')
       expect(output).not_to include('rien n\'a été arrêté')
     end
 
@@ -271,7 +271,7 @@ RSpec.describe 'scripts/update_server.sh' do
       output, status = update(departure:, FAUX_VERSION_CLUSTER: '19', FAUX_EN_ATTENTE: '20261204000000', FAUX_PREPARE_ECHOUE: '1')
 
       expect(status).not_to be_success
-      expect(output).to include('make restore SAUVEGARDE=2026-12-01T000000', 'Corriger en avant')
+      expect(output).to include('make restore BACKUP=2026-12-01T000000', 'Corriger en avant')
       expect(output).not_to include('     make rollback')
       expect(index_of(/-c mv /)).to be_nil
     end
