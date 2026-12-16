@@ -91,7 +91,7 @@ RSpec.describe RequestEnvelopeConformance do
   # rule of the line the header named, which is also the line the exception
   # response goes back in.
   it 'refuses a request whose header announces 2.0 and whose slot says 1.2' do
-    contradicting = envelope_with_body('requete') do |body|
+    contradicting = envelope_with_body('request') do |body|
       body.sub(EdmSpecification::V2_0.identifier, EdmSpecification::V1_2.identifier)
     end
 

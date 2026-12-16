@@ -82,7 +82,7 @@ RSpec.describe 'Admin::CommonServices::Countries' do
     end
 
     it 'renders the refusal of the directory as a page' do
-      stub_directory_body('eb', 'requirements-by-procedure', *common_services_answer('eb_requirements_vides'))
+      stub_directory_body('eb', 'requirements-by-procedure', *common_services_answer('eb_requirements_empty'))
 
       get admin_common_services_country_path('AT')
 
@@ -256,7 +256,7 @@ RSpec.describe 'Admin::CommonServices::Countries' do
       end
 
       def refusing_with(code)
-        common_services_answer('eb_requirements_vides').first.sub('EB:ERR:0001', code)
+        common_services_answer('eb_requirements_empty').first.sub('EB:ERR:0001', code)
       end
     end
 

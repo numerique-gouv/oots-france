@@ -22,7 +22,7 @@ RSpec.describe 'scripts/update_server.sh' do
   end
 
   def update(departure: nil, **fakes)
-    variables = { MISE_A_JOUR_TIREE: '1', MISE_A_JOUR_DEPART: departure, FAUX_EN_ROUTE: 'web worker' }.compact
+    variables = { MISE_A_JOUR_TIREE: '1', MISE_A_JOUR_DEPART: departure, FAKE_RUNNING: 'web worker' }.compact
     run_script('update_server.sh', **variables, **fakes)
   end
 
@@ -106,7 +106,7 @@ RSpec.describe 'scripts/update_server.sh' do
     a = commit('A')
     commit('B')
 
-    output, status = update(departure: a, FAUX_EN_ROUTE: 'web')
+    output, status = update(departure: a, FAKE_RUNNING: 'web')
 
     expect(status).not_to be_success
     expect(output).to include('worker ne tourne pas')
@@ -141,7 +141,7 @@ RSpec.describe 'scripts/update_server.sh' do
     before { commit('B') }
 
     def migrate(**)
-      update(departure:, FAUX_EN_ATTENTE: '20261204000000', **)
+      update(departure:, FAKE_PENDING: '20261204000000', **)
     end
 
     def index_of(pattern)
@@ -158,7 +158,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'ne migre rien quand la sauvegarde échoue' do
-      output, status = migrate(FAUX_DUMP_TRONQUE: '1')
+      output, status = migrate(FAKE_DUMP_TRUNCATED: '1')
 
       expect(status).not_to be_success
       expect(output).to include('La sauvegarde a échoué', 'make rollback')
@@ -166,7 +166,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'ne touche à rien quand l’état des migrations est illisible' do
-      write('bin/docker', "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAUX_JOURNAL\"\ncase \"$*\" in *db:migrate:status*) exit 1 ;; *'config --images'*) echo postgres:19-alpine ;; *'for f in'*PG_VERSION*) echo 19 ;; esac\n")
+      write('bin/docker', "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAKE_LOG\"\ncase \"$*\" in *db:migrate:status*) exit 1 ;; *'config --images'*) echo postgres:19-alpine ;; *'for f in'*PG_VERSION*) echo 19 ;; esac\n")
 
       output, status = migrate
 
@@ -179,7 +179,7 @@ RSpec.describe 'scripts/update_server.sh' do
       write('sauvegardes/2026-12-01T000000/application.sql', '')
       write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
 
-      output, status = migrate(FAUX_PREPARE_ECHOUE: '1')
+      output, status = migrate(FAKE_PREPARE_FAILS: '1')
 
       expect(status).not_to be_success
       expect(output).to include('Échouée : 20261204000000', 'make restore BACKUP=2026-12-01T000000', 'make rollback')
@@ -190,7 +190,7 @@ RSpec.describe 'scripts/update_server.sh' do
     it 'nomme la nouvelle sauvegarde quand celle d’avant la première migration n’existe plus' do
       write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
 
-      output, = migrate(FAUX_PREPARE_ECHOUE: '1')
+      output, = migrate(FAKE_PREPARE_FAILS: '1')
 
       taken = Dir.children(path('sauvegardes')).grep(/\A\d/).first
       expect(state).to include('SAUVEGARDE' => taken)
@@ -209,7 +209,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     def upgrade(**)
-      update(departure:, FAUX_VERSION_CLUSTER: '18', FAUX_MAJEUR_CONTENEUR: '18', **)
+      update(departure:, FAKE_CLUSTER_VERSION: '18', FAKE_CONTAINER_MAJOR: '18', **)
     end
 
     def index_of(pattern)
@@ -217,7 +217,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'sauvegarde le cluster en service, services arrêtés, monte après la construction, puis migre' do
-      output, status = upgrade(FAUX_EN_ATTENTE: '20261204000000')
+      output, status = upgrade(FAKE_PENDING: '20261204000000')
 
       expect(status).to be_success, output
       steps = [/compose build web/, /compose stop web worker/, /pg_dump --no-owner --no-privileges -U/, /-c mv /, /db:prepare/]
@@ -239,7 +239,7 @@ RSpec.describe 'scripts/update_server.sh' do
       write('sauvegardes/2026-12-01T000000/application.sql', '')
       write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
 
-      output, status = upgrade(FAUX_CHARGEMENT_ECHOUE: '1')
+      output, status = upgrade(FAKE_LOAD_FAILS: '1')
 
       expect(status).not_to be_success
       expect(output).to include('« chargement »', 'relancer : make update', 'make rollback')
@@ -248,7 +248,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'ne monte rien quand la sauvegarde d’avant la montée échoue, et nomme make rollback' do
-      output, status = upgrade(FAUX_DUMP_TRONQUE: '1')
+      output, status = upgrade(FAKE_DUMP_TRUNCATED: '1')
 
       expect(status).not_to be_success
       expect(output).to include('La sauvegarde a échoué', 'make rollback')
@@ -256,7 +256,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'ne propose pas make rollback quand la montée échoue après la bascule' do
-      output, status = upgrade(FAUX_PRIVILEGES_ECHOUE: '1')
+      output, status = upgrade(FAKE_PRIVILEGES_FAIL: '1')
 
       expect(status).not_to be_success
       expect(output).to include('après la bascule')
@@ -264,7 +264,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'dit, quand l’état des migrations est illisible après la montée, que la base a changé et comment la remettre' do
-      output, status = upgrade(FAUX_STATUT_ILLISIBLE: '1')
+      output, status = upgrade(FAKE_UNREADABLE_STATUS: '1')
 
       expect(status).not_to be_success
       expect(output).to include('après la montée', 'PostgreSQL 19', 'make restore BACKUP=')
@@ -272,7 +272,7 @@ RSpec.describe 'scripts/update_server.sh' do
     end
 
     it 'refuse un volume qui porte deux clusters, sans rien arrêter ni construire' do
-      output, status = upgrade(FAUX_VERSION_CLUSTER: '18 19')
+      output, status = upgrade(FAKE_CLUSTER_VERSION: '18 19')
 
       expect(status).not_to be_success
       expect(output).to include('18 19')
@@ -283,7 +283,7 @@ RSpec.describe 'scripts/update_server.sh' do
       write('sauvegardes/2026-12-01T000000/application.sql', '')
       write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{departure}\nSAUVEGARDE=2026-12-01T000000\nARRIVEE=\n")
 
-      output, status = update(departure:, FAUX_VERSION_CLUSTER: '19', FAUX_EN_ATTENTE: '20261204000000', FAUX_PREPARE_ECHOUE: '1')
+      output, status = update(departure:, FAKE_CLUSTER_VERSION: '19', FAKE_PENDING: '20261204000000', FAKE_PREPARE_FAILS: '1')
 
       expect(status).not_to be_success
       expect(output).to include('make restore BACKUP=2026-12-01T000000', 'Corriger en avant')
@@ -296,7 +296,7 @@ RSpec.describe 'scripts/update_server.sh' do
     a = commit('A')
     commit('B')
 
-    output, status = update(departure: a, FAUX_VOLUME_ILLISIBLE: '1')
+    output, status = update(departure: a, FAKE_UNREADABLE_VOLUME: '1')
 
     expect(status).not_to be_success
     expect(output).to include('illisible')
@@ -307,7 +307,7 @@ RSpec.describe 'scripts/update_server.sh' do
     a = commit('A')
     commit('B')
 
-    output, status = update(departure: a, FAUX_VERSION_ARBRE: '18', FAUX_VERSION_CLUSTER: '19')
+    output, status = update(departure: a, FAKE_TREE_VERSION: '18', FAKE_CLUSTER_VERSION: '19')
 
     expect(status).not_to be_success
     expect(output).to include('PostgreSQL 18', 'PostgreSQL 19', 'make rollback')

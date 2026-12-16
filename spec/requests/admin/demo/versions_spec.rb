@@ -11,10 +11,10 @@ RSpec.describe 'Admin::Demo::Versions' do
       get admin_demo_root_path
 
       expect(response).to have_http_status(:ok)
-      cartes = response.parsed_body.css('main .fr-card')
-      expect(cartes.map { |carte| carte.at_css('.fr-card__title').text.squish }).to eq(['OOTS 2.0', 'OOTS 1.2'])
-      expect(cartes.map { |carte| carte.at_css('a')['href'] }).to eq(['/admin/demo/v2.0', '/admin/demo/v1.2'])
-      expect(cartes.map { |carte| carte.at_css('.fr-card__desc').text.squish })
+      cards = response.parsed_body.css('main .fr-card')
+      expect(cards.map { |card| card.at_css('.fr-card__title').text.squish }).to eq(['OOTS 2.0', 'OOTS 1.2'])
+      expect(cards.map { |card| card.at_css('a')['href'] }).to eq(['/admin/demo/v2.0', '/admin/demo/v1.2'])
+      expect(cards.map { |card| card.at_css('.fr-card__desc').text.squish })
         .to eq(["La version la plus récente, encore mise en œuvre par peu d'États membres",
                 'La version prise en charge par la plupart des États membres'])
     end

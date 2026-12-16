@@ -15,7 +15,7 @@ def string_slot(name, value)
 end
 
 def journalled(description, **criteria)
-  patiente_jusqu_a(description) { ServerAuditEvent.exists?(**criteria) }
+  poll_until(description) { ServerAuditEvent.exists?(**criteria) }
 
   ServerAuditEvent.find_by!(**criteria)
 end
@@ -190,7 +190,7 @@ end
 # The way back is known with the choice on 1.2, and once the second request
 # has arrived on 2.0: the space is asked again until it sends the user there.
 Alors('l\'espace ramène l\'usager à l\'adresse de retour') do
-  patiente_jusqu_a('l\'espace ramène l\'usager à l\'adresse de retour') do
+  poll_until('l\'espace ramène l\'usager à l\'adresse de retour') do
     next true if space_browser.current_url == RETURN_ADDRESS
 
     space_browser.follow_address(issued_error.preview_location)

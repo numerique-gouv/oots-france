@@ -171,7 +171,7 @@ RSpec.describe EvidenceTypesResponseParser do
   # The two cases the chapter separates, side by side: one list says nothing
   # exists, the other says nothing is known.
   it 'leaves a refusal by EB:ERR:0001 a refusal' do
-    expect { described_class.new(common_services_answer('eb_requirements_vides').first) }
+    expect { described_class.new(common_services_answer('eb_requirements_empty').first) }
       .to raise_error(CommonServicesError) { |raised| expect(raised.code).to eq('EB:ERR:0001') }
   end
 

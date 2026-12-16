@@ -26,7 +26,7 @@ module EvidencePackage
   def response_with_an_annex
     supplementary = "#{annex_object}#{annex_association}"
 
-    envelope_with_body('reponseAvecPieceJointe') do |body|
+    envelope_with_body('responseWithAttachment') do |body|
       packaged = body.sub('</rim:RegistryObjectList>', "#{supplementary}</rim:RegistryObjectList>")
 
       block_given? ? yield(packaged) : packaged

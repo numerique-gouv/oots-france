@@ -22,7 +22,7 @@
   <% end %>
 <% else %>
   <% @data_services.each do |service| %>
-    <%= render CardComponent.new(title: service.label.presence || t('admin.common_services.providers.index.data_service'), dense: true) do |carte| %>
+    <%= render CardComponent.new(title: service.label.presence || t('admin.common_services.providers.index.data_service'), dense: true) do |card| %>
       <%# R-DSD-RESP-S027 makes `sdg:DistributedAs` mandatory: a service
           published without one is an anomaly of the directory, which the dash
           of an empty format would render as an ordinary gap. A badge on the
@@ -79,7 +79,7 @@
         <% end %>
       <% end %>
 
-      <% carte.with_list do %>
+      <% card.with_list do %>
         <ul class="entry-list">
           <%# An evidence provider and its access point are two organisations:
               the first holds the evidence, the second carries the message that

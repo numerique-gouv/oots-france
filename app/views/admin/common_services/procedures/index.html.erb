@@ -29,8 +29,8 @@
             hint: wording.procedure_hint(procedure.code),
             href: admin_common_services_procedure_path(procedure.code),
             dense: true, clickable: true,
-          ) do |carte| %>
-        <% carte.with_list do %>
+          ) do |card| %>
+        <% card.with_list do %>
           <%= render CountryTagListComponent.new(
                 caption: t('admin.common_services.procedures.index.declared_by'),
                 codes: procedure.countries, names: country_names,

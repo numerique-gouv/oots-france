@@ -28,8 +28,8 @@
 <div id="liste-pays">
 <% @procedures.each do |code, procedures| %>
   <div>
-  <%= render CardComponent.new(title: wording.named_country(code), dense: true) do |carte| %>
-    <% carte.with_list do %>
+  <%= render CardComponent.new(title: wording.named_country(code), dense: true) do |card| %>
+    <% card.with_list do %>
       <ul class="entry-list entry-list--clickable">
         <li class="entry">
           <span class="entry__name">

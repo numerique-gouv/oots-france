@@ -10,7 +10,7 @@ module GatewayStubs
     instance_double(DomibusClient, submit: instance_double(SubmittedMessageParser, message_id:), **answers)
   end
 
-  # The cause `soumissionRefusee.xml` carries, a submission towards a party the
+  # The cause `submissionRefused.xml` carries, a submission towards a party the
   # PMode does not declare, read by the real client over HTTP: what is in
   # question is the cause the client draws from the fault, which a double
   # raising an error of its own would skip.
@@ -19,7 +19,7 @@ module GatewayStubs
   def refusal_cause = REFUSAL_CAUSE
 
   def refuse_submissions(gateway)
-    fail_submissions(gateway) { it.to_return(status: 500, body: read_fixture('incoming/domibus/soumissionRefusee.xml')) }
+    fail_submissions(gateway) { it.to_return(status: 500, body: read_fixture('incoming/domibus/submissionRefused.xml')) }
   end
 
   # The real client behind the double, over a `submitMessage` the block makes

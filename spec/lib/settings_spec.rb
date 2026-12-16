@@ -110,8 +110,8 @@ RSpec.describe Settings do
     # demonstration with no way in and nothing said about it.
     it 'refuses a configuration that declares none, naming the address of the fake and the three variables of the real one' do
       with_environment(filled.merge(no_france_connect)) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-          expect(refus.message).to include('Aucun FranceConnect+ déclaré',
+        expect { described_class.verify! }.to raise_error(ConfigurationError) do |error|
+          expect(error.message).to include('Aucun FranceConnect+ déclaré',
             *Settings::FRANCE_CONNECT.each_value.flat_map(&:values))
         end
       end
@@ -122,8 +122,8 @@ RSpec.describe Settings do
     it 'refuses a declaration with holes, naming every variable it lacks at once' do
       with_environment(only_the_real.merge('REAL_FRANCE_CONNECT_CLIENT_SECRET' => '',
         'REAL_FRANCE_CONNECT_CLIENT_ID' => '')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-          expect(refus.message).to include('REAL_FRANCE_CONNECT_CLIENT_SECRET',
+        expect { described_class.verify! }.to raise_error(ConfigurationError) do |error|
+          expect(error.message).to include('REAL_FRANCE_CONNECT_CLIENT_SECRET',
             'REAL_FRANCE_CONNECT_CLIENT_ID')
         end
       end
@@ -150,7 +150,7 @@ RSpec.describe Settings do
       def refusal_in(environment)
         message = nil
         with_environment(environment) do
-          expect { described_class.verify! }.to raise_error(ConfigurationError) { |refus| message = refus.message }
+          expect { described_class.verify! }.to raise_error(ConfigurationError) { |error| message = error.message }
         end
         message
       end
@@ -279,9 +279,9 @@ RSpec.describe Settings do
 
     it 'refuses an issuer declared alone, naming the two credentials it lacks' do
       with_environment(filled.merge(no_proconnect).merge('PROCONNECT_ISSUER' => 'https://auth.test/api/v2')) do
-        expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-          expect(refus.message).to include('PROCONNECT_CLIENT_ID', 'PROCONNECT_CLIENT_SECRET')
-          expect(refus.message).not_to include('PROCONNECT_ISSUER')
+        expect { described_class.verify! }.to raise_error(ConfigurationError) do |error|
+          expect(error.message).to include('PROCONNECT_CLIENT_ID', 'PROCONNECT_CLIENT_SECRET')
+          expect(error.message).not_to include('PROCONNECT_ISSUER')
         end
       end
     end
@@ -329,9 +329,9 @@ RSpec.describe Settings do
         in_development
 
         with_environment(filled.merge(no_proconnect)) do
-          expect { described_class.verify! }.to raise_error(ConfigurationError) do |refus|
-            expect(refus.message).to include('PROCONNECT_CLIENT_SECRET')
-            expect(refus.message).not_to include('PROCONNECT_ISSUER')
+          expect { described_class.verify! }.to raise_error(ConfigurationError) do |error|
+            expect(error.message).to include('PROCONNECT_CLIENT_SECRET')
+            expect(error.message).not_to include('PROCONNECT_ISSUER')
           end
         end
       end

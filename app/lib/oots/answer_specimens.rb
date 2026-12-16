@@ -15,7 +15,7 @@ module Oots
 
     # Yields the name of each specimen, its body and its header.
     def each
-      yield 'reponse', *served
+      yield 'response', *served
       query_responses.each { |name, body| yield name, *answered(body, EbmsAction::EXECUTE_QUERY_RESPONSE) }
       refusals.each { |name, body| yield name, *answered(body, EbmsAction::EXCEPTION_RESPONSE) }
     end
@@ -36,11 +36,11 @@ module Oots
       answered(body, EbmsAction::EXECUTE_QUERY_RESPONSE, attachment: answers.attachment(body, '%PDF-'))
     end
 
-    def query_responses = { 'reponseVide' => answers.empty_response, 'reponseDifferee' => answers.deferred_response }
+    def query_responses = { 'emptyResponse' => answers.empty_response, 'deferredResponse' => answers.deferred_response }
 
     def refusals
       errors.transform_values { answers.error_response(it) }
-        .merge('erreurPrevisualisationRequise' => answers.error_response(EdmException::AUTHORIZATION, preview_location:))
+        .merge('previewRequiredError' => answers.error_response(EdmException::AUTHORIZATION, preview_location:))
     end
 
     def answered(body, action, **) = [body.render, answers.envelope(body, action, **).header]

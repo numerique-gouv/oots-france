@@ -33,8 +33,8 @@ module DirectorySnapshots
     'cb10c17a' => 'dsd_data_services_at_cb10c17a',
     '198ab7cc' => 'dsd_data_services_at_198ab7cc',
     '8b0aeabd' => 'dsd_data_services_el_8b0aeabd',
-    '8b3b6a31' => 'dsd_classification_requise_el_8b3b6a31',
-    '19f0783e' => 'dsd_aucun_service_fr',
+    '8b3b6a31' => 'dsd_classification_required_el_8b3b6a31',
+    '19f0783e' => 'dsd_no_service_fr',
   }.freeze
 
   ITALY = 'https://servizisdg.gov.it'.freeze
@@ -76,9 +76,9 @@ module DirectorySnapshots
 
     {
       snapshot_key({ queryId: EvidenceBrokerClient::REQUIREMENTS_QUERY }) =>
-        shown.call(common_services_answer('eb_requirements_deux_fr').first),
+        shown.call(common_services_answer('eb_requirements_two_fr').first),
       evidence_types_key(requirement) => evidence_types,
-      evidence_types_key(empty_requirement) => common_services_answer('eb_requirements_vides').first,
+      evidence_types_key(empty_requirement) => common_services_answer('eb_requirements_empty').first,
     }
   end
 
@@ -120,7 +120,7 @@ module DirectorySnapshots
     stub_request(:get, ITALIAN_SEARCH).to_return do |request|
       next { body: answers.fetch(asked_key(request)) } if request.headers['Accept-Version'] == CommonServicesSpecification::FALLBACK
 
-      refusal = request.uri.path.start_with?('/eb/') ? 'eb_refus_version_it_prod' : 'dsd_refus_version_it'
+      refusal = request.uri.path.start_with?('/eb/') ? 'eb_version_refusal_it_prod' : 'dsd_version_refusal_it'
       { status: 400, body: common_services_answer(refusal).first }
     end
   end
@@ -158,7 +158,7 @@ module DirectorySnapshots
   # The test requirement under Italy's identifier, and one requirement Italy
   # alone publishes, both declared by Italy.
   def italian_requirements
-    common_services_answer('eb_requirements_deux_fr').first
+    common_services_answer('eb_requirements_two_fr').first
       .sub('oots-cs:v2.0', CommonServicesSpecification::FALLBACK)
       .sub('https://sr.acc.oots.tech.ec.europa.eu/requirements/ffffffff-ffff-ffff-ffff-ffffffffffff', ITALIAN_ONLY_REQUIREMENT)
       .sub('(TEST) Test Requirement 2', 'Proof of birth of child')
@@ -170,7 +170,7 @@ module DirectorySnapshots
 
   # The captured refusal, its code changed: no capture holds a `DSD:ERR:0002`.
   def unknown_evidence_type_answer
-    common_services_answer('dsd_aucun_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0002')
+    common_services_answer('dsd_no_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0002')
   end
 
   private

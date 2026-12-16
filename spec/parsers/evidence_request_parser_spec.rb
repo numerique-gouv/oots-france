@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe EvidenceRequestParser do
-  subject(:request) { RetrievedMessageParser.new(real_envelope('requete')).body }
+  subject(:request) { RetrievedMessageParser.new(real_envelope('request')).body }
 
   it 'reads the procedure the request is made under' do
     expect(request.procedure_code).to eq(ProcedureCode::SYSTEM_CHECK)

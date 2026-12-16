@@ -42,7 +42,7 @@ RSpec.describe 'scripts/backup_server.sh' do
   it 'refuse un cluster d’une autre version que l’arbre, sans rien écrire ni retirer' do
     write('sauvegardes/2026-12-01T000000/application.sql', '')
 
-    output, status = run_script('backup_server.sh', FAUX_VERSION_CLUSTER: '18')
+    output, status = run_script('backup_server.sh', FAKE_CLUSTER_VERSION: '18')
 
     expect(status).not_to be_success
     expect(output).to include('make upgrade-postgres')
@@ -51,8 +51,8 @@ RSpec.describe 'scripts/backup_server.sh' do
   end
 
   it 'sauvegarde le cluster en service sur sa version quand la mise à jour le demande' do
-    output, status = run_script('backup_server.sh', FAUX_VERSION_CLUSTER: '18', FAUX_EN_ROUTE: 'postgres',
-      FAUX_MAJEUR_CONTENEUR: '18', POSTGRES_RUNNING: '1')
+    output, status = run_script('backup_server.sh', FAKE_CLUSTER_VERSION: '18', FAKE_RUNNING: 'postgres',
+      FAKE_CONTAINER_MAJOR: '18', POSTGRES_RUNNING: '1')
 
     expect(status).to be_success, output
     expect(docker_calls).to include('compose start postgres')
@@ -60,7 +60,7 @@ RSpec.describe 'scripts/backup_server.sh' do
   end
 
   it 'sort en erreur sur un export tronqué, et ne laisse aucun répertoire' do
-    output, status = run_script('backup_server.sh', FAUX_DUMP_TRONQUE: '1')
+    output, status = run_script('backup_server.sh', FAKE_DUMP_TRUNCATED: '1')
 
     expect(status).not_to be_success
     expect(output).to include("l'export de la base de l'application est tronqué")
@@ -76,7 +76,7 @@ RSpec.describe 'scripts/backup_server.sh' do
   end
 
   it 'sort en erreur sur un export tronqué de la passerelle, et ne laisse aucun répertoire' do
-    output, status = run_script('backup_server.sh', FAUX_DUMP_PASSERELLE_TRONQUE: '1')
+    output, status = run_script('backup_server.sh', FAKE_GATEWAY_DUMP_TRUNCATED: '1')
 
     expect(status).not_to be_success
     expect(output).to include("l'export de la base de la passerelle est tronqué")
@@ -104,7 +104,7 @@ RSpec.describe 'scripts/backup_server.sh' do
     end
 
     it 'n’en retire aucune quand la huitième échoue' do
-      run_script('backup_server.sh', FAUX_DUMP_TRONQUE: '1')
+      run_script('backup_server.sh', FAKE_DUMP_TRUNCATED: '1')
 
       expect(backups.size).to eq(7)
     end

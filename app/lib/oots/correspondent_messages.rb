@@ -5,8 +5,8 @@ module Oots
   # `spec/fixtures/`.
   class CorrespondentMessages
     DIRECTORY = 'spec/fixtures/correspondent'.freeze
-    NAMES = %w[requete erreurPrevisualisationRequise].freeze
-    FILES = %w[.xml .entete.xml].freeze
+    NAMES = %w[request previewRequiredError].freeze
+    FILES = %w[.xml .header.xml].freeze
 
     def initialize(specification)
       @specification = specification
@@ -24,7 +24,7 @@ module Oots
     # in production: the header, and the body base64-encoded under the
     # reference the header declares for it.
     def received(name)
-      header = fixture(name, '.entete.xml')
+      header = fixture(name, '.header.xml')
       reference = Nokogiri::XML(header).at_xpath('//eb:PartInfo/@href', OotsNamespaces::NAMESPACES).value
 
       RetrievedMessageParser.new(<<~XML)

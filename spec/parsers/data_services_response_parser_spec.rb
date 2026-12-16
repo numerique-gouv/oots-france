@@ -230,7 +230,7 @@ RSpec.describe DataServicesResponseParser do
   # directory asks a question about: `DSD:ERR:0005`, then the answer to the same
   # query carrying `TC03`.
   describe 'a question about the provider' do
-    let(:asked) { common_services_answer('dsd_classification_requise_el_8b3b6a31').first }
+    let(:asked) { common_services_answer('dsd_classification_required_el_8b3b6a31').first }
     let(:answered) { common_services_answer('dsd_data_services_el_8b3b6a31_tc03').first }
 
     def refusal(body)
@@ -301,7 +301,7 @@ RSpec.describe DataServicesResponseParser do
     # Response of the DSD - Birth Certificate - DSD-ERR005 - Jurisdiction
     # Determination ».
     it 'hands back a refusal asking for a jurisdiction as a refusal with no question' do
-      refused = common_services_answer('dsd_aucun_service_it_v12').first.sub(%r{<rs:Exception .*?/>}m, <<~XML)
+      refused = common_services_answer('dsd_no_service_it_v12').first.sub(%r{<rs:Exception .*?/>}m, <<~XML)
         <rs:Exception xsi:type="rs:ObjectNotFoundExceptionType" severity="urn:sr.oots.tech.ec.europa.eu:codes:ErrorSeverity:DSDErrorResponse:AdditionalInput" message="The query requires the included extra attributes to be provided by the user." code="DSD:ERR:0005">
           <rim:Slot name="JurisdictionDetermination">
             <rim:SlotValue xsi:type="rim:AnyValueType">

@@ -14,13 +14,13 @@
 <%# One card per requirement: this country may declare it several times, under
     different wordings, without its asking for two things. %>
 <% @requirements.each do |_, declared| %>
-  <% exigence = declared.first.requirement %>
+  <% requirement = declared.first.requirement %>
   <%= render CardComponent.new(
-        title: exigence&.display_name || t('admin.common_services.declarations.no_requirement'),
-        href: (admin_common_services_requirement_path(exigence.uuid) if exigence),
+        title: requirement&.display_name || t('admin.common_services.declarations.no_requirement'),
+        href: (admin_common_services_requirement_path(requirement.uuid) if requirement),
         clickable: true,
       ) do %>
-    <%= exigence&.detail || t('admin.common_services.declarations.no_detail') %>
+    <%= requirement&.detail || t('admin.common_services.declarations.no_detail') %>
   <% end %>
 <% end %>
 

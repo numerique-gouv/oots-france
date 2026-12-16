@@ -156,7 +156,7 @@ RSpec.describe 'Admin::CommonServices::Requirements' do
       before do
         stub_directory_signature
         stub_directory_body('eb', 'evidence-types-by-requirement',
-          common_services_answer('eb_requirements_vides').first.sub('EB:ERR:0001', 'EB:ERR:0002'))
+          common_services_answer('eb_requirements_empty').first.sub('EB:ERR:0001', 'EB:ERR:0002'))
       end
 
       it 'shows the refusal rather than a listing short of one requirement' do

@@ -65,7 +65,7 @@ RSpec.describe CommonServicesQuery do
   # Chapter 3.6.2 §2.5: « clients shall examine the HTTP response body text if
   # present irrespective of HTTP status code ».
   it 'reads a refusal that arrives with a status other than 200, its signature checked' do
-    refused, refused_headers = common_services_answer('eb_requirements_vides')
+    refused, refused_headers = common_services_answer('eb_requirements_empty')
     stub_directory(status: 400, answer: refused, sent: refused_headers)
 
     expect { search }.to raise_error(CommonServicesError, /EB:ERR:0001/)
@@ -112,7 +112,7 @@ RSpec.describe CommonServicesQuery do
     end
 
     it 'is the instance of the country the query names, which still receives that country' do
-      stubbed = stub_italy('eb_refus_version_it')
+      stubbed = stub_italy('eb_version_refusal_it')
 
       expect { query.search(asked, parser:) }.to raise_error(CommonServicesError)
       expect(stubbed).to have_been_requested.at_least_once
@@ -141,7 +141,7 @@ RSpec.describe CommonServicesQuery do
     # Italy refuses the interface `oots-cs:v2.0` on acceptance, by a 400 under
     # its own EdDSA signature, which announces no version.
     it "hands back Italy's signed refusal as a refusal, not as an outage" do
-      stub_italy('eb_refus_version_it')
+      stub_italy('eb_version_refusal_it')
 
       expect { query.search(asked, parser:) }
         .to raise_error(CommonServicesError) { |error| expect(error.code).to eq('EB:ERR:0003') }
@@ -155,7 +155,7 @@ RSpec.describe CommonServicesQuery do
     end
 
     it 'refuses an answer Italy signed when it comes back for France' do
-      answer, sent = common_services_answer('eb_refus_version_it')
+      answer, sent = common_services_answer('eb_version_refusal_it')
       stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
         .with(query: { queryId: 'une-requête', 'country-code' => 'FR' })
         .to_return(status: 400, body: answer, headers: sent)
@@ -166,7 +166,7 @@ RSpec.describe CommonServicesQuery do
 
     it 'caches nothing an altered signature carried' do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      answer, sent = common_services_answer('eb_refus_version_it')
+      answer, sent = common_services_answer('eb_version_refusal_it')
       header, _, signed = sent['oots-response-sig'].split('.')
       flipped = signed.sub(/\A./) { |first| first == 'A' ? 'B' : 'A' }
       stubbed = stub_request(:get, 'https://it.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
@@ -181,7 +181,7 @@ RSpec.describe CommonServicesQuery do
     # The pages of the administration space ask several countries through one
     # object: each answer is verified against its own instance's certificates.
     it 'verifies each country against its own certificates, through one object' do
-      stub_italy('eb_refus_version_it')
+      stub_italy('eb_version_refusal_it')
       stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
         .with(query: { queryId: 'une-requête', 'country-code' => 'FR' }).to_return(body:, headers:)
       french = { queryId: 'une-requête', 'country-code': 'FR' }
@@ -192,13 +192,13 @@ RSpec.describe CommonServicesQuery do
     end
 
     it 'reads, without the cache, from the instance of the country named' do
-      stub_italy('eb_refus_version_it')
+      stub_italy('eb_version_refusal_it')
 
-      expect(query.read(asked)).to eq(common_services_answer('eb_refus_version_it').first)
+      expect(query.read(asked)).to eq(common_services_answer('eb_version_refusal_it').first)
     end
 
     it 'refuses a refusal under an error status that carries no signature' do
-      answer, = common_services_answer('eb_refus_version_it')
+      answer, = common_services_answer('eb_version_refusal_it')
       stub_request(:get, 'https://it.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
         .with(query: { queryId: 'une-requête', 'country-code' => 'IT' })
         .to_return(status: 400, body: answer, headers: { 'content-type' => 'application/xml' })
@@ -250,7 +250,7 @@ RSpec.describe CommonServicesQuery do
       a_request(:get, url).with(query: hash_including({}), headers: { 'Accept-Version' => version })
     end
 
-    def refusing_the_2_0 = answer_under('oots-cs:v2.0', 'eb_refus_version_it', status: 400)
+    def refusing_the_2_0 = answer_under('oots-cs:v2.0', 'eb_version_refusal_it', status: 400)
 
     def answering_the_1_2 = answer_under('oots-cs:v1.2', 'eb_evidence_types_it_v12')
 
@@ -313,7 +313,7 @@ RSpec.describe CommonServicesQuery do
     it 'does the same for the Data Service Directory' do
       directory = described_class.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY)
       url = 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search'
-      answer_under('oots-cs:v2.0', 'dsd_refus_version_it', url:, status: 400)
+      answer_under('oots-cs:v2.0', 'dsd_version_refusal_it', url:, status: 400)
       answer_under('oots-cs:v1.2', 'dsd_data_services_it_v12', url:)
 
       read = directory.search(asked, parser: DataServicesResponseParser)
@@ -324,7 +324,7 @@ RSpec.describe CommonServicesQuery do
 
     # CA3: only a refusal whose signature checked out is one.
     it 'asks nothing more when the refusal fails its signature' do
-      answer_under('oots-cs:v2.0', 'eb_refus_version_it', status: 400) do |body, sent|
+      answer_under('oots-cs:v2.0', 'eb_version_refusal_it', status: 400) do |body, sent|
         header, _, signed = sent['oots-response-sig'].split('.')
         [body, sent.merge('oots-response-sig' => "#{header}..#{signed.sub(/\A./) { |c| c == 'A' ? 'B' : 'A' }}")]
       end
@@ -337,7 +337,7 @@ RSpec.describe CommonServicesQuery do
     it 'asks nothing more on a refusal by another code' do
       stub_request(:get, 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
         .with(query: { queryId: 'une-requête', 'country-code' => 'FR' })
-        .to_return(body: common_services_answer('eb_requirements_vides').first, headers: common_services_answer('eb_requirements_vides').last)
+        .to_return(body: common_services_answer('eb_requirements_empty').first, headers: common_services_answer('eb_requirements_empty').last)
       allow(CommonServicesSignature).to receive(:new).and_return(instance_double(CommonServicesSignature, verify!: true))
 
       expect { query.search({ queryId: 'une-requête', 'country-code': 'FR' }, parser:) }
@@ -392,7 +392,7 @@ RSpec.describe CommonServicesQuery do
       query.search(asked, parser:)
       french = answer_under('oots-cs:v2.0', 'eb_requirements_fr', url: 'https://fr.eb.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
         country: 'FR')
-      italian_directory = answer_under('oots-cs:v2.0', 'dsd_refus_version_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+      italian_directory = answer_under('oots-cs:v2.0', 'dsd_version_refusal_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
         status: 400)
       answer_under('oots-cs:v1.2', 'dsd_data_services_it_v12', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search')
 
@@ -405,9 +405,9 @@ RSpec.describe CommonServicesQuery do
 
     # CA8: once, and the second refusal is the caller's, nothing retained.
     it 'hands back the refusal the second question received, and retains nothing' do
-      answer_under('oots-cs:v2.0', 'dsd_refus_version_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+      answer_under('oots-cs:v2.0', 'dsd_version_refusal_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
         status: 400)
-      answer_under('oots-cs:v1.2', 'dsd_parametres_v12_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
+      answer_under('oots-cs:v1.2', 'dsd_parameters_v12_it', url: 'https://it.dsd.v1.cs.acc.oots.tech.ec.europa.eu/rest/search',
         status: 400)
       directory = described_class.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY)
 
@@ -421,7 +421,7 @@ RSpec.describe CommonServicesQuery do
     # RG6: a refusal by another code is an answer understood.
     it 'retains the 1.2 on a refusal by another code' do
       refusing_the_2_0
-      answer_under('oots-cs:v1.2', 'eb_aucun_type_it_v12')
+      answer_under('oots-cs:v1.2', 'eb_no_type_it_v12')
 
       2.times { expect { query.search(asked, parser:) }.to raise_error(CommonServicesError) { |e| expect(e.code).to eq('EB:ERR:0001') } }
 
@@ -537,7 +537,7 @@ RSpec.describe CommonServicesQuery do
     # answer. Cached, a directory's passing failure would go on being served
     # long after it recovered, and no log would say the answer came from here.
     it 'caches nothing when the directory refuses' do
-      refused, refused_headers = common_services_answer('eb_requirements_vides')
+      refused, refused_headers = common_services_answer('eb_requirements_empty')
       stubbed = stub_directory(answer: refused, sent: refused_headers)
 
       2.times { expect { search }.to raise_error(CommonServicesError, /EB:ERR:0001/) }

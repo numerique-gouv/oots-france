@@ -135,10 +135,10 @@ jobs:
       # step whose whole purpose is to be true about the browser.
       - name: Vérifie le navigateur des scénarios @javascript
         run: |
-          for nom in $(bundle exec ruby -rferrum -e 'puts Ferrum::Browser::Options::Chrome::LINUX_BIN_PATH'); do
-            if chemin=$(command -v "$nom"); then
-              echo "$nom → $chemin"
-              "$chemin" --version
+          for name in $(bundle exec ruby -rferrum -e 'puts Ferrum::Browser::Options::Chrome::LINUX_BIN_PATH'); do
+            if binary=$(command -v "$name"); then
+              echo "$name → $binary"
+              "$binary" --version
               exit 0
             fi
           done

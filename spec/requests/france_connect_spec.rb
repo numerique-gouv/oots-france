@@ -45,11 +45,11 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
           .transform_keys(&:to_s))
 
       get '/demo/franceconnect/cles_publiques'
-      demarche = response.parsed_body['keys'].first
+      procedure_key = response.parsed_body['keys'].first
 
       get '/auth/public_keys'
 
-      expect(response.parsed_body['keys'].first['kid']).not_to eq(demarche['kid'])
+      expect(response.parsed_body['keys'].first['kid']).not_to eq(procedure_key['kid'])
     end
   end
 

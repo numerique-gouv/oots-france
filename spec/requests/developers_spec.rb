@@ -35,7 +35,7 @@ RSpec.describe 'Developers' do
         'Ce qui reste à votre charge', 'Quel que soit votre langage',
       ])
       expect(section('assemblage').css('ol > li').size).to eq(5)
-      expect(section('demarrage').css('ol.accueil-steps > li > div > h3').map { it.text.squish }).to eq([
+      expect(section('demarrage').css('ol.public-site-steps > li > div > h3').map { it.text.squish }).to eq([
         "Demandez l'accès à l'acceptation", 'Générez votre clé', 'Ajoutez les routes et la carte',
         'Recevez votre premier justificatif de test',
       ])
@@ -43,7 +43,7 @@ RSpec.describe 'Developers' do
 
     # CA2
     it 'needs Node for none of the four steps: npm and npx only appear in a block given for the kit' do
-      steps = section('demarrage').css('ol.accueil-steps > li')
+      steps = section('demarrage').css('ol.public-site-steps > li')
 
       expect(steps.map { text_without_kit(it) }).to all(satisfy { !it.match?(/\bnp[mx]\b/) })
       expect(section('demarrage').css('.developers-kit').map { it.text.squish })
@@ -75,8 +75,8 @@ RSpec.describe 'Developers' do
 
     # CA14
     it 'asks the team by mail, names the identity sealed by the server and then the sandbox, in that order' do
-      first_step = section('demarrage').css('ol.accueil-steps > li')[0]
-      fourth_step = text_without_kit(section('demarrage').css('ol.accueil-steps > li')[3])
+      first_step = section('demarrage').css('ol.public-site-steps > li')[0]
+      fourth_step = text_without_kit(section('demarrage').css('ol.public-site-steps > li')[3])
       acceptance = section('environnements').at_css('tbody tr').text.squish
 
       expect(first_step.css('a').pluck('href')).to include(ApplicationHelper::TEAM_MAIL_ADDRESS, provider_space_root_path)

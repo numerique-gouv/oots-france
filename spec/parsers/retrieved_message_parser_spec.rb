@@ -4,7 +4,7 @@ require 'rails_helper'
 # by hand: see `spec/fixtures/README.md` for why that distinction matters here.
 RSpec.describe RetrievedMessageParser do
   describe 'an incoming request' do
-    subject(:message) { described_class.new(real_envelope('requete')) }
+    subject(:message) { described_class.new(real_envelope('request')) }
 
     it 'reads the ebMS action' do
       expect(message.action).to eq(EbmsAction::EXECUTE_QUERY_REQUEST)
@@ -80,7 +80,7 @@ RSpec.describe RetrievedMessageParser do
   end
 
   describe 'an incoming response with evidence' do
-    subject(:message) { described_class.new(real_envelope('reponseAvecPieceJointe')) }
+    subject(:message) { described_class.new(real_envelope('responseWithAttachment')) }
 
     it 'hands the body to the response parser' do
       expect(message.body).to be_a(EvidenceResponseParser)
@@ -132,7 +132,7 @@ RSpec.describe RetrievedMessageParser do
     end
 
     it 'takes no evidence part from an envelope declaring none' do
-      expect(described_class.new(real_envelope('erreurObjetIntrouvable')).first_evidence).to be_nil
+      expect(described_class.new(real_envelope('objectNotFoundError')).first_evidence).to be_nil
     end
   end
 
@@ -144,17 +144,17 @@ RSpec.describe RetrievedMessageParser do
     end
 
     it 'is not a response carrying evidence' do
-      expect(described_class.new(real_envelope('reponseAvecPieceJointe'))).not_to be_reports_no_evidence
+      expect(described_class.new(real_envelope('responseWithAttachment'))).not_to be_reports_no_evidence
     end
 
     it 'is not a response whose list names evidence the envelope does not carry' do
-      missing = described_class.new(without_evidence(real_envelope('reponseAvecPieceJointe')))
+      missing = described_class.new(without_evidence(real_envelope('responseWithAttachment')))
 
       expect(missing).not_to be_reports_no_evidence
     end
 
     it 'is not an empty list the envelope still declares a part beside' do
-      emptied = envelope_with_body('reponseAvecPieceJointe') do |body|
+      emptied = envelope_with_body('responseWithAttachment') do |body|
         with_emptied_list(body, '/query:QueryResponse/rim:RegistryObjectList')
       end
 
@@ -163,7 +163,7 @@ RSpec.describe RetrievedMessageParser do
   end
 
   describe 'an incoming error' do
-    subject(:message) { described_class.new(real_envelope('erreurObjetIntrouvable')) }
+    subject(:message) { described_class.new(real_envelope('objectNotFoundError')) }
 
     it 'hands the body to the error parser' do
       expect(message.body).to be_a(ErrorResponseParser)
@@ -188,7 +188,7 @@ RSpec.describe RetrievedMessageParser do
     # Without it there is no counting the interval of chapter 4.4, and a request
     # answered as though it were fresh is what that interval exists to prevent.
     it 'refuses an envelope whose timestamp it cannot read' do
-      document = Nokogiri::XML(real_envelope('requete'))
+      document = Nokogiri::XML(real_envelope('request'))
       document.xpath('//*[local-name()="Timestamp"]').first.content = ''
 
       expect { described_class.new(document.to_xml).sent_at }
@@ -196,7 +196,7 @@ RSpec.describe RetrievedMessageParser do
     end
 
     it 'refuses an action it does not know, rather than guessing' do
-      unknown = real_envelope('requete').sub('ExecuteQueryRequest', 'SomethingElse')
+      unknown = real_envelope('request').sub('ExecuteQueryRequest', 'SomethingElse')
 
       expect { described_class.new(unknown).body }
         .to raise_error(UnreadableMessageError, /Action ebMS inconnue/)
@@ -207,7 +207,7 @@ RSpec.describe RetrievedMessageParser do
   # another — `ns3:` here, `ns5:` there — and one envelope binds `ns5:` to two
   # different namespaces at once. Reading by URI is the only thing that holds.
   it 'reads a header whose namespace prefix differs from the usual one' do
-    renamed = real_envelope('requete').gsub('ns5:', 'nsX:').gsub('xmlns:ns5=', 'xmlns:nsX=')
+    renamed = real_envelope('request').gsub('ns5:', 'nsX:').gsub('xmlns:ns5=', 'xmlns:nsX=')
 
     expect(described_class.new(renamed).action).to eq(EbmsAction::EXECUTE_QUERY_REQUEST)
   end
@@ -216,7 +216,7 @@ RSpec.describe RetrievedMessageParser do
   # the agent classified `EP`, and require nothing of it but the country: that is
   # where the country the response came from is read.
   it 'reads the country the provider answered from' do
-    message = described_class.new(real_envelope('reponseAvecPieceJointe'))
+    message = described_class.new(real_envelope('responseWithAttachment'))
 
     expect(message.body.provider_country).to eq('FR')
   end
@@ -227,7 +227,7 @@ RSpec.describe RetrievedMessageParser do
   # is what makes the discrepancy visible, and correcting it would hide it.
   describe 'a message whose first part declares another type' do
     subject(:message) do
-      described_class.new(real_envelope('requete').sub('application/x-ebrs+xml', 'application/pdf'))
+      described_class.new(real_envelope('request').sub('application/x-ebrs+xml', 'application/pdf'))
     end
 
     it 'reads it as declared' do
@@ -237,7 +237,7 @@ RSpec.describe RetrievedMessageParser do
   end
 
   describe 'a message that declares no part at all' do
-    subject(:message) { envelope_without('requete', '//eb:PayloadInfo/eb:PartInfo') }
+    subject(:message) { envelope_without('request', '//eb:PayloadInfo/eb:PartInfo') }
 
     it 'refuses rather than invent one' do
       expect { message.first_part }.to raise_error(UnreadableMessageError, /aucune partie MIME/)
@@ -245,7 +245,7 @@ RSpec.describe RetrievedMessageParser do
   end
 
   describe 'a message announcing a part it does not carry' do
-    subject(:message) { envelope_without('requete', '//ws:retrieveMessageResponse/payload') }
+    subject(:message) { envelope_without('request', '//ws:retrieveMessageResponse/payload') }
 
     it 'refuses rather than hand back nothing' do
       expect { message.first_part }.to raise_error(UnreadableMessageError, /annoncée mais absente/)
@@ -259,7 +259,7 @@ RSpec.describe RetrievedMessageParser do
   # the error does not.
   describe 'a message whose first part announces no payload at all' do
     subject(:message) do
-      document = Nokogiri::XML(real_envelope('requete'))
+      document = Nokogiri::XML(real_envelope('request'))
       document.at_xpath('//eb:PayloadInfo/eb:PartInfo', OotsNamespaces::NAMESPACES).remove_attribute('href')
       document.at_xpath('//ws:retrieveMessageResponse/payload', OotsNamespaces::NAMESPACES)
         .remove_attribute('payloadId')
@@ -277,7 +277,7 @@ RSpec.describe RetrievedMessageParser do
   # the gap rather than refusing the bytes over it.
   describe 'a message whose first part declares no type' do
     subject(:message) do
-      document = Nokogiri::XML(real_envelope('requete'))
+      document = Nokogiri::XML(real_envelope('request'))
       document.at_xpath("//eb:PartInfo/eb:PartProperties/eb:Property[@name='MimeType']",
         OotsNamespaces::NAMESPACES).remove
 
@@ -293,7 +293,7 @@ RSpec.describe RetrievedMessageParser do
   # and not the `CharacterSet` property the AS4 profile recommends — and chapter
   # 4.8 asks for the content whole. What arrived is archived, well formed or not.
   describe 'a first part that is not encoded in UTF-8' do
-    subject(:message) { envelope_with_body('requete') { "<query:QueryRequest>\xE9</query:QueryRequest>" } }
+    subject(:message) { envelope_with_body('request') { "<query:QueryRequest>\xE9</query:QueryRequest>" } }
 
     it 'hands back the bytes as they came, without transcoding them' do
       content = message.first_part.content
@@ -306,7 +306,7 @@ RSpec.describe RetrievedMessageParser do
   # The reading goes past Nokogiri on purpose: bytes nobody can parse are the
   # ones an auditor most needs, and the gateway has already destroyed them.
   describe 'a message whose body is not XML at all' do
-    subject(:message) { envelope_with_body('requete') { 'pas du tout du XML' } }
+    subject(:message) { envelope_with_body('request') { 'pas du tout du XML' } }
 
     it 'still hands back the bytes' do
       expect(message.first_part.content).to eq('pas du tout du XML')
@@ -319,7 +319,7 @@ RSpec.describe RetrievedMessageParser do
   # Slot […] and the SpecificationId ebMS message property ».
   describe 'the version a message is read in' do
     it 'takes the ebMS property when the header carries one' do
-      message = described_class.new(real_envelope('requete'))
+      message = described_class.new(real_envelope('request'))
 
       expect(message.specification).to eq(EdmSpecification::V2_0)
     end
@@ -333,7 +333,7 @@ RSpec.describe RetrievedMessageParser do
     # The property is read before the payload is opened, which is what lets a
     # body nobody can parse be refused in the version its sender meant.
     it 'prefers the property over a slot that contradicts it' do
-      message = envelope_with_body('requete') do |body|
+      message = envelope_with_body('request') do |body|
         body.sub(EdmSpecification::V2_0.identifier, EdmSpecification::V1_2.identifier)
       end
 
@@ -341,7 +341,7 @@ RSpec.describe RetrievedMessageParser do
     end
 
     it 'reads a version France does not speak as the preferred one' do
-      message = envelope_where('requete', "//eb:Property[@name='SpecificationId']", 'oots-edm:v1.0')
+      message = envelope_where('request', "//eb:Property[@name='SpecificationId']", 'oots-edm:v1.0')
 
       expect(message.specification).to eq(EdmSpecification.preferred)
     end
@@ -363,15 +363,15 @@ RSpec.describe RetrievedMessageParser do
     let(:exchange) { "//eb:UserMessage/eb:MessageProperties/eb:Property[@name='ExchangeId']" }
 
     it 'names one on the 2.0 line when it carries both identifiers' do
-      expect(described_class.new(real_envelope('requete'))).to be_identified
+      expect(described_class.new(real_envelope('request'))).to be_identified
     end
 
     it 'names none on the 2.0 line without its exchange identifier' do
-      expect(envelope_without('requete', exchange)).not_to be_identified
+      expect(envelope_without('request', exchange)).not_to be_identified
     end
 
     it 'names none without a conversation, whatever the line' do
-      expect(envelope_without('requete', conversation)).not_to be_identified
+      expect(envelope_without('request', conversation)).not_to be_identified
       expect(earlier_line_envelope.tap { |m| allow(m).to receive(:conversation_id).and_return(nil) })
         .not_to be_identified
     end
@@ -404,7 +404,7 @@ RSpec.describe RetrievedMessageParser do
     # in, and applying it here would print `oots-edm:v2.0` on both sides of a
     # disagreement.
     it 'names a version France does not speak as it arrived' do
-      announcing_v1_0 = envelope_with_body('reponseAvecPieceJointe') do |body|
+      announcing_v1_0 = envelope_with_body('responseWithAttachment') do |body|
         body.sub(EdmSpecification::V2_0.identifier, 'oots-edm:v1.0')
       end
 
@@ -413,7 +413,7 @@ RSpec.describe RetrievedMessageParser do
     end
 
     it 'reports nothing of a response whose header and body agree' do
-      message = described_class.new(real_envelope('reponseAvecPieceJointe'))
+      message = described_class.new(real_envelope('responseWithAttachment'))
 
       expect(message.inconsistencies).to be_empty
     end
@@ -428,14 +428,14 @@ RSpec.describe RetrievedMessageParser do
     # expresses no identifier, where the chapter speaks of the one « expressed
     # in the payload ».
     it 'reports nothing of a body carrying no SpecificationIdentifier slot' do
-      expect(envelope_without_specification_slot('reponseAvecPieceJointe').inconsistencies).to be_empty
+      expect(envelope_without_specification_slot('responseWithAttachment').inconsistencies).to be_empty
     end
 
     # Nor does it raise where the body does: the reading that would have found
     # the slot is the very one that fails, and the envelope is journalled all
     # the same.
     it 'reports nothing of a body that is not well-formed XML, and does not raise' do
-      unreadable = envelope_with_body('reponseAvecPieceJointe') { |_body| '<pas' }
+      unreadable = envelope_with_body('responseWithAttachment') { |_body| '<pas' }
 
       expect(unreadable.inconsistencies).to be_empty
     end
@@ -447,6 +447,6 @@ RSpec.describe RetrievedMessageParser do
       expect(inconsistent.specification).to eq(EdmSpecification::V2_0)
     end
 
-    def inconsistent = envelope_announcing_two_specifications('reponseAvecPieceJointe')
+    def inconsistent = envelope_announcing_two_specifications('responseWithAttachment')
   end
 end

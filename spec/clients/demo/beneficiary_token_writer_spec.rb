@@ -117,7 +117,7 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
   describe 'a key set nothing can be read from' do
     # Deux coordonnées de la bonne longueur, en base64 valide, qui ne désignent
     # aucun point de la courbe.
-    def hors_courbe(octet) = Base64.urlsafe_encode64(octet * 32, padding: false)
+    def off_curve(octet) = Base64.urlsafe_encode64(octet * 32, padding: false)
 
     {
       'a body that is no JSON at all' => '<html>maintenance</html>',
@@ -129,9 +129,9 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
         { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: 'pas-du-base64-!!', y: 'def' }] }.to_json,
       'a coordinate that is not even text' =>
         { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: 1, y: 2 }] }.to_json,
-    }.each do |cas, corps|
-      it "refuses to seal anything on #{cas}" do
-        stub_published_key_set(corps)
+    }.each do |situation, body|
+      it "refuses to seal anything on #{situation}" do
+        stub_published_key_set(body)
 
         expect { token }.to raise_error(UnusableKeySetError, /public_keys/)
       end
@@ -139,7 +139,7 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
 
     it 'refuses to seal anything on a point that is not on the curve' do
       stub_published_key_set(
-        { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: hors_courbe("\x01"), y: hors_courbe("\x02") }] }.to_json,
+        { keys: [{ use: 'enc', kty: 'EC', crv: 'P-256', x: off_curve("\x01"), y: off_curve("\x02") }] }.to_json,
       )
 
       expect { token }.to raise_error(UnusableKeySetError, /public_keys/)
@@ -153,9 +153,9 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
       expect { token }.to raise_error(Faraday::Error)
     end
 
-    def stub_published_key_set(corps)
+    def stub_published_key_set(body)
       stub_request(:get, "#{Settings.oots_france_url}/auth/public_keys")
-        .to_return(body: corps, headers: { 'Content-Type' => 'application/json' })
+        .to_return(body:, headers: { 'Content-Type' => 'application/json' })
     end
   end
 

@@ -95,14 +95,14 @@ RSpec.describe 'The preview France offers as a provider' do
     end
 
     def asking_preview_for(procedure)
-      envelope_with_body('requete') do |body|
+      envelope_with_body('request') do |body|
         body.dup.force_encoding(Encoding::UTF_8).sub(PreviewRequests::FLAG, '\\1true')
           .sub(/(<rim:Slot name="Procedure">.*?<rim:Value>)[^<]*/m, "\\1#{procedure}")
       end
     end
 
     it 'refuses a type it does not serve without preview' do
-      unserved = envelope_with_body('requete') do |body|
+      unserved = envelope_with_body('request') do |body|
         body.dup.force_encoding(Encoding::UTF_8).sub(PreviewRequests::FLAG, '\\1true')
           .sub(Fixtures::SERVED_TYPE, Fixtures::UNSERVED_TYPE)
       end

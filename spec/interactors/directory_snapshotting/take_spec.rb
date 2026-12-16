@@ -93,7 +93,7 @@ RSpec.describe DirectorySnapshotting::Take do
 
   context 'when the Data Service Directory refuses one country by another code' do
     before do
-      refused = common_services_answer('dsd_aucun_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0004')
+      refused = common_services_answer('dsd_no_service_fr').first.sub('DSD:ERR:0001', 'DSD:ERR:0004')
       serve_production_directories(snapshot_answers(data_services: { '19f0783e' => refused }))
     end
 

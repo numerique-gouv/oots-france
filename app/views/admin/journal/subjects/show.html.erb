@@ -15,7 +15,7 @@
     refused all the same, so « critères illisibles » would say the wrong thing.
     Above the first form, where the DSFR's forms pattern puts the alert that
     sums up the errors. %>
-<%= render 'admin/erreurs', errors: @search.errors, title: t('admin.journal.subjects.show.refused') %>
+<%= render 'admin/errors', errors: @search.errors, title: t('admin.journal.subjects.show.refused') %>
 
 <%= form_with url: admin_journal_subjects_path, method: :post, class: 'fr-mb-4w fr-mt-4w' do |form| %>
   <fieldset class="fr-fieldset">

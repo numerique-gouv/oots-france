@@ -27,7 +27,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'refuse d’écraser une base de l’application qui porte une table, sans y toucher' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      ONLY: 'application', FAUX_BASE_EXISTE: '1', FAUX_TABLES: '12')
+      ONLY: 'application', FAKE_DATABASE_EXISTS: '1', FAKE_TABLES: '12')
 
     expect(status).not_to be_success
     expect(output).to include('porte 12 tables', 'OVERWRITE=application')
@@ -46,7 +46,7 @@ RSpec.describe 'scripts/restore_server.sh' do
     write('domibus/ancien', 'à garder')
 
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      ONLY: 'application', OVERWRITE: 'application passerelle', FAUX_BASE_EXISTE: '1', FAUX_TABLES: '12')
+      ONLY: 'application', OVERWRITE: 'application passerelle', FAKE_DATABASE_EXISTS: '1', FAKE_TABLES: '12')
 
     expect(status).to be_success, output
     stop = docker_calls.index('compose stop web worker fake-france-connect')
@@ -63,7 +63,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'laisse l’application arrêtée quand la sauvegarde précède la version de l’arbre' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_EN_ATTENTE: '20261204000000')
+      ONLY: 'application', OVERWRITE: 'application', FAKE_RUNNING: 'web worker', FAKE_PENDING: '20261204000000')
 
     expect(status).to be_success, output
     expect(output).to include('20261204000000', 'make rollback')
@@ -72,7 +72,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'refuse un cluster d’une autre version que l’arbre en nommant la montée, sans rien toucher' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      ONLY: 'application', OVERWRITE: 'application', FAUX_VERSION_CLUSTER: '18')
+      ONLY: 'application', OVERWRITE: 'application', FAKE_CLUSTER_VERSION: '18')
 
     expect(status).not_to be_success
     expect(output).to include('make upgrade-postgres')
@@ -89,7 +89,7 @@ RSpec.describe 'scripts/restore_server.sh' do
     write('sauvegardes/.mise-a-jour', "ETAT=en_cours\nCOMMIT=#{head}\nSAUVEGARDE=2026-12-01T000000\n")
 
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_EN_ATTENTE: '20261204000000')
+      ONLY: 'application', OVERWRITE: 'application', FAKE_RUNNING: 'web worker', FAKE_PENDING: '20261204000000')
 
     expect(status).to be_success, output
     expect(output).to include('corriger en avant', 'make update')
@@ -98,7 +98,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'laisse l’application arrêtée quand la sauvegarde porte une migration que l’arbre ne connaît pas' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'web worker', FAUX_SANS_FICHIER: '20261204000000')
+      ONLY: 'application', OVERWRITE: 'application', FAKE_RUNNING: 'web worker', FAKE_NO_FILE: '20261204000000')
 
     expect(status).to be_success, output
     expect(output).to include('20261204000000', 'make update')
@@ -126,7 +126,7 @@ RSpec.describe 'scripts/restore_server.sh' do
 
   it 'redémarre ce qui tournait quand le schéma remis est celui de l’arbre' do
     output, status = run_script('restore_server.sh', '2026-12-01T000000',
-      ONLY: 'application', OVERWRITE: 'application', FAUX_EN_ROUTE: 'postgres web worker')
+      ONLY: 'application', OVERWRITE: 'application', FAKE_RUNNING: 'postgres web worker')
 
     expect(status).to be_success, output
     expect(docker_calls).to include('compose up --detach --no-deps web worker')
@@ -141,7 +141,7 @@ RSpec.describe 'scripts/restore_server.sh' do
     end
 
     def restore_whole
-      run_script('restore_server.sh', '2026-12-01T000000', OVERWRITE: 'application passerelle', FAUX_EN_ROUTE: 'domibus')
+      run_script('restore_server.sh', '2026-12-01T000000', OVERWRITE: 'application passerelle', FAKE_RUNNING: 'domibus')
     end
 
     it 'arrête la passerelle, remplace sa base, puis la redémarre' do

@@ -137,9 +137,9 @@ RSpec.describe DatabasePrivileges do
     end
 
     it 'refuse le rôle qui possède les tables, qui se rendrait ce qu\'on lui retire' do
-      proprietaire = owner.select_value('SELECT current_user')
+      owner_name = owner.select_value('SELECT current_user')
 
-      expect { privileges(username: proprietaire).apply! }
+      expect { privileges(username: owner_name).apply! }
         .to raise_error(ArgumentError, /possède les tables/)
     end
 

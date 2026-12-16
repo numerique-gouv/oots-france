@@ -17,9 +17,9 @@ RSpec.describe EvidenceProvision::Answer do
   end
 
   let(:gateway) { gateway_accepting_submissions }
-  let(:message) { RetrievedMessageParser.new(real_envelope('requete')) }
+  let(:message) { RetrievedMessageParser.new(real_envelope('request')) }
 
-  # The instant the fixtures of `incoming/reel/` were captured on a real gateway.
+  # The instant the fixtures of `incoming/real/` were captured on a real gateway.
   # Their ebMS timestamp ages with the calendar, so every request of this file
   # would turn into a timeout of chapter 4.4 as the days pass; pinning the clock
   # there keeps them inside the interval. Named rather than read off `message`,
@@ -39,7 +39,7 @@ RSpec.describe EvidenceProvision::Answer do
   end
 
   # The capture as it came, asking for a type France does not serve.
-  def unserved_request = RetrievedMessageParser.new(read_fixture('incoming/reel/requete.xml'))
+  def unserved_request = RetrievedMessageParser.new(read_fixture('incoming/real/request.xml'))
 
   def submitted = gateway_body.then { |body| Nokogiri::XML(decoded_payload(body)) }
 
@@ -213,7 +213,7 @@ RSpec.describe EvidenceProvision::Answer do
     PUBLISHED_ID = '00000000-0000-0000-0000-000000000000'.freeze
     PUBLISHED_SCHEME = 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR'.freeze
 
-    let(:message) { envelope_with_body('requete') { |body| naming_the_published_provider(body) } }
+    let(:message) { envelope_with_body('request') { |body| naming_the_published_provider(body) } }
     let(:header) { Nokogiri::XML(gateway_body) }
 
     def naming_the_published_provider(body)
@@ -283,7 +283,7 @@ RSpec.describe EvidenceProvision::Answer do
 
     context 'when France announces the evidence for later' do
       let(:message) do
-        envelope_with_body('requete') do |body|
+        envelope_with_body('request') do |body|
           naming_the_published_provider(body)
             .sub(/(<rim:Slot name="Procedure">.*?<rim:Value>)[^<]*/m, "\\1#{ProcedureCode::BIRTH_REGISTRATION}")
         end
@@ -294,7 +294,7 @@ RSpec.describe EvidenceProvision::Answer do
 
     context 'when no evidence matches the user' do
       let(:message) do
-        envelope_with_body('requete') { |body| asking_for_type(naming_the_published_provider(body), Fixtures::UNMATCHED_TYPE) }
+        envelope_with_body('request') { |body| asking_for_type(naming_the_published_provider(body), Fixtures::UNMATCHED_TYPE) }
       end
 
       it_behaves_like 'an answer announcing the provider the request names'
@@ -304,7 +304,7 @@ RSpec.describe EvidenceProvision::Answer do
     # `EDM-REQ_EDM-ERR.sch` ties its `ErrorProvider` to the request.
     context 'when France refuses the request' do
       let(:message) do
-        envelope_with_body('requete') { |body| asking_for_type(naming_the_published_provider(body), 'inconnu') }
+        envelope_with_body('request') { |body| asking_for_type(naming_the_published_provider(body), 'inconnu') }
       end
 
       it 'answers under the identity of the configuration' do
@@ -416,7 +416,7 @@ RSpec.describe EvidenceProvision::Answer do
         "<sdg:DistributedAs><sdg:Format>#{format}</sdg:Format></sdg:DistributedAs>"
       end
 
-      envelope_with_body('requete') do |body|
+      envelope_with_body('request') do |body|
         body.sub(%r{<sdg:DistributedAs>.*?</sdg:DistributedAs>}m) { distributions.join }
       end
     end
@@ -468,7 +468,7 @@ RSpec.describe EvidenceProvision::Answer do
     # distinction with the case below.
     context 'when its only distribution names no format' do
       let(:message) do
-        envelope_with_body('requete') do |body|
+        envelope_with_body('request') do |body|
           body.sub(%r{<sdg:DistributedAs>.*?</sdg:DistributedAs>}m, '<sdg:DistributedAs/>')
         end
       end
@@ -500,7 +500,7 @@ RSpec.describe EvidenceProvision::Answer do
   # exercised here and not the reader alone, since what is at stake is the value
   # the journal of article 17 records and the one the answer echoes.
   describe 'a subject the rules accept once normalised' do
-    def described_with(&) = envelope_with_body('requete', &)
+    def described_with(&) = envelope_with_body('request', &)
 
     context 'when the date of birth is padded with blanks' do
       let(:message) do
@@ -605,7 +605,7 @@ RSpec.describe EvidenceProvision::Answer do
   # An unsupported optional capability, not an invalid request: the correspondent
   # asked for a distribution format we do not serve.
   describe 'a distribution format it does not serve' do
-    let(:message) { envelope_with_body('requete') { |body| body.sub('application/pdf', 'application/xml') } }
+    let(:message) { envelope_with_body('request') { |body| body.sub('application/pdf', 'application/xml') } }
 
     it 'answers EDM:ERR:0007' do
       answer
@@ -624,7 +624,7 @@ RSpec.describe EvidenceProvision::Answer do
   # fails: a reading no rule numbers, where the missing slot itself now has one.
   describe 'a request it cannot read past the requester' do
     let(:message) do
-      envelope_with_body('requete') { |body| body.sub(/(<rim:Slot name="Procedure">.*?<rim:Value>)[^<]*/m, '\\1') }
+      envelope_with_body('request') { |body| body.sub(/(<rim:Slot name="Procedure">.*?<rim:Value>)[^<]*/m, '\\1') }
     end
 
     # Readable enough to answer, not enough to serve. Silence would teach the
@@ -654,7 +654,7 @@ RSpec.describe EvidenceProvision::Answer do
   # one France may answer. What the correspondent gets back names the rule.
   describe 'a request that breaks a business rule' do
     let(:message) do
-      envelope_with_body('requete') { |body| body.sub(%r{<rim:Slot name="PossibilityForPreview">.*?</rim:Slot>}m, '') }
+      envelope_with_body('request') { |body| body.sub(%r{<rim:Slot name="PossibilityForPreview">.*?</rim:Slot>}m, '') }
     end
 
     it 'answers EDM:ERR:0003 naming the rule it applied' do
@@ -681,7 +681,7 @@ RSpec.describe EvidenceProvision::Answer do
   # message that refuses it. These all go back.
   describe 'a request whose provider classification names itself by no UUID' do
     let(:message) do
-      envelope_with_body('requete') do |body|
+      envelope_with_body('request') do |body|
         body.sub('<rim:Slot name="EvidenceRequester">') do
           '<rim:Slot name="EvidenceProviderClassification"><rim:SlotValue xsi:type="rim:CollectionValueType" ' \
             'collectionType="urn:oasis:names:tc:ebxml-regrep:CollectionType:Set">' \
@@ -747,7 +747,7 @@ RSpec.describe EvidenceProvision::Answer do
   # nobody made.
   describe 'a request whose own identifier is not a UUID' do
     let(:message) do
-      envelope_with_body('requete') { |body| body.sub(/id="urn:uuid:[^"]*"/, 'id="pas-un-uuid"') }
+      envelope_with_body('request') { |body| body.sub(/id="urn:uuid:[^"]*"/, 'id="pas-un-uuid"') }
     end
 
     it 'answers EDM:ERR:0003 naming the rule the identifier broke' do
@@ -860,7 +860,7 @@ RSpec.describe EvidenceProvision::Answer do
     end
 
     context 'when the distribution format is one France does not serve' do
-      let(:message) { envelope_with_body('requete') { |body| body.sub('application/pdf', 'application/xml') } }
+      let(:message) { envelope_with_body('request') { |body| body.sub('application/pdf', 'application/xml') } }
 
       it 'refuses it as unsupported rather than as expired' do
         answer
@@ -1072,7 +1072,7 @@ RSpec.describe EvidenceProvision::Answer do
   # answers.
   describe 'a request whose timestamp cannot be read' do
     let(:message) do
-      document = Nokogiri::XML(real_envelope('requete'))
+      document = Nokogiri::XML(real_envelope('request'))
       document.xpath('//*[local-name()="Timestamp"]').first.content = ''
 
       RetrievedMessageParser.new(document.to_xml)
@@ -1102,7 +1102,7 @@ RSpec.describe EvidenceProvision::Answer do
   # and a header saying otherwise is a message no reading can reconcile.
   describe 'a request whose header contradicts its body on the version' do
     let(:message) do
-      RetrievedMessageParser.new(real_envelope('requete').sub(EdmSpecification.preferred.identifier, 'oots-edm:v1.0'))
+      RetrievedMessageParser.new(real_envelope('request').sub(EdmSpecification.preferred.identifier, 'oots-edm:v1.0'))
     end
 
     it 'answers EDM:ERR:0003 naming the ebMS rule' do
@@ -1122,7 +1122,7 @@ RSpec.describe EvidenceProvision::Answer do
     # property — and `remove` raises if it ever stops being there, where a regex
     # that matched nothing would leave the test passing on an intact envelope.
     let(:message) do
-      envelope = Nokogiri::XML(real_envelope('requete'))
+      envelope = Nokogiri::XML(real_envelope('request'))
       envelope.at_xpath("//eb:Property[@name='SpecificationId']", OotsNamespaces::NAMESPACES).remove
 
       RetrievedMessageParser.new(envelope.to_xml)
@@ -1224,7 +1224,7 @@ RSpec.describe EvidenceProvision::Answer do
     # names when both were wrong.
     context 'when both are malformed' do
       let(:message) do
-        document = Nokogiri::XML(real_envelope('requete'))
+        document = Nokogiri::XML(real_envelope('request'))
         replace(document, IDENTIFIER_PATHS[:conversation_id], 'ni-lui')
         replace(document, IDENTIFIER_PATHS[:exchange_id], 'ni-lautre')
 
@@ -1314,7 +1314,7 @@ RSpec.describe EvidenceProvision::Answer do
   # no exchange to answer under, and `IncomingMessage::OpenExchange` has opened
   # none for it.
   describe 'a request whose ebMS identifiers are missing altogether' do
-    let(:message) { envelope_without('requete', IDENTIFIER_PATHS[:exchange_id]) }
+    let(:message) { envelope_without('request', IDENTIFIER_PATHS[:exchange_id]) }
 
     it 'refuses it rather than answering under an identifier it does not have' do
       expect { answer }.to raise_error(UnreadableMessageError,
@@ -1333,7 +1333,7 @@ RSpec.describe EvidenceProvision::Answer do
   end
 
   describe 'a request whose requester cannot be read' do
-    let(:message) { envelope_with_body('requete') { |body| body.gsub('>ER<', '>IP<') } }
+    let(:message) { envelope_with_body('request') { |body| body.gsub('>ER<', '>IP<') } }
 
     # No requester means no final recipient: an answer would be addressed to
     # nobody. The failure has to propagate rather than produce such a message.
@@ -1461,7 +1461,7 @@ RSpec.describe EvidenceProvision::Answer do
     }.each do |wording, (rule, root)|
       context "when it carries #{wording}" do
         let(:message) do
-          envelope_with_body('requete') do |body|
+          envelope_with_body('request') do |body|
             root.nil? ? body.sub('urn:oasis:names:tc:ebxml-regrep:xsd:query:4.0', 'urn:example:query') : body.gsub('query:QueryRequest', root)
           end
         end
@@ -1575,7 +1575,7 @@ RSpec.describe EvidenceProvision::Answer do
   # rule admits « for testing purposes » and its assertion does not.
   describe 'a request whose beneficiary is identified under eidas2' do
     let(:message) do
-      envelope_with_body('requete') do |body|
+      envelope_with_body('request') do |body|
         body.sub('</sdg:LevelOfAssurance>',
           '</sdg:LevelOfAssurance><sdg:Identifier schemeID="eidas2">FR/DE/A2635542Y</sdg:Identifier>')
       end
@@ -1598,16 +1598,16 @@ RSpec.describe EvidenceProvision::Answer do
   # two of them, and no slot at all — and the request missing the slot the
   # chapter counts under `R-EDM-REQ-S007`. The last two are the hand-written
   # fixtures of `incoming/`, which carry exactly these two incompletenesses.
-  def request_without_a_requester = envelope_with_body('requete') { |body| body.gsub('>ER<', '>IP<') }
+  def request_without_a_requester = envelope_with_body('request') { |body| body.gsub('>ER<', '>IP<') }
 
-  def request_without_the_requester_slot = RetrievedMessageParser.new(built_envelope('requete.sansRequeteur'))
+  def request_without_the_requester_slot = RetrievedMessageParser.new(built_envelope('request.withoutRequester'))
 
   # The slot as the RegRep rules require it — a collection declaring its type
   # and carrying an element — and carrying no `sdg:Agent`: what `R-EDM-REQ-S039`
   # refuses, where `C074` would otherwise count the classifications of agents
   # that are not there.
   def request_without_any_agent
-    envelope_with_body('requete') do |body|
+    envelope_with_body('request') do |body|
       body.sub(%r{<rim:Slot name="EvidenceRequester">.*?</rim:Slot>}m) do
         '<rim:Slot name="EvidenceRequester"><rim:SlotValue xsi:type="rim:CollectionValueType" ' \
           'collectionType="urn:oasis:names:tc:ebxml-regrep:CollectionType:Set">' \
@@ -1616,7 +1616,7 @@ RSpec.describe EvidenceProvision::Answer do
     end
   end
 
-  def request_without_the_procedure_slot = RetrievedMessageParser.new(built_envelope('requete.sansProcedure'))
+  def request_without_the_procedure_slot = RetrievedMessageParser.new(built_envelope('request.withoutProcedure'))
 
   # Added where `with_third_agent` adds one in the parser's own spec: at the end
   # of the collection, so that a reader taking the first would not notice it.
@@ -1632,7 +1632,7 @@ RSpec.describe EvidenceProvision::Answer do
       </sdg:Agent>
     XML
 
-    envelope_with_body('requete') do |body|
+    envelope_with_body('request') do |body|
       body.sub(%r{(<rim:Slot name="EvidenceRequester">.*?)(</rim:SlotValue>)}m) do
         "#{Regexp.last_match(1)}<rim:Element xsi:type=\"rim:AnyValueType\">#{agent}</rim:Element>#{Regexp.last_match(2)}"
       end
@@ -1722,7 +1722,7 @@ RSpec.describe EvidenceProvision::Answer do
   # A real request whose header carries the given value for one of the two
   # identifiers, well-formed or not.
   def request_with(identifier, value)
-    envelope_where('requete', IDENTIFIER_PATHS.fetch(identifier), value)
+    envelope_where('request', IDENTIFIER_PATHS.fetch(identifier), value)
   end
 
   # Forced back to UTF-8: base64 decodes to bytes, and both the parsers and the
@@ -1759,7 +1759,7 @@ RSpec.describe EvidenceProvision::Answer do
   end
 
   def serve_through(own_gateway)
-    described_class.call(message: RetrievedMessageParser.new(real_envelope('requete')),
+    described_class.call(message: RetrievedMessageParser.new(real_envelope('request')),
       exchange: correlated(message), gateway: own_gateway, uuid: UuidGenerator.new, audit_trail: AuditTrail.new)
   end
 
@@ -1816,7 +1816,7 @@ RSpec.describe EvidenceProvision::Answer do
   end
 
   def request_for(procedure_code)
-    envelope_with_body('requete') do |body|
+    envelope_with_body('request') do |body|
       body.sub(/(<rim:Slot name="Procedure">.*?<rim:Value>)[^<]*/m, "\\1#{procedure_code}")
     end
   end
@@ -1900,7 +1900,7 @@ RSpec.describe EvidenceProvision::Answer do
         conversation_id: message.conversation_id, procedure_code: '00', country_code: 'FI')
     end
 
-    let(:captured) { RetrievedMessageParser.new(real_envelope('requete')) }
+    let(:captured) { RetrievedMessageParser.new(real_envelope('request')) }
 
     before { opened }
 

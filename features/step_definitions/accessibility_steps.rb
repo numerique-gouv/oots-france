@@ -4,7 +4,7 @@ end
 
 Alors("l'accueil du site s'affiche") do
   expect(page).to have_current_path(root_path)
-  expect(page).to have_css('main h1', text: I18n.t('accueil.index.hero.title'))
+  expect(page).to have_css('main h1', text: I18n.t('home.index.hero.title'))
 end
 
 Étantdonné('une copie des annuaires de production') do
@@ -65,7 +65,7 @@ end
 # rooted where the browser finds this application.
 Étantdonné('un espace de prévisualisation pour un type que la France montre sans nouvelle identification') do
   allow(Settings).to receive_messages(oots_france_url: page.server.base_url)
-  document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/reel/requete.xml').read)
+  document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/real/request.xml').read)
   rewrite_body(document) { |body| asking_for_type(body, Fixtures::REAUTHENTICATION_WAIVED_TYPE) }
   @preview_session = create(:preview_session, first_request: document.to_xml)
 end

@@ -86,8 +86,8 @@ en:
         country_code: Country
         evidence_requester_id: Evidence Requester
         procedure_code: Procedure
-        depuis: Start date
-        jusqu_a: End date
+        from: Start date
+        to: End date
       subject_search:
         family_name: Family name
         given_name: Given name
@@ -172,7 +172,7 @@ en:
               inclusion: is not a known event type
             country_code:
               format: must be a two-letter country code
-            jusqu_a:
+            to:
               before_start: is earlier than the start date
           unreadable: is unreadable
         test_run:
@@ -205,7 +205,7 @@ en:
             formats:
               structured_alone: "cannot be JSON or XML alone without a data model; add a PDF or an image (%{rules})"
               modelled_withdrawn: "cannot lose %{formats} here, published with a data model"
-  accueil:
+  home:
     index:
       hero:
         title: Exchange evidence with administrations across Europe
@@ -1287,7 +1287,7 @@ en:
       skiplink_content: Content
       demonstration_notice: Demonstration — fictitious data
     logo_html: République<br>Française
-    entete:
+    header:
       tagline: Exchange of evidence between European administrations
       badge: Pre-production
       contact: Contact
@@ -1308,7 +1308,7 @@ en:
       journal: Event log
       sign_out: Sign out
       signed_in_as: Signed in as %{email}
-    pied_de_page:
+    footer:
       home: Back to the site's home page - %{title}
       about: >-
         OOTS-France implements the European "once-only" principle (OOTS) provided for by
@@ -2792,8 +2792,6 @@ en:
   admin:
     unreadable: Some criteria could not be read
     solicited_country: Solicited country
-    filtre:
-      country_hint: Two-letter code, for example FI
     journal:
       number: Event
       attributes:
@@ -2844,11 +2842,12 @@ en:
         preview_identified: Identity checked
         preview_decided: Preview completed
         return_to_procedure: Return to the procedure
-      filtre:
+      filter:
+        country_hint: Two-letter code, for example FI
         legend: Filter the log
         all: All
-        since: From
-        until: To
+        from: From
+        to: To
         submit: Filter
         reset: Show all
       events:
@@ -3126,7 +3125,7 @@ en:
           one: One result
           other: "%{count} results"
       refused: The directory refused
-      refus:
+      refusal:
         unreachable: Directory unreachable
       instance_failures:
         title: The Common Services instance %{country} did not answer

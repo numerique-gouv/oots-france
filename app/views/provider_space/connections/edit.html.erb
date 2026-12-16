@@ -8,7 +8,7 @@
 <%= render 'identity' %>
 
 <%# `dsfr-view-components` ships no form component: the `fr-*` markup is
-    written out by hand, as in `admin/journal/_filtre`. %>
+    written out by hand, as in `admin/journal/_filter`. %>
 <%= form_with url: provider_space_path, method: :patch, class: 'fr-col-12 fr-col-md-10' do |form| %>
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend fr-h5"><%= t('provider_space.connections.portal') %></legend>

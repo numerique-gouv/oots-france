@@ -54,7 +54,7 @@ end
 end
 
 Étantdonné('aucun fournisseur publié en Grèce pour {string}') do |title|
-  stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr', evidence_type: greek_type_id(title))
+  stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr', evidence_type: greek_type_id(title))
 end
 
 Étantdonné('le contrat refusant la demande de {string}') do |title|
@@ -235,7 +235,7 @@ PREVIEW_SPACE = 'https://ap.example/preview'.freeze
 
 def stub_greek_combination
   stub_greece
-  stub_dsd_for_greece(common_services_answer('dsd_classification_requise_el_8b3b6a31'))
+  stub_dsd_for_greece(common_services_answer('dsd_classification_required_el_8b3b6a31'))
   stub_greek_answer({ QUESTIONS.fetch('Projectathon test case') => 'TC03' }, 'dsd_data_services_el_8b3b6a31_tc03')
   stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_data_services_el_8b0aeabd',
     evidence_type: greek_type_id('Simple test evidence'))

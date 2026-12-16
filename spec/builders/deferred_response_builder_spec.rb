@@ -21,7 +21,7 @@ RSpec.describe DeferredResponseBuilder do
   end
 
   it 'renders the response as the reference message has it' do
-    expect(response).to be_equivalent_xml_to(reference_message('reponseDifferee'))
+    expect(response).to be_equivalent_xml_to(reference_message('deferredResponse'))
   end
 
   it 'is well-formed XML' do

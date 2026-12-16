@@ -1,6 +1,6 @@
 # Reads the reference messages of `spec/fixtures/reference/`. See
 # `spec/fixtures/README.md` for what each directory is worth as evidence:
-# `reference/` and `incoming/reel/` are authoritative, `incoming/` is not.
+# `reference/` and `incoming/real/` are authoritative, `incoming/` is not.
 module Fixtures
   # A request body asking for « FR - Test Evidence Type », one of the types
   # France serves as a provider.
@@ -18,11 +18,11 @@ module Fixtures
 
   def reference_message(name) = read_fixture("reference/messages/#{name}.xml")
 
-  def reference_header(name) = read_fixture("reference/messages/#{name}.entete.xml")
+  def reference_header(name) = read_fixture("reference/messages/#{name}.header.xml")
 
   def reference_envelope(name) = read_fixture("reference/soap/#{name}.xml")
 
-  def real_envelope(name) = read_fixture("incoming/reel/#{name}.xml")
+  def real_envelope(name) = read_fixture("incoming/real/#{name}.xml")
 
   def built_envelope(name) = read_fixture("incoming/#{name}.xml")
 
@@ -53,7 +53,7 @@ module Fixtures
   # no evidence part, and a list holding no object — the top-level one, or only
   # the nested list of its package, which `R-EDM-RESP-S047` refuses.
   def response_matching_nothing(emptied: :top_level)
-    document = Nokogiri::XML(without_evidence(real_envelope('reponseAvecPieceJointe')))
+    document = Nokogiri::XML(without_evidence(real_envelope('responseWithAttachment')))
     rewrite_body(document) { |body| with_emptied_list(body, EMPTIED_LISTS.fetch(emptied)) }
 
     RetrievedMessageParser.new(document.to_xml)
@@ -104,7 +104,7 @@ module Fixtures
 
   # An Evidence Broker answer where several jurisdictions each publish several
   # evidence types, `{ 'AT' => 3, 'FR' => 2 }` giving Austria three and France
-  # two. No capture holds one — `eb_evidence_types_fr`, `_deux_fr` and `_fi`
+  # two. No capture holds one — `eb_evidence_types_fr`, `_two_fr` and `_fi`
   # carry a single `sdg:EvidenceTypeList` each, so one country and one type —
   # and a capture is signed over its bytes, so this is built beside it rather
   # than by editing it (`spec/fixtures/README.md`, « Recapturer, jamais
@@ -188,7 +188,7 @@ module Fixtures
   # reads perfectly: what proves that a document cost the line no field read off
   # the envelope itself.
   def envelope_with_unreadable_body
-    document = Nokogiri::XML(real_envelope('reponseAvecPieceJointe'))
+    document = Nokogiri::XML(real_envelope('responseWithAttachment'))
     document.xpath('//payload/value').first.content = Base64.strict_encode64('<query:QueryResponse')
 
     document.to_xml
@@ -233,7 +233,7 @@ module Fixtures
   # every example here passed green while France answered `EDM:ERR:0003` to
   # conformant 1.2 requests, and only the end-to-end suite saw it. Adding a
   # difference to `EdmSpecification` means adding it here in the same commit.
-  def earlier_line_envelope(name = 'requete')
+  def earlier_line_envelope(name = 'request')
     document = Nokogiri::XML(real_envelope(name))
     document.xpath("//eb:Property[@name='SpecificationId'] | //eb:Property[@name='ExchangeId']",
       OotsNamespaces::NAMESPACES).each(&:remove)
@@ -252,7 +252,7 @@ module Fixtures
   # the objects of the list itself there, where 2.0.1 moved them under a
   # `rim:RegistryPackageType`. The classification goes with the package: nothing
   # of that line names `MainEvidence`, one response carrying one document.
-  def earlier_line_response(name = 'reponseAvecPieceJointe')
+  def earlier_line_response(name = 'responseWithAttachment')
     earlier_line_envelope(name) do |body|
       flattened = flattened_registry_objects(body)
 
@@ -277,7 +277,7 @@ module Fixtures
 
   # A real request whose requesting agent has been altered — the block receives
   # that agent alone, so nothing a spec writes can reach the platform beside it.
-  def envelope_with_requester_agent(&) = envelope_with_body('requete') { |body| body.sub(REQUESTER_AGENT, &) }
+  def envelope_with_requester_agent(&) = envelope_with_body('request') { |body| body.sub(REQUESTER_AGENT, &) }
 
   # Its counterpart: the agent that accompanies the requester in the same
   # collection, classified `IP` in the three requests the suite plays. The same
@@ -285,7 +285,7 @@ module Fixtures
   # classification — and France copies none of it into what it signs.
   PLATFORM_AGENT = %r{<sdg:Agent>(?:(?!</sdg:Agent>).)*<sdg:Classification>IP</sdg:Classification>\s*</sdg:Agent>}m
 
-  def envelope_with_platform_agent(&) = envelope_with_body('requete') { |body| body.sub(PLATFORM_AGENT, &) }
+  def envelope_with_platform_agent(&) = envelope_with_body('request') { |body| body.sub(PLATFORM_AGENT, &) }
 
   # The agent the `EvidenceProvider` slot carries — directly, that slot being an
   # `AnyValueType` where the requester travels in a collection of `rim:Element`.
@@ -296,7 +296,7 @@ module Fixtures
   PROVIDER_AGENT = %r{<rim:Slot name="EvidenceProvider">.*?\K<sdg:Agent>.*?</sdg:Agent>}m
 
   # A real request whose designated provider has been altered.
-  def envelope_with_provider_agent(&) = envelope_with_body('requete') { |body| body.sub(PROVIDER_AGENT, &) }
+  def envelope_with_provider_agent(&) = envelope_with_body('request') { |body| body.sub(PROVIDER_AGENT, &) }
 
   # The message with one of the two corners of its header rewritten, its body
   # left as it was: how a spec fabricates a request whose header names other
@@ -326,7 +326,7 @@ module Fixtures
   # `Base64.decode64` cannot know: an organisation named with an accent would
   # otherwise meet a string Ruby holds as bytes.
   def envelope_about_an_organisation(subject = legal_person_slot)
-    envelope_with_body('requete') do |body|
+    envelope_with_body('request') do |body|
       body.dup.force_encoding(Encoding::UTF_8)
         .sub(%r{<rim:Slot name="NaturalPerson">.*?</rim:Slot>}m) { subject }
     end
@@ -360,7 +360,7 @@ module Fixtures
   # Through a block, and relabelled UTF-8, for the two reasons the request's
   # counterpart above gives.
   def response_about_an_organisation(subject = is_about_legal_person)
-    envelope_with_body('reponseAvecPieceJointe') do |body|
+    envelope_with_body('responseWithAttachment') do |body|
       body.dup.force_encoding(Encoding::UTF_8).sub(%r{<sdg:NaturalPerson>.*?</sdg:NaturalPerson>}m) { subject }
     end
   end
@@ -395,7 +395,7 @@ module Fixtures
   # and the payload are cloned from the captured ones, so the namespaces stay
   # those Domibus bound.
   def envelope_with_evidence_parts(*parts)
-    document = Nokogiri::XML(real_envelope('reponseAvecPieceJointe'))
+    document = Nokogiri::XML(real_envelope('responseWithAttachment'))
     declared = document.at_xpath("//eb:PartInfo[.//eb:Property[@name='MimeType']='application/pdf']",
       OotsNamespaces::NAMESPACES)
     payload = document.xpath('//payload').find { |found| found['contentType'] == 'application/pdf' }

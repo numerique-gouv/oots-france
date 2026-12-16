@@ -94,8 +94,8 @@ fr:
         country_code: Le pays
         evidence_requester_id: Le requêteur
         procedure_code: La démarche
-        depuis: La date de début
-        jusqu_a: La date de fin
+        from: La date de début
+        to: La date de fin
       subject_search:
         family_name: Le nom d'usage
         given_name: Le prénom
@@ -188,7 +188,7 @@ fr:
               inclusion: n'est pas un type d'événement connu
             country_code:
               format: doit être un code pays à deux lettres
-            jusqu_a:
+            to:
               before_start: est antérieure à la date de début
           unreadable: est illisible
         # Affichés seuls sous leur champ, d'où la phrase entière.
@@ -235,7 +235,7 @@ fr:
   # La page de présentation. Ce qu'elle dit des Common Services suit les
   # chapitres 1, 3.2 et 3.3, ce qu'elle dit de la prévisualisation le
   # chapitre 4.9.
-  accueil:
+  home:
     index:
       hero:
         title: Échangez des justificatifs avec les administrations de toute l'Europe
@@ -792,7 +792,7 @@ fr:
           OOTS-France, qui parle aux autres pays européens.
         concerned: Ma démarche est-elle concernée ?
         journey: Voir le parcours de raccordement
-      # Le `lead` de `accueil.index.status`, sans ce qu'il dit des fournisseurs
+      # Le `lead` de `home.index.status`, sans ce qu'il dit des fournisseurs
       # de données, qui ne concerne pas un fournisseur de service.
       status:
         title: Où en est le service
@@ -1425,7 +1425,7 @@ fr:
     # Le bloc-marque du DSFR se lit sur deux lignes, la seconde après un saut.
     # L'entête et le pied de page le disent tous les deux.
     logo_html: République<br>Française
-    entete:
+    header:
       tagline: Échange de justificatifs entre administrations européennes
       # Le service n'est pas homologué : toutes les pages le disent.
       badge: Préproduction
@@ -1453,7 +1453,7 @@ fr:
       journal: Journal
       sign_out: Se déconnecter
       signed_in_as: Connecté en tant que %{email}
-    pied_de_page:
+    footer:
       home: Retour à l'accueil du site - %{title}
       about: >-
         OOTS-France met en œuvre le « dites-le-nous une fois » européen (OOTS) prévu par le
@@ -3743,11 +3743,6 @@ fr:
     # sous-arbre-là et appelle chaque clé sur l'enregistrement, où celle-ci ne
     # répondrait pas.
     solicited_country: Pays sollicité
-    filtre:
-      # Le format attendu se dit dans l'étiquette, où il fait partie du nom
-      # accessible du champ : un `placeholder` disparaît à la première frappe et
-      # n'est pas restitué de façon fiable.
-      country_hint: Code à deux lettres, par exemple FI
     journal:
       # Hors de `attributes`, que la fiche parcourt en appelant chaque clé sur
       # l'enregistrement : le numéro y ferait une ligne répétant le titre.
@@ -3828,11 +3823,15 @@ fr:
         # Et, côté requêteur, l'usager qui revient d'un espace étranger par
         # l'adresse de retour de la France (chapitre 4.9 §5).
         return_to_procedure: Retour à la démarche
-      filtre:
+      filter:
+        # Le format attendu se dit dans l'étiquette, où il fait partie du nom
+        # accessible du champ : un `placeholder` disparaît à la première frappe et
+        # n'est pas restitué de façon fiable.
+        country_hint: Code à deux lettres, par exemple FI
         legend: Filtrer le journal
         all: Tous
-        since: Depuis le
-        until: Jusqu'au
+        from: Depuis le
+        to: Jusqu'au
         submit: Filtrer
         reset: Tout afficher
       events:
@@ -4209,7 +4208,7 @@ fr:
           one: Un résultat
           other: "%{count} résultats"
       # Le titre des deux alertes de refus qu'un contrôleur rattrape lui-même,
-      # `refus.html.erb` et `providers/index.html.erb` — d'où sa place un cran
+      # `refusal.html.erb` et `providers/index.html.erb` — d'où sa place un cran
       # au-dessus des deux gabarits qui la partagent. La page des résolutions,
       # elle, nomme l'échec de l'interacteur qui l'a prononcé, et porte donc la
       # même phrase sous `interactors.failures.common_services_refused` :
@@ -4218,7 +4217,7 @@ fr:
       # puis son message — n'a pas à être reposé au-dessus : le titre dit ce qui
       # s'est passé.
       refused: L'annuaire a refusé
-      refus:
+      refusal:
         unreachable: Annuaire injoignable
       # Le titre de l'alerte d'une page qui réunit les pays, quand l'instance
       # qu'un État membre tient lui-même n'a pas rendu de réponse lisible ; le

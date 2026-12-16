@@ -3,7 +3,7 @@
 <% if arrived_status %>
   <%= render 'admin/declaration/submission_status', status: arrived_status %>
 <% end %>
-<%= render 'admin/erreurs', errors: @form.errors, title: t('admin.declaration.evidence_types.form.refused') %>
+<%= render 'admin/errors', errors: @form.errors, title: t('admin.declaration.evidence_types.form.refused') %>
 
 <%= form_with model: @form, scope: :evidence_type, url:, method:, class: 'fr-col-12 fr-col-md-8' do |form| %>
   <% limit = EvidenceTypeForm::DESCRIPTION_LIMIT %>

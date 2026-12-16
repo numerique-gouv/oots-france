@@ -51,7 +51,7 @@ RSpec.describe GenericodeParser do
     # its values point at their columns by `Id`, a UUID, and not by `ShortName`.
     subject(:rows) { described_class.new(body).rows('code', 'name-Value', 'deprecated', 'name-EN') }
 
-    let(:body) { Rails.root.join('spec/fixtures/common_services/liste_classification_el_projectathon.gc').read }
+    let(:body) { Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read }
 
     it 'finds each column through the identifier the column set gives it' do
       expect(rows.first).to eq('code' => 'TC03', 'name-Value' => 'TC03 - Evidence request error flow due to Basic Registry error',

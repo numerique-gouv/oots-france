@@ -139,14 +139,14 @@ module Admin
       def render_refusal(error, listing: false)
         @error = error
         status = error.outage? ? :bad_gateway : :ok
-        refus = 'admin/common_services/refus'
+        refusal = 'admin/common_services/refusal'
 
         # The alert alone where the listing was expected: the breadcrumb and the
         # heading are already on the reader's screen, and a page would put a
         # second set underneath them.
-        return render_fragment(refus, status:) if listing
+        return render_fragment(refusal, status:) if listing
 
-        render refus, status:
+        render refusal, status:
       end
     end
   end

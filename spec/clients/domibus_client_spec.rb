@@ -16,7 +16,7 @@ RSpec.describe DomibusClient do
     it 'posts the envelope as XML and reads back the identifier the gateway gave it' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/submitMessage")
         .with(headers: { 'Content-Type' => 'text/xml' })
-        .to_return(body: real_envelope('soumissionMessage'))
+        .to_return(body: real_envelope('messageSubmission'))
 
       expect(client.submit('<soap:Envelope/>').message_id).to eq('45fa5345-5a18-4691-945f-531f9568729f@oots.eu')
       expect(stub).to have_been_requested
@@ -25,7 +25,7 @@ RSpec.describe DomibusClient do
     it 'authenticates with the plugin credentials' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/submitMessage")
         .with(basic_auth: %w[oots_ci secret])
-        .to_return(body: real_envelope('soumissionMessage'))
+        .to_return(body: real_envelope('messageSubmission'))
 
       client.submit('<soap:Envelope/>')
 
@@ -35,7 +35,7 @@ RSpec.describe DomibusClient do
     # The plugin answers a refused submission with a `500` whose fault says why;
     # Faraday's own message says only the status and the address.
     describe 'a submission the gateway refuses with a fault' do
-      def refuse_with(status: 500, body: built_envelope('domibus/soumissionRefusee'))
+      def refuse_with(status: 500, body: built_envelope('domibus/submissionRefused'))
         stub_request(:post, "#{base_url}/services/wsplugin/submitMessage").to_return(status:, body:)
       end
 
@@ -58,7 +58,7 @@ RSpec.describe DomibusClient do
       end
 
       it 'carries a code of the plugin as it comes' do
-        refuse_with(body: built_envelope('domibus/soumissionRefusee')
+        refuse_with(body: built_envelope('domibus/submissionRefused')
           .sub('<code>EBMS:0003</code>', '<code>WS_PLUGIN_0005</code>')
           .sub(%r{<message>.*</message>}, '<message>Invalid request</message>'))
 
@@ -67,20 +67,20 @@ RSpec.describe DomibusClient do
       end
 
       it 'carries the code alone of a fault that gives no message' do
-        refuse_with(body: built_envelope('domibus/soumissionRefusee').sub(%r{<message>.*</message>}, ''))
+        refuse_with(body: built_envelope('domibus/submissionRefused').sub(%r{<message>.*</message>}, ''))
 
         expect { client.submit('<soap:Envelope/>') }.to raise_error(SubmissionRefused, 'EBMS:0003')
       end
 
       it 'carries the message of a fault detail that gives no code' do
-        refuse_with(body: built_envelope('domibus/soumissionRefusee').sub('<code>EBMS:0003</code>', ''))
+        refuse_with(body: built_envelope('domibus/submissionRefused').sub('<code>EBMS:0003</code>', ''))
 
         expect { client.submit('<soap:Envelope/>') }
           .to raise_error(SubmissionRefused, /\AValueInconsistent detail: Receiver party could not be found/)
       end
 
       it 'carries the reason of a fault that gives no code' do
-        refuse_with(body: built_envelope('domibus/soumissionRefusee').sub(%r{<soap:Detail>.*</soap:Detail>}, ''))
+        refuse_with(body: built_envelope('domibus/submissionRefused').sub(%r{<soap:Detail>.*</soap:Detail>}, ''))
 
         expect { client.submit('<soap:Envelope/>') }.to raise_error(SubmissionRefused, 'Message submission failed')
       end
@@ -106,7 +106,7 @@ RSpec.describe DomibusClient do
     it 'asks for the errors of one message and reads what made the attempts fail' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/getMessageErrors")
         .with(body: %r{<messageID>8a1c0e3f-7b2d-4c6e-9f10-2d3e4f5a6b7c@oots.eu</messageID>})
-        .to_return(body: built_envelope('domibus/erreursRemise'))
+        .to_return(body: built_envelope('domibus/deliveryErrors'))
 
       expect(client.message_errors('8a1c0e3f-7b2d-4c6e-9f10-2d3e4f5a6b7c@oots.eu').cause.code).to eq('EBMS:0003')
       expect(stub).to have_been_requested
@@ -124,7 +124,7 @@ RSpec.describe DomibusClient do
     it 'asks for the errors of the side France stood on' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/getMessageErrorsWithAccessPointRole")
         .with(body: %r{<accessPointRole>SENDING</accessPointRole>})
-        .to_return(body: built_envelope('domibus/erreursRemise.connexion'))
+        .to_return(body: built_envelope('domibus/deliveryErrors.connection'))
 
       expect(client.message_errors('test@domibus.eu', role: 'SENDING').cause.code).to eq('EBMS:0005')
       expect(stub).to have_been_requested
@@ -135,7 +135,7 @@ RSpec.describe DomibusClient do
     it 'reads the status of the side France stood on' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/getStatusWithAccessPointRole")
         .with(body: %r{<messageID>test@domibus.eu</messageID>\s*<accessPointRole>SENDING</accessPointRole>})
-        .to_return(body: built_envelope('domibus/statutAcquitte'))
+        .to_return(body: built_envelope('domibus/statusAcknowledged'))
 
       expect(client.message_status('test@domibus.eu', role: 'SENDING')).to be_acknowledged
       expect(stub).to have_been_requested
@@ -145,14 +145,14 @@ RSpec.describe DomibusClient do
   describe '#pending_messages' do
     it 'reports an empty queue' do
       stub_request(:post, "#{base_url}/services/wsplugin/listPendingMessages")
-        .to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+        .to_return(body: real_envelope('pendingMessages.empty'))
 
       expect(client.pending_messages.message_ids).to be_empty
     end
 
     it 'reads the identifier of a message waiting for us' do
       stub_request(:post, "#{base_url}/services/wsplugin/listPendingMessages")
-        .to_return(body: real_envelope('listeMessagesEnAttente'))
+        .to_return(body: real_envelope('pendingMessages'))
 
       expect(client.pending_messages.message_ids).to eq(['45fa5345-5a18-4691-945f-531f9568729f@oots.eu'])
     end
@@ -160,7 +160,7 @@ RSpec.describe DomibusClient do
     it 'filters on a conversation when asked to' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/listPendingMessages")
         .with(body: %r{<conversationId>abc</conversationId>})
-        .to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+        .to_return(body: real_envelope('pendingMessages.empty'))
 
       client.pending_messages(conversation_id: 'abc')
 
@@ -172,7 +172,7 @@ RSpec.describe DomibusClient do
     it 'names the message it wants and parses what comes back' do
       stub = stub_request(:post, "#{base_url}/services/wsplugin/retrieveMessage")
         .with(body: %r{<messageID>un-message</messageID>})
-        .to_return(body: real_envelope('requete'))
+        .to_return(body: real_envelope('request'))
 
       expect(client.retrieve('un-message').action).to eq(EbmsAction::EXECUTE_QUERY_REQUEST)
       expect(stub).to have_been_requested
@@ -186,7 +186,7 @@ RSpec.describe DomibusClient do
     # CA7, RG5: nothing had left, so sending it again cannot send it twice.
     it 'tries again a submission whose connection was refused' do
       stub_request(:post, operation('submitMessage'))
-        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('soumissionMessage'))
+        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('messageSubmission'))
 
       expect(client.submit('<soap:Envelope/>').message_id).to be_present
       expect(a_request(:post, operation('submitMessage'))).to have_been_made.twice
@@ -194,7 +194,7 @@ RSpec.describe DomibusClient do
 
     it 'tries again a retrieval whose connection could not be opened in time' do
       stub_request(:post, operation('retrieveMessage'))
-        .to_raise(Net::OpenTimeout).then.to_return(body: real_envelope('requete'))
+        .to_raise(Net::OpenTimeout).then.to_return(body: real_envelope('request'))
 
       client.retrieve('un-message')
 
@@ -203,7 +203,7 @@ RSpec.describe DomibusClient do
 
     it 'tries again a submission whose host name did not resolve' do
       stub_request(:post, operation('submitMessage'))
-        .to_raise(SocketError).then.to_return(body: real_envelope('soumissionMessage'))
+        .to_raise(SocketError).then.to_return(body: real_envelope('messageSubmission'))
 
       client.submit('<soap:Envelope/>')
 
@@ -220,7 +220,7 @@ RSpec.describe DomibusClient do
 
     it 'tries again a listing whose connection was refused' do
       stub_request(:post, operation('listPendingMessages'))
-        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('pendingMessages.empty'))
 
       client.pending_messages
 
@@ -266,7 +266,7 @@ RSpec.describe DomibusClient do
 
     it 'writes the operation, the attempt and the cause of a listing tried again' do
       stub_request(:post, operation('listPendingMessages'))
-        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+        .to_raise(Errno::ECONNREFUSED).then.to_return(body: real_envelope('pendingMessages.empty'))
 
       client.pending_messages
 
@@ -276,7 +276,7 @@ RSpec.describe DomibusClient do
     end
 
     it 'writes nothing for a call that succeeds the first time' do
-      stub_request(:post, operation('listPendingMessages')).to_return(body: real_envelope('listeMessagesEnAttente.vide'))
+      stub_request(:post, operation('listPendingMessages')).to_return(body: real_envelope('pendingMessages.empty'))
 
       client.pending_messages
 
@@ -302,7 +302,7 @@ RSpec.describe DomibusClient do
       'a connection whose opening timed out at every attempt' => ->(stub) { stub.to_raise(Net::OpenTimeout) },
       'an answer 503' => ->(stub) { stub.to_return(status: 503) },
       'a SOAP fault' => lambda { |stub|
-        stub.to_return(status: 500, body: read_fixture('incoming/domibus/soumissionRefusee.xml'))
+        stub.to_return(status: 500, body: read_fixture('incoming/domibus/submissionRefused.xml'))
       },
     }.each do |label, failure|
       it "knows the answer was not taken after #{label}" do
@@ -324,7 +324,7 @@ RSpec.describe DomibusClient do
   it 'reads the gateway URL at each call, never memoising it at load time' do
     allow(Settings).to receive(:domibus_base_url).and_return('http://ailleurs:8080/domibus')
     stub = stub_request(:post, 'http://ailleurs:8080/domibus/services/wsplugin/submitMessage')
-      .to_return(body: real_envelope('soumissionMessage'))
+      .to_return(body: real_envelope('messageSubmission'))
 
     described_class.new.submit('<soap:Envelope/>')
 

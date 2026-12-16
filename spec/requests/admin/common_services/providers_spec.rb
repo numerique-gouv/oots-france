@@ -194,7 +194,7 @@ RSpec.describe 'Admin::CommonServices::Providers' do
   # « No provider in this country » is the answer the page was opened to get:
   # it belongs beside the question, not on a page of its own.
   it 'shows a refusal in place, keeping the question on screen' do
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
     visit_providers
 
@@ -203,7 +203,7 @@ RSpec.describe 'Admin::CommonServices::Providers' do
   end
 
   it 'says the code once, and what happened above it' do
-    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_aucun_service_fr')
+    stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
 
     visit_providers
 
@@ -243,7 +243,7 @@ RSpec.describe 'Admin::CommonServices::Providers' do
         instance_double(CommonServicesSignature, verify!: true)
       end
 
-      stub_italian('oots-cs:v2.0', 'dsd_refus_version_it', status: 400)
+      stub_italian('oots-cs:v2.0', 'dsd_version_refusal_it', status: 400)
       stub_italian('oots-cs:v1.2', 'dsd_data_services_it_v12')
     end
 
@@ -293,7 +293,7 @@ RSpec.describe 'Admin::CommonServices::Providers' do
     end
 
     it 'badges a refusal under the fallback above the alert saying the directory refused' do
-      stub_italian('oots-cs:v1.2', 'dsd_aucun_service_it_v12')
+      stub_italian('oots-cs:v1.2', 'dsd_no_service_it_v12')
 
       visit_providers
 

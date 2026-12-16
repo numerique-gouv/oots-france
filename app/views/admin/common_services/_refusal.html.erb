@@ -3,6 +3,6 @@
     not read the same way. %>
 <% refused = !@error.outage? %>
 <%= dsfr_alert(type: refused ? :warning : :error,
-      title: refused ? t('admin.common_services.refused') : t('admin.common_services.refus.unreachable')) do %>
+      title: refused ? t('admin.common_services.refused') : t('admin.common_services.refusal.unreachable')) do %>
   <%= @error.message %>
 <% end %>

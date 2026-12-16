@@ -148,11 +148,11 @@ RSpec.describe 'Admin::Exchanges' do
 
       get admin_journal_exchange_path(exchange.exchange_id)
 
-      lien = response.parsed_body.at_css("a[href='#{exchange.preview_location}']")
+      link = response.parsed_body.at_css("a[href='#{exchange.preview_location}']")
 
-      expect(lien).to be_present
-      expect(lien[:rel]).to include('noopener')
-      expect(lien[:title]).to eq("#{exchange.preview_location} - nouvelle fenêtre")
+      expect(link).to be_present
+      expect(link[:rel]).to include('noopener')
+      expect(link[:title]).to eq("#{exchange.preview_location} - nouvelle fenêtre")
     end
 
     # A correspondent chooses this address, and `link_to` escapes the HTML

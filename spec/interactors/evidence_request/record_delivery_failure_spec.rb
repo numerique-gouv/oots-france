@@ -30,7 +30,7 @@ RSpec.describe EvidenceRequest::RecordDeliveryFailure do
       let(:message_id) { 'c2e490e0-9591-47dd-9e16-be9c8ea59daa@oots.eu' }
       let(:gateway) do
         instance_double(DomibusClient,
-          message_errors: MessageErrorsParser.new(built_envelope('domibus/erreursRemise.refusDistant')))
+          message_errors: MessageErrorsParser.new(built_envelope('domibus/deliveryErrors.remoteRefusal')))
       end
 
       it 'closes the exchange on the refusal, not on the failure to dispatch' do
@@ -104,7 +104,7 @@ RSpec.describe EvidenceRequest::RecordDeliveryFailure do
     end
 
     it "quotes the correspondent's refusal rather than the gateway's failure to dispatch" do
-      errors = MessageErrorsParser.new(built_envelope('domibus/erreursRemise.refusDistant'))
+      errors = MessageErrorsParser.new(built_envelope('domibus/deliveryErrors.remoteRefusal'))
       allow(gateway).to receive(:message_errors).and_return(errors)
 
       record

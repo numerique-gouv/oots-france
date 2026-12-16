@@ -1120,9 +1120,9 @@ end
 # Chaque champ est celui que le chemin de production remplit pour cette issue,
 # et rien de plus : un test non parti n'a pas d'identifiant de message.
 if Rails.env.development?
-  semee = 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots'
-  demandee = Time.zone.parse('2026-10-06 09:30')
-  identifiant = '00000000-0000-4000-8000-0000000000%02d@domibus.eu'
+  party_identifier_type = 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots'
+  requested_at = Time.zone.parse('2026-10-06 09:30')
+  identifier = '00000000-0000-4000-8000-0000000000%02d@domibus.eu'
 
   [
     ['AP_SEMEE_ACQUITTEE', ConnectivityTest::ACKNOWLEDGED, {}],
@@ -1131,17 +1131,17 @@ if Rails.env.development?
     ['AP_SEMEE_ECHEC_CODE', ConnectivityTest::FAILED, { error_code: 'EBMS:0005', error_detail: 'Connection refused' }],
     ['AP_SEMEE_ECHEC_SANS_CODE', ConnectivityTest::FAILED, {}],
     ['AP_SEMEE_SANS_VERDICT', ConnectivityTest::NO_VERDICT, {}],
-    # La faute que la passerelle rend vraiment (`soumissionRefusee.xml`).
+    # La faute que la passerelle rend vraiment (`submissionRefused.xml`).
     ['AP_SEMEE_NON_PARTIE', ConnectivityTest::NOT_SUBMITTED,
      { error_code: 'EBMS:0003', error_detail: 'ValueInconsistent detail: Receiver party could not be found for the value ' \
                                               'eu.domibus.api.model.PartyId@25429047[value=AP_SEMEE_NON_PARTIE,type=' \
                                               'urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots]' }],
-  ].each.with_index(1) do |(nom, issue, details), rang|
-    depart = issue == ConnectivityTest::NOT_SUBMITTED ? {} : { message_id: format(identifiant, rang) }
+  ].each.with_index(1) do |(name, outcome, details), rank|
+    submitted = outcome == ConnectivityTest::NOT_SUBMITTED ? {} : { message_id: format(identifier, rank) }
 
-    ConnectivityTest.find_or_initialize_by(party_name: nom).update!(
-      party_identifier: nom, party_identifier_type: semee, outcome: issue, requested_at: demandee,
-      verdict_read_at: demandee + 1.minute, **depart, **details
+    ConnectivityTest.find_or_initialize_by(party_name: name).update!(
+      party_identifier: name, party_identifier_type:, outcome:, requested_at:,
+      verdict_read_at: requested_at + 1.minute, **submitted, **details
     )
   end
 
@@ -1159,16 +1159,16 @@ end
 # quand même.
 if Rails.env.development?
   uuids = Oots::SequentialUuids.new(prefix: '00000000-0000-4000-8000')
-  requete = SubmitObjectsRequestBuilder.new(declaration: Oots::DeclarationSpecimen.new.declaration, uuid: uuids)
-  depart = Time.zone.parse('2026-12-01 09:30')
+  request = SubmitObjectsRequestBuilder.new(declaration: Oots::DeclarationSpecimen.new.declaration, uuid: uuids)
+  start = Time.zone.parse('2026-12-01 09:30')
 
-  LcmSubmission.find_or_initialize_by(request_id: requete.request_id).update!(
-    state: LcmSubmission::PENDING, opened_at: depart, sent_at: depart, message: requete.render,
+  LcmSubmission.find_or_initialize_by(request_id: request.request_id).update!(
+    state: LcmSubmission::PENDING, opened_at: start, sent_at: start, message: request.render,
     message_id: '00000000-0000-4000-8000-000000000999@domibus.eu',
-    header: LcmHeaderBuilder.new(payload_id: OutgoingEnvelopeBuilder.payload_reference(requete.request_uuid),
-      conversation_id: requete.request_id, recipient: 'CS-LCM-AP',
+    header: LcmHeaderBuilder.new(payload_id: OutgoingEnvelopeBuilder.payload_reference(request.request_uuid),
+      conversation_id: request.request_id, recipient: 'CS-LCM-AP',
       original_sender: { id: '00000000000001', type_id: 'urn:cef.eu:names:identifier:EAS:0009' },
-      clock: Struct.new(:now).new(depart), uuid: uuids).render
+      clock: Struct.new(:now).new(start), uuid: uuids).render
   )
 
   puts "#{LcmSubmission.count} publication aux annuaires, restée sans réponse."

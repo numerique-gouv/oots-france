@@ -38,33 +38,33 @@ Alors('le JWKS répond en {string} avec {string}') do |type, cache|
 end
 
 Quand('le portail appelle \\/authorize') do
-  @reponse = @client.authorize
+  @france_connect_response = @client.authorize
 end
 
 Quand('le portail appelle \\/authorize en POST') do
-  @reponse = @client.authorize(http_method: :post)
+  @france_connect_response = @client.authorize(http_method: :post)
 end
 
 Quand('le portail appelle \\/authorize avec ces paramètres:') do |parameters|
-  @reponse = @client.authorize(**parameters.rows_hash.symbolize_keys.transform_values(&:presence))
+  @france_connect_response = @client.authorize(**parameters.rows_hash.symbolize_keys.transform_values(&:presence))
 end
 
 Alors('la page de choix du pays s\'affiche') do
-  expect(@reponse.status).to eq(200)
+  expect(@france_connect_response.status).to eq(200)
   expect(@client.title).to eq('Choose your country')
 end
 
 Alors('le faux FranceConnect+ répond une page d\'erreur {int}') do |status|
-  expect(@reponse.status).to eq(status)
+  expect(@france_connect_response.status).to eq(status)
 end
 
 Alors('le navigateur n\'est pas redirigé') do
-  expect(@reponse.status).not_to eq(302)
+  expect(@france_connect_response.status).not_to eq(302)
 end
 
 Alors('le navigateur est redirigé vers la redirect_uri avec l\'erreur {string}') do |error|
-  expect(@reponse.status).to eq(302)
-  expect(@reponse.headers['Location']).to start_with(@client.redirect_uri)
+  expect(@france_connect_response.status).to eq(302)
+  expect(@france_connect_response.headers['Location']).to start_with(@client.redirect_uri)
   expect(@client.returned['error']).to eq(error)
 end
 
@@ -78,28 +78,28 @@ Alors('la redirection contient le state de l\'appel et l\'iss du faux FranceConn
 end
 
 Quand('l\'usager choisit le pays {string}') do |code|
-  @reponse = @client.choose_country(code)
+  @france_connect_response = @client.choose_country(code)
 end
 
 Alors('la page des identités de test de ce pays s\'affiche') do
-  expect(@reponse.status).to eq(200)
+  expect(@france_connect_response.status).to eq(200)
   expect(@client.title).to eq('Choose a test identity')
 end
 
 Quand('l\'usager choisit l\'identité de test {string}') do |key|
-  @reponse = @client.choose_identity(key)
+  @france_connect_response = @client.choose_identity(key)
 end
 
 Quand('il saisit le prénom {string}, le nom {string} et la date de naissance {string}') do |given, family, born|
   @entered = { 'given_name' => given, 'family_name' => family, 'birthdate' => born }
-  @reponse = @client.enter_identity(@entered)
+  @france_connect_response = @client.enter_identity(@entered)
 end
 
 Quand(
   'il saisit le prénom {string}, le nom {string}, la date de naissance {string} et l\'identifiant eIDAS {string}',
 ) do |given, family, born, national_part|
   @entered = { 'given_name' => given, 'family_name' => family, 'birthdate' => born }
-  @reponse = @client.enter_identity(@entered.merge('national_part' => national_part))
+  @france_connect_response = @client.enter_identity(@entered.merge('national_part' => national_part))
 end
 
 Alors('le formulaire de saisie d\'une identité exige le prénom, le nom et la date de naissance') do
@@ -114,7 +114,7 @@ Alors(
   'le formulaire de saisie d\'une identité affiche le prénom {string}, le nom {string}, ' \
   'la date de naissance {string} et l\'identifiant eIDAS {string}, modifiables',
 ) do |given, family, born, national_part|
-  inputs = Nokogiri::HTML(@reponse.body).css('form').last.css('input:not([type=hidden])')
+  inputs = Nokogiri::HTML(@france_connect_response.body).css('form').last.css('input:not([type=hidden])')
 
   expect(inputs.to_h { |input| [input['name'], input['value']] }).to eq(
     'given_name' => given, 'family_name' => family, 'birthdate' => born, 'national_part' => national_part,
@@ -125,23 +125,23 @@ end
 # Each field of the form behind « Input an identity », and whether the page
 # makes it required: a browser refuses to submit a required field left empty.
 def entered_identity_fields
-  form = Nokogiri::HTML(@reponse.body).css('form').last
+  form = Nokogiri::HTML(@france_connect_response.body).css('form').last
 
   form.css('input:not([type=hidden])').to_h { |input| [input['name'], input.key?('required')] }
 end
 
 Alors('la page de consentement affiche {string}') do |value|
   expect(@client.title).to eq('Authorise the transmission of your data')
-  expect(@reponse.body).to include(value)
+  expect(@france_connect_response.body).to include(value)
 end
 
 Alors('la page d\'erreur contient {string}') do |error|
-  expect(@reponse.body).to include(error)
+  expect(@france_connect_response.body).to include(error)
 end
 
 Alors('la page de consentement affiche l\'identité saisie') do
   expect(@client.title).to eq('Authorise the transmission of your data')
-  expect(@reponse.body).to include(*@entered.values)
+  expect(@france_connect_response.body).to include(*@entered.values)
 end
 
 Alors('le JWT déchiffré contient l\'identité saisie') do
@@ -149,30 +149,30 @@ Alors('le JWT déchiffré contient l\'identité saisie') do
 end
 
 Quand('l\'usager choisit un pays que le faux FranceConnect+ ne sert pas') do
-  @reponse = @client.choose_country('ZZ')
+  @france_connect_response = @client.choose_country('ZZ')
 end
 
 Quand('il choisit une identité que le faux FranceConnect+ ne connaît pas') do
-  @reponse = @client.choose_identity('personne')
+  @france_connect_response = @client.choose_identity('personne')
 end
 
 Quand('il rejoue la dernière étape') do
-  @reponse = @client.resubmit('consent', 'yes')
+  @france_connect_response = @client.resubmit('consent', 'yes')
 end
 
 Alors('la page de consentement liste les données transmises, en anglais') do
   expect(@client.title).to eq('Authorise the transmission of your data')
-  expect(@reponse.body).to include('will be transmitted', 'Freja Marie', 'Sørensen')
+  expect(@france_connect_response.body).to include('will be transmitted', 'Freja Marie', 'Sørensen')
 end
 
 Quand('l\'usager consent à la transmission de ses données') do
-  @reponse = @client.confirm
+  @france_connect_response = @client.confirm
   @returned = @client.returned
 end
 
 Alors('le navigateur est redirigé vers la redirect_uri avec un code et le state de l\'appel') do
-  expect(@reponse.status).to eq(302)
-  expect(@reponse.headers['Location']).to start_with(@client.redirect_uri)
+  expect(@france_connect_response.status).to eq(302)
+  expect(@france_connect_response.headers['Location']).to start_with(@client.redirect_uri)
   expect(@client.returned).to include('state' => @client.state)
   expect(@client.returned['code']).to be_present
 end
@@ -356,37 +356,37 @@ end
 
 Quand('le portail déconnecte l\'usager vers l\'adresse déclarée') do
   @logout_state = SecureRandom.hex(8)
-  @reponse = @client.end_session('id_token_hint' => hint, 'state' => @logout_state,
+  @france_connect_response = @client.end_session('id_token_hint' => hint, 'state' => @logout_state,
     'post_logout_redirect_uri' => declared_logout_url)
 end
 
 Alors('le navigateur est redirigé vers cette adresse avec son state') do
-  expect(@reponse.status).to eq(302)
-  expect(@reponse.headers['Location']).to start_with(declared_logout_url)
-  expect(URI.decode_www_form(URI.parse(@reponse.headers['Location']).query).to_h)
+  expect(@france_connect_response.status).to eq(302)
+  expect(@france_connect_response.headers['Location']).to start_with(declared_logout_url)
+  expect(URI.decode_www_form(URI.parse(@france_connect_response.headers['Location']).query).to_h)
     .to include('state' => @logout_state)
 end
 
 Alors('le faux FranceConnect+ affiche sa page de déconnexion, sans rediriger') do
-  expect(@reponse.status).to eq(200)
-  expect(@reponse.body).to include('You are signed out')
+  expect(@france_connect_response.status).to eq(200)
+  expect(@france_connect_response.body).to include('You are signed out')
 end
 
 Quand('le portail déconnecte l\'usager vers une adresse non déclarée') do
-  @reponse = @client.end_session('id_token_hint' => hint,
+  @france_connect_response = @client.end_session('id_token_hint' => hint,
     'post_logout_redirect_uri' => 'https://ailleurs.invalid/parti')
 end
 
 Quand('le portail déconnecte l\'usager avec un paramètre inconnu') do
-  @reponse = @client.end_session('id_token_hint' => hint, 'fantaisie' => 'oui')
+  @france_connect_response = @client.end_session('id_token_hint' => hint, 'fantaisie' => 'oui')
 end
 
 Quand('le portail déconnecte l\'usager avec un id_token_hint illisible') do
-  @reponse = @client.end_session('id_token_hint' => 'ceci.nest.pas.un.jwt')
+  @france_connect_response = @client.end_session('id_token_hint' => 'ceci.nest.pas.un.jwt')
 end
 
 Quand('le portail déconnecte l\'usager sans id_token_hint') do
-  @reponse = @client.end_session({})
+  @france_connect_response = @client.end_session({})
 end
 
 def procedure_url = ENV.fetch('OOTS_FRANCE_URL')

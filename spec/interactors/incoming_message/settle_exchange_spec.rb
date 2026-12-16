@@ -18,7 +18,7 @@ RSpec.describe IncomingMessage::SettleExchange do
     )
     Directories::EvidenceRequesters.new
   end
-  let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
+  let(:message) { RetrievedMessageParser.new(real_envelope('responseWithAttachment')) }
   let!(:exchange) { create(:exchange, :with_request_basis, :sent, exchange_id: message.exchange_id) }
 
   # Chapter 4.4: « An Online Procedure Portal MUST NOT process responses that
@@ -63,7 +63,7 @@ RSpec.describe IncomingMessage::SettleExchange do
     # down into `deliver` would look like a simplification and would silently
     # stop refusing duplicate error responses.
     context 'when a duplicate error response arrives on a settled exchange' do
-      let(:message) { RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')) }
+      let(:message) { RetrievedMessageParser.new(real_envelope('objectNotFoundError')) }
 
       before { exchange.delivered! }
 
@@ -115,7 +115,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   # response » — an exchange the sweep gave up on received none, so this answer
   # is the first, however late.
   describe 'an answer arriving after the sweep gave the exchange up' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('responseWithAttachment')) }
 
     before { exchange.expire! }
 
@@ -267,7 +267,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   # missing PDF payload used to make it, an exchange settled « illisible » and
   # closed to the request that would have retrieved the document.
   describe 'an answer announcing the evidence for later' do
-    let(:message) { RetrievedMessageParser.new(built_envelope('reponseDifferee')) }
+    let(:message) { RetrievedMessageParser.new(built_envelope('deferredResponse')) }
 
     it 'records the date the correspondent announced' do
       settle
@@ -307,7 +307,7 @@ RSpec.describe IncomingMessage::SettleExchange do
       exchange.update!(request_id: message.body.request_id)
       settle
 
-      arriving = RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe'))
+      arriving = RetrievedMessageParser.new(real_envelope('responseWithAttachment'))
       described_class.call(message: arriving, exchange: correlated(arriving),
         evidence_forwarder:, requesters:, audit_trail: AuditTrail.new)
 
@@ -319,7 +319,7 @@ RSpec.describe IncomingMessage::SettleExchange do
     # it has still not failed: the exchange ends announced, with no date to show.
     context 'when the announcement names no readable date' do
       let(:message) do
-        document = Nokogiri::XML(built_envelope('reponseDifferee'))
+        document = Nokogiri::XML(built_envelope('deferredResponse'))
         value = document.xpath('//payload/value').first
         value.content = Base64.strict_encode64(
           Base64.decode64(value.text).sub(%r{<rim:Slot name="ResponseAvailableDateTime">.*?</rim:Slot>}m, ''),
@@ -337,7 +337,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   end
 
   describe 'a refusal' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('objectNotFoundError')) }
 
     it 'records the EDM code, which is what the caller can act on' do
       settle
@@ -360,7 +360,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   end
 
   describe 'a request for a preview' do
-    let(:message) { RetrievedMessageParser.new(built_envelope('erreurAutorisationRequise')) }
+    let(:message) { RetrievedMessageParser.new(built_envelope('authorizationRequiredError')) }
 
     # Not a failure: an instruction to send the user somewhere before asking
     # again. This is where chapter 4.9 will resume from.
@@ -404,7 +404,7 @@ RSpec.describe IncomingMessage::SettleExchange do
     # A list naming an object the envelope does not carry is a response missing
     # its evidence, on this request as on the first: no decision reads from it.
     context 'when its list names evidence the envelope does not carry' do
-      let(:message) { RetrievedMessageParser.new(without_evidence(real_envelope('reponseAvecPieceJointe'))) }
+      let(:message) { RetrievedMessageParser.new(without_evidence(real_envelope('responseWithAttachment'))) }
 
       it 'does not read it as a decision' do
         expect { settle }.to raise_error(UnreadableMessageError)
@@ -415,7 +415,7 @@ RSpec.describe IncomingMessage::SettleExchange do
     # Chapter 1 §7.3: no preview is offered in the second flow, so an
     # authorisation error there ends the exchange.
     context 'when it is another request for a preview' do
-      let(:message) { RetrievedMessageParser.new(built_envelope('erreurAutorisationRequise')) }
+      let(:message) { RetrievedMessageParser.new(built_envelope('authorizationRequiredError')) }
 
       it 'records a failure under the code received' do
         settle
@@ -428,7 +428,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   # A list naming an object the envelope does not carry: the evidence is
   # missing, which is not the provider saying that none matches.
   it 'reads an answer missing the evidence its list names as unreadable' do
-    missing = RetrievedMessageParser.new(without_evidence(real_envelope('reponseAvecPieceJointe')))
+    missing = RetrievedMessageParser.new(without_evidence(real_envelope('responseWithAttachment')))
 
     expect {
       described_class.call(message: missing, exchange: correlated(missing), evidence_forwarder:, requesters:,
@@ -822,7 +822,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   end
 
   def with_preview_slots(slots)
-    document = Nokogiri::XML(built_envelope('erreurAutorisationRequise'))
+    document = Nokogiri::XML(built_envelope('authorizationRequiredError'))
     value = document.xpath('//payload/value').first
     body = Base64.decode64(value.text).sub('<rim:Slot name="Timestamp">', "#{slots}<rim:Slot name=\"Timestamp\">")
     value.content = Base64.strict_encode64(body)
@@ -831,7 +831,7 @@ RSpec.describe IncomingMessage::SettleExchange do
   end
 
   def hostile_preview(location)
-    document = Nokogiri::XML(built_envelope('erreurAutorisationRequise'))
+    document = Nokogiri::XML(built_envelope('authorizationRequiredError'))
     value = document.xpath('//payload/value').first
     body = Base64.decode64(value.text).sub(/(<rim:Slot name="PreviewLocation">.*?<rim:Value>)[^<]*/m, "\\1#{location}")
     value.content = Base64.strict_encode64(body)

@@ -104,7 +104,7 @@ RSpec.describe 'The preview space' do
     let!(:session) { create(:preview_session, first_request: titled_in_german) }
 
     def titled_in_german
-      document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/reel/requete.xml').read)
+      document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/real/request.xml').read)
       rewrite_body(document) do |body|
         body.sub(%r{<sdg:Title lang="EN">[^<]*</sdg:Title>}, '')
           .sub(%r{<sdg:Title lang="FR">[^<]*</sdg:Title>}, '<sdg:Title lang="DE">Testnachweis</sdg:Title>')
@@ -1041,7 +1041,7 @@ RSpec.describe 'The preview space' do
     let!(:session) { create(:preview_session, first_request: asking_for_the_waived_type) }
 
     def asking_for_the_waived_type
-      document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/reel/requete.xml').read)
+      document = Nokogiri::XML(Rails.root.join('spec/fixtures/incoming/real/request.xml').read)
       rewrite_body(document) { |body| asking_for_type(body, Fixtures::REAUTHENTICATION_WAIVED_TYPE) }
 
       document.to_xml

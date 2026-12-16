@@ -188,8 +188,8 @@ refuse() {
 
 # Une paire de messages, confrontée à une règle croisée : chaque message est
 # donné par le nom que la règle attend et le spécimen qui le porte —
-# `edm-req=correspondant.requete`. Le document assemblé et son rapport sont
-# gardés sous `paires/`, pour qu'on relise ce que la règle a lu.
+# `edm-req=correspondent.request`. Le document assemblé et son rapport sont
+# gardés sous `pairs/`, pour qu'on relise ce que la règle a lu.
 crossValidate() {
   local rule="$1"
   shift
@@ -200,8 +200,8 @@ crossValidate() {
     name+="${name:+__}${argument#*=}"
   done
 
-  local pair="$messages/paires/$name.$rule"
-  mkdir -p "$messages/paires"
+  local pair="$messages/pairs/$name.$rule"
+  mkdir -p "$messages/pairs"
   python3 -I "$root/scripts/pair_messages.py" "$pair.xml" "${assembled[@]}"
   saxon -s:"$pair.xml" -xsl:"$tools/crossvalidation/$rule.xsl" -o:"$pair.svrl" > /dev/null
 
@@ -223,141 +223,141 @@ againstOwnHeader() {
   esac
 
   for message in "$@"; do
-    crossValidate "ebMS_EDM-$kind" "$header=$message.entete" "$body=$message"
+    crossValidate "ebMS_EDM-$kind" "$header=$message.header" "$body=$message"
   done
 }
 
-validate requete EDM-REQ-C
-validate requete EDM-REQ-S
+validate request EDM-REQ-C
+validate request EDM-REQ-S
 # La même requête, portant une personne morale : R-EDM-REQ-S016 n'admet qu'un
 # sujet, donc rien d'autre ne confronte les règles du slot `LegalPerson`.
-validate requetePersonneMorale EDM-REQ-C
-validate requetePersonneMorale EDM-REQ-S
+validate requestLegalPerson EDM-REQ-C
+validate requestLegalPerson EDM-REQ-S
 # La même requête, portant le slot `EvidenceProviderClassification` que la
 # France écrit quand le Data Service Directory a posé une question à l'usager :
 # une classification `codelist`, puis les trois types que le 3.1.4 publie.
-validate requeteClassification EDM-REQ-C
-validate requeteClassification EDM-REQ-S
-validate requeteTroisClassifications EDM-REQ-C
-validate requeteTroisClassifications EDM-REQ-S
+validate requestClassification EDM-REQ-C
+validate requestClassification EDM-REQ-S
+validate requestThreeClassifications EDM-REQ-C
+validate requestThreeClassifications EDM-REQ-S
 # La même requête, demandant la distribution structurée qu'un portail nomme par
 # `format`, publiée sans modèle de données : un seul `sdg:DistributedAs`, sans
 # `sdg:ConformsTo`.
-validate requeteFormatStructure EDM-REQ-C
-validate requeteFormatStructure EDM-REQ-S
-validate reponse EDM-RESP-C
-validate reponse EDM-RESP-S
+validate requestStructuredFormat EDM-REQ-C
+validate requestStructuredFormat EDM-REQ-S
+validate response EDM-RESP-C
+validate response EDM-RESP-S
 # La même réponse, à propos d'une personne morale : `sdg:IsAbout` étant un
 # `xs:choice`, rien d'autre ne confronte la forme réduite que R-EDM-RESP-S042
 # impose à la branche morale.
-validate reponsePersonneMorale EDM-RESP-C
-validate reponsePersonneMorale EDM-RESP-S
+validate responseLegalPerson EDM-RESP-C
+validate responseLegalPerson EDM-RESP-S
 # Le statut étudiant, servi en JSON : `sdg:Language` dans la distribution,
 # `R-EDM-RESP-C026` la tenant à la liste `LanguageCode`, et le ministère pour
 # émetteur, sous ses deux noms.
-validate reponseStatutEtudiant EDM-RESP-C
-validate reponseStatutEtudiant EDM-RESP-S
+validate responseStudentStatus EDM-RESP-C
+validate responseStudentStatus EDM-RESP-S
 # Le même, servi en attestation PDF : `application/pdf`, la langue, et aucun
 # `ConformsTo` — que `R-EDM-RESP-C050` interdit sans le juger ici en 2.0, son
 # contexte étant l'objet de premier niveau.
-validate reponseStatutEtudiantPdf EDM-RESP-C
-validate reponseStatutEtudiantPdf EDM-RESP-S
-validate reponseDifferee EDM-RESP-C
-validate reponseDifferee EDM-RESP-S
-validate erreur EDM-ERR-C
-validate erreur EDM-ERR-S
-validate erreurRequeteInvalide EDM-ERR-C
-validate erreurRequeteInvalide EDM-ERR-S
-validate erreurCapaciteNonSupportee EDM-ERR-C
-validate erreurCapaciteNonSupportee EDM-ERR-S
-validate erreurExpiration EDM-ERR-C
-validate erreurExpiration EDM-ERR-S
+validate responseStudentStatusPdf EDM-RESP-C
+validate responseStudentStatusPdf EDM-RESP-S
+validate deferredResponse EDM-RESP-C
+validate deferredResponse EDM-RESP-S
+validate error EDM-ERR-C
+validate error EDM-ERR-S
+validate invalidRequestError EDM-ERR-C
+validate invalidRequestError EDM-ERR-S
+validate unsupportedCapabilityError EDM-ERR-C
+validate unsupportedCapabilityError EDM-ERR-S
+validate expirationError EDM-ERR-C
+validate expirationError EDM-ERR-S
 # La seule forme sans `requestId`, que `R-EDM-ERR-C025` n'autorise que sous
 # `rs:InvalidRequestExceptionType` : rien d'autre ne confronte cette règle.
-validate erreurSansIdentifiantDeRequete EDM-ERR-C
-validate erreurSansIdentifiantDeRequete EDM-ERR-S
+validate errorWithoutRequestId EDM-ERR-C
+validate errorWithoutRequestId EDM-ERR-S
 # Les deux messages du chapitre 4.9 que la France émet en fournisseur :
 # l'exception qui envoie l'usager vers son espace de prévisualisation, avec
 # `PreviewDescription` et, en 1.2, `PreviewMethod` ; et la réponse de succès à
 # liste vide, de l'usager qui n'a rien accepté comme de celui à qui aucun
 # document ne correspond, au premier échange ou au second — un seul message,
 # que le même constructeur rend sans justificatif.
-validate erreurPrevisualisationRequise EDM-ERR-C
-validate erreurPrevisualisationRequise EDM-ERR-S
-validate reponseVide EDM-RESP-C
-validate reponseVide EDM-RESP-S
+validate previewRequiredError EDM-ERR-C
+validate previewRequiredError EDM-ERR-S
+validate emptyResponse EDM-RESP-C
+validate emptyResponse EDM-RESP-S
 # Et celui qu'elle émet en requêteur : la seconde requête, qui porte
 # `PreviewLocation` et, en 2.0, `ReturnLocation` — que `R-EDM-REQ-S062` apparie,
 # et dont `C005` et `C120` exigent le `https://`.
-validate requeteSeconde EDM-REQ-C
-validate requeteSeconde EDM-REQ-S
+validate secondRequest EDM-REQ-C
+validate secondRequest EDM-REQ-S
 
 # The ebMS headers fall under a rule of their own, whose contexts are anchored
 # on `//eb:Messaging`: the document `EbmsHeaderBuilder` produces is enough for
 # it, without the SOAP envelope that surrounds it on the wire.
-validate requete.entete EDM-ebMS
-validate requetePersonneMorale.entete EDM-ebMS
-validate reponse.entete EDM-ebMS
-validate reponsePersonneMorale.entete EDM-ebMS
-validate reponseStatutEtudiant.entete EDM-ebMS
-validate reponseStatutEtudiantPdf.entete EDM-ebMS
-validate reponseDifferee.entete EDM-ebMS
-validate erreur.entete EDM-ebMS
-validate erreurRequeteInvalide.entete EDM-ebMS
-validate erreurCapaciteNonSupportee.entete EDM-ebMS
-validate erreurExpiration.entete EDM-ebMS
-validate erreurSansIdentifiantDeRequete.entete EDM-ebMS
-validate erreurPrevisualisationRequise.entete EDM-ebMS
-validate reponseVide.entete EDM-ebMS
-validate requeteSeconde.entete EDM-ebMS
+validate request.header EDM-ebMS
+validate requestLegalPerson.header EDM-ebMS
+validate response.header EDM-ebMS
+validate responseLegalPerson.header EDM-ebMS
+validate responseStudentStatus.header EDM-ebMS
+validate responseStudentStatusPdf.header EDM-ebMS
+validate deferredResponse.header EDM-ebMS
+validate error.header EDM-ebMS
+validate invalidRequestError.header EDM-ebMS
+validate unsupportedCapabilityError.header EDM-ebMS
+validate expirationError.header EDM-ebMS
+validate errorWithoutRequestId.header EDM-ebMS
+validate previewRequiredError.header EDM-ebMS
+validate emptyResponse.header EDM-ebMS
+validate secondRequest.header EDM-ebMS
 
 # ------------------------------------------------------ validation croisée
 # Les messages d'un correspondant, figés sous `spec/fixtures/correspondent/` :
 # jugés d'abord seuls et contre leur en-tête, pour qu'une paire ne fasse jamais
 # imputer à la France ce qu'eux enfreignent.
-validate correspondant.requete EDM-REQ-C
-validate correspondant.requete EDM-REQ-S
-validate correspondant.requete.entete EDM-ebMS
-againstOwnHeader REQ correspondant.requete
-validate correspondant.erreurPrevisualisationRequise EDM-ERR-C
-validate correspondant.erreurPrevisualisationRequise EDM-ERR-S
-validate correspondant.erreurPrevisualisationRequise.entete EDM-ebMS
-againstOwnHeader ERR correspondant.erreurPrevisualisationRequise
+validate correspondent.request EDM-REQ-C
+validate correspondent.request EDM-REQ-S
+validate correspondent.request.header EDM-ebMS
+againstOwnHeader REQ correspondent.request
+validate correspondent.previewRequiredError EDM-ERR-C
+validate correspondent.previewRequiredError EDM-ERR-S
+validate correspondent.previewRequiredError.header EDM-ebMS
+againstOwnHeader ERR correspondent.previewRequiredError
 
 # Chaque corps que la France émet, contre son propre en-tête.
-againstOwnHeader REQ requete requetePersonneMorale requeteClassification requeteTroisClassifications \
-  requeteFormatStructure requeteSeconde requetePremiere
-againstOwnHeader RESP reponse reponsePersonneMorale reponseStatutEtudiant reponseStatutEtudiantPdf reponseDifferee \
-  reponseVide recue.reponse recue.reponseVide recue.reponseDifferee
-againstOwnHeader ERR erreur erreurRequeteInvalide erreurCapaciteNonSupportee erreurExpiration \
-  erreurSansIdentifiantDeRequete erreurPrevisualisationRequise recue.erreur recue.erreurRequeteInvalide \
-  recue.erreurCapaciteNonSupportee recue.erreurExpiration recue.erreurPrevisualisationRequise
+againstOwnHeader REQ request requestLegalPerson requestClassification requestThreeClassifications \
+  requestStructuredFormat secondRequest firstRequest
+againstOwnHeader RESP response responseLegalPerson responseStudentStatus responseStudentStatusPdf deferredResponse \
+  emptyResponse received.response received.emptyResponse received.deferredResponse
+againstOwnHeader ERR error invalidRequestError unsupportedCapabilityError expirationError \
+  errorWithoutRequestId previewRequiredError received.error received.invalidRequestError \
+  received.unsupportedCapabilityError received.expirationError received.previewRequiredError
 
 # Ce que la France répond à la requête d'un correspondant, rendu par le code de
 # la production d'après cette requête : chaque sorte de réponse de justificatif,
 # corps contre corps et en-tête contre en-tête…
-for response in recue.reponse recue.reponseVide recue.reponseDifferee; do
-  crossValidate EDM-REQ_EDM-RESP edm-req=correspondant.requete edm-resp="$response"
-  crossValidate ebMS-REQ_ebMS-RESP evidence_request_header=correspondant.requete.entete \
-    evidence_response_header="$response.entete"
+for response in received.response received.emptyResponse received.deferredResponse; do
+  crossValidate EDM-REQ_EDM-RESP edm-req=correspondent.request edm-resp="$response"
+  crossValidate ebMS-REQ_ebMS-RESP evidence_request_header=correspondent.request.header \
+    evidence_response_header="$response.header"
 done
 # … et chaque sorte de réponse d'erreur qui porte un `requestId`, corps contre
 # corps : aucun jeu de règles ne confronte l'en-tête d'une erreur à celui de la
 # requête refusée.
-for error in recue.erreur recue.erreurRequeteInvalide recue.erreurCapaciteNonSupportee recue.erreurExpiration \
-  recue.erreurPrevisualisationRequise; do
-  crossValidate EDM-REQ_EDM-ERR edm-req=correspondant.requete edm-err="$error"
+for error in received.error received.invalidRequestError received.unsupportedCapabilityError received.expirationError \
+  received.previewRequiredError; do
+  crossValidate EDM-REQ_EDM-ERR edm-req=correspondent.request edm-err="$error"
 done
 
 # La seconde requête d'une prévisualisation, contre la première de la même
 # conversation, puis contre l'erreur `PreviewRequired` du correspondant qui l'a
 # demandée — où elle se nomme `edm-req`, la règle ne connaissant qu'une requête.
-crossValidate EDM-REQ1_EDM-REQ2 edm-req=requetePremiere edm-req2=requeteSeconde
-crossValidate ebMS-REQ1_ebMS-REQ2 evidence_request_header1=requetePremiere.entete \
-  evidence_request_header2=requeteSeconde.entete
-crossValidate EDM-ERR_EDM-REQ2 edm-err=correspondant.erreurPrevisualisationRequise edm-req=requeteSeconde
-crossValidate ebMS-ERR_ebMS-REQ2 evidence_error_response_header=correspondant.erreurPrevisualisationRequise.entete \
-  evidence_request_header=requeteSeconde.entete
+crossValidate EDM-REQ1_EDM-REQ2 edm-req=firstRequest edm-req2=secondRequest
+crossValidate ebMS-REQ1_ebMS-REQ2 evidence_request_header1=firstRequest.header \
+  evidence_request_header2=secondRequest.header
+crossValidate EDM-ERR_EDM-REQ2 edm-err=correspondent.previewRequiredError edm-req=secondRequest
+crossValidate ebMS-ERR_ebMS-REQ2 evidence_error_response_header=correspondent.previewRequiredError.header \
+  evidence_request_header=secondRequest.header
 
 # Les règles FATAL que `EvidenceProvision::RejectMalformedIdentifiers` invoque
 # pour refuser de répondre à une requête dont les identifiants ne sont pas des
@@ -365,7 +365,7 @@ crossValidate ebMS-ERR_ebMS-REQ2 evidence_error_response_header=correspondant.er
 # qu'elle-même. `R-EDM-ebMS-037` n'existe pas en 1.2.5, où l'`ExchangeId` n'est
 # pas une propriété d'en-tête : seule `-017` y mord.
 if [ "$SPECIFICATION_EDM" = 'oots-edm:v1.2' ]; then
-  refuse identifiantsMalformes.entete EDM-ebMS R-EDM-ebMS-017
+  refuse malformedIdentifiers.header EDM-ebMS R-EDM-ebMS-017
 
   # Deux distributions demandées, que `R-EDM-REQ-C032` compte « = 1 or = 0 » à
   # l'étiquette 1.2.5 là où la 2.0.1 compte « > 0 » : la requête que la ligne
@@ -375,9 +375,9 @@ if [ "$SPECIFICATION_EDM" = 'oots-edm:v1.2' ]; then
   # autres n'en demandant qu'une. Pas de contrepartie en 2.0.1, où la même
   # requête est conforme, et pas d'entête : `EDM-REQ-C` est le seul jeu de règles
   # qui la juge.
-  refuse requeteDeuxDistributions EDM-REQ-C R-EDM-REQ-C032
+  refuse requestTwoDistributions EDM-REQ-C R-EDM-REQ-C032
 else
-  refuse identifiantsMalformes.entete EDM-ebMS R-EDM-ebMS-017,R-EDM-ebMS-037
+  refuse malformedIdentifiers.header EDM-ebMS R-EDM-ebMS-017,R-EDM-ebMS-037
 
   # L'entête de la ligne 1.2 confronté à dessein aux règles de la 2.0.1 : deux
   # règles et non une, `R-EDM-ebMS-019` changeant de contexte entre les deux
@@ -385,7 +385,7 @@ else
   # `eb:MessageProperties` en 2.0.1, où elle compte chacun des quatre noms une
   # fois, qu'un entête à deux propriétés enfreint autant que le comptage de
   # `-018`.
-  refuse versionAnterieure.entete EDM-ebMS R-EDM-ebMS-018,R-EDM-ebMS-019
+  refuse earlierVersion.header EDM-ebMS R-EDM-ebMS-018,R-EDM-ebMS-019
 fi
 
 # The combined LCM submission France renders from its declaration, then the
@@ -393,10 +393,10 @@ fi
 # association dangles, and `R-LCM-SUB-S042`, `S073` and `S078` must refuse it,
 # and they alone.
 if [ "$SPECIFICATION_EDM" = 'oots-edm:v2.0' ]; then
-  validate soumissionCombinee LCM-SUB-S
-  validate soumissionCombinee EB-SUB-C
-  validate soumissionCombinee DSD-SUB_RF-C
-  refuse soumissionExigenceManquante LCM-SUB-S R-LCM-SUB-S042,R-LCM-SUB-S073,R-LCM-SUB-S078
+  validate combinedSubmission LCM-SUB-S
+  validate combinedSubmission EB-SUB-C
+  validate combinedSubmission DSD-SUB_RF-C
+  refuse submissionMissingRequirement LCM-SUB-S R-LCM-SUB-S042,R-LCM-SUB-S073,R-LCM-SUB-S078
 fi
 
 # Code 2 for a rule violation, distinct from the 1 any other failure returns

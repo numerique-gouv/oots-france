@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe ErrorResponseParser do
-  subject(:error) { RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')).body }
+  subject(:error) { RetrievedMessageParser.new(real_envelope('objectNotFoundError')).body }
 
   # The code is the invariant of the end-to-end scenario: it can only come from
   # a message the gateway delivered.
@@ -26,7 +26,7 @@ RSpec.describe ErrorResponseParser do
   describe 'an authorisation error carrying a preview location' do
     subject(:error) { RetrievedMessageParser.new(envelope).body }
 
-    let(:envelope) { built_envelope('erreurAutorisationRequise') }
+    let(:envelope) { built_envelope('authorizationRequiredError') }
 
     it 'is recognised as a request for a preview' do
       expect(error).to be_preview_required
@@ -54,7 +54,7 @@ RSpec.describe ErrorResponseParser do
     # ordinary refusal carries none — and reading it must not report the message
     # as malformed, which would drown the warnings that mean it really is.
     it 'names no address, and does not refuse the message, when the slot is absent' do
-      ordinary = RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')).body
+      ordinary = RetrievedMessageParser.new(real_envelope('objectNotFoundError')).body
 
       expect(ordinary.declared_preview_location).to be_nil
       expect(ordinary.preview_location).to be_nil
@@ -126,7 +126,7 @@ RSpec.describe ErrorResponseParser do
   # correspondent obeys, and stumbling on its absence would turn a reportable
   # error into an internal one.
   describe 'an error whose code attribute is missing' do
-    subject(:error) { RetrievedMessageParser.new(built_envelope('erreurSansCode')).body }
+    subject(:error) { RetrievedMessageParser.new(built_envelope('errorWithoutCode')).body }
 
     it 'reads no code rather than failing' do
       expect(error.code).to be_nil
@@ -653,11 +653,11 @@ RSpec.describe ErrorResponseParser do
       expect(broken).not_to include('R-EDM-ERR-S003', 'R-EDM-ERR-S012', 'R-EDM-ERR-S014', 'R-EDM-ERR-S015')
     end
 
-    def report(&) = envelope_with_body('erreurObjetIntrouvable', &).body
+    def report(&) = envelope_with_body('objectNotFoundError', &).body
 
     def rules_broken_by(&) = report(&).violations.map(&:rule)
 
-    def earlier_line_report(&) = earlier_line_envelope('erreurObjetIntrouvable', &).body
+    def earlier_line_report(&) = earlier_line_envelope('objectNotFoundError', &).body
 
     def earlier_line_rules_broken_by(&) = earlier_line_report(&).violations.map(&:rule)
 
@@ -717,7 +717,7 @@ RSpec.describe ErrorResponseParser do
   end
 
   def envelope_with_preview_slots(slots)
-    document = Nokogiri::XML(built_envelope('erreurAutorisationRequise'))
+    document = Nokogiri::XML(built_envelope('authorizationRequiredError'))
     value = document.xpath('//payload/value').first
     body = Base64.decode64(value.text).sub('<rim:Slot name="Timestamp">', "#{slots}<rim:Slot name=\"Timestamp\">")
     value.content = Base64.strict_encode64(body)
@@ -726,7 +726,7 @@ RSpec.describe ErrorResponseParser do
   end
 
   def envelope_with_preview(location)
-    document = Nokogiri::XML(built_envelope('erreurAutorisationRequise'))
+    document = Nokogiri::XML(built_envelope('authorizationRequiredError'))
     value = document.xpath('//payload/value').first
     body = Base64.decode64(value.text).sub(/(<rim:Slot name="PreviewLocation">.*?<rim:Value>)[^<]*/m, "\\1#{location}")
     value.content = Base64.strict_encode64(body)

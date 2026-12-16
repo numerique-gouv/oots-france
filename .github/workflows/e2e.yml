@@ -68,13 +68,13 @@ jobs:
         # The final `exit 1` is necessary: the loop's exit status is the
         # `sleep`'s, and so a success even after three failures.
         run: |
-          for tentative in 1 2 3; do
+          for attempt in 1 2 3; do
             # `docker compose pull` has no timeout of its own: a connection
             # established then silent would make it wait until the job's own
             # ceiling. Bounding it turns a hang into a failure the loop knows how
             # to retry — five minutes, where the pull takes under one normally.
             timeout 300 docker compose pull mysql domibus && exit 0
-            echo "Échec de récupération (tentative $tentative), nouvelle tentative…"
+            echo "Échec de récupération (tentative $attempt), nouvelle tentative…"
             sleep 15
           done
           exit 1
@@ -101,8 +101,8 @@ jobs:
         # later `docker compose run web` rebuild the image, uncached and unseen.
         run: |
           set -o pipefail
-          nom=$(docker compose config --format json | jq -er .services.web.image)
-          echo "nom=$nom" >> "$GITHUB_OUTPUT"
+          name=$(docker compose config --format json | jq -er .services.web.image)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       # Only the `docker-container` driver can export to the `gha` cache.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -125,7 +125,7 @@ jobs:
         with:
           context: .
           load: true
-          tags: ${{ steps.image.outputs.nom }}
+          tags: ${{ steps.image.outputs.name }}
           cache-from: type=gha,scope=e2e-web
           cache-to: type=gha,scope=e2e-web,ignore-error=true
 
@@ -214,16 +214,16 @@ jobs:
         # notification merely queued — so the check is on attempts, not on
         # every row being `SENT`. See docs/domibus_context.md.
         run: |
-          echecs=$(docker compose exec -T domibus sh -c 'test -f logs/domibus.log || exit 2; grep -c -e "Error dispatching message" -e "Error occurred when sending backend message" logs/domibus.log || true')
-          echo "Lignes d'échec de notification dans domibus.log : $echecs"
-          requete() {
+          failures=$(docker compose exec -T domibus sh -c 'test -f logs/domibus.log || exit 2; grep -c -e "Error dispatching message" -e "Error occurred when sending backend message" logs/domibus.log || true')
+          echo "Lignes d'échec de notification dans domibus.log : $failures"
+          request() {
             docker compose exec -T mysql sh -c 'MYSQL_PWD="$(cat /run/secrets/secret-database-mysql)" mysql -N -u "$MYSQL_USER" "$MYSQL_DATABASE" -e "$1"' sh "$1"
           }
-          tentatives=$(requete 'select count(*) from WS_PLUGIN_TB_BACKEND_MSG_LOG where SEND_ATTEMPTS > 0')
-          remises=$(requete "select count(*) from WS_PLUGIN_TB_BACKEND_MSG_LOG where BACKEND_MESSAGE_STATUS = 'SENT'")
-          echo "Notifications ayant échoué au moins une fois : $tentatives ; remises : $remises"
-          requete 'select BACKEND_MESSAGE_TYPE, BACKEND_MESSAGE_STATUS, SEND_ATTEMPTS, count(*) from WS_PLUGIN_TB_BACKEND_MSG_LOG group by 1, 2, 3'
-          [ "$echecs" -eq 0 ] && [ "$tentatives" -eq 0 ] && [ "$remises" -gt 0 ]
+          attempts=$(request 'select count(*) from WS_PLUGIN_TB_BACKEND_MSG_LOG where SEND_ATTEMPTS > 0')
+          deliveries=$(request "select count(*) from WS_PLUGIN_TB_BACKEND_MSG_LOG where BACKEND_MESSAGE_STATUS = 'SENT'")
+          echo "Notifications ayant échoué au moins une fois : $attempts ; remises : $deliveries"
+          request 'select BACKEND_MESSAGE_TYPE, BACKEND_MESSAGE_STATUS, SEND_ATTEMPTS, count(*) from WS_PLUGIN_TB_BACKEND_MSG_LOG group by 1, 2, 3'
+          [ "$failures" -eq 0 ] && [ "$attempts" -eq 0 ] && [ "$deliveries" -gt 0 ]
 
       - name: Diagnostic Domibus en cas d'échec
         if: failure()

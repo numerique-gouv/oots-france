@@ -2,7 +2,7 @@
 # preview: the departure of the demonstration procedure, the identifier France
 # minted on the 1.2 line, or the one the correspondent sent.
 def exchange_of_the_first_request
-  return depart_de_la_requete.exchange_id if @demarche
+  return request_departure.exchange_id if @procedure
   return issued_error.exchange_id if @request_id
 
   @exchange_id
@@ -12,7 +12,7 @@ end
 # one reopened on 2.0.
 def exchange_on_the_record
   exchange_id = @second ? second_answer.exchange_id : exchange_of_the_first_request
-  patiente_jusqu_a('l\'échange soit réglé') do
+  poll_until('l\'échange soit réglé') do
     ServerExchange.where(exchange_id:).where.not(status: [*Exchange::IN_PROGRESS, 'preview_required']).exists?
   end
 
@@ -33,7 +33,7 @@ end
 Alors('le journal de l\'échange contient une seule ligne {string} de détail {string}') do |label, detail|
   event_type = event_type_named(label)
   lines = ServerAuditEvent.where(exchange_id: exchange_of_the_first_request, event_type:)
-  patiente_jusqu_a("le journal porte la ligne « #{label} »") { lines.exists? }
+  poll_until("le journal porte la ligne « #{label} »") { lines.exists? }
 
   expect(lines.pluck(:detail)).to eq([detail])
 end

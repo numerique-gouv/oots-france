@@ -33,17 +33,17 @@ RSpec.describe 'Les enveloppes soumises au plugin WS' do
 
   it 'renders the submission of a request as the reference envelope has it' do
     expect(submission_of(request_body, EbmsAction::EXECUTE_QUERY_REQUEST))
-      .to be_equivalent_xml_to(reference_envelope('requete.soumission'))
+      .to be_equivalent_xml_to(reference_envelope('request.submission'))
   end
 
   {
-    'erreur' => EdmException::OBJECT_NOT_FOUND,
-    'erreurRequeteInvalide' => EdmException::INVALID_REQUEST,
-    'erreurCapaciteNonSupportee' => EdmException::UNSUPPORTED_CAPABILITY,
+    'error' => EdmException::OBJECT_NOT_FOUND,
+    'invalidRequestError' => EdmException::INVALID_REQUEST,
+    'unsupportedCapabilityError' => EdmException::UNSUPPORTED_CAPABILITY,
   }.each do |fixture, exception|
     it "renders the submission of the #{exception.code} response as the reference has it" do
       expect(submission_of(error_body(exception), EbmsAction::EXCEPTION_RESPONSE))
-        .to be_equivalent_xml_to(reference_envelope("#{fixture}.soumission"))
+        .to be_equivalent_xml_to(reference_envelope("#{fixture}.submission"))
     end
   end
 
@@ -57,23 +57,23 @@ RSpec.describe 'Les enveloppes soumises au plugin WS' do
     attachment = Attachment.new(OutgoingEnvelopeBuilder.payload_reference(uuid.next), Base64.strict_encode64(evidence))
 
     expect(submission_of(response_body(attachment), EbmsAction::EXECUTE_QUERY_RESPONSE, attachment:))
-      .to be_equivalent_xml_to(reference_envelope('reponse.soumission'))
+      .to be_equivalent_xml_to(reference_envelope('response.submission'))
   end
 
   describe 'the service requests' do
     it 'lists the pending messages as the reference has it' do
       expect(ListPendingMessagesBuilder.new.render)
-        .to be_equivalent_xml_to(reference_envelope('listeMessagesEnAttente'))
+        .to be_equivalent_xml_to(reference_envelope('pendingMessages'))
     end
 
     it 'filters that listing on a conversation as the reference has it' do
       expect(ListPendingMessagesBuilder.new(conversation_id: CONVERSATION_ID).render)
-        .to be_equivalent_xml_to(reference_envelope('listeMessagesEnAttente.filtree'))
+        .to be_equivalent_xml_to(reference_envelope('pendingMessages.filtered'))
     end
 
     it 'retrieves a message as the reference has it' do
       expect(RetrieveMessageBuilder.new(message_id: '1a2b3c4d-0000-4000-8000-000000009999@oots.eu').render)
-        .to be_equivalent_xml_to(reference_envelope('recuperationMessage'))
+        .to be_equivalent_xml_to(reference_envelope('messageRetrieval'))
     end
   end
 

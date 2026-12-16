@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe SoapFaultParser do
-  let(:refusal) { built_envelope('domibus/soumissionRefusee') }
+  let(:refusal) { built_envelope('domibus/submissionRefused') }
 
   it 'reads the code and the message the plugin gives its refusal' do
     fault = described_class.new(refusal)

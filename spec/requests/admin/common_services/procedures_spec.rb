@@ -155,7 +155,7 @@ RSpec.describe 'Admin::CommonServices::Procedures' do
   # A named refusal is an answer: the directory understood the question and
   # says it holds nothing. The page shows it, with its code.
   context 'when the directory refuses' do
-    let(:answer) { common_services_answer('eb_requirements_vides') }
+    let(:answer) { common_services_answer('eb_requirements_empty') }
 
     it 'renders the refusal as a page, with its code' do
       get admin_common_services_procedures_path

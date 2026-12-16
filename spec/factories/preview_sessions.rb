@@ -7,7 +7,7 @@ FactoryBot.define do
     conversation_id { '5fe50e16-d6b8-4005-b5ec-000000000001' }
     specification { EdmSpecification::V2_0 }
     issued_at { Time.current }
-    first_request { Rails.root.join('spec/fixtures/incoming/reel/requete.xml').read }
+    first_request { Rails.root.join('spec/fixtures/incoming/real/request.xml').read }
     document { Base64.strict_encode64('%PDF-1.4 justificatif vu') }
     evidence_id { '1a2b3c4d-0000-4000-8000-000000000099' }
     evidence_issued_at { Time.current.iso8601(6) }

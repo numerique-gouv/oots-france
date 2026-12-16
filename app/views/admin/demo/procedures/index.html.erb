@@ -32,9 +32,9 @@
               hint: ProcedureComponent.hint(@names[code]),
               href: demo_path(:home, procedure: code),
               dense: true, clickable: true,
-            ) do |carte| %>
+            ) do |card| %>
           <% if (count = @requirements_declared[code]) %>
-            <% carte.with_list do %>
+            <% card.with_list do %>
               <p class="fr-mb-0"><%= t('admin.demo.procedures.index.declared_by_html', count:,
                     country: render(CountryTagComponent.new(code: Declaration::COUNTRY,
                       name: @country_name))) %></p>

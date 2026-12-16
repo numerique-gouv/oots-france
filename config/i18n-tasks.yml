@@ -26,7 +26,7 @@ search:
     - app/templates
   # `Rails/I18nLazyLookup` is off: every key is absolute.
   relative_roots: []
-  # A key written `t("accueil.index.benefits.#{benefit}.title")` counts the keys
+  # A key written `t("home.index.benefits.#{benefit}.title")` counts the keys
   # it can compose as used. Since 1.2, `unused` follows this setting, whose
   # default is `true`, where it used to infer them whatever the setting said
   # (https://github.com/glebm/i18n-tasks/pull/779); `missing` reads the code
@@ -76,7 +76,7 @@ ignore_unused:
   - activemodel.attributes.evidence_requester.id
   - activemodel.attributes.evidence_provider.access_point
   - activemodel.attributes.resolution_filter.{procedure_code,country_code,requirement_id,evidence_type_id}
-  - activemodel.attributes.audit_event_filter.{event_type,exchange_id,conversation_id,country_code,evidence_requester_id,procedure_code,depuis,jusqu_a}
+  - activemodel.attributes.audit_event_filter.{event_type,exchange_id,conversation_id,country_code,evidence_requester_id,procedure_code,from,to}
   - activemodel.attributes.subject_search.{family_name,given_name,date_of_birth,legal_person_identifier}
   - activemodel.attributes.demo/user_identity.{given_name,family_name,birthdate,eidas_identifier,level_of_assurance,gender,place_of_birth,subject,id_token,france_connect}
   - activemodel.errors.models.address.attributes.country.format
@@ -92,7 +92,7 @@ ignore_unused:
   - activemodel.errors.models.evidence_provider_classification.unlabelled_wording
   - activemodel.errors.models.data_service.unlabelled_wording
   - activemodel.errors.models.resolution_filter.{attributes.country_code.format,unreadable}
-  - activemodel.errors.models.audit_event_filter.attributes.{event_type.inclusion,country_code.format,jusqu_a.before_start}
+  - activemodel.errors.models.audit_event_filter.attributes.{event_type.inclusion,country_code.format,to.before_start}
   - activemodel.errors.models.audit_event_filter.unreadable
   - activemodel.errors.models.subject_search.{attributes.date_of_birth.format,unreadable,both_identities}
   - activemodel.errors.models.test_run.{attributes.test_case.format,attributes.run.format,unreadable}

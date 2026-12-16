@@ -23,9 +23,9 @@
         hint: wording.procedure_hint(code),
         href: (admin_common_services_procedure_path(code) if code.present?),
         dense: published, clickable: true,
-      ) do |carte| %>
+      ) do |card| %>
     <% if published %>
-      <% carte.with_list do %>
+      <% card.with_list do %>
         <%= render CountryTagListComponent.new(
               caption: t('admin.common_services.requirements.procedures.declared_by'),
               codes: declared.map(&:country), names: country_names,

@@ -85,20 +85,20 @@ RSpec.describe AuditEventFilter do
       inside = create(:audit_event, occurred_at: Date.new(2026, 8, 10).noon)
       create(:audit_event, occurred_at: Date.new(2026, 8, 20).noon)
 
-      expect(narrowed(depuis: Date.new(2026, 8, 9), jusqu_a: Date.new(2026, 8, 11))).to contain_exactly(inside)
+      expect(narrowed(from: Date.new(2026, 8, 9), to: Date.new(2026, 8, 11))).to contain_exactly(inside)
     end
 
     it 'stays open at the end when only a start is given' do
       later = create(:audit_event, occurred_at: Date.new(2026, 8, 20).noon)
       create(:audit_event, occurred_at: Date.new(2026, 8, 1).noon)
 
-      expect(narrowed(depuis: Date.new(2026, 8, 10))).to contain_exactly(later)
+      expect(narrowed(from: Date.new(2026, 8, 10))).to contain_exactly(later)
     end
 
     it 'refuses a period read the wrong way round' do
-      refused = described_class.new(depuis: Date.new(2026, 8, 10), jusqu_a: Date.new(2026, 8, 1))
+      refused = described_class.new(from: Date.new(2026, 8, 10), to: Date.new(2026, 8, 1))
 
-      expect(refused.tap(&:valid?).errors).to be_of_kind(:jusqu_a, :before_start)
+      expect(refused.tap(&:valid?).errors).to be_of_kind(:to, :before_start)
     end
   end
 
@@ -107,18 +107,18 @@ RSpec.describe AuditEventFilter do
   # would widen the listing instead of narrowing it.
   it 'narrows to nothing on a date it cannot read, and says which criterion' do
     create(:audit_event)
-    refused = submitted(depuis: 'pas-une-date')
+    refused = submitted(from: 'pas-une-date')
 
     expect(refused.apply(AuditEvent.all, 1)).to be_empty
-    expect(refused.errors).to be_of_kind(:depuis, :unreadable)
+    expect(refused.errors).to be_of_kind(:from, :unreadable)
   end
 
   it 'refuses an unreadable end date as it does a start date' do
     create(:audit_event)
-    refused = submitted(jusqu_a: 'pas-une-date')
+    refused = submitted(to: 'pas-une-date')
 
     expect(refused.apply(AuditEvent.all, 1)).to be_empty
-    expect(refused.errors).to be_of_kind(:jusqu_a, :unreadable)
+    expect(refused.errors).to be_of_kind(:to, :unreadable)
   end
 
   # The heading is read before the list: a count standing over an empty listing
@@ -126,7 +126,7 @@ RSpec.describe AuditEventFilter do
   it 'reports no total it cannot stand behind' do
     create(:audit_event)
 
-    expect(submitted(depuis: 'pas-une-date').total(AuditEvent.all)).to eq(0)
+    expect(submitted(from: 'pas-une-date').total(AuditEvent.all)).to eq(0)
   end
 
   describe 'paging' do

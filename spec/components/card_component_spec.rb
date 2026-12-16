@@ -17,8 +17,8 @@ RSpec.describe CardComponent, type: :component do
   # What describes the entry and what hangs off it are not the same thing to
   # read: the second sits below a rule of its own.
   it 'sets what it lists apart from what describes it' do
-    render_inline(described_class.new(title: 'FI')) do |carte|
-      carte.with_list { '<table></table>'.html_safe }
+    render_inline(described_class.new(title: 'FI')) do |card|
+      card.with_list { '<table></table>'.html_safe }
       'Un service'
     end
 

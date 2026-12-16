@@ -1,63 +1,63 @@
-ParameterType(name: 'joueur', regexp: /l'administrateur|le visiteur/, transformer: ->(joueur) { joueur },
+ParameterType(name: 'player', regexp: /l'administrateur|le visiteur/, transformer: ->(player) { player },
   use_for_snippets: false)
 
 Étantdonné('l\'administrateur de démonstration connecté à l\'espace d\'administration') do
-  @navigateur = DemoBrowser.new(procedure_url)
-  @navigateur.sign_in
+  @browser = DemoBrowser.new(procedure_url)
+  @browser.sign_in
 
   # Said here rather than left to fail further on: every following step would
   # otherwise fail on the login page, which names the symptom and not the cause.
-  expect(@navigateur.current_url).not_to include('/admin/session/new'),
-    "Connexion refusée sans ProConnect : #{@navigateur.body}"
+  expect(@browser.current_url).not_to include('/admin/session/new'),
+    "Connexion refusée sans ProConnect : #{@browser.body}"
 end
 
 Quand('l\'administrateur ouvre la démarche de démonstration') do
-  @navigateur.visit('/admin/demo')
+  @browser.visit('/admin/demo')
 end
 
 # The card of one line, chosen from the screen that offers both: every page of
 # the walk after it lives under that line's segment, and the steps below
 # compose their addresses on it.
-Quand('{joueur} choisit la version {string}') do |_joueur, carte|
-  @navigateur.visit(racine_de_la_demarche)
-  @navigateur.choose_card(carte)
-  @ligne = EdmSpecification.from_segment("v#{carte.delete_prefix('OOTS ')}")
+Quand('{player} choisit la version {string}') do |_player, card|
+  @browser.visit(procedure_root)
+  @browser.choose_card(card)
+  @row = EdmSpecification.from_segment("v#{card.delete_prefix('OOTS ')}")
 end
 
 # The entry of one procedure, chosen from the screen that follows the line:
 # every page of the walk after it lives under its code too.
-Quand('{joueur} choisit la démarche {string}') do |_joueur, code|
-  @navigateur.choose_procedure(code)
-  @demarche = code
+Quand('{player} choisit la démarche {string}') do |_player, code|
+  @browser.choose_procedure(code)
+  @procedure = code
 end
 
 Quand('il choisit le bouton du faux FranceConnect+') do
-  @navigateur.start_identification('fake')
+  @browser.start_identification('fake')
 end
 
 Alors('l\'administrateur arrive sur la page de choix du pays') do
-  expect(@navigateur.title).to eq('Choose your country')
+  expect(@browser.title).to eq('Choose your country')
 end
 
 Quand('l\'administrateur choisit le pays {string}') do |code|
-  @navigateur.choose('country', code)
+  @browser.choose('country', code)
 end
 
-Quand('l\'administrateur choisit l\'identité de test {string}') do |cle|
-  @navigateur.choose('identity', cle)
+Quand('l\'administrateur choisit l\'identité de test {string}') do |key|
+  @browser.choose('identity', key)
 end
 
 Quand('l\'administrateur consent à la transmission de ses données') do
-  @navigateur.choose('consent', 'yes')
+  @browser.choose('consent', 'yes')
 end
 
 # The whole flow, for the scenarios that are about what comes after it.
-Quand('{joueur} s\'identifie avec l\'identité de test {string}') do |_joueur, cle|
-  @navigateur.visit(adresse_de_la_demarche)
-  @navigateur.start_identification('fake')
-  @navigateur.choose('country', 'DK')
-  @navigateur.choose('identity', cle)
-  @navigateur.choose('consent', 'yes')
+Quand('{player} s\'identifie avec l\'identité de test {string}') do |_player, key|
+  @browser.visit(procedure_address)
+  @browser.start_identification('fake')
+  @browser.choose('country', 'DK')
+  @browser.choose('identity', key)
+  @browser.choose('consent', 'yes')
 end
 
 ENTERED_IDENTITY_FIELDS = {
@@ -65,90 +65,90 @@ ENTERED_IDENTITY_FIELDS = {
   'identifiant eIDAS' => 'national_part'
 }.freeze
 
-Quand('{joueur} s\'identifie en saisissant cette identité sous le pays {string}:') do |_joueur, code, table|
-  @navigateur.visit(adresse_de_la_demarche)
-  @navigateur.start_identification('fake')
-  @navigateur.choose('country', code)
-  @navigateur.enter_identity(table.rows_hash.transform_keys { |name| ENTERED_IDENTITY_FIELDS.fetch(name) })
-  @navigateur.choose('consent', 'yes')
+Quand('{player} s\'identifie en saisissant cette identité sous le pays {string}:') do |_player, code, table|
+  @browser.visit(procedure_address)
+  @browser.start_identification('fake')
+  @browser.choose('country', code)
+  @browser.enter_identity(table.rows_hash.transform_keys { |name| ENTERED_IDENTITY_FIELDS.fetch(name) })
+  @browser.choose('consent', 'yes')
 end
 
 # The heading is the procedure's, as on the home page: the two are one journey.
-Alors('{joueur} arrive sur la page des justificatifs') do |_joueur|
-  expect(@navigateur.current_url).to end_with(adresse_de_la_demarche('documents'))
-  expect(@navigateur.title).to include(@demarche)
+Alors('{player} arrive sur la page des justificatifs') do |_player|
+  expect(@browser.current_url).to end_with(procedure_address('documents'))
+  expect(@browser.title).to include(@procedure)
 end
 
-Alors('la page affiche {string} : {string}') do |intitule, valeur|
-  expect(@navigateur.rows).to include(intitule => valeur)
+Alors('la page affiche {string} : {string}') do |label, value|
+  expect(@browser.rows).to include(label => value)
 end
 
 # The level wears a badge and no row, being the whole of what the authentication
 # adds to the identity above it.
-Alors('la page affiche le niveau de garantie {string}') do |niveau|
-  expect(@navigateur.badges).to include(niveau)
+Alors('la page affiche le niveau de garantie {string}') do |level|
+  expect(@browser.badges).to include(level)
 end
 
 # CA4: the attributes of the identity are shown, never typed. Scoped to the
 # card that holds them: the page carries a form of its own, the one the button
 # submits.
 Alors('la page affiche l\'identité sans aucun champ de saisie') do
-  card = Nokogiri::HTML(@navigateur.body).css('.identity-card')
+  card = Nokogiri::HTML(@browser.body).css('.identity-card')
   expect(card.css('input:not([type=hidden]), select, textarea')).to be_empty
 end
 
 # The `sub` is a pseudonym of FranceConnect+'s own, per service provider:
 # showing it beside a missing eIDAS identifier would invite taking it for one.
 Alors('la page n\'affiche pas le pseudonyme que FranceConnect+ a donné à l\'usager') do
-  expect(@navigateur.body).not_to match(/\h{64}v1/)
+  expect(@browser.body).not_to match(/\h{64}v1/)
 end
 
 Alors('la page n\'affiche ni le sexe ni le lieu de naissance') do
-  expect(@navigateur.rows.keys).not_to include(
+  expect(@browser.rows.keys).not_to include(
     I18n.t('components.identity_card.attributes.gender'),
     I18n.t('components.identity_card.attributes.place_of_birth'),
   )
 end
 
 Quand('il se déconnecte de l\'espace d\'administration') do
-  @navigateur.sign_out
+  @browser.sign_out
 end
 
 # The button of the identity card, or the one on the line of the trail: both
 # submit to the address of the walk held, and leave the console's session open.
 Quand('il se déconnecte de FranceConnect+') do
-  @navigateur.submit_to(adresse_de_la_demarche('identification'))
+  @browser.submit_to(procedure_address('identification'))
 end
 
-Alors('la ligne du fil d\'Ariane affiche le bouton de déconnexion de FranceConnect+ au nom de {string}') do |nom|
-  button = Nokogiri::HTML(@navigateur.body).at_css('.fr-breadcrumb').ancestors('.fr-grid-row').first&.at_css('form button')
+Alors('la ligne du fil d\'Ariane affiche le bouton de déconnexion de FranceConnect+ au nom de {string}') do |name|
+  button = Nokogiri::HTML(@browser.body).at_css('.fr-breadcrumb').ancestors('.fr-grid-row').first&.at_css('form button')
 
-  expect(button&.text&.squish).to eq(nom)
-  expect(button['aria-label']).to eq(I18n.t('components.demo_breadcrumbs.sign_out', name: nom))
+  expect(button&.text&.squish).to eq(name)
+  expect(button['aria-label']).to eq(I18n.t('components.demo_breadcrumbs.sign_out', name: name))
 end
 
-Alors('FranceConnect+ le ramène sur l\'accueil de la démarche, qui affiche {string}') do |alerte|
-  expect(@navigateur.current_url).to end_with(adresse_de_la_demarche)
-  expect(@navigateur.body).to include(alerte)
+Alors('FranceConnect+ le ramène sur l\'accueil de la démarche, qui affiche {string}') do |alert|
+  expect(@browser.current_url).to end_with(procedure_address)
+  expect(@browser.body).to include(alert)
 end
 
 Alors('FranceConnect+ le ramène sur la page de déconnexion de la démarche') do
-  expect(@navigateur.current_url).to include('/demo/franceconnect/retour_deconnexion')
-  expect(@navigateur.title).to eq(I18n.t('france_connect.logout_callback.title'))
-  expect(@navigateur.body).to include('session FranceConnect+ est close')
+  expect(@browser.current_url).to include('/demo/franceconnect/retour_deconnexion')
+  expect(@browser.title).to eq(I18n.t('france_connect.logout_callback.title'))
+  expect(@browser.body).to include('session FranceConnect+ est close')
 end
 
 Quand('il se reconnecte à l\'espace d\'administration') do
-  @navigateur.sign_in
+  @browser.sign_in
 end
 
 Quand('il ouvre la page des justificatifs de la démarche') do
-  @navigateur.visit(adresse_de_la_demarche('documents'))
+  @browser.visit(procedure_address('documents'))
   live_page_stale!
 end
 
 Alors('l\'administrateur arrive sur l\'écran du choix de la version, sans identité') do
-  expect(@navigateur.current_url).to end_with('/admin/demo')
+  expect(@browser.current_url).to end_with('/admin/demo')
 end
 
 # Requirement 27 of chapter 1 §2. The values come from the real directories, so
@@ -157,16 +157,16 @@ end
 # about to ask, names its provider and its evidence type in the one sentence
 # that stands between the rule and the button, and each value wears the mark of
 # what the directories publish.
-Alors('la page des justificatifs affiche le fournisseur et le type de justificatif de la carte {string}') do |carte|
-  expect(@navigateur.current_url).to end_with(adresse_de_la_demarche('documents'))
+Alors('la page des justificatifs affiche le fournisseur et le type de justificatif de la carte {string}') do |card|
+  expect(@browser.current_url).to end_with(procedure_address('documents'))
   live_documents_page
 
-  nommes = within_live_card(carte) do
-    live_card_document.css('.requirement-card__actions .directory-value').map { |valeur| seen(valeur) }
+  named = within_live_card(card) do
+    live_card_document.css('.requirement-card__actions .directory-value').map { |value| seen(value) }
   end
 
-  expect(nommes.size).to eq(2)
-  expect(nommes).not_to include('')
+  expect(named.size).to eq(2)
+  expect(named).not_to include('')
 end
 
 # Chapter 1 §3.3: this click is where the user says explicitly that the
@@ -175,19 +175,19 @@ end
 # mark is taken before the click and not after: the log is the server's and a
 # previous run leaves its own events in it, so what this scenario opened is what
 # was written past this point.
-Quand('l\'usager confirme la demande de la carte {string}') do |carte|
-  @journal_avant = ServerAuditEvent.maximum(:id).to_i
+Quand('l\'usager confirme la demande de la carte {string}') do |card|
+  @journal_before = ServerAuditEvent.maximum(:id).to_i
   live_documents_page
-  within_live_card(carte) { find('.card-request__button button:not([disabled])', match: :first).click }
+  within_live_card(card) { find('.card-request__button button:not([disabled])', match: :first).click }
 end
 
 # The next document of a combination: its block offers the only button of the
 # card once the one before it is delivered. The mark of the first click stays,
 # so that the log is read for the whole combination.
-Quand('l\'usager demande le document suivant de la carte {string}') do |carte|
-  @depart_de_la_requete = nil
+Quand('l\'usager demande le document suivant de la carte {string}') do |card|
+  @request_departure = nil
   live_documents_page
-  within_live_card(carte) do
+  within_live_card(card) do
     find('.card-request__button button:not([disabled])', match: :first, wait: LiveCardPage::PATIENCE).click
   end
 end
@@ -195,18 +195,18 @@ end
 # Added from the list under the cards of the procedure: the page comes back
 # carrying the new card, whether or not the Evidence Broker ties its
 # requirement to the procedure.
-Quand('l\'usager ajoute la carte {string} à la page des justificatifs') do |carte|
-  @navigateur.add_card(adresse_de_la_demarche('cartes'), carte)
+Quand('l\'usager ajoute la carte {string} à la page des justificatifs') do |card|
+  @browser.add_card(procedure_address('cartes'), card)
   live_page_stale!
 
-  expect(@navigateur.current_url).to include(adresse_de_la_demarche('documents'))
+  expect(@browser.current_url).to include(procedure_address('documents'))
 end
 
 # The list answers with the card alone, which holds the choice until the page
 # is asked for again: the steps that follow click in the same page.
-Quand('l\'usager choisit {string} sur la carte {string}') do |type, carte|
+Quand('l\'usager choisit {string} sur la carte {string}') do |type, card|
   live_documents_page
-  within_live_card(carte) do
+  within_live_card(card) do
     field = find_field(I18n.t('components.card_requirement_card.combination_label'), wait: LiveCardPage::PATIENCE)
     awaiting_the_card_answer(field) { field.find('option', exact_text: type).select_option }
   end
@@ -230,36 +230,36 @@ end
 # The procedure is a registered requester like any other, and the log names it
 # under its own SIRET — C1's, distinct from C4's.
 Alors('le journal des échanges contient le départ de la requête, envoyée par la démarche de démonstration') do
-  depart = depart_de_la_requete
+  departure = request_departure
 
-  expect(depart.evidence_requester_id).to eq(Demo::Entrance::CONSOLE.requester_id)
-  expect(depart.procedure_code).to eq(@demarche)
-  expect(depart.country_code).to eq('FR')
+  expect(departure.evidence_requester_id).to eq(Demo::Entrance::CONSOLE.requester_id)
+  expect(departure.procedure_code).to eq(@procedure)
+  expect(departure.country_code).to eq('FR')
 end
 
 # The beneficiary token went through the contract, was opened, and its content
 # reached the message: the only place the whole chain is visible end to end.
 Alors('cette requête contient l\'identité que FranceConnect+ a donnée à la démarche') do
-  corps = depart_de_la_requete.regrep_body
+  body = request_departure.regrep_body
 
-  expect(corps).to include('Sørensen', 'Freja Marie', '2001-04-17', 'Substantial')
+  expect(body).to include('Sørensen', 'Freja Marie', '2001-04-17', 'Substantial')
 
   # Sur sa forme et non sur sa valeur : le faux FranceConnect+ tire le pseudonyme
   # d'un digest et d'un secret qu'il tire au démarrage, donc une valeur écrite ici
   # ne s'y trouverait jamais, et l'assertion serait vraie quoi qu'il arrive.
-  expect(corps).not_to match(/\h{64}v1/)
+  expect(body).not_to match(/\h{64}v1/)
 end
 
 # `R-EDM-REQ-S010` (FATAL) and chapter 4.5.1 §2.7: the slot is true, and the
 # `IssueDateTime` does not depart from the instant of the confirmation.
 Alors('cette requête déclare que l\'usager a demandé le justificatif') do
-  document = Nokogiri::XML(depart_de_la_requete.regrep_body)
+  document = Nokogiri::XML(request_departure.regrep_body)
   rim = { 'rim' => 'urn:oasis:names:tc:ebxml-regrep:xsd:rim:4.0' }
 
   expect(document.at_xpath('//rim:Slot[@name="ExplicitRequestGiven"]//rim:Value', rim).text).to eq('true')
 
-  emise = Time.zone.parse(document.at_xpath('//rim:Slot[@name="IssueDateTime"]//rim:Value', rim).text)
-  expect(emise).to be_within(1.minute).of(Time.current)
+  sent_at = Time.zone.parse(document.at_xpath('//rim:Slot[@name="IssueDateTime"]//rim:Value', rim).text)
+  expect(sent_at).to be_within(1.minute).of(Time.current)
 end
 
 # The log is written by the server, in a database the scenario does not share,
@@ -268,35 +268,35 @@ end
 # The console's page of the exchange the click opened, which says the line it
 # was conducted in.
 Alors('la fiche de cet échange affiche la démarche {string}') do |code|
-  @navigateur.visit("/admin/journal/exchanges/#{depart_de_la_requete.exchange_id}")
+  @browser.visit("/admin/journal/exchanges/#{request_departure.exchange_id}")
 
   # Under the flag of the country asked, which the row carries before the code.
-  expect(@navigateur.rows.fetch(I18n.t('admin.journal.exchanges.attributes.procedure')).split.last).to eq(code)
+  expect(@browser.rows.fetch(I18n.t('admin.journal.exchanges.attributes.procedure')).split.last).to eq(code)
 end
 
 Alors('la fiche de cet échange affiche la version {string}') do |version|
-  @navigateur.visit("/admin/journal/exchanges/#{depart_de_la_requete.exchange_id}")
+  @browser.visit("/admin/journal/exchanges/#{request_departure.exchange_id}")
 
-  expect(@navigateur.rows).to include(I18n.t('admin.journal.exchanges.attributes.specification') => version)
+  expect(@browser.rows).to include(I18n.t('admin.journal.exchanges.attributes.specification') => version)
 end
 
-Alors('la carte d\'identité de la page des justificatifs affiche l\'identifiant eIDAS {string}') do |identifiant|
-  ligne = Nokogiri::HTML(@navigateur.body).css('.identity-card__eidas').text.squish
+Alors('la carte d\'identité de la page des justificatifs affiche l\'identifiant eIDAS {string}') do |identifier|
+  row = Nokogiri::HTML(@browser.body).css('.identity-card__eidas').text.squish
 
-  expect(ligne).to end_with(identifiant)
+  expect(row).to end_with(identifier)
 end
 
 # The subject is a definition list nested in the row of the event, which
 # `DemoBrowser#rows` does not descend into.
 Alors(
   'la fiche de ce départ au journal des événements affiche l\'identifiant eIDAS {string} dans le sujet du justificatif',
-) do |identifiant|
-  @navigateur.visit("/admin/journal/events/#{depart_de_la_requete.id}")
-  sujet = Nokogiri::HTML(@navigateur.body).css('dl.evidence-subject dt').to_h do |terme|
-    [terme.text.strip, terme.next_element.text.strip]
+) do |identifier|
+  @browser.visit("/admin/journal/events/#{request_departure.id}")
+  subject = Nokogiri::HTML(@browser.body).css('dl.evidence-subject dt').to_h do |term|
+    [term.text.strip, term.next_element.text.strip]
   end
 
-  expect(sujet).to include(I18n.t('components.evidence_subject.fields.eidas_identifier') => identifiant)
+  expect(subject).to include(I18n.t('components.evidence_subject.fields.eidas_identifier') => identifier)
 end
 
 # As the acceptance publishes it under `00`: docs/test_e2e.md records where.
@@ -313,23 +313,23 @@ EVIDENCE_TYPE_CLASSIFICATIONS = {
     'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/FR/11cb64a4-6134-4b0e-aa6b-4a90250924ab',
 }.freeze
 
-Alors('cette requête demande le type de justificatif {string}') do |titre|
-  expect(depart_de_la_requete.evidence_type_id).to eq(EVIDENCE_TYPE_CLASSIFICATIONS.fetch(titre))
+Alors('cette requête demande le type de justificatif {string}') do |title|
+  expect(request_departure.evidence_type_id).to eq(EVIDENCE_TYPE_CLASSIFICATIONS.fetch(title))
 end
 
 # Chapter 4.5.1 §3.5: the distribution the request asked for, read in the
 # message that left, with the place of birth FranceConnect+ gave the procedure.
-Alors('cette requête ne demande que {string}, et porte le lieu de naissance {string}') do |format, lieu|
-  document = Nokogiri::XML(depart_de_la_requete.regrep_body)
+Alors('cette requête ne demande que {string}, et porte le lieu de naissance {string}') do |format, place|
+  document = Nokogiri::XML(request_departure.regrep_body)
   sdg = { 'sdg' => 'http://data.europa.eu/p4s' }
 
   expect(document.xpath('//sdg:DistributedAs/sdg:Format', sdg).map(&:text)).to eq([format])
-  expect(document.at_xpath('//sdg:PlaceOfBirth', sdg)&.text).to eq(lieu)
+  expect(document.at_xpath('//sdg:PlaceOfBirth', sdg)&.text).to eq(place)
 end
 
 # The selector of the header, whose choice a cookie keeps for every page after.
 Quand('l\'administrateur choisit l\'anglais dans l\'en-tête') do
-  @navigateur.visit("/admin/demo?#{ChosenLanguage::PARAMETER}=en")
+  @browser.visit("/admin/demo?#{ChosenLanguage::PARAMETER}=en")
 end
 
 # The callout and not its link: where the correspondent asked for a `POST`, the
@@ -337,43 +337,43 @@ end
 Alors('la page des justificatifs ne présente aucun lien vers l\'espace de prévisualisation') do
   live_documents_page(again: true)
 
-  expect(acces_a_la_previsualisation).to be_empty
+  expect(preview_access).to be_empty
 end
 
 # Waited for as the link is: the correspondent asks for its preview on another
 # connection. One access in the whole page, the card being the only one asked.
 Alors('la page des justificatifs présente un seul lien vers l\'espace de prévisualisation') do
-  patiente_jusqu_a('la page des justificatifs présente le lien vers l\'espace de prévisualisation') do
-    lien_de_depart.present?
+  poll_until('la page des justificatifs présente le lien vers l\'espace de prévisualisation') do
+    start_link.present?
   end
 
-  expect(acces_a_la_previsualisation.size).to eq(1)
+  expect(preview_access.size).to eq(1)
 end
 
 # Each document is one exchange, and its preview a second request under the
 # same exchange (chapter 4.9 §2 step 12): exchanges are what is counted.
-Alors('le journal des échanges contient {int} requête(s) envoyée(s) par la démarche de démonstration pour la carte') do |nombre|
-  depart_de_la_requete
+Alors('le journal des échanges contient {int} requête(s) envoyée(s) par la démarche de démonstration pour la carte') do |count|
+  request_departure
 
-  expect(departs_de_la_demarche.pluck(:exchange_id).uniq.size).to eq(nombre)
+  expect(procedure_departures.pluck(:exchange_id).uniq.size).to eq(count)
 end
 
 # Chapter 4.4 §4.3.2: the `ConversationId` « SHOULD be reused for combined
 # flows ».
 # The card names no `conversationId`, and OOTS-France draws one per request
 # (chapter 4.7 §2.5.1).
-Alors('le journal des échanges contient {int} requête(s) envoyée(s) par la démarche de démonstration pour la carte, chacune sous sa propre conversation, pour les types :') do |nombre, table|
-  departs = departs_de_la_demarche.to_a
+Alors('le journal des échanges contient {int} requête(s) envoyée(s) par la démarche de démonstration pour la carte, chacune sous sa propre conversation, pour les types :') do |count, table|
+  departures = procedure_departures.to_a
 
-  expect(departs.map(&:exchange_id).uniq.size).to eq(nombre)
-  expect(departs.map(&:conversation_id).uniq.size).to eq(nombre)
-  expect(departs.map(&:evidence_type_id).uniq).to eq(table.hashes.map { |row| EVIDENCE_TYPE_CLASSIFICATIONS.fetch(row.fetch('type')) })
+  expect(departures.map(&:exchange_id).uniq.size).to eq(count)
+  expect(departures.map(&:conversation_id).uniq.size).to eq(count)
+  expect(departures.map(&:evidence_type_id).uniq).to eq(table.hashes.map { |row| EVIDENCE_TYPE_CLASSIFICATIONS.fetch(row.fetch('type')) })
 end
 
-Alors('la page des justificatifs affiche {int} fois {string}') do |nombre, texte|
-  attend_sur_la_page_des_justificatifs(texte)
+Alors('la page des justificatifs affiche {int} fois {string}') do |count, text|
+  await_on_the_evidence_page(text)
 
-  expect(live_cards_text.scan(texte).size).to eq(nombre)
+  expect(live_cards_text.scan(text).size).to eq(count)
 end
 
 # Chapter 4.9 §5: the card becomes the departure page once it has confirmed
@@ -386,33 +386,33 @@ end
 # session for the way back.
 Quand('l\'usager suit le lien que la page des justificatifs lui présente vers l\'espace de prévisualisation') do
   live_documents_page
-  patiente_jusqu_a('la page des justificatifs présente le lien vers l\'espace de prévisualisation') do
-    lien_de_depart.present?
+  poll_until('la page des justificatifs présente le lien vers l\'espace de prévisualisation') do
+    start_link.present?
   end
 
-  @lien_de_depart = lien_de_depart
-  @space_browser = @navigateur
-  @navigateur.follow_address(@lien_de_depart)
+  @start_link = start_link
+  @space_browser = @browser
+  @browser.follow_address(@start_link)
 end
 
 # Chapter 4.9 v1.2.3 §5: « Add the return address, in encoded form, as a value
 # of the "returnurl" query parameter », with `returnmethod`.
-Alors('ce lien contient l\'adresse de retour dans {string} et sa méthode dans {string}') do |adresse, methode|
-  query = Rack::Utils.parse_query(URI.parse(@lien_de_depart).query)
+Alors('ce lien contient l\'adresse de retour dans {string} et sa méthode dans {string}') do |address_parameter, method_parameter|
+  query = Rack::Utils.parse_query(URI.parse(@start_link).query)
 
-  expect(query[adresse]).to start_with("#{oots_france_url}/retour/")
-  expect(query[methode]).to eq('GET')
+  expect(query[address_parameter]).to start_with("#{oots_france_url}/retour/")
+  expect(query[method_parameter]).to eq('GET')
 end
 
 # The way back is known once the second request has reached the space, which
 # runs in parallel with the visit (chapter 4.9 §2 step 12): the space is asked
 # again until it sends the user back to the procedure.
 Quand('l\'usager est ramené à sa démarche') do
-  patiente_jusqu_a('l\'espace de prévisualisation ramène l\'usager à sa démarche') do
-    next true if de_retour_sur_la_demarche?
+  poll_until('l\'espace de prévisualisation ramène l\'usager à sa démarche') do
+    next true if back_on_the_procedure?
 
-    @navigateur.follow_address(@lien_de_depart)
-    de_retour_sur_la_demarche?
+    @browser.follow_address(@start_link)
+    back_on_the_procedure?
   end
 end
 
@@ -421,32 +421,32 @@ end
 # once the second request has reached the space, so the address is opened
 # again until it does.
 Quand('l\'usager revient à sa démarche par le bouton de l\'espace de prévisualisation') do
-  patiente_jusqu_a('l\'espace de prévisualisation présente le bouton de retour à la démarche') do
-    next true if bouton_de_retour.present?
+  poll_until('l\'espace de prévisualisation présente le bouton de retour à la démarche') do
+    next true if return_button.present?
 
-    @navigateur.follow_address(@lien_de_depart)
-    bouton_de_retour.present?
+    @browser.follow_address(@start_link)
+    return_button.present?
   end
 
-  @navigateur.follow_address(bouton_de_retour)
+  @browser.follow_address(return_button)
 end
 
-def bouton_de_retour = @navigateur.links('[data-controller=preview-return] a.fr-btn').first
+def return_button = @browser.links('[data-controller=preview-return] a.fr-btn').first
 
 Alors('le journal des échanges contient la seconde requête et la réception d\'une réponse sans justificatif') do
-  depart_de_la_requete
-  patiente_jusqu_a('le journal porte la réponse à la seconde requête') { journal.exists?(event_type: 'response_received') }
+  request_departure
+  poll_until('le journal porte la réponse à la seconde requête') { journal.exists?(event_type: 'response_received') }
 
   expect(journal.where(event_type: 'request_sent').count).to eq(2)
   expect(journal.where(event_type: 'response_received').pluck(:evidence_digest)).to eq([nil])
 end
 
 Alors('l\'usager arrive sur la page des justificatifs, qui reçoit l\'échange et la conversation') do
-  arrivee = URI.parse(@navigateur.current_url)
+  arrival = URI.parse(@browser.current_url)
 
-  expect(arrivee.path).to eq(adresse_de_la_demarche('documents'))
-  expect(Rack::Utils.parse_query(arrivee.query))
-    .to include('exchange' => depart_de_la_requete.exchange_id, 'conversation' => be_present)
+  expect(arrival.path).to eq(procedure_address('documents'))
+  expect(Rack::Utils.parse_query(arrival.query))
+    .to include('exchange' => request_departure.exchange_id, 'conversation' => be_present)
 end
 
 # The document comes back on another connection. The cards read the state
@@ -455,21 +455,21 @@ end
 # exchange from the page only once the token route has registered it, a few
 # seconds after the click. Reopening it at each turn would catch every card
 # still resuming.
-Alors('la page des justificatifs affiche {string}') do |texte|
-  attend_sur_la_page_des_justificatifs(texte)
+Alors('la page des justificatifs affiche {string}') do |text|
+  await_on_the_evidence_page(text)
 end
 
 Alors('la page des justificatifs affiche qu\'aucun document n\'a été envoyé à la démarche') do
-  attend_sur_la_page_des_justificatifs(I18n.t('components.card_request_zone.declined_title'))
+  await_on_the_evidence_page(I18n.t('components.card_request_zone.declined_title'))
 end
 
 RELOAD_EVERY = 15
 
-def attend_sur_la_page_des_justificatifs(texte)
+def await_on_the_evidence_page(text)
   reloaded_at = Time.current
   live_documents_page
-  patiente_jusqu_a("la page des justificatifs affiche « #{texte} »") do
-    next true if live_cards_text.include?(texte)
+  poll_until("la page des justificatifs affiche « #{text} »") do
+    next true if live_cards_text.include?(text)
 
     if Time.current - reloaded_at > RELOAD_EVERY
       reloaded_at = Time.current
@@ -481,48 +481,48 @@ end
 
 # The way to the preview space a card presents: a link, or a form where the
 # correspondent asked for a `POST`.
-def acces_a_la_previsualisation
+def preview_access
   live_frames.flat_map do |frame|
     within_frame(frame) { live_card_document.css('.card-request__preview a, .card-request__preview form').to_a }
   end
 end
 
-def lien_de_depart = acces_a_la_previsualisation.find { |acces| acces.matches?('a.fr-btn') }&.[]('href')
+def start_link = preview_access.find { |access| access.matches?('a.fr-btn') }&.[]('href')
 
-def de_retour_sur_la_demarche? = URI.parse(@navigateur.current_url).path == adresse_de_la_demarche('documents')
+def back_on_the_procedure? = URI.parse(@browser.current_url).path == procedure_address('documents')
 
 # An address of the walk, under the segments of the line and the procedure the
 # scenario chose.
-def adresse_de_la_demarche(page = nil)
-  raise 'Aucune version choisie : le pas « choisit la version » précède celui-ci.' if @ligne.nil?
-  raise 'Aucune démarche choisie : le pas « choisit la démarche » précède celui-ci.' if @demarche.nil?
+def procedure_address(page = nil)
+  raise 'Aucune version choisie : le pas « choisit la version » précède celui-ci.' if @row.nil?
+  raise 'Aucune démarche choisie : le pas « choisit la démarche » précède celui-ci.' if @procedure.nil?
 
-  [racine_de_la_demarche, @ligne.segment, @demarche, page].compact.join('/')
+  [procedure_root, @row.segment, @procedure, page].compact.join('/')
 end
 
 # The entrance the scenario walks: the console's unless the scenario began as
 # a visitor of the public site.
-def racine_de_la_demarche = @racine || '/admin/demo'
+def procedure_root = @root || '/admin/demo'
 
-def requeteur_de_la_demarche = (@racine ? Demo::Entrance::PUBLIC : Demo::Entrance::CONSOLE).requester_id
+def procedure_requester = (@root ? Demo::Entrance::PUBLIC : Demo::Entrance::CONSOLE).requester_id
 
 # The departure this scenario opened, found by the requester it was sent under
 # rather than by an identifier read off a screen: the procedure keeps its
 # exchange in its own register, which no route publishes, and the log is where
 # the scenario can see it.
-def depart_de_la_requete
-  @depart_de_la_requete ||= begin
-    patiente_jusqu_a('le journal porte le départ de la requête de la démarche de démonstration') do
-      departs_de_la_demarche.exists?
+def request_departure
+  @request_departure ||= begin
+    poll_until('le journal porte le départ de la requête de la démarche de démonstration') do
+      procedure_departures.exists?
     end
 
-    departs_de_la_demarche.last.tap { |depart| @exchange_id = depart.exchange_id }
+    procedure_departures.last.tap { |departure| @exchange_id = departure.exchange_id }
   end
 end
 
-def departs_de_la_demarche
+def procedure_departures
   ServerAuditEvent
-    .where(event_type: 'request_sent', evidence_requester_id: requeteur_de_la_demarche)
-    .where(id: (@journal_avant.to_i + 1)..)
+    .where(event_type: 'request_sent', evidence_requester_id: procedure_requester)
+    .where(id: (@journal_before.to_i + 1)..)
     .order(:id)
 end

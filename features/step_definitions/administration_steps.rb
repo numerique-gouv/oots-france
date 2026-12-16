@@ -82,7 +82,7 @@ Alors('la page offre les tuiles {string}') do |tiles|
   expect(page.all('.fr-tile__title').map { |tile| tile.text.strip }).to eq(tiles.split(' et '))
 end
 
-HEADER_ENTRIES = %w[directories journal jobs demo].map { |entry| I18n.t("layouts.entete.#{entry}") }.freeze
+HEADER_ENTRIES = %w[directories journal jobs demo].map { |entry| I18n.t("layouts.header.#{entry}") }.freeze
 
 Alors("l'en-tête offre les liens {string} seulement") do |links|
   offered = links.split(/, | et /)
@@ -130,15 +130,15 @@ end
 end
 
 Étantdonné('un échange délivré avec la Finlande') do
-  echange = create(:exchange, :delivered, country_code: COUNTRIES.fetch('finlandais'))
-  create(:audit_event, event_type: 'evidence_delivered', exchange_id: echange.exchange_id,
-    conversation_id: echange.conversation_id)
+  exchange = create(:exchange, :delivered, country_code: COUNTRIES.fetch('finlandais'))
+  create(:audit_event, event_type: 'evidence_delivered', exchange_id: exchange.exchange_id,
+    conversation_id: exchange.conversation_id)
 end
 
 Étantdonné("un échange en échec avec l'Allemagne") do
-  echange = create(:exchange, :failed, country_code: COUNTRIES.fetch('allemand'))
-  create(:audit_event, event_type: 'error_received', exchange_id: echange.exchange_id,
-    conversation_id: echange.conversation_id)
+  exchange = create(:exchange, :failed, country_code: COUNTRIES.fetch('allemand'))
+  create(:audit_event, event_type: 'error_received', exchange_id: exchange.exchange_id,
+    conversation_id: exchange.conversation_id)
 end
 
 # Ouverte depuis le menu, et non par son adresse : c'est l'entrée elle-même que
@@ -147,25 +147,25 @@ Quand("l'administrateur suit l'entrée « Démo » du menu") do
   stub_code_list
   stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_t1_fr')
   visit admin_root_path
-  click_link I18n.t('layouts.entete.demo')
+  click_link I18n.t('layouts.header.demo')
 end
 
 # The screen the line is chosen on, in the order France prefers them.
-Alors("l'écran du choix de la version affiche les cartes {string} puis {string}") do |premiere, seconde|
+Alors("l'écran du choix de la version affiche les cartes {string} puis {string}") do |first, second|
   expect(page).to have_current_path(admin_demo_root_path)
-  expect(page.all('.fr-card__title').map { |titre| titre.text.strip }).to eq([premiere, seconde])
+  expect(page.all('.fr-card__title').map { |title| title.text.strip }).to eq([first, second])
 end
 
-Quand("l'administrateur choisit la carte {string} de l'écran du choix de la version") do |carte|
-  click_link carte
+Quand("l'administrateur choisit la carte {string} de l'écran du choix de la version") do |card|
+  click_link card
 end
 
 # The screen the procedure is chosen on, every code a request may name, in the
 # order of the list, then the system check.
-Alors("l'écran du choix de la démarche affiche {string} en premier et {string} en dernier") do |premiere, derniere|
+Alors("l'écran du choix de la démarche affiche {string} en premier et {string} en dernier") do |first, last|
   expect(page).to have_current_path(admin_demo_procedures_path(version: 'v2.0'))
   codes = page.all('#liste-demarches .fr-card__title').map { |title| title.text.strip.split(' — ').first }
-  expect(codes.values_at(0, -1)).to eq([premiere, derniere])
+  expect(codes.values_at(0, -1)).to eq([first, last])
 end
 
 Quand("l'administrateur choisit {string} sur l'écran du choix de la démarche") do |code|
@@ -205,7 +205,7 @@ end
 
 Quand("il filtre sur l'échange {word}") do |nationality|
   fill_in I18n.t('admin.journal.attributes.exchange_id'), with: exchange_named(nationality).exchange_id
-  click_button I18n.t('admin.journal.filtre.submit')
+  click_button I18n.t('admin.journal.filter.submit')
 end
 
 # The listing abbreviates both identifiers — two UUIDs a row would leave no
@@ -322,9 +322,9 @@ Alors('la fiche affiche le sens {string}') do |direction|
 end
 
 Alors('le refus ne nomme ni échange ni conversation') do
-  ligne = find('tbody tr', text: @exchange)
+  row = find('tbody tr', text: @exchange)
 
-  expect(ligne).to have_text('—')
+  expect(row).to have_text('—')
 end
 
 # Chapter 4.4 has one conversation cover the exchanges of a single user's
@@ -332,11 +332,11 @@ end
 # own any more.
 Étantdonné("deux échanges d'un même usager") do
   @conversation = '5fe50e16-d6b8-4005-b5ec-0ab097f34448'
-  @echanges = Array.new(2) do
-    echange = create(:exchange, :delivered, conversation_id: @conversation)
-    create(:audit_event, event_type: 'request_sent', exchange_id: echange.exchange_id,
+  @exchanges = Array.new(2) do
+    exchange = create(:exchange, :delivered, conversation_id: @conversation)
+    create(:audit_event, event_type: 'request_sent', exchange_id: exchange.exchange_id,
       conversation_id: @conversation)
-    echange
+    exchange
   end
 end
 
@@ -345,9 +345,9 @@ Quand("l'administrateur ouvre la fiche de cette conversation") do
 end
 
 Alors('la fiche affiche les deux échanges, chacun avec ses événements') do
-  @echanges.each { |echange| expect(page).to have_text(echange.exchange_id) }
+  @exchanges.each { |exchange| expect(page).to have_text(exchange.exchange_id) }
 
-  expect(page).to have_table(count: @echanges.size)
+  expect(page).to have_table(count: @exchanges.size)
 end
 
 Quand("l'administrateur ouvre la fiche de cet échange") do

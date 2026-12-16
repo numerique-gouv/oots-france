@@ -19,7 +19,7 @@ RSpec.describe EbmsHeaderBuilder do
   end
 
   it 'renders the header as the reference message has it' do
-    expect(header).to be_equivalent_xml_to(reference_header('requete'))
+    expect(header).to be_equivalent_xml_to(reference_header('request'))
   end
 
   # R-EDM-ebMS-018: exactly four, and R-EDM-ebMS-019 names them. A fifth —
@@ -105,9 +105,9 @@ RSpec.describe EbmsHeaderBuilder do
   # explicit because a generator starting at 0 hands the header the very value
   # the payload already carries, and the two then look like one identifier.
   def sequential_uuids
-    compteur = 0
+    counter = 0
     instance_double(UuidGenerator).tap do |generator|
-      allow(generator).to receive(:next) { format('1a2b3c4d-0000-4000-8000-%012d', compteur += 1) }
+      allow(generator).to receive(:next) { format('1a2b3c4d-0000-4000-8000-%012d', counter += 1) }
     end
   end
   # RG6 of OOTS-200. `R-EDM-ebMS-018` counts exactly two properties in 1.2.5

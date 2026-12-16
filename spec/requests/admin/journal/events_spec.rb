@@ -68,9 +68,9 @@ RSpec.describe 'Admin::Journal::Events' do
 
       # The listing abbreviates the identifiers, so the row is found by the whole
       # one the link carries in its title rather than by its text.
-      ligne = response.parsed_body.css('tbody tr').find { |row| row.to_html.include?('sans-rien') }
+      row = response.parsed_body.css('tbody tr').find { |row| row.to_html.include?('sans-rien') }
 
-      expect(ligne.text).not_to include(CountryTagComponent.flag(Declaration::COUNTRY))
+      expect(row.text).not_to include(CountryTagComponent.flag(Declaration::COUNTRY))
     end
 
     # The `title` carries the whole identifier whether the label is abbreviated
@@ -81,8 +81,8 @@ RSpec.describe 'Admin::Journal::Events' do
 
       get admin_journal_root_path
 
-      montre = response.parsed_body.css("[title='#{event.exchange_id}']").first
-      expect(montre.text.strip).to eq('…3a1b01')
+      shown = response.parsed_body.css("[title='#{event.exchange_id}']").first
+      expect(shown.text.strip).to eq('…3a1b01')
     end
 
     # The conversation page is built from the exchanges naming it and answers 404
@@ -182,16 +182,16 @@ RSpec.describe 'Admin::Journal::Events' do
   end
 
   it 'writes under the end of a period read the wrong way round that it is so' do
-    get admin_journal_root_path(depuis: '2026-08-10', jusqu_a: '2026-08-01')
+    get admin_journal_root_path(from: '2026-08-10', to: '2026-08-01')
 
-    expect_field_in_error(response.parsed_body, 'jusqu_a')
+    expect_field_in_error(response.parsed_body, 'to')
   end
 
   it 'names on screen a period read the wrong way round' do
-    get admin_journal_root_path(depuis: '2026-08-10', jusqu_a: '2026-08-01')
+    get admin_journal_root_path(from: '2026-08-10', to: '2026-08-01')
 
     expect(response.body).to include(CGI.escapeHTML(
-      I18n.t('activemodel.errors.models.audit_event_filter.attributes.jusqu_a.before_start'),
+      I18n.t('activemodel.errors.models.audit_event_filter.attributes.to.before_start'),
     ))
   end
 
@@ -237,8 +237,8 @@ RSpec.describe 'Admin::Journal::Events' do
 
       get admin_journal_event_path(event)
 
-      montre = response.parsed_body.css("[title='#{event.exchange_id}']").first
-      expect(montre.text.strip).to eq(event.exchange_id)
+      shown = response.parsed_body.css("[title='#{event.exchange_id}']").first
+      expect(shown.text.strip).to eq(event.exchange_id)
     end
 
     # Glossed, as the exchange's own page glosses it: a bare `EDM:ERR:0004` says
@@ -344,12 +344,12 @@ RSpec.describe 'Admin::Journal::Events' do
     # archives, it does not vet — so the page is the last place the scheme is
     # looked at before a browser follows it.
     it 'opens the preview space a correspondent asked the user to be sent to' do
-      espace = 'https://previsualisation.example.si/espace?jeton=abc'
-      event = create(:audit_event, event_type: 'error_received', preview_location: espace)
+      preview_space = 'https://previsualisation.example.si/espace?jeton=abc'
+      event = create(:audit_event, event_type: 'error_received', preview_location: preview_space)
 
       get admin_journal_event_path(event)
 
-      expect(response.parsed_body.at_css("a[href='#{espace}']")).to be_present
+      expect(response.parsed_body.at_css("a[href='#{preview_space}']")).to be_present
     end
 
     # The one the column exists to keep: a foreign correspondent chose it, and

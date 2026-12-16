@@ -2,14 +2,14 @@ require 'rails_helper'
 
 # The exchange log of chapter 4.8, exercised on the envelopes a real Domibus
 # produced: what it records has to survive whatever a correspondent sends, and
-# `incoming/reel/` is the only corpus that proves that.
+# `incoming/real/` is the only corpus that proves that.
 RSpec.describe AuditTrail do
   subject(:audit_trail) { described_class.new }
 
   def journalled = AuditEvent.order(:id).last
 
   describe 'a request another member state addressed to France' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('requete')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('request')) }
 
     before { audit_trail.message_received(message:, message_id: 'message-passerelle') }
 
@@ -44,7 +44,7 @@ RSpec.describe AuditTrail do
     # padded with blanks is conformant — and what the journal keeps of it is the
     # canonical form, out of which the key composes itself.
     it 'records the normalised date of birth of a subject that arrived padded' do
-      padded = envelope_with_body('requete') do |body|
+      padded = envelope_with_body('request') do |body|
         body.sub(%r{<sdg:DateOfBirth>.*?</sdg:DateOfBirth>}m, "<sdg:DateOfBirth>\n  1978-09-09\n</sdg:DateOfBirth>")
       end
       audit_trail.message_received(message: padded, message_id: 'un-autre')
@@ -58,7 +58,7 @@ RSpec.describe AuditTrail do
     # Both forms, because a reader that folded either way would still pass one.
     %w[es/at/02635542Y ES/AT/02635542Y].each do |identifier|
       it "records the eIDAS identifier #{identifier} just as it arrived" do
-        identified = envelope_with_body('requete') do |body|
+        identified = envelope_with_body('request') do |body|
           body.sub('<sdg:FamilyName>',
             %(<sdg:Identifier schemeID="eidas">#{identifier}</sdg:Identifier><sdg:FamilyName>))
         end
@@ -71,7 +71,7 @@ RSpec.describe AuditTrail do
     # Two member states spell a name in two cases and mean one person; the key
     # is what an auditor asks « what circulated about this person » with.
     it 'folds the case, so one person yields one key' do
-      shouting = envelope_with_body('requete') { |body| body.sub('Dupont', 'DUPONT') }
+      shouting = envelope_with_body('request') { |body| body.sub('Dupont', 'DUPONT') }
       audit_trail.message_received(message: shouting, message_id: 'un-autre')
 
       expect(journalled.evidence_subject_key).to eq('dupont|sophie|1965-11-25')
@@ -126,7 +126,7 @@ RSpec.describe AuditTrail do
   end
 
   describe 'an answer carrying evidence' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('reponseAvecPieceJointe')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('responseWithAttachment')) }
 
     before { audit_trail.message_received(message:, message_id: 'message-passerelle') }
 
@@ -210,7 +210,7 @@ RSpec.describe AuditTrail do
     # inconsistency says the message is invalid whole, so it precedes the rules
     # of chapter 4.6 it explains. Inverted, no other example would redden.
     it 'puts the inconsistency before the rule of chapter 4.6 it explains' do
-      both = envelope_with_body('reponseAvecPieceJointe') do |body|
+      both = envelope_with_body('responseWithAttachment') do |body|
         body.sub(EdmSpecification::V2_0.identifier, EdmSpecification::V1_2.identifier)
           .sub(%r{<rim:Slot name="IssueDateTime">.*?</rim:Slot>}m, '')
       end
@@ -225,7 +225,7 @@ RSpec.describe AuditTrail do
     # rule is what counts it, and naming the chapter beside it would report one
     # drift twice.
     it 'names the rule counting an absent slot, and no inconsistency' do
-      without_slot = envelope_without_specification_slot('reponseAvecPieceJointe')
+      without_slot = envelope_without_specification_slot('responseWithAttachment')
 
       audit_trail.message_received(message: without_slot, message_id: 'une-autre')
 
@@ -233,7 +233,7 @@ RSpec.describe AuditTrail do
       expect(journalled.detail).not_to include('TDD 4.7')
     end
 
-    def inconsistent_response = envelope_announcing_two_specifications('reponseAvecPieceJointe')
+    def inconsistent_response = envelope_announcing_two_specifications('responseWithAttachment')
 
     # Every one, not the first: the journal keeps one row per arrival, so a
     # composition stopping at one violation would hide the rest for good.
@@ -241,7 +241,7 @@ RSpec.describe AuditTrail do
     # above needs them to: the rule of chapter 4.6 comes from the slot being out
     # of step with the *exchange*, which is what that rule judges.
     it 'names every rule the response broke, and not only the first' do
-      broken = envelope_with_body('reponseAvecPieceJointe') do |body|
+      broken = envelope_with_body('responseWithAttachment') do |body|
         body.sub(%r{<rim:Slot name="IssueDateTime">.*?</rim:Slot>}m, '')
       end
 
@@ -298,12 +298,12 @@ RSpec.describe AuditTrail do
   # provider says it matched. The journal keeps both rather than reconciling
   # them — the gap is the thing an auditor came for.
   describe 'an answer naming a subject the request did not' do
-    let(:asked) { RetrievedMessageParser.new(real_envelope('requete')) }
+    let(:asked) { RetrievedMessageParser.new(real_envelope('request')) }
 
     # The captured request and the captured response belong to one exchange, and
     # name the same person: the divergence has to be put there.
     let(:matched) do
-      envelope_with_body('reponseAvecPieceJointe') do |body|
+      envelope_with_body('responseWithAttachment') do |body|
         body.sub('<sdg:GivenName>Sophie</sdg:GivenName>', '<sdg:GivenName>Sofia</sdg:GivenName>')
       end
     end
@@ -352,7 +352,7 @@ RSpec.describe AuditTrail do
   # exchange would otherwise die over a column only the journal reads.
   describe 'an answer naming a subject short of a field' do
     let(:message) do
-      envelope_with_body('reponseAvecPieceJointe') { |body| body.sub(%r{<sdg:GivenName>.*?</sdg:GivenName>}, '') }
+      envelope_with_body('responseWithAttachment') { |body| body.sub(%r{<sdg:GivenName>.*?</sdg:GivenName>}, '') }
     end
 
     before { audit_trail.message_received(message:, message_id: 'message-passerelle') }
@@ -373,14 +373,14 @@ RSpec.describe AuditTrail do
     end
 
     it 'records the request received, with its whole subject and no key' do
-      audit_trail.message_received(message: named_at_length('requete'), message_id: 'la-requete')
+      audit_trail.message_received(message: named_at_length('request'), message_id: 'la-requete')
 
       expect(journalled).to have_attributes(event_type: 'request_received', evidence_subject_key: nil)
       expect(journalled.described_subject['family_name']).to eq(family_name)
     end
 
     it 'records the response received, with its whole subject and no key' do
-      audit_trail.message_received(message: named_at_length('reponseAvecPieceJointe'), message_id: 'la-reponse')
+      audit_trail.message_received(message: named_at_length('responseWithAttachment'), message_id: 'la-reponse')
 
       expect(journalled).to have_attributes(event_type: 'response_received', evidence_subject_key: nil)
       expect(journalled.described_subject['family_name']).to eq(family_name)
@@ -398,13 +398,13 @@ RSpec.describe AuditTrail do
     end
 
     it 'records the response received, with its whole requestId' do
-      audit_trail.message_received(message: answering_at_length('reponseAvecPieceJointe'), message_id: 'la-reponse')
+      audit_trail.message_received(message: answering_at_length('responseWithAttachment'), message_id: 'la-reponse')
 
       expect(journalled).to have_attributes(event_type: 'response_received', request_id:)
     end
 
     it 'records the error response received, with its whole requestId' do
-      audit_trail.message_received(message: answering_at_length('erreurObjetIntrouvable'), message_id: 'l-erreur')
+      audit_trail.message_received(message: answering_at_length('objectNotFoundError'), message_id: 'l-erreur')
 
       expect(journalled).to have_attributes(event_type: 'error_received', request_id:)
     end
@@ -413,7 +413,7 @@ RSpec.describe AuditTrail do
     # makes the parser refuse any identifier but a UUID: no correspondent can
     # put an unindexable value in the column through a request.
     it 'records a request under an identifier of that length with no request_id' do
-      long = envelope_with_body('requete') { |body| body.sub(/id="urn:uuid:[^"]*"/, %(id="#{request_id}")) }
+      long = envelope_with_body('request') { |body| body.sub(/id="urn:uuid:[^"]*"/, %(id="#{request_id}")) }
 
       audit_trail.message_received(message: long, message_id: 'la-requete')
 
@@ -427,7 +427,7 @@ RSpec.describe AuditTrail do
   # a provider, so the absence is recorded and the exchange goes on.
   describe 'an answer that names no subject' do
     let(:message) do
-      envelope_with_body('reponseAvecPieceJointe') { |body| body.sub(%r{<sdg:IsAbout>.*?</sdg:IsAbout>}m, '') }
+      envelope_with_body('responseWithAttachment') { |body| body.sub(%r{<sdg:IsAbout>.*?</sdg:IsAbout>}m, '') }
     end
 
     it 'writes the line with both columns empty, and warns of no unreadable field' do
@@ -446,7 +446,7 @@ RSpec.describe AuditTrail do
   # neither evidence metadata nor a PDF payload, and `readable` is what keeps
   # both absences from costing the line itself.
   describe 'an answer announcing the evidence for later' do
-    let(:message) { RetrievedMessageParser.new(built_envelope('reponseDifferee')) }
+    let(:message) { RetrievedMessageParser.new(built_envelope('deferredResponse')) }
 
     before { audit_trail.message_received(message:, message_id: 'message-passerelle') }
 
@@ -530,7 +530,7 @@ RSpec.describe AuditTrail do
   end
 
   describe 'an answer that refuses' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('erreurObjetIntrouvable')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('objectNotFoundError')) }
 
     before { audit_trail.message_received(message:, message_id: 'message-passerelle') }
 
@@ -594,7 +594,7 @@ RSpec.describe AuditTrail do
         .to start_with('Object not found').and include('TDD 4.7 §2.6.2', 'oots-edm:v2.0', 'oots-edm:v1.2')
     end
 
-    def inconsistent_refusal = envelope_announcing_two_specifications('erreurObjetIntrouvable')
+    def inconsistent_refusal = envelope_announcing_two_specifications('objectNotFoundError')
 
     # A report nothing can be made of is journalled all the same, and with the
     # rule that says why: `IncomingMessage::Process` records the arrival before
@@ -607,13 +607,13 @@ RSpec.describe AuditTrail do
     end
 
     def doubled_specification
-      envelope_with_body('erreurObjetIntrouvable') do |body|
+      envelope_with_body('objectNotFoundError') do |body|
         body.sub(%r{<rim:Slot name="SpecificationIdentifier">.*?</rim:Slot>}m) { |found| found * 2 }
       end
     end
 
     def misrooted_refusal
-      envelope_with_body('erreurObjetIntrouvable') { |body| body.gsub('query:QueryResponse', 'query:QueryRequest') }
+      envelope_with_body('objectNotFoundError') { |body| body.gsub('query:QueryResponse', 'query:QueryRequest') }
     end
   end
 
@@ -623,7 +623,7 @@ RSpec.describe AuditTrail do
   # of complex flows beside `ExchangeId` », being reused by the request that
   # follows.
   describe 'an answer asking for a preview' do
-    let(:message) { RetrievedMessageParser.new(built_envelope('erreurAutorisationRequise')) }
+    let(:message) { RetrievedMessageParser.new(built_envelope('authorizationRequiredError')) }
 
     before { audit_trail.message_received(message:, message_id: 'message-passerelle') }
 
@@ -654,7 +654,7 @@ RSpec.describe AuditTrail do
   # A request whose ER agent is missing: readable enough to say what was asked,
   # not enough to say who asked. What was read must survive what was not.
   describe 'a request one field of which cannot be read' do
-    let(:message) { envelope_with_body('requete') { |body| body.sub('>ER<', '>IP<') } }
+    let(:message) { envelope_with_body('request') { |body| body.sub('>ER<', '>IP<') } }
 
     it 'keeps the fields it did read' do
       audit_trail.message_received(message:, message_id: 'message-passerelle')
@@ -679,7 +679,7 @@ RSpec.describe AuditTrail do
   # therefore survive it — an arrival nobody recorded is what article 17
   # forbids, and the identifier is the only field that cannot be kept.
   describe 'a request whose own identifier is not a UUID' do
-    let(:message) { envelope_with_body('requete') { |body| body.sub(/id="urn:uuid:[^"]*"/, 'id="pas-un-uuid"') } }
+    let(:message) { envelope_with_body('request') { |body| body.sub(/id="urn:uuid:[^"]*"/, 'id="pas-un-uuid"') } }
 
     it 'records the arrival, keeping every field but the one it could not read' do
       audit_trail.message_received(message:, message_id: 'message-passerelle')
@@ -706,7 +706,7 @@ RSpec.describe AuditTrail do
   # Article 17 asks for the errors as much as the exchanges: a message too
   # malformed to answer is exactly the one an operator will come looking for.
   describe 'a message whose body cannot be read' do
-    let(:message) { envelope_with_body('requete') { |body| body.sub('QueryRequest', 'Charabia') } }
+    let(:message) { envelope_with_body('request') { |body| body.sub('QueryRequest', 'Charabia') } }
 
     it 'records it all the same, on what the header alone gives' do
       expect { audit_trail.message_received(message:, message_id: 'message-passerelle') }.not_to raise_error
@@ -734,7 +734,7 @@ RSpec.describe AuditTrail do
   # holds what circulated, well formed or not, and the console showing it garbled
   # is a defect of the screen, not of the trace.
   describe 'a message whose first part is not encoded in UTF-8' do
-    let(:message) { envelope_with_body('requete') { "<query:QueryRequest>\xE9</query:QueryRequest>" } }
+    let(:message) { envelope_with_body('request') { "<query:QueryRequest>\xE9</query:QueryRequest>" } }
 
     it 'keeps the bytes as they came' do
       audit_trail.message_received(message:, message_id: 'message-passerelle')
@@ -752,7 +752,7 @@ RSpec.describe AuditTrail do
   # something else there is the discrepancy an auditor comes to see.
   describe 'a message whose first part is not the one the chapter fixes' do
     let(:message) do
-      RetrievedMessageParser.new(real_envelope('requete').sub('application/x-ebrs+xml', 'application/pdf'))
+      RetrievedMessageParser.new(real_envelope('request').sub('application/x-ebrs+xml', 'application/pdf'))
     end
 
     it 'records the type as declared, uncorrected' do
@@ -764,7 +764,7 @@ RSpec.describe AuditTrail do
   end
 
   describe 'a message announcing a part that is not there' do
-    let(:message) { envelope_without('requete', '//ws:retrieveMessageResponse/payload') }
+    let(:message) { envelope_without('request', '//ws:retrieveMessageResponse/payload') }
 
     it 'records the arrival all the same, with nothing to show for the part' do
       expect { audit_trail.message_received(message:, message_id: 'message-passerelle') }.not_to raise_error
@@ -822,7 +822,7 @@ RSpec.describe AuditTrail do
     end
     let(:ebms_header) { '<eb:Messaging xmlns:eb="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/"/>' }
     let(:answered) do
-      { exchange: nil, message: RetrievedMessageParser.new(real_envelope('requete')), requester: nil,
+      { exchange: nil, message: RetrievedMessageParser.new(real_envelope('request')), requester: nil,
         provider: nil, request_id: 'urn:uuid:x', response_id: 'urn:uuid:y', message_id: 'message-passerelle',
         first_part:, ebms_header: }
     end
@@ -957,7 +957,7 @@ RSpec.describe AuditTrail do
   # trace is worth more than none, and the gateway has erased the message by the
   # time we know we cannot use it.
   describe 'a message whose action no handler claims' do
-    let(:message) { RetrievedMessageParser.new(real_envelope('requete').sub('ExecuteQueryRequest', 'SomethingElse')) }
+    let(:message) { RetrievedMessageParser.new(real_envelope('request').sub('ExecuteQueryRequest', 'SomethingElse')) }
 
     it 'names the action, and keeps what the header did carry' do
       audit_trail.message_unhandled(message:, message_id: 'message-passerelle')
@@ -989,14 +989,14 @@ RSpec.describe AuditTrail do
   # The `eb:PartInfo` stays: the header keeps announcing a part the body of the
   # envelope no longer delivers.
   def envelope_without_evidence_payload
-    document = Nokogiri::XML(real_envelope('reponseAvecPieceJointe'))
+    document = Nokogiri::XML(real_envelope('responseWithAttachment'))
     document.xpath('//payload').find { |payload| payload['payloadId'].include?('pdf') }.remove
 
     document.to_xml
   end
 
   def hostile_preview(location)
-    document = Nokogiri::XML(built_envelope('erreurAutorisationRequise'))
+    document = Nokogiri::XML(built_envelope('authorizationRequiredError'))
     value = document.xpath('//payload/value').first
     body = Base64.decode64(value.text).sub(/(<rim:Slot name="PreviewLocation">.*?<rim:Value>)[^<]*/m, "\\1#{location}")
     value.content = Base64.strict_encode64(body)

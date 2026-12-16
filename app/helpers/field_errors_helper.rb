@@ -1,7 +1,7 @@
 # The error state the DSFR gives a field of a console form: the group marked,
 # the field `aria-invalid`, and its messages under it in a `fr-messages-group`
 # the field's `aria-describedby` names — the shape the DSFR's input component
-# documents. The alert of `admin/_erreurs` still sums them up above the form.
+# documents. The alert of `admin/_errors` still sums them up above the form.
 #
 # Each message is the alert's own sentence, so that both places say the same.
 # A `hint` goes in the same group, as a neutral message, rather than in the

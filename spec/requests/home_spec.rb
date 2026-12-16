@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Accueil' do
+RSpec.describe 'Home' do
   def page = response.parsed_body
 
   def section(id) = page.at_css("section##{id}")
@@ -21,7 +21,7 @@ RSpec.describe 'Accueil' do
     before { get '/' }
 
     it 'captions its opening illustration with the agreement of the user' do
-      expect(page.at_css('.accueil-hero figure > figcaption').text.squish)
+      expect(page.at_css('.public-site-hero figure > figcaption').text.squish)
         .to eq("Le justificatif circule entre administrations, avec l'accord de l'usager.")
     end
 
@@ -81,8 +81,8 @@ RSpec.describe 'Accueil' do
 
     # CA5
     it 'attributes to each Common Service what it holds, and presents three of them' do
-      cards = section('fonctionnement').css('.accueil-box--card').map do |card|
-        [card.at_css('.accueil-title').text.squish, card.at_css('[lang="en"]').text]
+      cards = section('fonctionnement').css('.public-site-box--card').map do |card|
+        [card.at_css('.public-site-title').text.squish, card.at_css('[lang="en"]').text]
       end
 
       expect(cards).to eq([
@@ -90,7 +90,7 @@ RSpec.describe 'Accueil' do
         ['Qui les délivre', 'Data Service Directory'],
         ['Le vocabulaire commun', 'Semantic Repository'],
       ])
-      expect(section('fonctionnement').css('.accueil-box--card').last.text)
+      expect(section('fonctionnement').css('.public-site-box--card').last.text)
         .to include('listes de codes', 'à la conception', 'non pendant un échange')
       expect(section('fonctionnement').text).not_to include('Ils sont trois')
       expect(section('fonctionnement').text).to include("L'annuaire européen : les annuaires centraux")
@@ -176,7 +176,7 @@ RSpec.describe 'Accueil' do
 
     # OOTS-347, CA10; OOTS-353, CA7
     it 'leads from its connection section to the onboarding page, and from its contact to the developer page' do
-      expect(section('raccorder').css('.accueil-handled a.fr-btn').map { [it['href'], it['target'], it.text.squish] })
+      expect(section('raccorder').css('.public-site-handled a.fr-btn').map { [it['href'], it['target'], it.text.squish] })
         .to eq([[onboarding_path, nil, 'Raccorder une démarche'], [ApplicationHelper::TEAM_MAIL_ADDRESS, nil, "Écrire à l'équipe"]])
       expect(section('contact').css('a').map { [it.text.squish, it['href'], it['target']] }).to include(
         ['Documentation technique', developers_path, nil]
@@ -191,13 +191,13 @@ RSpec.describe 'Accueil' do
         'en préproduction', 'que sur des données de test', 'après son homologation de sécurité',
         "Aucun fournisseur de données français n'y est raccordé aujourd'hui"
       )
-      expect(section('etat').css('.accueil-milestone').map { it.css('p, h3').first(3).map { it.text.squish } })
+      expect(section('etat').css('.public-site-milestone').map { it.css('p, h3').first(3).map { it.text.squish } })
         .to eq([
           ['Fait', 'Décembre 2023', "OOTS s'applique dans toute l'Union"],
           ['En cours', '2026', 'OOTS-France en préproduction'],
           ['À venir', '2027', 'Ouverture aux données réelles'],
         ])
-      operated = [page.at_css('.accueil-diagram'), section('faq'), section('contact'), page.at_css('footer')]
+      operated = [page.at_css('.public-site-diagram'), section('faq'), section('contact'), page.at_css('footer')]
       expect(operated.map(&:text)).to all(include('DINUM'))
     end
 

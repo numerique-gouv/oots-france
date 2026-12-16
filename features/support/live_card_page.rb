@@ -20,7 +20,7 @@ module LiveCardPage
   # until the page is asked for again.
   def live_documents_page(again: false)
     open_live_browser unless @live_browser
-    documents = adresse_de_la_demarche('documents')
+    documents = procedure_address('documents')
     return if !again && !@live_page_stale && URI(page.current_url).path == documents
 
     @live_page_stale = false
@@ -69,7 +69,7 @@ module LiveCardPage
   def hand_over_cookies
     host = URI(procedure_url).host
     page.driver.browser.cookies.clear
-    @navigateur.cookies.each do |name, value|
+    @browser.cookies.each do |name, value|
       page.driver.browser.cookies.set(name:, value:, domain: host, path: '/', httponly: true)
     end
   end
