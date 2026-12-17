@@ -73,8 +73,17 @@ remise() {
   fi
 }
 
-# The five-hour window is always orange, so the eye finds it at once, and
-# turns red with the others in its last tenth.
+# The five-hour window goes green, yellow, orange, red as it fills, so the eye
+# reads how much is left without the number; the week keeps the alert-only
+# colours above, red in its last tenth.
+teinte_fenetre() {
+  if [ "$1" -le 10 ]; then printf '\033[31m'
+  elif [ "$1" -le 25 ]; then printf '\033[38;5;208m'
+  elif [ "$1" -le 50 ]; then printf '\033[33m'
+  else printf '\033[32m'
+  fi
+}
+
 credit() {
   CREDIT=$(( 100 - $1 ))
   TEINTE=$(teinte "$CREDIT")
@@ -128,7 +137,7 @@ a_sec() {
   printf '\033[31m, dry at %s\033[0m' "$(date -d "@$A_SEC" +%H:%M 2>/dev/null || date -r "$A_SEC" +%H:%M)"
 }
 
-[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" '' "$FENETRE_REMISE_A" "$(printf '\033[38;5;208m')")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
+[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" '' "$FENETRE_REMISE_A" "$(teinte_fenetre $(( 100 - FENETRE )))")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
 [ -n "$SEMAINE" ] && LIGNE1="$LIGNE1 · $(credit "$SEMAINE" week "$REMISE_A")"
 
 # Les indices ferment la ligne, en gris : ils sont toujours vrais, donc ne
