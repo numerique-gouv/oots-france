@@ -1938,6 +1938,7 @@ fr:
       empty: aucune valeur active n'y est lisible
       internal_host: "l'hôte de l'adresse, %{host}, est interne : la liste n'est pas lue"
       too_large: "le corps dépasse %{limit} octets : la lecture est abandonnée"
+      too_long: "la lecture dure plus de %{limit} s : elle est abandonnée"
       unreadable: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason}"
     common_services_signature:
       invalid: Signature invalide sur la réponse de l'annuaire.
