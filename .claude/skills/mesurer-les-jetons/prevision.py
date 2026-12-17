@@ -2,7 +2,7 @@
 """La fenêtre de cinq heures tiendra-t-elle jusqu'à sa remise, et combien d'agents peut-on lancer avant de la vider ?
 
 Lit le payload que la statusline dépose (`rate_limits.five_hour`) et les transcripts de tout le compte depuis l'ouverture
-de la fenêtre. Rend le reste, le rythme pondéré vers l'heure présente, l'heure où la fenêtre sera vide à ce rythme, et ce que la marge permet de lancer.
+de la fenêtre. Rend le reste, le rythme pondéré vers l'heure présente de la session principale et des agents encore vivants, l'heure où la fenêtre sera vide à ce rythme, et ce que la marge permet de lancer.
 
     python3 prevision.py                       # maintenant
     python3 prevision.py --taille 16           # taille de la fenêtre en M, quand il est trop tôt pour l'étalonner
@@ -21,6 +21,9 @@ from datetime import datetime, timezone
 FENETRE_S = 5 * 3600
 RECENT_S = 30 * 60
 DEMI_VIE_S = 30 * 60
+# Un agent dont l'arbre n'a rien écrit depuis dix minutes est tenu pour arrêté : 99,5 % des silences entre deux tours
+# d'un même arbre durent moins de 3,1 min (2026-11-16 au 2026-12-17) ; ce qui dépasse est surtout une attente de CI.
+VIVANT_S = 10 * 60
 PAYLOAD = os.path.expanduser("~/.claude/.statusline-derniere-entree.json")
 PROJETS = os.path.expanduser("~/.claude/projects")
 
@@ -39,28 +42,32 @@ def duree(s):
 
 
 def racine(fichier, metas):
-    """Le rôle de tête dont ce transcript fait partie : un ouvrier compte avec ses relecteurs."""
+    """L'agent de tête dont ce transcript fait partie, un ouvrier comptant avec ses relecteurs : (identifiant, rôle, nom)."""
     agent = os.path.basename(fichier)[:-6]
     if agent not in metas:
-        return "session", agent[:8]
+        return agent, "session", agent[:8]
     while metas.get(agent, {}).get("parentAgentId"):
         agent = "agent-" + metas[agent]["parentAgentId"]
     meta = metas.get(agent, {})
-    return meta.get("agentType", "?"), meta.get("description", agent)[:40]
+    return agent, meta.get("agentType", "?"), meta.get("description", agent)[:40]
 
 
-def tours(depuis, jusqua):
+def tours(depuis, jusqua, rejeu):
+    """Les réponses de la fenêtre, et la dernière activité de chaque arbre : son dernier tour, ou en direct l'écriture la
+    plus récente de ses transcripts, qui bouge aussi quand un outil rend."""
     metas = {}
     for m in glob.glob(f"{PROJETS}/*/*/subagents/*.meta.json"):
         try:
             metas[os.path.basename(m)[:-10]] = json.load(open(m))
         except (OSError, ValueError):
             pass
-    vus = {}
+    vus, activite = {}, {}
     for f in glob.glob(f"{PROJETS}/**/*.jsonl", recursive=True):
         if os.path.getmtime(f) < depuis:
             continue
         role = racine(f, metas)
+        if not rejeu:
+            activite[role[0]] = max(activite.get(role[0], 0), os.path.getmtime(f))
         for ligne in open(f, errors="ignore"):
             try:
                 o = json.loads(ligne)  # une ligne tronquée, en cours d'écriture, se saute
@@ -73,7 +80,8 @@ def tours(depuis, jusqua):
             if depuis <= t <= jusqua:
                 # Une réponse occupe une ligne par bloc, chacune portant le même usage : on groupe par message.id.
                 vus[o["message"]["id"]] = (t, u.get("input_tokens", 0) + u.get("output_tokens", 0) + u.get("cache_creation_input_tokens", 0), role)
-    return vus.values()
+                activite[role[0]] = max(activite.get(role[0], 0), t)
+    return vus.values(), activite
 
 
 def rythme_pondere(points, ouverture, maintenant):
@@ -119,7 +127,8 @@ def main():
     ecoule, reste_s = maintenant - ouverture, remise - maintenant
     print(f"fenêtre  {pct:.0f} % dépensés à {heure(maintenant)}, ouverte à {heure(ouverture)}, remise à {heure(remise)} (dans {duree(reste_s)})")
 
-    liste = list(tours(ouverture, maintenant))
+    liste, activite = tours(ouverture, maintenant, bool(a.a))
+    liste = list(liste)
     depuis_ouverture = sum(n for _, n, _ in liste) / 1e6
     recents = [(n, r) for t, n, r in liste if t >= maintenant - RECENT_S]
     if pct >= 5:
@@ -136,9 +145,18 @@ def main():
     # dernière demi-heure, qui oublie un lot lancé trente et une minutes plus tôt : 15,3 points d'erreur moyenne contre 16,6 et 16,0.
     moyenne = pct / (ecoule / 60) if ecoule > 0 else 0.0
     fenetre_recente = min(RECENT_S, ecoule)
-    pondere_mh = rythme_pondere([(t, n) for t, n, _ in liste], ouverture, maintenant) / 1e6 * 3600
+    # Seuls la session principale et les agents vivants se prolongent : la dépense d'un agent arrêté a compté dans le
+    # pourcentage, elle ne compte plus dans le rythme. Rejoué sur le même banc, l'erreur moyenne passe de 14,8 à 13,6 points.
+    def vivant(role):
+        return role[1] == "session" or activite.get(role[0], 0) >= maintenant - VIVANT_S
+    pondere_mh = rythme_pondere([(t, n) for t, n, r in liste if vivant(r)], ouverture, maintenant) / 1e6 * 3600
     rythme = pondere_mh / taille * 100 / 60
     print(f"rythme   {moyenne:.2f} %/min depuis l'ouverture, {rythme:.2f} %/min pondéré sur une demi-vie de 30 min ({pondere_mh:.1f} M/h)")
+    morts = {r for _, _, r in liste if not vivant(r)}
+    vivants = {r for _, _, r in liste if r[1] != "session" and vivant(r)}
+    if morts:
+        arretes_m = sum(n for _, n, r in liste if r in morts) / 1e6
+        print(f"agents   {len(vivants)} vivant(s) ; {len(morts)} arrêté(s) depuis plus de {VIVANT_S // 60} min, dont les {arretes_m:.2f} M ne se prolongent pas")
 
     if rythme <= 0:
         print("verdict  TIENT : rien ne dépense")
@@ -153,7 +171,7 @@ def main():
     courant_mh = pondere_mh
     par_agent = {}
     for n, r in recents:
-        if r[0] != "session":
+        if r[1] != "session":
             par_agent[r] = par_agent.get(r, 0) + n
     if not par_agent:
         print(f"marge    {tenable_mh - courant_mh:+.1f} M/h — aucun agent actif sur la demi-heure pour en déduire le coût d'un ouvrier")
@@ -165,8 +183,8 @@ def main():
         print(f"lancer   {math.floor(marge / unitaire)} agent(s) de plus tient jusqu'à la remise")
     else:
         print(f"lancer   aucun ; {math.ceil(-marge / unitaire)} agent(s) en trop pour tenir jusqu'à la remise")
-    for (role, nom), n in sorted(par_agent.items(), key=lambda x: -x[1])[:6]:
-        print(f"  {n / 1e6 * 3600 / fenetre_recente:5.1f} M/h  {role} — {nom}")
+    for r, n in sorted(par_agent.items(), key=lambda x: -x[1])[:6]:
+        print(f"  {n / 1e6 * 3600 / fenetre_recente:5.1f} M/h  {r[1]} — {r[2]}{'' if vivant(r) else ' (arrêté)'}")
 
 
 if __name__ == "__main__":

@@ -93,7 +93,10 @@ credit() {
 # windows of 2026-11-16 to 2026-12-17, it forecast better than the mean since
 # opening and than the last half hour alone.
 # `.claude/skills/mesurer-les-jetons/prevision.py` applies the same formula to
-# the transcripts: change one, change the other.
+# the transcripts: change one, change the other. It also drops the spend of
+# agents that have stopped, which a percentage cannot tell apart: reading the
+# transcripts takes five seconds, too long for a tick, so the line can still
+# say "dry at" for a fleet that has paused.
 #
 # The payload gives only the percentage, so the rises are kept in a file
 # outside the repository, emptied when the reset time changes: at most one
