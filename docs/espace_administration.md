@@ -8,7 +8,7 @@ Tout le reste de cette application parle à des machines. Un incident s'y consta
 
 Il **ne touche à aucun échange**. Aucune de ses pages ne modifie un échange : rien dans les [TDD](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/overview) ne prévoit qu'un humain intervienne sur un échange en cours, et un bouton qui le permettrait sortirait du cadre autant qu'il inviterait à s'en servir. Le tableau de bord de GoodJob, lui, agit bien sur les jobs — voir plus bas.
 
-Ce n'est **pas** une fonctionnalité des TDD, et c'est la seule partie du dépôt dans ce cas : aucun chapitre ne la demande. Elle répond à un besoin d'exploitation, ce qui explique qu'elle ne figure pas à l'inventaire de [reste_à_faire.md](reste_à_faire.md).
+Aucun chapitre des TDD ne la demande. Elle répond à un besoin d'exploitation, ce qui explique qu'elle ne figure pas à l'inventaire de [reste_à_faire.md](reste_à_faire.md).
 
 ## Ce qu'il montre
 
