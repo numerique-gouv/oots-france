@@ -571,10 +571,6 @@ end
   mark_the_page
 end
 
-# What an add may take on a CI runner: the server reads the whole catalogue
-# again while the frames of the cards already there keep asking it.
-ADDING_PATIENCE = 15
-
 # Found as a reader finds it, by typing its name in the opened section, and
 # added by the button of its row. Only the added card is marked: the page and
 # the cards already there keep the marks they had, which a reload would lose.
@@ -583,7 +579,7 @@ Quand("l'usager ajoute la carte {string}") do |name|
   search_requirement(name)
   find("#exigences-a-ajouter button[aria-label=\"#{I18n.t('admin.demo.documents.addable_requirement.action', name:)}\"]").click
 
-  expect(page).to have_css("#{added_card_selector(name)} iframe", wait: ADDING_PATIENCE)
+  expect(page).to have_css("#{added_card_selector(name)} iframe")
   await_cards
   within_added_card(name) { mark_the_zone }
 end
@@ -634,6 +630,23 @@ def added_card_selector(name) = "#exigence-#{CATALOGUE.fetch(name)}"
 def open_addition
   heading = find_button(I18n.t('admin.demo.documents.show.add.heading'))
   heading.click if heading['aria-expanded'] == 'false'
+  await_unfolded(heading['aria-controls'])
+end
+
+# A DSFR section slides its contents down for three tenths of a second as it
+# opens. A click aimed at one of its buttons meanwhile is aimed where the button
+# was: it lands on whatever has slid there, its own row as often as not, and
+# sends nothing.
+def await_unfolded(section)
+  wait_until("La section #{section} ne s'est pas dépliée.") do
+    page.evaluate_script(<<~JS)
+      (() => {
+        const section = document.getElementById('#{section}')
+        return section.classList.contains('fr-collapse--expanded') && !section.classList.contains('fr-collapsing') &&
+          section.getAnimations({ subtree: true }).length === 0
+      })()
+    JS
+  end
 end
 
 def search_requirement(terms) = fill_in(I18n.t('admin.demo.documents.show.add.search'), with: terms)
