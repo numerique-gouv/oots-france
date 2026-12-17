@@ -42,9 +42,7 @@ compter() {
   printf '%-13s %3s PR depuis %s (%s) : %s\n' "$nom" "$n" "$(basename "$audit")" "$depuis" "$verdict"
 }
 
-# The harness pass that counts is the retrospective one, AAAA-MM-JJ-harnais.md;
-# until one exists, the latest pass on a request stands in.
-harnais=$(dernier_audit '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-harnais.md')
-[ -n "$harnais" ] || harnais=$(dernier_audit '*-harnais*.md')
-compter harnais "$harnais"
+# Only a retrospective pass, AAAA-MM-JJ-harnais.md, resets the harness count: a
+# pass on a request reads one subject, not the runs.
+compter harnais "$(dernier_audit '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-harnais.md')"
 compter architecture "$(dernier_audit '*-revue-architecture.md' '*-revue-globale.md')"
