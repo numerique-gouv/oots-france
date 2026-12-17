@@ -845,14 +845,12 @@ def mark_the_zone
   page.execute_script("const zone = document.querySelector('#{ZONE}'); if (zone) zone.dataset.scenarioZone = '#{ZONE_MARK}'")
 end
 
-# The click is answered once the register carries the request: the procedure
-# learns an exchange the first time its card asks to read it. Counted, because a
-# scenario clicking two cards has to know both submissions arrived and not just
-# the first.
+# The procedure holds a request the first time its card reads the exchange back,
+# an interval after the click is answered. Counted, because a scenario clicking
+# two cards has to know both submissions arrived and not just the first.
 def wait_until_registered(count = 1)
-  wait_until(-> { "#{Demo::Request.count} demande(s) enregistrée(s) sur #{count} : une soumission n'a pas abouti." }) do
-    Demo::Request.count >= count
-  end
+  wait_until(-> { "#{Demo::Request.count} demande(s) enregistrée(s) sur #{count} : une soumission n'a pas abouti." },
+    seconds: INTERVAL * 3) { Demo::Request.count >= count }
 end
 
 # The procedure learns an exchange its card opened the first time the card
