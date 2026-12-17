@@ -46,52 +46,40 @@
     page that failed to render. What is said is what is known: nothing was
     listed. %>
 <% if @cards.empty? && @unreachable.blank? %>
-  <p class="fr-col-12 fr-col-md-8"><%= t('admin.demo.documents.show.nothing_listed') %></p>
+  <p class="fr-col-12 fr-col-md-8" id="aucune-carte"><%= t('admin.demo.documents.show.nothing_listed') %></p>
 <% end %>
 
 <%# One request card per requirement the procedure rests on, in the order the
     Evidence Broker lists them, then the cards the operator added, in the order
     they were added. Each card asks in the line of the journey, and an added
     one outside the procedure; each resumes on the exchanges it opened. %>
-<% @cards.each do |card| %>
-  <div class="fr-col-12 fr-col-md-8 fr-mb-3w" id="exigence-<%= card.requirement_uuid %>">
-    <%# The cross of an added card, above it and on its right: the card is a
-        frame of another origin, which knows nothing of a card being added. Its
-        name is said in words to whoever cannot see the icon (criterion 11.9 of
-        the RGAA). %>
-    <% if card.added %>
-      <div class="fr-grid-row fr-grid-row--right">
-        <%= button_to demo_path(:card, requirement: card.requirement_uuid), method: :delete,
-              class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-close-line',
-              title: t('admin.demo.documents.show.remove') do %>
-          <%= t('admin.demo.documents.show.remove') %>
-        <% end %>
-      </div>
-    <% end %>
-    <%= content_tag 'oots-request-card', nil, procedure: @procedure.code, requirement: card.requirement_id,
-          'token-route': demo_path(:card_token, requirement: card.requirement_uuid), lang: I18n.locale,
-          specification: demo_specification.identifier, 'requirement-outside-procedure': (true if card.added),
-          exchange: card.exchanges.join(' ').presence %>
-  </div>
-<% end %>
+<%= tag.div data: {
+      controller: 'demo-cards', action: 'submit->demo-cards#send',
+      demo_cards_none_value: '#aucune-carte', demo_cards_field_value: '#recherche-exigence',
+    } do %>
+<div id="cartes" data-demo-cards-target="cards">
+  <% @cards.each do |card| %>
+    <%= render 'admin/demo/documents/card', card:, procedure: @procedure.code %>
+  <% end %>
+</div>
 
 <%# Any other requirement the Evidence Broker's catalogue holds, offered as a
     card to add, whether or not the broker ties it to the procedure. Absent
     when the catalogue could not be read: the cards above stand without it.
     Folded at every load, the cards being what the page is for. %>
 <% if @addable.present? %>
-  <div class="fr-col-12 fr-col-md-8 fr-mt-4w">
+  <%= tag.div class: 'fr-col-12 fr-col-md-8 fr-mt-4w', hidden: @addable.all?(&:carried), data: { demo_cards_target: 'section' } do %>
     <%= render DsfrComponent::AccordionComponent.new(header_level: 2) do |accordion| %>
       <% accordion.with_section(title: t('admin.demo.documents.show.add.heading'), id: 'ajout-exigence') do %>
         <%= render SearchFieldComponent.new(
               label: t('admin.demo.documents.show.add.search'),
               id: 'recherche-exigence',
-              entries: '#exigences-a-ajouter > li',
+              entries: '#exigences-a-ajouter > li:not([data-carried])',
               tally: '#decompte-exigences',
               empty: '#aucune-exigence',
             ) %>
 
-        <%= render 'admin/common_services/results_count', id: 'decompte-exigences', count: @addable.size %>
+        <%= render 'admin/common_services/results_count', id: 'decompte-exigences', count: @addable.count { |requirement| !requirement.carried } %>
 
         <p id="aucune-exigence" class="fr-text--sm" hidden><%= t('admin.demo.documents.show.add.empty') %></p>
 
@@ -99,18 +87,13 @@
             cannot be told apart (criterion 11.9 of the RGAA). The list scrolls,
             hence reachable from the keyboard. %>
         <%= tag.ul class: 'entry-list entry-list--scrolling', id: 'exigences-a-ajouter', tabindex: 0,
-              aria: { label: t('admin.demo.documents.show.add.list') } do %>
+              aria: { label: t('admin.demo.documents.show.add.list') }, data: { demo_cards_target: 'list' } do %>
           <% @addable.each do |requirement| %>
-            <li class="entry">
-              <%= tag.span requirement.name, class: 'entry__name', lang: requirement.language, data: { filter_text: '' } %>
-              <%= button_to t('admin.demo.documents.show.add.submit'), demo_path(:cards),
-                    params: { requirement: requirement.uuid }, form_class: 'entry__action',
-                    class: 'fr-btn fr-btn--sm fr-btn--tertiary fr-btn--icon-left fr-icon-add-line',
-                    aria: { label: t('admin.demo.documents.show.add.action', name: requirement.name) } %>
-            </li>
+            <%= render 'admin/demo/documents/addable_requirement', requirement: %>
           <% end %>
         <% end %>
       <% end %>
     <% end %>
-  </div>
+  <% end %>
+<% end %>
 <% end %>

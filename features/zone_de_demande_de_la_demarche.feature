@@ -209,10 +209,11 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la liste des pays de la première carte est désactivée
     Et la liste des pays de la seconde carte est active
 
-  Scénario: une carte ajoutée se tient sous celles de la démarche, se demande dans son pays, et revient dans ce pays une fois retirée
+  Scénario: une carte ajoutée se tient sous celles de la démarche, se demande dans son pays, se retire sans recharger la page, et revient dans ce pays
     Étant donné le catalogue de l'Evidence Broker offert sous les cartes de la démarche
     Quand l'usager ajoute la carte "(TEST) Test Requirement 2"
     Alors la carte "(TEST) Test Requirement 2" se tient sous celles de la démarche, avec le bouton "Retirer ce document"
+    Et les cartes déjà affichées n'ont pas été rechargées
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte "(TEST) Test Requirement 2"
     Alors la carte "(TEST) Test Requirement 2" nomme le pays "Finlande (FI)"
     Et la carte "(TEST) Test Requirement 2" annonce "Keha v. 2.0"
@@ -221,10 +222,14 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors le contrat a reçu la demande pour le pays "FI"
     Quand l'usager retire la carte "(TEST) Test Requirement 2"
     Alors la page n'affiche pas la carte "(TEST) Test Requirement 2"
+    Et les cartes déjà affichées n'ont pas été rechargées
+    Et la liste des exigences à ajouter est en ordre alphabétique
+    Quand l'usager cherche l'exigence "test requirement"
+    Alors la liste des exigences à ajouter ne montre que "(TEST) Test Requirement 2"
     Quand l'usager ajoute la carte "(TEST) Test Requirement 2"
     Alors la carte "(TEST) Test Requirement 2" nomme le pays "Finlande (FI)"
 
-  Scénario: la section d'ajout d'une carte se déplie, trouve une exigence par un mot de son nom, et se replie après l'ajout
+  Scénario: la section d'ajout d'une carte se déplie, trouve une exigence par un mot de son nom, et reste ouverte après l'ajout, qui retire la ligne sans recharger la page
     Étant donné le catalogue de l'Evidence Broker offert sous les cartes de la démarche
     Alors la section d'ajout d'une carte est repliée
     Quand l'usager ouvre la section d'ajout d'une carte
@@ -244,7 +249,13 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Quand l'usager vide la recherche d'une exigence
     Alors la page n'affiche pas "Aucune exigence ne correspond."
     Quand l'usager ajoute la carte "(TEST) Test Requirement 2"
-    Alors la section d'ajout d'une carte est repliée
+    Alors la section d'ajout d'une carte est ouverte
+    Et le champ de recherche d'une exigence a le focus
+    Et les cartes déjà affichées n'ont pas été rechargées
+    Et la page n'affiche pas "Aucune exigence ne correspond."
+    Quand l'usager cherche l'exigence "test requirement"
+    Alors la liste des exigences à ajouter est vide
+    Et le décompte dit "Aucun résultat"
 
   Scénario: la carte offre les types que le pays publie, se résout sur celui que l'usager choisit, et la demande part avec lui
     Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte

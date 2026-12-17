@@ -186,6 +186,68 @@ RSpec.describe 'Admin::Demo::Cards' do
         .to eq([[], [], ['Retirer ce document']])
       expect(cards.last.parent.at_css('button').text.squish).to eq('Retirer ce document')
       expect(rows.map { |row| row.at_css('input[name=requirement]')['value'] }).not_to include(added_requirement)
+      carried = response.parsed_body.at_css("main #exigences-a-ajouter > li[data-requirement='#{added_requirement}']")
+      expect(carried.attributes.keys).to include('hidden', 'data-carried')
+    end
+
+    # The row of an added card keeps its alphabetical place, hidden: the cross
+    # shows it again there.
+    it 'keeps the row of an added requirement in alphabetical order, hidden' do
+      post cards_path, params: { requirement: birth_requirement }
+      get documents_path
+
+      every_name = response.parsed_body.css('main #exigences-a-ajouter > li .entry__name').map(&:text)
+      expect(every_name).to eq(every_name.sort_by(&:downcase))
+      expect(every_name).to include('Proof of birth')
+      expect(names).not_to include('Proof of birth')
+    end
+
+    # Asked by the page's script: the added card alone, which it splices under
+    # the others rather than reloading every card.
+    it 'answers the added card alone when the page asks for it, marked as a fragment' do
+      post cards_path, params: { requirement: added_requirement, fragment: '1' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Deferred-Fragment']).to eq('1')
+      expect(response.body).not_to include('<html')
+      fragment = Nokogiri::HTML.fragment(response.body)
+      expect(fragment.at_css('div')['id']).to eq("exigence-#{added_requirement}")
+      card = fragment.at_css('oots-request-card')
+      expect(card['requirement']).to eq(requirement_uri(added_requirement))
+      expect(card['procedure']).to eq('T1')
+      expect(card['requirement-outside-procedure']).to eq('true')
+      expect(fragment.at_css('button').text.squish).to eq('Retirer ce document')
+    end
+
+    # Neither is a card to splice in: the script follows the redirect.
+    it 'redirects without the fragment header when the catalogue no longer holds the requirement' do
+      allow(Rails.logger).to receive(:warn).and_call_original
+
+      post cards_path, params: { requirement: '12345678-1234-1234-1234-123456789012', fragment: '1' }
+
+      expect(response).to redirect_to(documents_path)
+      expect(response.headers['Deferred-Fragment']).to be_nil
+    end
+
+    it 'redirects without the fragment header when the catalogue cannot be read' do
+      stub_request(:get, "#{DirectoryStubs::ACCEPTANCE}/eb/rest/search")
+        .with(query: hash_excluding('procedure-id' => 'T1')).to_timeout
+      allow(Rails.logger).to receive(:warn).and_call_original
+
+      post cards_path, params: { requirement: added_requirement, fragment: '1' }
+
+      expect(response).to redirect_to(documents_path)
+      expect(response.headers['Deferred-Fragment']).to be_nil
+    end
+
+    # A card already there is no card to splice in: the script follows the
+    # redirect, as the form would.
+    it 'sends the page back to the card it already carries, even when asked for a fragment' do
+      post cards_path, params: { requirement: added_requirement }
+      post cards_path, params: { requirement: added_requirement, fragment: '1' }
+
+      expect(response).to redirect_to(documents_path(anchor: "exigence-#{added_requirement}"))
+      expect(response.headers['Deferred-Fragment']).to be_nil
     end
 
     # The form was rendered while the catalogue answered; the click may land
@@ -276,6 +338,15 @@ RSpec.describe 'Admin::Demo::Cards' do
       expect(response.parsed_body.at_css("main #exigence-#{added_requirement} oots-request-card")['exchange']).to eq('echange-ajoute')
     end
 
+    # Asked by the page's script, which shows again the row it already holds.
+    it 'answers nothing but the fragment header when the page asks for it' do
+      delete card_path(added_requirement), params: { fragment: '1' }
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.headers['Deferred-Fragment']).to eq('1')
+      expect(Demo::Card.where(requirement_uuid: added_requirement)).to be_empty
+    end
+
     it 'leaves the cards of the procedure where they are' do
       delete card_path(first_requirement)
 
@@ -307,7 +378,7 @@ RSpec.describe 'Admin::Demo::Cards' do
 
   def addition = response.parsed_body.at_css('main #ajout-exigence')
 
-  def rows = response.parsed_body.css('main #exigences-a-ajouter > li')
+  def rows = response.parsed_body.css('main #exigences-a-ajouter > li:not([data-carried])')
 
   def names = rows.map { |row| row.at_css('.entry__name').text }
 

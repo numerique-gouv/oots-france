@@ -34,11 +34,15 @@ module Admin
       end
 
       # Only a card the operator added: those the Evidence Broker lists for the
-      # procedure are what the page shows it for.
+      # procedure are what the page shows it for. Asked by the page's script,
+      # nothing but the header: the page holds the row of the requirement
+      # already, hidden, and shows it again.
       def destroy
         ::Demo::Card.added(journey.id).where(requirement_uuid:).delete_all
+        return redirect_to(demo_path(:documents)) unless fragment_asked?
 
-        redirect_to demo_path(:documents)
+        mark_as_fragment
+        head :no_content
       end
 
       private
@@ -56,9 +60,29 @@ module Admin
           return redirect_to(demo_path(:documents))
         end
 
-        ::Demo::Card.add(journey_id: journey.id, requirement:)
-        back_to_the_card
+        card = ::Demo::Card.add(journey_id: journey.id, requirement:)
+        return back_to_the_card unless fragment_asked?
+
+        render_card(card)
       end
+
+      # Asked by `demo_cards_controller.js`, which splices into the page what
+      # changed rather than reloading it: every card there would otherwise
+      # rebuild its frame and ask its exchanges again.
+      def fragment_asked? = params[:fragment].present?
+
+      def render_card(card)
+        mark_as_fragment
+
+        render partial: 'admin/demo/documents/card', locals: {
+          procedure: journey.procedure_code,
+          card: request_card(requirement_uuid: card.requirement_uuid, requirement_id: card.requirement_id, added: true),
+        }
+      end
+
+      # The header is what tells the script that the answer is ours to splice
+      # in, as `deferred_controller.js` reads it.
+      def mark_as_fragment = response.set_header('Deferred-Fragment', '1')
 
       def carried? = ::Demo::Card.exists?(journey_id: journey.id, requirement_uuid:)
 

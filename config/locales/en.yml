@@ -3143,14 +3143,16 @@ en:
           nothing_listed: The Common Services listed no evidence for this procedure.
           unreachable: The Common Services could not be reached
           sign_out: Sign out of FranceConnect+
-          remove: Remove this document
           add:
             heading: Add another evidence
             search: Search for a requirement
             list: Requirements to add
-            submit: Add
-            action: Add %{name}
             empty: No requirement matches. The names come from the European directory, in English.
+        card:
+          remove: Remove this document
+        addable_requirement:
+          submit: Add
+          action: Add %{name}
     common_services:
       access_points:
         index:

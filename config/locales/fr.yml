@@ -4235,9 +4235,6 @@ fr:
           # pouvant porter le même intitulé (critère 11.9 du RGAA,
           # https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9).
           sign_out: Se déconnecter de FranceConnect+
-          # Le nom de la croix d'une carte ajoutée, posée au-dessus d'elle, que
-          # son icône ne dit qu'à l'œil (critère 11.9 du RGAA).
-          remove: Retirer ce document
           # Ce qui offre d'ajouter, sous les cartes de la démarche, la carte de
           # n'importe quelle exigence du catalogue de l'Evidence Broker.
           add:
@@ -4246,11 +4243,18 @@ fr:
             search: Rechercher une exigence
             # Le nom accessible de la liste qui défile.
             list: Exigences à ajouter
-            submit: Ajouter
-            # Le nom accessible du bouton d'une ligne, que le seul « Ajouter » ne
-            # distingue pas des cinquante autres.
-            action: Ajouter %{name}
             empty: Aucune exigence ne correspond. Les noms viennent de l'annuaire européen, en anglais.
+        # Une carte de la page : le nom de la croix d'une carte ajoutée, posée
+        # au-dessus d'elle, que son icône ne dit qu'à l'œil (critère 11.9 du
+        # RGAA).
+        card:
+          remove: Retirer ce document
+        # Une ligne de la liste des exigences à ajouter.
+        addable_requirement:
+          submit: Ajouter
+          # Le nom accessible du bouton d'une ligne, que le seul « Ajouter » ne
+          # distingue pas des cinquante autres.
+          action: Ajouter %{name}
     common_services:
       access_points:
         index:

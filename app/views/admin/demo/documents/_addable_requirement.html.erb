@@ -1,0 +1,7 @@
+<%= tag.li class: 'entry', hidden: requirement.carried, data: { requirement: requirement.uuid, carried: ('' if requirement.carried) } do %>
+  <%= tag.span requirement.name, class: 'entry__name', lang: requirement.language, data: { filter_text: '' } %>
+  <%= button_to t('admin.demo.documents.addable_requirement.submit'), demo_path(:cards),
+        params: { requirement: requirement.uuid }, form_class: 'entry__action',
+        class: 'fr-btn fr-btn--sm fr-btn--tertiary fr-btn--icon-left fr-icon-add-line',
+        aria: { label: t('admin.demo.documents.addable_requirement.action', name: requirement.name) } %>
+<% end %>

@@ -49,11 +49,7 @@ export default class extends Controller {
   // `connect` and not `DOMContentLoaded`: two pages of the console fetch their
   // listing after they have loaded, and the field arrives with it.
   connect() {
-    // The words of an entry are taken once: the rendered text no longer moves.
-    // An entry that also carries a button says which of its parts is searched
-    // by `data-filter-text`, so that the button's text matches nothing.
-    this.items = Array.from(document.querySelectorAll(this.entriesValue))
-      .map((element) => ({ element, words: words((element.querySelector('[data-filter-text]') || element).textContent) }))
+    this.read()
     this.tally = this.hasTallyValue && document.querySelector(this.tallyValue)
     this.empty = this.hasEmptyValue && document.querySelector(this.emptyValue)
     this.forms = this.tally && JSON.parse(this.tally.dataset.tally)
@@ -68,6 +64,20 @@ export default class extends Controller {
     this.applied = () => this.apply()
     this.choice?.addEventListener('change', this.applied)
 
+    this.apply()
+  }
+
+  // The words of an entry are taken once, the rendered text no longer moving;
+  // a page that takes entries out or puts some back asks for `refresh`. An
+  // entry that also carries a button says which of its parts is searched by
+  // `data-filter-text`, so that the button's text matches nothing.
+  read() {
+    this.items = Array.from(document.querySelectorAll(this.entriesValue))
+      .map((element) => ({ element, words: words((element.querySelector('[data-filter-text]') || element).textContent) }))
+  }
+
+  refresh() {
+    this.read()
     this.apply()
   }
 
