@@ -67,7 +67,7 @@ Ce que le déploiement règle, dans `.env.oots` :
 | `LCM_PARTY` | la partie LCM des Common Services telle que le PMode chargé l'écrit, `eb:To` et `finalRecipient` sous le type `urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots` ; le texte la dit « `CS-LCM-AP` », et l'UAT et l'acceptation ont chacune la leur : changer de destination, c'est changer cette valeur |
 | `LCM_AUTHORITY_ID`, `LCM_AUTHORITY_ID_SCHEME` | l'autorité compétente française, `originalSender` de la soumission ; le type est `urn:cef.eu:names:identifier:EAS:` suivi d'un code EAS, ou `urn:oasis:names:tc:ebcore:partyid-type:unregistered:` suivi d'un code pays |
 
-Les quatre restent hors de ce que le démarrage vérifie, pour ne pas les imposer à un déploiement qui ne publie pas : la commande et le formulaire de la console les lisent à l'envoi, et nomment celle qui manque ; le terme se relit aussi à l'affichage d'une soumission partie, sur la page d'attente et sur la liste des exigences.
+Les trois restent hors de ce que le démarrage vérifie, pour ne pas les imposer à un déploiement qui ne publie pas : la commande et le formulaire de la console les lisent à l'envoi, et nomment celle qui manque ; le terme se relit aussi à l'affichage d'une soumission partie, sur la page d'attente et sur la liste des exigences.
 
 ## La publication depuis la console
 
