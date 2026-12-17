@@ -162,14 +162,13 @@ RSpec.describe 'The preview space for the student status' do
       expect(heading).to eq('Aucun document ne vous correspond')
     end
 
-    # OOTS-308 CA9: dispensed from identifying, the registry asked on the
-    # identity the demonstration procedure holds of the fake FranceConnect+.
-    it 'asks API Particulier on the identity of the fake FranceConnect+, without sending the user to identify' do
+    # CA8 of OOTS-438: re-authenticated by the fake, the registry asked on the
+    # identity the fake returned.
+    it 'asks API Particulier on the identity the fake FranceConnect+ returned' do
       stub_student_status
-      sign_in
-      identify_demo_user(userinfo: martin_jacques.merge('birthplace' => 'Aarhus'))
       stub_real_france_connect
-      card_previewed_at(session.location, journey_id: Demo::Journey.from_session(request.session[:demo_journey]).id)
+      create(:exchange, :preview_required, preview_location: session.location, fake_france_connect: true)
+      identify_in_preview_space(space_path, userinfo: martin_jacques.merge('birthplace' => 'Aarhus'))
       get space_path
 
       expect(response).to have_http_status(:ok)

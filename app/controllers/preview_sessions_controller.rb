@@ -3,12 +3,10 @@
 # the unpredictable address finds the request, and the user identifies again
 # through FranceConnect+ before anything of it is shown (§2, steps 15-17) —
 # `PreviewIdentificationsController` receives them back — unless the type
-# asked for waives it (`ServedEvidenceType.reauthentication_waived?`), or
-# `PreviewDispensation` does for the demonstration procedure.
+# asked for waives it (`ServedEvidenceType.reauthentication_waived?`).
 class PreviewSessionsController < ApplicationController
   include PreviewSpaceLanguage
   include RecognisesPreviewIdentity
-  include DemoIdentityCookie
 
   # What of a correspondent's way back the cookie of the departure carries
   # through the identification, in the bytes the cookie serialises it to: four
@@ -20,7 +18,7 @@ class PreviewSessionsController < ApplicationController
   def show
     return render(:show, status: :not_found) if @session.nil?
 
-    dispense_identification
+    waive_identification
     EvidenceProvision::RecordPreviewVisit.call(preview_session: @session, location: request.original_url,
       return_url: params[:returnurl], return_method: params[:returnmethod], identified: confirmed?)
     return depart_to_identify if @preview.identification_required?
@@ -77,48 +75,25 @@ class PreviewSessionsController < ApplicationController
   end
 
   # Recognised as after a confirmed identification, and for this address
-  # alone, where the type asked for waives it or `PreviewDispensation` grants
-  # it; the page is then read with the verdict just written. The type's waiver
-  # checks no identity, so journals none (chapter 4.9 §2, step 18 compares
-  # only an identification), and leaves the dispensation unasked.
-  def dispense_identification
-    return unless @preview.identification_required?
+  # alone, where the type asked for waives it; the page is then read with the
+  # verdict just written. The waiver checks no identity, so journals none
+  # (chapter 4.9 §2, step 18 compares only an identification).
+  def waive_identification
+    return unless @preview.identification_required? && reauthentication_waived?
 
-    recognised = reauthentication_waived? ? :confirmed : dispensed
-    return unless recognised
-
-    remember_preview_verdict(@session.token, recognised)
-    @preview = PreviewSessionPresenter.new(@session, first_request: @first_request, verdict: recognised)
+    remember_preview_verdict(@session.token, :confirmed)
+    @preview = PreviewSessionPresenter.new(@session, first_request: @first_request, verdict: :confirmed)
   end
 
   def reauthentication_waived?
     @first_request.present? && ServedEvidenceType.reauthentication_waived?(@first_request.evidence_type)
   end
 
-  def dispensed
-    EvidenceProvision::CheckPreviewIdentity.call(preview_session: @session, dispensation:,
-      return_url: params[:returnurl], return_method: params[:returnmethod]).verdict
-  end
-
-  # One per entrance of the demonstration, each on its own journey and
-  # identity: the first granted, the console's otherwise.
-  def dispensation
-    dispensations = Demo::Entrance::ALL.map do |entrance|
-      PreviewDispensation.new(identity: demo_identity(entrance),
-        journey: Demo::Journey.from_session(session[entrance.journey_key]), preview_session: @session,
-        beneficiary: @first_request&.beneficiary, instance: preview_france_connect)
-    end
-
-    dispensations.find(&:granted?) || dispensations.first
-  end
-
-  def preview_france_connect = Settings.preview_france_connect_instance
-
-  # The FranceConnect+ the deployment declares for the space, with no choice
+  # To the FranceConnect+ `PreviewFranceConnect` chooses, with no choice
   # offered; the departure keeps what the return needs to find this address
   # again, and the way back a 1.2 visit brought (chapter 4.9 v1.2.3 §5).
   def depart_to_identify
-    instance = preview_france_connect
+    instance = PreviewFranceConnect.for(@session)
     return no_france_connect if instance.nil?
 
     result = Demo::StartIdentification.call(instance:, redirect_uri: PublicAddress.preview_france_connect_sign_in)

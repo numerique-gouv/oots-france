@@ -74,7 +74,7 @@ module Settings
     'real' => { issuer: 'REAL_FRANCE_CONNECT_ISSUER',
                 client_id: 'REAL_FRANCE_CONNECT_CLIENT_ID',
                 client_secret: 'REAL_FRANCE_CONNECT_CLIENT_SECRET' },
-    'fake' => { issuer: 'FAKE_FRANCE_CONNECT_ISSUER' },
+    FranceConnectInstance::FAKE => { issuer: 'FAKE_FRANCE_CONNECT_ISSUER' },
   }.freeze
 
   FAKE_FRANCE_CONNECT_CREDENTIALS = {
@@ -151,10 +151,13 @@ module Settings
     # writes them: what the home page of the demonstration offers a card for.
     def france_connect_instances = FRANCE_CONNECT.keys.filter_map { |name| france_connect_instance(name) }
 
-    # The one France's preview space sends a user to, offering no choice: the
-    # real FranceConnect+ wherever it is declared, the fake otherwise — the
-    # fake being what the suite and a development machine play.
-    def preview_france_connect_instance = france_connect_instance('real') || france_connect_instance('fake')
+    # The one France's preview space sends a user to by default, offering no
+    # choice: the real FranceConnect+ wherever it is declared, the fake
+    # otherwise — the fake being what the suite and a development machine
+    # play. `PreviewFranceConnect` chooses the fake for one kind of request.
+    def preview_france_connect_instance
+      france_connect_instance('real') || france_connect_instance(FranceConnectInstance::FAKE)
+    end
 
     # One of them by name, or `nil` for a name this deployment does not declare
     # — which is what the submission of the home page is checked against, and
@@ -169,7 +172,7 @@ module Settings
       values = variables.transform_values { |variable| optional(variable) }
       return nil if values.each_value.any?(&:nil?)
 
-      values = values.merge(FAKE_FRANCE_CONNECT_CREDENTIALS) if name == 'fake'
+      values = values.merge(FAKE_FRANCE_CONNECT_CREDENTIALS) if name == FranceConnectInstance::FAKE
       FranceConnectInstance.new(name:, **values)
     end
 
