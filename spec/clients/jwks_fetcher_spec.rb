@@ -28,7 +28,12 @@ RSpec.describe JwksFetcher do
   end
 
   it 'gives up on an address after ten seconds, opening as answering' do
-    expect(fetcher.send(:connection, nil).options.to_h).to include(open_timeout: 10, timeout: 10)
+    allow(Faraday).to receive(:new).and_call_original
+    publish(url, old_key)
+
+    fetcher.call(url)
+
+    expect(Faraday).to have_received(:new).with(request: { open_timeout: 10, timeout: 10 })
   end
 
   # OOTS-404, RG7, RG9: only the body of a `2XX` is a key set, and nothing

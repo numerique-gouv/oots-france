@@ -33,6 +33,11 @@ class JwksFetcher
   # when the keys are its own (OOTS-426 RG24).
   RACE_CONDITION_TTL = 30.seconds
 
+  MIDDLEWARE = lambda { |builder|
+    builder.response :raise_error
+    builder.use RefuseRedirection
+  }
+
   def call(url, force: false, public_hosts_only: false)
     JWT::JWK::Set.new(fetch(url, force:, public_hosts_only:))
   end
@@ -58,21 +63,9 @@ class JwksFetcher
   # Parsed before anything is cached, so that a body that is not JSON raises
   # rather than being served for five minutes.
   def read(url, public_hosts_only)
-    JSON.parse(PublicHost.first_answering(addresses(url, public_hosts_only)) { |address| connection(address).get(url) }.body)
-  end
-
-  def addresses(url, public_hosts_only)
-    return [nil] unless public_hosts_only
-
-    PublicHost.new.verified_addresses(url, refusal: 'clients.jwks_fetcher.internal_host')
-  end
-
-  def connection(address)
-    Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
-      builder.response :raise_error
-      builder.use RefuseRedirection
-      builder.adapter(:net_http) { |http| http.ipaddr = address }
-    end
+    response = PublicHost.new.connect(url, refusal: 'clients.jwks_fetcher.internal_host', timeout: TIMEOUT,
+      verify: public_hosts_only, middleware: MIDDLEWARE) { |connection| connection.get(url) }
+    JSON.parse(response.body)
   end
 
   # Read before written, rather than `unless_exist`: the production FileStore

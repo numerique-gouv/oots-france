@@ -127,7 +127,11 @@ RSpec.describe EvidenceForwarder do
 
     # CA10, RG7.
     it 'gives each attempt ten seconds to connect and ten to be answered' do
-      expect(described_class.connection.options.to_h).to include(open_timeout: 10, timeout: 10)
+      allow(Faraday).to receive(:new).and_call_original
+
+      forwarder.deliver(evidence, requester, exchange)
+
+      expect(Faraday).to have_received(:new).with(request: { open_timeout: 10, timeout: 10 })
     end
 
     # OOTS-390, CA12 and CA14: the exchange, never the whole address, which is

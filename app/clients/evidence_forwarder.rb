@@ -56,26 +56,23 @@ class EvidenceForwarder
     },
   }.freeze
 
-  def self.connection(address = nil)
-    Faraday.new(request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
-      # Outside the retry, so that the retry sees the status itself.
-      builder.response :raise_error
-      # Outside the retry too: a redirection is final.
-      builder.use RefuseRedirection
-      builder.request :retry, RETRY
-      builder.adapter(:net_http) { |http| http.ipaddr = address }
-    end
-  end
+  MIDDLEWARE = lambda { |builder|
+    # Outside the retry, so that the retry sees the status itself.
+    builder.response :raise_error
+    # Outside the retry too: a redirection is final.
+    builder.use RefuseRedirection
+    builder.request :retry, RETRY
+  }
 
-  def initialize(connection: nil, signature: DeliverySignature.new)
-    @connection = connection
+  def initialize(signature: DeliverySignature.new)
     @signature = signature
   end
 
   def deliver(evidence, requester, exchange)
-    addresses = requester.public_hosts_only ? verified_addresses(requester, exchange) : [nil]
-
-    PublicHost.first_answering(addresses) { |address| post(address, evidence, requester, exchange) }
+    PublicHost.new.connect(requester.delivery_url, refusal: 'clients.evidence_forwarder.internal_host', timeout: TIMEOUT,
+      verify: requester.public_hosts_only, middleware: MIDDLEWARE, unresolved: resolving_again(exchange)) do |connection|
+      post(connection, evidence, requester, exchange)
+    end
   rescue Faraday::ClientError, Faraday::ServerError => e
     raise unless e.response_status
 
@@ -86,10 +83,10 @@ class EvidenceForwarder
 
   attr_reader :signature
 
-  def post(address, evidence, requester, exchange)
+  def post(connection, evidence, requester, exchange)
     headers = { 'Content-Type' => evidence.mime_type, DeliverySignature::HEADER => signature.call(evidence.content, exchange) }
 
-    connection(address).post(requester.delivery_url, evidence.content, headers) do |request|
+    connection.post(requester.delivery_url, evidence.content, headers) do |request|
       request.params.update(exchange: exchange.exchange_id, conversation: exchange.conversation_id)
     end
   end
@@ -105,20 +102,14 @@ class EvidenceForwarder
     ), cause: nil
   end
 
-  def connection(address) = @connection || self.class.connection(address)
+  def resolving_again(exchange)
+    lambda { |error, retries|
+      next false if retries == RETRY[:max]
 
-  def verified_addresses(requester, exchange, retries: 0)
-    PublicHost.new.verified_addresses(requester.delivery_url, refusal: 'clients.evidence_forwarder.internal_host')
-  rescue Faraday::ConnectionFailed => e
-    raise if retries == RETRY[:max]
-
-    wait_before_resolving(exchange, retries, e)
-    verified_addresses(requester, exchange, retries: retries + 1)
-  end
-
-  def wait_before_resolving(exchange, retries, error)
-    Rails.logger.warn(LogLine.t('clients.evidence_forwarder.retrying',
-      exchange_id: exchange.exchange_id, attempt: retries + 2, cause: error.message))
-    Kernel.sleep(RETRY[:interval] * (RETRY[:backoff_factor]**retries))
+      Rails.logger.warn(LogLine.t('clients.evidence_forwarder.retrying',
+        exchange_id: exchange.exchange_id, attempt: retries + 2, cause: error.message))
+      Kernel.sleep(RETRY[:interval] * (RETRY[:backoff_factor]**retries))
+      true
+    }
   end
 end
