@@ -84,17 +84,44 @@ credit() {
 }
 
 # The five-hour window cuts every agent mid-turn when it runs dry, so the line
-# says when it will, if that comes before the reset, at the pace kept since
-# the window opened. Not in the first twenty minutes, when one review pass
-# sets any pace. The forecast that decides a launch, on the last half hour of
-# the whole account, is `.claude/skills/mesurer-les-jetons/prevision.py`.
+# says when it will, if that comes before the reset. Not in the first twenty
+# minutes, when one review pass sets any pace.
+#
+# The pace is an exponential moving average: each point spent weighs half as
+# much every thirty minutes, normalised over the time since the window opened,
+# so it starts as the plain mean and then leans on the present. Replayed on the
+# windows of 2026-11-16 to 2026-12-17, it forecast better than the mean since
+# opening and than the last half hour alone.
+# `.claude/skills/mesurer-les-jetons/prevision.py` applies the same formula to
+# the transcripts: change one, change the other.
+#
+# The payload gives only the percentage, so the rises are kept in a file
+# outside the repository, emptied when the reset time changes: at most one
+# line per point of the window, shared by every session of the account. What
+# the first reading of a window found already spent is spread evenly since the
+# opening, the only assumption that adds no pace of its own.
+RELEVES="${TMPDIR:-/tmp}/statusline-cinq-heures-$(id -u).tsv"
+DEMI_VIE=1800
+
 a_sec() {
   [ -n "$2" ] && [ "$1" -gt 0 ] || return 0
   MAINTENANT=$(date +%s)
-  ECOULE=$(( MAINTENANT - $2 + 18000 ))
-  [ "$ECOULE" -ge 1200 ] || return 0
-  A_SEC=$(( MAINTENANT + (100 - $1) * ECOULE / $1 ))
-  [ "$A_SEC" -lt "$2" ] || return 0
+  OUVERTURE=$(( $2 - 18000 ))
+  if [ "$(head -n 1 "$RELEVES" 2>/dev/null)" != "$2" ]; then
+    printf '%s\n%s\t%s\n' "$2" "$MAINTENANT" "$1" > "$RELEVES.$$" && mv "$RELEVES.$$" "$RELEVES"
+  elif [ "$1" -gt "$(tail -n 1 "$RELEVES" | cut -f 2)" ] 2>/dev/null; then
+    printf '%s\t%s\n' "$MAINTENANT" "$1" >> "$RELEVES"
+  fi
+  [ $(( MAINTENANT - OUVERTURE )) -ge 1200 ] || return 0
+  A_SEC=$(awk -F '\t' -v t="$MAINTENANT" -v o="$OUVERTURE" -v d="$DEMI_VIE" -v p="$1" '
+    function poids(s) { return 2 ^ (-(t - s) / d) }
+    NR == 2 && $1 > o { somme = $2 / ($1 - o) * d / log(2) * (poids($1) - poids(o)); avant = $2; next }
+    NR > 1 && $2 > avant { somme += ($2 - avant) * poids($1); avant = $2 }
+    END {
+      rythme = somme / (d / log(2) * (1 - 2 ^ (-(t - o) / d)))
+      if (rythme > 0) printf "%.0f", t + (100 - p) / rythme
+    }' "$RELEVES")
+  [ -n "$A_SEC" ] && [ "$A_SEC" -lt "$2" ] || return 0
   printf '\033[31m, dry at %s\033[0m' "$(date -d "@$A_SEC" +%H:%M 2>/dev/null || date -r "$A_SEC" +%H:%M)"
 }
 
