@@ -74,7 +74,7 @@ module Admin
       # What was typed before a refusal brought the administrator back.
       def drafted(published:)
         submission = params[:brouillon].presence && LcmSubmission.find_by(id: params[:brouillon])
-        draft = submission && EvidenceTypeDraft.find(submission)
+        draft = submission && PublicationDraft.find(submission)
         draft && EvidenceTypeForm.new(published:, **draft.attributes.symbolize_keys)
       end
 
@@ -85,7 +85,7 @@ module Admin
         return refuse(template, :"interactors.failures.#{outcome.error[:key]}", outcome.error[:errors]) if outcome.failure?
 
         submission = outcome.submission
-        EvidenceTypeDraft.keep(submission, path: yield(submission), attributes: @form.attributes)
+        PublicationDraft.keep(submission, path: yield(submission), attributes: @form.attributes)
         redirect_to admin_declaration_submission_path(submission), status: :see_other
       end
 

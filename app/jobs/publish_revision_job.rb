@@ -5,7 +5,7 @@
 #
 # What keeps the message from leaving becomes the outcome of the submission,
 # an unforeseen error included. Nothing is retried.
-class PublishEvidenceTypeJob < ApplicationJob
+class PublishRevisionJob < ApplicationJob
   queue_as :default
 
   def perform(submission, wording, target)

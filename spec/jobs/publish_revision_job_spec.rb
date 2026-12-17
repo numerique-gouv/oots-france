@@ -3,7 +3,7 @@ require 'rails_helper'
 # What the message carries is `DeclarationSubmitting::PublishEvidenceType`'s to
 # prove; here, that the job reads, submits into the submission the console
 # opened, and keeps what stopped it.
-RSpec.describe PublishEvidenceTypeJob do
+RSpec.describe PublishRevisionJob do
   include ActiveJob::TestHelper
 
   subject(:perform) { described_class.perform_now(submission, wording, { classification: FrenchDeclarationAnswers::STUDENT_STATUS }) }

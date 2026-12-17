@@ -8,7 +8,7 @@ RSpec.describe 'Admin::Declaration::Submissions' do
   before do
     sign_in_as_administrator
     allow(Rails).to receive(:cache).and_return(cache)
-    EvidenceTypeDraft.keep(submission, path: form_path, attributes: { 'title_en' => 'Birth certificate' })
+    PublicationDraft.keep(submission, path: form_path, attributes: { 'title_en' => 'Birth certificate' })
   end
 
   def fail_with(*exceptions)
@@ -48,7 +48,7 @@ RSpec.describe 'Admin::Declaration::Submissions' do
 
   it 'goes back to the form typed once a submission still preparing is past its deadline, nothing having left' do
     preparing = create(:lcm_submission, :preparing, opened_at: 61.minutes.ago)
-    EvidenceTypeDraft.keep(preparing, path: form_path, attributes: {})
+    PublicationDraft.keep(preparing, path: form_path, attributes: {})
 
     get admin_declaration_submission_path(preparing)
 

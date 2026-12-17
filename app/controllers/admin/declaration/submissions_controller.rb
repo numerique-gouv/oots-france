@@ -24,7 +24,7 @@ module Admin
       private
 
       def destination(submission)
-        draft = EvidenceTypeDraft.find(submission)
+        draft = PublicationDraft.find(submission)
         return draft.path if @status.refused? && draft
 
         admin_declaration_requirements_path(relue: 1)

@@ -91,7 +91,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
   end
 
   it 'fills the form again with what was typed, when a refusal brings the administrator back' do
-    EvidenceTypeDraft.keep(submission, path: '/', attributes: valid.merge(title_en: 'Typed before').stringify_keys)
+    PublicationDraft.keep(submission, path: '/', attributes: valid.merge(title_en: 'Typed before').stringify_keys)
 
     get edit_admin_declaration_requirement_evidence_type_path(published, tested_type, brouillon: submission.id)
 
@@ -117,7 +117,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
 
     patch admin_declaration_requirement_evidence_type_path(published, tested_type), params: { evidence_type: valid }
     expect(response).to have_http_status(:not_found)
-    expect(PublishEvidenceTypeJob).not_to have_been_enqueued
+    expect(PublishRevisionJob).not_to have_been_enqueued
   end
 
   it 'comes back from a refusal to the addition form, filled and saying what the Common Services answered' do
@@ -157,14 +157,14 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.css('.fr-error-text').text).to include('Nom en anglais', 'Description en français')
       expect(form.at_css('#evidence_type_title_fr')['value']).to eq('Acte de naissance')
-      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
+      expect(PublishRevisionJob).not_to have_been_enqueued
     end
 
     it 'refuses JSON alone, naming the rule' do
       post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid.merge(formats: ['application/json']) }
 
       expect(response.parsed_body.css('.fr-error-text').text).to include('R-DSD-SUB_RF-C040')
-      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
+      expect(PublishRevisionJob).not_to have_been_enqueued
     end
 
     # RG2 of OOTS-397: the reading past the cache and the submission are the job's.
@@ -175,7 +175,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       expect(submission).to be_preparing
       expect(response).to have_http_status(:see_other)
       expect(response).to redirect_to(admin_declaration_submission_path(submission))
-      expect(PublishEvidenceTypeJob).to have_been_enqueued
+      expect(PublishRevisionJob).to have_been_enqueued
         .with(submission, include(titles: { 'EN' => 'Birth certificate', 'FR' => 'Acte de naissance' }), { requirement_id: proof_of_birth })
       expect(Directories::FrenchDeclaration).not_to have_received(:new).with(no_args)
       expect(DomibusClient).not_to have_received(:new)
@@ -192,7 +192,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
         expect(response.parsed_body.css('.fr-alert').text).to include('Une publication aux annuaires est en cours')
         expect(form.at_css('#evidence_type_title_en')['value']).to eq('Birth certificate')
         expect(LcmSubmission.count).to eq(1)
-        expect(PublishEvidenceTypeJob).not_to have_been_enqueued
+        expect(PublishRevisionJob).not_to have_been_enqueued
       end
     end
 
@@ -220,7 +220,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
     it 'accepts JSON alone, the service already naming its data model' do
       patch admin_declaration_requirement_evidence_type_path(published, tested_type), params: { evidence_type: valid.merge(formats: ['application/json']) }
 
-      expect(PublishEvidenceTypeJob).to have_been_enqueued
+      expect(PublishRevisionJob).to have_been_enqueued
     end
 
     it 'refuses to withdraw that format, and submits nothing' do
@@ -228,7 +228,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.css('.fr-error-text').text).to include('application/json')
-      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
+      expect(PublishRevisionJob).not_to have_been_enqueued
     end
   end
 
@@ -236,7 +236,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
     it 'enqueues the change of the published type' do
       patch admin_declaration_requirement_evidence_type_path(published, tested_type), params: { evidence_type: valid }
 
-      expect(PublishEvidenceTypeJob).to have_been_enqueued.with(LcmSubmission.sole, anything, { classification: })
+      expect(PublishRevisionJob).to have_been_enqueued.with(LcmSubmission.sole, anything, { classification: })
       expect(response).to redirect_to(admin_declaration_submission_path(LcmSubmission.sole))
     end
   end
@@ -253,7 +253,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
 
       post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid }
       expect(response).to redirect_to(admin_restricted_access_path)
-      expect(PublishEvidenceTypeJob).not_to have_been_enqueued
+      expect(PublishRevisionJob).not_to have_been_enqueued
     end
   end
 end

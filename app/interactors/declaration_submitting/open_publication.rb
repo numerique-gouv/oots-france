@@ -8,7 +8,7 @@ module DeclarationSubmitting
       fail_with_error(:lcm_submission_waiting) unless submission
 
       context.submission = submission
-      PublishEvidenceTypeJob.perform_later(submission, context.wording, context.target)
+      PublishRevisionJob.perform_later(submission, context.wording, context.target)
     end
   end
 end
