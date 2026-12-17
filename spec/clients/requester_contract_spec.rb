@@ -194,5 +194,15 @@ RSpec.describe RequesterContract, type: :request do
       answered_as_over_http(contract.resolve(procedure_code: '00', country_code: 'ZZ'))
       expect(response.parsed_body['code']).to eq('unknown_country')
     end
+
+    it 'refuses a procedure code outside the procedure R-EDM-REQ-C003 does not admit, as the route does' do
+      requirement = 'https://sr.acc.oots.tech.ec.europa.eu/requirements/2d21a531-d30e-4e30-9e5e-b53d6aedb30b'
+      get api_resolution_path, params: { procedureCode: 'ZZ9', countryCode: 'DE', requirementId: requirement,
+                                         requirementOutsideProcedure: 'true' }
+
+      answered_as_over_http(contract.resolve(procedure_code: 'ZZ9', country_code: 'DE', requirement_id: requirement,
+        outside_procedure: true))
+      expect(response.parsed_body['code']).to eq('unknown_procedure')
+    end
   end
 end

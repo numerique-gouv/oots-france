@@ -3215,21 +3215,22 @@ fr:
         token_beneficiary: Le bénéficiaire du jeton
   evidence_requests:
     unknown: Cette demande est inconnue.
-    parameter_missing: "Paramètre manquant : %{names}"
-    country_unknown: "Le code pays « %{code} » n'est le code d'aucun pays."
-    text_invalid: "Doit être une chaîne : %{names}"
     flag_invalid: "Doit valoir true ou false, en booléen JSON : %{names}"
     conversation_invalid: L'identifiant de conversation doit être un UUID
     provider_classification_invalid: Chaque providerClassification doit être nommée par l'UUID de sa classification et porter une valeur
-    specification_invalid: "La version demandée doit être %{spoken}"
     format_invalid: "Le format demandé doit être l'un de %{spoken}"
-    # Une exigence demandée hors de sa démarche (`requirementOutsideProcedure`) : il
-    # n'y a rien d'où partir sans elle, et le code de démarche n'est plus
-    # vérifié par l'Evidence Broker — R-EDM-REQ-C003 le borne à la liste
-    # `Procedures` et à `00`.
-    outside_procedure:
-      requirement_required: Une exigence demandée hors de sa démarche doit être nommée en requirementId
-      procedure_invalid: Le code de démarche doit être un code de la liste Procedures, ou 00
+  # Contrôles d'entrée communs à la résolution et à la demande de justificatif du
+  # contrat du requêteur.
+  filters:
+    contract_parameters:
+      parameter_missing: "Paramètre manquant : %{names}"
+      country_unknown: "Le code pays « %{code} » n'est le code d'aucun pays."
+      text_invalid: "Doit être une chaîne : %{names}"
+      specification_invalid: "La version demandée doit être %{spoken}"
+      # Une exigence demandée hors de sa démarche (`requirementOutsideProcedure`).
+      outside_procedure:
+        requirement_required: Une exigence demandée hors de sa démarche doit être nommée en requirementId
+        procedure_invalid: Le code de démarche doit être un code de la liste Procedures, ou 00
   # La confirmation d'une prévisualisation qu'un correspondant demande, second
   # appel de l'interface requêteur.
   preview_confirmations:

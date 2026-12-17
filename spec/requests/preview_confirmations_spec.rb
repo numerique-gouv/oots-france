@@ -84,6 +84,7 @@ RSpec.describe 'POST /api/v1/evidence_requests/:exchange/preview' do
       confirm
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('provider_classifications_incomplete')
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
   end
@@ -125,6 +126,7 @@ RSpec.describe 'POST /api/v1/evidence_requests/:exchange/preview' do
       confirm(parameters.merge(returnUrl: 'retour'))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('return_url_invalid')
       expect(EvidenceRequest::ConfirmPreview).not_to have_received(:call)
     end
 

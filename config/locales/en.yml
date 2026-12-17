@@ -2436,17 +2436,19 @@ en:
         token_beneficiary: The beneficiary of the token
   evidence_requests:
     unknown: This request is unknown.
-    parameter_missing: "Missing parameter: %{names}"
-    country_unknown: "The country code \"%{code}\" is no country's code."
-    text_invalid: "Must be a string: %{names}"
     flag_invalid: "Must be true or false, as a JSON boolean: %{names}"
     conversation_invalid: The conversation identifier must be a UUID
     provider_classification_invalid: Each providerClassification must be named by the UUID of its classification and carry a value
-    specification_invalid: "The requested version must be %{spoken}"
     format_invalid: "The requested format must be one of %{spoken}"
-    outside_procedure:
-      requirement_required: A requirement requested outside its procedure must be named in requirementId
-      procedure_invalid: The procedure code must be a code from the Procedures list, or 00
+  filters:
+    contract_parameters:
+      parameter_missing: "Missing parameter: %{names}"
+      country_unknown: "The country code \"%{code}\" is no country's code."
+      text_invalid: "Must be a string: %{names}"
+      specification_invalid: "The requested version must be %{spoken}"
+      outside_procedure:
+        requirement_required: A requirement requested outside its procedure must be named in requirementId
+        procedure_invalid: The procedure code must be a code from the Procedures list, or 00
   preview_confirmations:
     create:
       preview_not_awaited: This exchange is not awaiting the confirmation of a preview.
