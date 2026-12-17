@@ -571,10 +571,13 @@ end
   mark_the_page
 end
 
-# Adding reloads the page, which the steps after it start from.
+# Found as a reader finds it, by typing its name in the opened section, and
+# added by the button of its row. Adding reloads the page, which the steps after
+# it start from.
 Quand("l'usager ajoute la carte {string}") do |name|
-  select name, from: I18n.t('admin.demo.documents.show.add.label')
-  click_button I18n.t('admin.demo.documents.show.add.submit')
+  open_addition
+  search_requirement(name)
+  find("#exigences-a-ajouter button[aria-label=\"#{I18n.t('admin.demo.documents.show.add.action', name:)}\"]").click
 
   expect(page).to have_css("#{added_card_selector(name)} iframe")
   await_cards
@@ -613,6 +616,16 @@ Alors("la page n'affiche pas la carte {string}") do |name|
 end
 
 def added_card_selector(name) = "#exigence-#{CATALOGUE.fetch(name)}"
+
+# Left as it is when already open: the heading's button folds it again.
+def open_addition
+  heading = find_button(I18n.t('admin.demo.documents.show.add.heading'))
+  heading.click if heading['aria-expanded'] == 'false'
+end
+
+def search_requirement(terms) = fill_in(I18n.t('admin.demo.documents.show.add.search'), with: terms)
+
+def requirements_to_add = all('#exigences-a-ajouter > li .entry__name').map(&:text)
 
 def within_added_card(name, &) = within_frame(find("#{added_card_selector(name)} iframe"), &)
 
@@ -1129,3 +1142,38 @@ def question_control(group)
 end
 
 def directory_value_meaning = I18n.t('components.directory_value.meaning')
+
+Quand("l'usager ouvre la section d'ajout d'une carte") do
+  open_addition
+end
+
+Quand("l'usager cherche l'exigence {string}") do |terms|
+  search_requirement(terms)
+end
+
+Quand("l'usager vide la recherche d'une exigence") do
+  find_field(I18n.t('admin.demo.documents.show.add.search')).send_keys([:control, 'a'], :backspace)
+end
+
+# The DSFR hides what a folded section holds: neither the field nor the list is
+# there to be read.
+Alors("la section d'ajout d'une carte est repliée") do
+  expect(page).to have_css("h2 button[aria-controls='ajout-exigence'][aria-expanded='false']",
+    text: I18n.t('admin.demo.documents.show.add.heading'))
+  expect(page).to have_no_field(I18n.t('admin.demo.documents.show.add.search'))
+  expect(page).to have_no_css('#exigences-a-ajouter')
+end
+
+Alors('la liste des exigences à ajouter ne montre que {string}') do |name|
+  expect(page).to have_css('#exigences-a-ajouter > li', count: 1)
+  expect(requirements_to_add).to eq([name])
+end
+
+Alors('la liste des exigences à ajouter ne montre que {string} et {string}') do |first, second|
+  expect(page).to have_css('#exigences-a-ajouter > li', count: 2)
+  expect(requirements_to_add).to eq([first, second])
+end
+
+Alors('la liste des exigences à ajouter est vide') do
+  expect(page).to have_no_css('#exigences-a-ajouter > li')
+end

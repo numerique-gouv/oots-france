@@ -224,6 +224,28 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Quand l'usager ajoute la carte "(TEST) Test Requirement 2"
     Alors la carte "(TEST) Test Requirement 2" nomme le pays "Finlande (FI)"
 
+  Scénario: la section d'ajout d'une carte se déplie, trouve une exigence par un mot de son nom, et se replie après l'ajout
+    Étant donné le catalogue de l'Evidence Broker offert sous les cartes de la démarche
+    Alors la section d'ajout d'une carte est repliée
+    Quand l'usager ouvre la section d'ajout d'une carte
+    Et l'usager cherche l'exigence "marriage"
+    Alors la liste des exigences à ajouter ne montre que "Proof of dissolution of marriage/registered partnership" et "Proof of marriage/registered partnership"
+    Et le décompte dit "2 résultats"
+    Quand l'usager cherche l'exigence "MARRIAGE dissolution"
+    Alors la liste des exigences à ajouter ne montre que "Proof of dissolution of marriage/registered partnership"
+    Et le décompte dit "Un résultat"
+    Quand l'usager cherche l'exigence "arriage"
+    Alors la liste des exigences à ajouter est vide
+    Quand l'usager cherche l'exigence "ajouter"
+    Alors la liste des exigences à ajouter est vide
+    Quand l'usager cherche l'exigence "naissance"
+    Alors le décompte dit "Aucun résultat"
+    Et la page affiche "Aucune exigence ne correspond. Les noms viennent de l'annuaire européen, en anglais."
+    Quand l'usager vide la recherche d'une exigence
+    Alors la page n'affiche pas "Aucune exigence ne correspond."
+    Quand l'usager ajoute la carte "(TEST) Test Requirement 2"
+    Alors la section d'ajout d'une carte est repliée
+
   Scénario: la carte offre les types que le pays publie, se résout sur celui que l'usager choisit, et la demande part avec lui
     Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte
     Et l'usager identifié sur la page des justificatifs d'un parcours en 1.2

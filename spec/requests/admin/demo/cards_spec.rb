@@ -23,21 +23,104 @@ RSpec.describe 'Admin::Demo::Cards' do
     stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_data_services_fi')
   end
 
-  # CA6: under the cards of the procedure, every requirement of the catalogue
-  # less those the page carries, named as the directory names them.
+  # OOTS-253 CA6, OOTS-439: under the cards of the procedure, a folded section
+  # offering every requirement of the catalogue less those the page carries,
+  # named as the directory names them, one row and one button each.
   describe 'the choice of a card to add' do
-    it 'offers the catalogue less the cards of the procedure, under them' do
+    # OOTS-439 CA1, CA3: folded, under a heading of the page, a search field
+    # and no list to choose from.
+    it 'folds a search field and its list under a heading of the page' do
       get documents_path
 
-      expect(response.parsed_body.css('main h2').map { |heading| heading.text.squish }).to include('Ajouter un autre justificatif')
-      # Said off screen only: the heading already says what the list offers.
-      expect(added_label.text.squish).to eq('Justificatif à ajouter')
-      expect(added_label['class']).to include('fr-sr-only')
-      offered = options.pluck('value')
+      section = addition.ancestors('section').first
+      expect(section.at_css('h2 button').text.squish).to eq('Ajouter un autre justificatif')
+      expect(section.at_css('h2 button')['aria-expanded']).to eq('false')
+      expect(addition['class']).not_to include('fr-collapse--expanded')
+      field = addition.at_css('input[type=search]')
+      expect(field['placeholder']).to eq('Rechercher une exigence')
+      expect(addition.at_css("label[for='#{field['id']}']")).to have_attributes(text: 'Rechercher une exigence')
+      expect(addition.at_css("label[for='#{field['id']}']")['class']).to include('fr-sr-only')
+      expect(response.parsed_body.css('main select')).to be_empty
+      expect(response.body).not_to include('Justificatif à ajouter', 'Choisir un justificatif')
+    end
+
+    # OOTS-439 CA5: one row per requirement left to add, and their tally.
+    it 'lists the catalogue less the cards of the procedure, and tallies it' do
+      get documents_path
+
+      offered = rows.map { |row| row.at_css('input[name=requirement]')['value'] }
       expect(offered).to include(added_requirement)
       expect(offered).not_to include(first_requirement, second_requirement)
-      expect(options.find { |option| option['value'] == added_requirement }.text).to eq('(TEST) Test Requirement')
-      expect(response.parsed_body.at_css("main form[action='#{cards_path}'] [type=submit]")['value']).to eq('Ajouter')
+      expect(offered.size).to eq(Directories::Catalogue.new.requirements.size - 2)
+      expect(addition.at_css('#decompte-exigences').text).to eq("#{offered.size} résultats")
+    end
+
+    # OOTS-439 CA6: alphabetical, whatever the case.
+    it 'orders the rows by name, whatever the case' do
+      get documents_path
+
+      expect(names).to eq(names.sort_by(&:downcase))
+      expect(names.index('(TEST) Test Requirement')).to be < names.index('Proof of absence of criminal record')
+      expect(names.index('Proof of birth of child')).to eq(names.index('Proof of birth') + 1)
+    end
+
+    # OOTS-439 CA7: the whole name, in the language the directory publishes it.
+    it 'names each row in full, in the language of its name' do
+      get documents_path
+
+      long = 'Proof of vehicle registration Part I (with the optional II.6 C.2 vehicle owner information included)'
+      expect(name_of(long)['lang']).to eq('en')
+    end
+
+    # OOTS-439 CA7: a requirement the directory gives no name goes by its UUID.
+    it 'names a requirement by its UUID when the directory gives it no name' do
+      nameless = Requirement.new(id: "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{birth_requirement}")
+      allow(Directories::Catalogue).to receive(:new).and_return(instance_double(Directories::Catalogue, requirements: [nameless]))
+
+      get documents_path
+
+      expect(name_of(birth_requirement)['lang']).to be_nil
+    end
+
+    # OOTS-439 CA8: a button per row, named in full, posting its requirement.
+    it 'gives each row a button named after its requirement, which posts it' do
+      get documents_path
+
+      row = rows.find { |candidate| candidate.at_css('.entry__name').text == 'Proof of birth' }
+      button = row.at_css('form button')
+      expect(button.text.squish).to eq('Ajouter')
+      expect(button['aria-label']).to eq('Ajouter Proof of birth')
+      expect(row.at_css('form')['action']).to eq(cards_path)
+      expect(row.at_css('form')['method']).to eq('post')
+      expect(row.at_css('input[name=requirement]')['value']).to eq(birth_requirement)
+    end
+
+    # OOTS-439 CA9, CA10: a list the keyboard reaches by its name, and the
+    # sentence said when nothing matches, hidden while a row stands.
+    it 'names the list for assistive technologies, and holds the sentence of an empty search' do
+      get documents_path
+
+      list = addition.at_css('#exigences-a-ajouter')
+      expect(list['tabindex']).to eq('0')
+      expect(list['aria-label']).to eq('Exigences à ajouter')
+      empty = addition.at_css('#aucune-exigence')
+      expect(empty.text).to eq("Aucune exigence ne correspond. Les noms viennent de l'annuaire européen, en anglais.")
+      expect(empty['hidden']).not_to be_nil
+    end
+
+    # OOTS-439 CA12.
+    it 'says it all in English on a page read in English' do
+      get documents_path(locale: 'en')
+      follow_redirect! if response.redirect?
+
+      expect(addition.ancestors('section').first.at_css('h2 button').text.squish).to eq('Add another evidence')
+      expect(addition.at_css('input[type=search]')['placeholder']).to eq('Search for a requirement')
+      expect(addition.at_css('#exigences-a-ajouter')['aria-label']).to eq('Requirements to add')
+      expect(addition.at_css('#aucune-exigence').text)
+        .to eq('No requirement matches. The names come from the European directory, in English.')
+      button = rows.find { |row| row.at_css('.entry__name').text == 'Proof of birth' }.at_css('button')
+      expect(button.text.squish).to eq('Add')
+      expect(button['aria-label']).to eq('Add Proof of birth')
     end
 
     context 'when the Evidence Broker lists nothing for the procedure' do
@@ -47,7 +130,7 @@ RSpec.describe 'Admin::Demo::Cards' do
         get documents_path
 
         expect(response.parsed_body.css('main').text).to include("Les annuaires européens n'ont listé aucun justificatif")
-        expect(options.size).to eq(Directories::Catalogue.new.requirements.size + 1)
+        expect(rows.size).to eq(Directories::Catalogue.new.requirements.size)
       end
     end
 
@@ -63,7 +146,9 @@ RSpec.describe 'Admin::Demo::Cards' do
 
       expect(response).to have_http_status(:ok)
       expect(cards.size).to eq(2)
-      expect(added_label).to be_nil
+      expect(addition).to be_nil
+      expect(response.parsed_body.css('main .fr-accordion')).to be_empty
+      expect(response.parsed_body.css('main').text).not_to include('Ajouter un autre justificatif')
       expect(Rails.logger).to have_received(:warn).with(/Catalogue de l'Evidence Broker illisible/)
     end
 
@@ -100,7 +185,7 @@ RSpec.describe 'Admin::Demo::Cards' do
       expect(cards.map { |card| card.parent.css('button').map { |button| button['title'] } })
         .to eq([[], [], ['Retirer ce document']])
       expect(cards.last.parent.at_css('button').text.squish).to eq('Retirer ce document')
-      expect(options.pluck('value')).not_to include(added_requirement)
+      expect(rows.map { |row| row.at_css('input[name=requirement]')['value'] }).not_to include(added_requirement)
     end
 
     # The form was rendered while the catalogue answered; the click may land
@@ -117,15 +202,9 @@ RSpec.describe 'Admin::Demo::Cards' do
       expect(Rails.logger).to have_received(:warn).with(/Catalogue de l'Evidence Broker illisible/)
     end
 
-    # The list opens on an empty, required option; a submission that still
-    # chose nothing adds nothing.
-    it 'opens the list on nothing chosen, and adds nothing when nothing is chosen' do
-      get documents_path
-
-      expect(options.first).to have_attributes(text: 'Choisir un justificatif')
-      expect(options.first.to_h).to include('value' => '', 'disabled' => 'disabled', 'selected' => 'selected')
-      expect(response.parsed_body.at_css('main select#exigence-a-ajouter')['required']).to be_present
-
+    # No row sends an empty requirement; a submission that carries none adds
+    # nothing.
+    it 'adds nothing when no requirement is sent' do
       post cards_path, params: { requirement: '' }
 
       expect(response).to redirect_to(documents_path)
@@ -223,9 +302,16 @@ RSpec.describe 'Admin::Demo::Cards' do
 
   def card_path(uuid) = admin_demo_card_path(requirement: uuid, version: 'v2.0', procedure:)
 
-  def added_label = response.parsed_body.at_css("main label[for='exigence-a-ajouter']")
+  # « Proof of birth », which the catalogue holds and `T1` does not list.
+  def birth_requirement = 'df81cba1-1936-46fe-ad4b-53254b79bf55'
 
-  def options = response.parsed_body.css('main select#exigence-a-ajouter option')
+  def addition = response.parsed_body.at_css('main #ajout-exigence')
+
+  def rows = response.parsed_body.css('main #exigences-a-ajouter > li')
+
+  def names = rows.map { |row| row.at_css('.entry__name').text }
+
+  def name_of(text) = rows.map { |row| row.at_css('.entry__name') }.find { |name| name.text == text }
 
   def cards = response.parsed_body.css('main oots-request-card')
 

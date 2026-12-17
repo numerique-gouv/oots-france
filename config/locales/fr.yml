@@ -4242,10 +4242,15 @@ fr:
           # n'importe quelle exigence du catalogue de l'Evidence Broker.
           add:
             heading: Ajouter un autre justificatif
-            label: Justificatif à ajouter
-            # La première option, vide, tant que rien n'est choisi.
-            placeholder: Choisir un justificatif
+            # L'étiquette hors écran du champ, et son texte indicatif.
+            search: Rechercher une exigence
+            # Le nom accessible de la liste qui défile.
+            list: Exigences à ajouter
             submit: Ajouter
+            # Le nom accessible du bouton d'une ligne, que le seul « Ajouter » ne
+            # distingue pas des cinquante autres.
+            action: Ajouter %{name}
+            empty: Aucune exigence ne correspond. Les noms viennent de l'annuaire européen, en anglais.
     common_services:
       access_points:
         index:

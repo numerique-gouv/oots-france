@@ -81,10 +81,13 @@ class DemoBrowser
     visit(link['href'])
   end
 
-  # A card added from the list the documents page offers, its entry named as
-  # the list shows it.
-  def add_card(path, name)
-    send_option(form_posting_to(path), name) || raise(ArgumentError, "Aucune exigence « #{name} » à ajouter : #{body}")
+  # A card added from the list the documents page offers: the form of the row
+  # the list names as `name`.
+  def add_card(name)
+    row = document.css('#exigences-a-ajouter > li').find { |entry| entry.at_css('.entry__name')&.text&.strip == name }
+    raise(ArgumentError, "Aucune exigence « #{name} » à ajouter : #{body}") unless row
+
+    send_form(row.at_css('form'))
   end
 
   # The three pages of the European path, each submitted where the page itself
@@ -153,14 +156,6 @@ class DemoBrowser
   def form_posting_to(path)
     document.css('form').find { |form| URI.parse(form['action'].to_s).path == path } ||
       raise("Aucun formulaire vers #{path} dans la page « #{title} » : #{body}")
-  end
-
-  # The option named as the list shows it, sent under the name the page gives
-  # the list; `nil` when the list offers no such option.
-  def send_option(form, option_title)
-    option = form.css('select option').find { |candidate| candidate.text.strip == option_title }
-
-    option && send_form(form, option.ancestors('select').first['name'] => option['value'])
   end
 
   # The hidden fields first, the scenario's own values second: what a form

@@ -3146,9 +3146,11 @@ en:
           remove: Remove this document
           add:
             heading: Add another evidence
-            label: Document to add
-            placeholder: Select a document
+            search: Search for a requirement
+            list: Requirements to add
             submit: Add
+            action: Add %{name}
+            empty: No requirement matches. The names come from the European directory, in English.
     common_services:
       access_points:
         index:

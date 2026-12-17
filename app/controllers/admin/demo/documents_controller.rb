@@ -72,23 +72,28 @@ module Admin
 
       def code_lists = CodeListClient.new
 
+      # A requirement the page offers to add a card for, named as the directory
+      # names it, in the language it publishes that name in.
+      AddableRequirement = Data.define(:uuid, :name, :language)
+
       # Every requirement of the Evidence Broker's catalogue — its first query,
       # asked with neither of its optional parameters (chapter 3.2.4 §4.2) — less
-      # those the page already carries a card for, named as the directory names
-      # them. A catalogue that cannot be read costs this choice and nothing
-      # else: the cards stand, and the log keeps why.
+      # those the page already carries a card for, in the alphabetical order of
+      # their names. A catalogue that cannot be read costs this choice and
+      # nothing else: the cards stand, and the log keeps why.
       def addable_requirements(carried)
         Directories::Catalogue.new.requirements
-          .reject { |requirement| requirement.uuid.in?(carried) }.map { |requirement| addable_option(requirement) }
+          .reject { |requirement| requirement.uuid.in?(carried) }
+          .map { |requirement| addable(requirement) }.sort_by { |addable| addable.name.downcase }
       rescue CommonServicesError => e
         Rails.logger.warn(LogLine.t('controllers.admin.demo.catalogue_unreachable', error: e.message))
 
         nil
       end
 
-      # In the language the page is read in first.
-      def addable_option(requirement)
-        [requirement.label || requirement.uuid, requirement.uuid, { lang: requirement.label_language }]
+      def addable(requirement)
+        AddableRequirement.new(uuid: requirement.uuid, name: requirement.label || requirement.uuid,
+          language: requirement.label_language&.downcase)
       end
 
       def report_unreachable_directories(error)

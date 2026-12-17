@@ -20,7 +20,7 @@ RSpec.describe 'Admin::Demo::Documents' do
 
   describe 'GET /admin/demo/documents' do
     # CA5: the page declares its language once, on `<html>`; only what a
-    # directory published — a value, an option of a list — carries a `lang`.
+    # directory published — a value, the name of a requirement to add — carries a `lang`.
     it 'marks no sentence of its own with a language, in French as in English' do
       ['', 'en'].each do |language|
         get admin_demo_documents_path(version: 'v2.0', procedure: 'T1', locale: language.presence)
@@ -28,7 +28,7 @@ RSpec.describe 'Admin::Demo::Documents' do
 
         page = response.parsed_body
         expect(page.at_css('html')['lang']).to eq(language.presence || 'fr')
-        expect(page.css('main [lang]').reject { it.matches?('.directory-value, option, oots-request-card') }).to be_empty
+        expect(page.css('main [lang]').reject { it.matches?('.directory-value, .entry__name, oots-request-card') }).to be_empty
       end
     end
 
