@@ -30,27 +30,27 @@ Each piece of information has a single owning document; everything else links to
 | Topic | Owner |
 | --- | --- |
 | OOTS ecosystem, specs (TDD), four-corner model, code map | `docs/oots_context.md` |
-| The requester contract a French service provider programs against: routes, parameters, answers, refusals, the two tokens and the delivery — an OpenAPI 3.1 description in French, served at `/api/v1/openapi.json` and rendered at `/api/docs`. `docs/oots_context.md` keeps how the requests are processed, and the chapters behind it | `docs/openapi.yml` |
+| The requester contract a French service provider programs against — routes, parameters, answers, refusals, tokens, delivery —, in French, rendered at `/api/docs`; `docs/oots_context.md` keeps how the requests are processed | `docs/openapi.yml` |
 | Vocabulary: what an acronym or a domain term means, and the class that represents it | `docs/glossaire.md` |
 | Macro state of TDD conformance: the chapter-by-chapter inventory, and the Linear project tracking each gap. Tasks, their order and their dependencies live in Linear, not here | `docs/reste_à_faire.md` |
 | TDD versioning, version negotiation, v1.x → v2.0 migration, which version to target | `docs/versions_tdd.md` |
 | Where to find what in the TDD: chapter map with links, where the machine-readable artefacts live, the fixed values (query IDs, DNS template, ebMS constants) | `docs/carte_des_tdd.md` |
 | OOTS code published elsewhere: the Commission's own implementations, other Member States' repositories, reusable third-party components, and what each is worth | `docs/implementations_europeennes.md` |
 | Domibus concepts, the example PMode, how the app calls it, local-setup specifics | `docs/domibus_context.md` |
-| Where the user's identity comes from: what the TDD expect of the eIDAS authentication, and FranceConnect+ as the only way to the French eIDAS node — habilitation, the URLs to declare, the OpenID Connect profile, the claims a European user yields, the sandbox | `docs/eidas_context.md` |
+| Where the user's identity comes from: the eIDAS authentication the TDD expect, and FranceConnect+, the only way to the French eIDAS node | `docs/eidas_context.md` |
 | Domibus versioning: which tag actually works, how to read its admin routes from source, what comes next | `docs/versions_domibus.md` |
 | The end-to-end scenario through Domibus (how to run it, what it exercises, troubleshooting) | `docs/test_e2e.md` |
-| The Commission's Testing Services: the ITB test platform, the online validator, the mocked directories, the AS4 and LCM test components, and what can (and cannot) be submitted to them | `docs/testing_services.md` |
+| The Commission's Testing Services, and what can (and cannot) be submitted to them | `docs/testing_services.md` |
 | The test identities other Member States provide, to sign in on their side when the demonstration procedure requests evidence from them in acceptance | `docs/testing_identities.md` |
 | Installation and configuration steps, including `scripts/configure_domibus.sh` | `README.md` |
 | Deploying on a server: machine sizing, the order of operations and what each one freezes, the HTTPS front, what to firewall and back up, how to update | `docs/deploiement.md` |
 | Configuring Domibus by hand in its admin console (Plugin User, keystores, PMode, admin accounts) | `docs/configurer_domibus_via_l_interface.md` |
-| Publishing to the Common Services by hand in the Common Services Administration Tool, screen by screen: evidence type, evidence type list, data service, how to verify each, how to guide someone through it | `docs/configurer_les_annuaires_via_l_interface.md` |
+| Publishing to the Common Services by hand in the Common Services Administration Tool, screen by screen | `docs/configurer_les_annuaires_via_l_interface.md` |
 | The Node kit: its methods, its commands, what each answers, its two example servers | `kits/node/README.md` |
 | The operator console: what it shows, what it deliberately does not, the DSFR wiring, and the account that opens it; the service provider space, and the agents named to open it | `docs/espace_administration.md` |
 | The exchange log of article 17: what is recorded and where, the encryption and retention of personal data, how to read it back | `docs/journal_des_echanges.md` |
 | France's declaration to the directories and its combined LCM submission | `docs/declaration_francaise.md` |
-| The TLS profile the outgoing clients actually use towards the Common Services, confronted requirement by requirement with chapter 3.7: versions, cipher suites, key exchange groups, mutual TLS, the load the client puts on the directories, DNSSEC | `docs/securite_transport.md` |
+| The TLS profile the outgoing clients use towards the Common Services, against chapter 3.7 | `docs/securite_transport.md` |
 | Agent conventions and workflow | this file |
 | What each versioned skill does, and what stays local under `.claude/` | this file, section [What lives in `.claude/`](#what-lives-in-claude) |
 
