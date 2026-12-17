@@ -18,7 +18,7 @@ import time
 REVIEW_HOURS = (10, 14, 19)
 PREPARE_AHEAD_S = 40 * 60           # a wake-up fires every 30 min, late by a constant up to 15
 MISSED_LIMIT = 3
-WEEK_TOLERANCE = 5                  # points of the week spent ahead of the time elapsed
+WEEK_TOLERANCE = 5                  # points of the week spent ahead of the time elapsed; governs only when the plan has no five-hour window
 CRON_RENEW_AFTER_S = 25 * 86400     # recurring CronCreate tasks expire after 30 days
 WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a message of the user
 
@@ -171,7 +171,7 @@ def main():
 
     if missed >= MISSED_LIMIT:
         print(f"décision ARRÊT : {missed} revues manquées d'affilée, ne lance rien jusqu'au prochain message de l'utilisateur")
-    elif ahead > WEEK_TOLERANCE:
+    elif not window and ahead > WEEK_TOLERANCE:
         print(f"décision retenir : la semaine est dépensée {ahead:.0f} points plus vite qu'elle ne s'écoule")
     elif not window:
         print("décision lancer autant que la machine en porte (orchestrateur § 3) : la semaine est à l'allure")
