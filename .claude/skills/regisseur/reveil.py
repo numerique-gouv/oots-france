@@ -167,7 +167,7 @@ def main():
         elif not state.get("cron") or now - state.get("cron_cree", 0) > CRON_RENEW_AFTER_S:
             print("réveil   à (re)créer : CronCreate puis `reveil.py --cron <id>` (regisseur § 1)")
         if due:
-            print(f"revue    à publier pour {hhmm(due)}, ce qui s'est passé depuis {dt.datetime.fromtimestamp(since).isoformat(timespec='minutes')} (regisseur § 3)")
+            print(f"revue    à publier pour {hhmm(due)}, ce qui s'est passé depuis {dt.datetime.fromtimestamp(since).isoformat(timespec='minutes')} (regisseur/revues.md)")
 
     payload = json.loads(PAYLOAD.read_text())
     week = payload["rate_limits"]["seven_day"]
