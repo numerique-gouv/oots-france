@@ -13,6 +13,11 @@ module EvidenceRequest
   # Everything the directories resolved is kept with it, in case a
   # correspondent asks for a preview: the second request of chapter 4.9 repeats
   # the first, and `RequestBasis` says why it is not resolved again.
+  #
+  # The exchange also keeps whether the fake FranceConnect+ attested the
+  # beneficiary, which sends the browser opening the preview back to the fake.
+  # Only the demonstration procedure is believed: any other requester could
+  # otherwise choose the FranceConnect+ its user identifies again by.
   class OpenExchange < ApplicationInteractor
     def call
       context.exchange = Exchange.create!(**opened)
@@ -33,7 +38,12 @@ module EvidenceRequest
         evidence_requester_id: asked.requester.id,
         reference: asked.reference,
         request_basis: basis,
+        fake_france_connect: attested_by_the_fake?,
       }
+    end
+
+    def attested_by_the_fake?
+      context.fake_france_connect == true && Demo::Entrance.requester?(context.requester.id)
     end
 
     def basis

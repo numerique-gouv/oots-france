@@ -92,6 +92,20 @@ RSpec.describe Demo::BeneficiaryTokenWriter do
       expect(claims).to include('iss' => '00000000000003', 'aud' => Settings.oots_france_url,
         'jti' => match(Exchange::UUID))
     end
+
+    # CA1 of OOTS-438: the preview space sends the browser back to the
+    # FranceConnect+ that identified it.
+    it 'says the fake FranceConnect+ attested an identity it attested' do
+      identity.france_connect = FranceConnectInstance::FAKE
+
+      expect(claims).to include('fakeFranceConnect' => true)
+    end
+
+    it 'says nothing of an identity the real FranceConnect+ attested' do
+      identity.france_connect = 'real'
+
+      expect(claims).not_to have_key('fakeFranceConnect')
+    end
   end
 
   # Reading it is what makes the demonstration exercise the publishing route;

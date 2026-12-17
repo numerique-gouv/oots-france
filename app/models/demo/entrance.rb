@@ -8,8 +8,8 @@ module Demo
   # declares.
   #
   # Read by more than the walk's own controllers: the return from
-  # FranceConnect+ and France's preview space each serve both, and must read an
-  # entrance that is not the address they answer on.
+  # FranceConnect+ serves both, and must read an entrance that is not the
+  # address it answers on.
   #
   # `requester_id` is the SIRET the requests of an entrance go out under, and
   # its tokens name in `iss`, and `requester_name` the name the request carries
@@ -30,6 +30,10 @@ module Demo
 
     # The console wherever a departure kept no entrance it could be told by.
     def self.named(name) = ALL.find { |entrance| entrance.name == name.to_s } || CONSOLE
+
+    # Whether `id` is the SIRET one of the entrances asks under, which only
+    # `rails demo:register` registers.
+    def self.requester?(id) = ALL.any? { |entrance| entrance.requester_id == id }
 
     def cookies = [identity_cookie, id_token_cookie]
 

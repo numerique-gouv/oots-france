@@ -28,7 +28,10 @@ class BeneficiaryToken
   # carrying it keeps a known size.
   REFERENCE = /\A[\x20-\x7E]{1,128}\z/
 
-  Opened = Data.define(:requester, :beneficiary, :jti, :expires_at, :reference)
+  # `fake_france_connect`: whether the token says the fake FranceConnect+
+  # attested the beneficiary, which only the demonstration procedure writes.
+  # Anything but `true` reads as unsaid, never as a refusal.
+  Opened = Data.define(:requester, :beneficiary, :jti, :expires_at, :reference, :fake_france_connect)
 
   # FranceConnect+ publishes the sex of a European user in the lower case of the
   # eIDAS SAML attribute, where `Gender-CodeList` codes it capitalised — hence
@@ -49,8 +52,7 @@ class BeneficiaryToken
     requester = requesters.find(announced_issuer(signed_token))
     payload = verified_payload(signed_token, requester)
 
-    Opened.new(requester:, beneficiary: beneficiary(payload), jti: payload['jti'], expires_at: Time.zone.at(payload['exp']),
-      reference: payload['reference'])
+    opened(requester, payload)
   rescue InvalidTokenError, EvidenceRequesterNotFound
     raise
   # Narrow, because a `StandardError` here would also catch the call to the
@@ -67,6 +69,11 @@ class BeneficiaryToken
   private
 
   attr_reader :requesters, :key_fetcher, :clock
+
+  def opened(requester, payload)
+    Opened.new(requester:, beneficiary: beneficiary(payload), jti: payload['jti'], expires_at: Time.zone.at(payload['exp']),
+      reference: payload['reference'], fake_france_connect: payload['fakeFranceConnect'] == true)
+  end
 
   def beneficiary(payload)
     NaturalPerson.new(

@@ -75,6 +75,7 @@ class EvidenceRequestsController < ActionController::API
       requester: @requester,
       beneficiary: @beneficiary,
       reference: @reference,
+      fake_france_connect: @fake_france_connect,
       conversation_id: body[:conversationId],
       procedure_code: body[:procedureCode],
       **asked_evidence,

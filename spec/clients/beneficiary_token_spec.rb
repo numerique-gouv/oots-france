@@ -290,6 +290,16 @@ RSpec.describe BeneficiaryToken do
       end
     end
 
+    it 'says the fake FranceConnect+ attested the beneficiary where the token says so' do
+      expect(opener.open(encrypt(sign(claims.merge('fakeFranceConnect' => true)))).fake_france_connect).to be(true)
+    end
+
+    [nil, false, 'true', 1].each do |value|
+      it "reads a fakeFranceConnect of #{value.inspect} as unsaid, without refusing it" do
+        expect(opener.open(encrypt(sign(claims.merge('fakeFranceConnect' => value)))).fake_france_connect).to be(false)
+      end
+    end
+
     it 'admits a reference of 128 printable characters' do
       expect(opener.open(encrypt(sign(claims.merge('reference' => '~' * 128)))).reference).to eq('~' * 128)
     end

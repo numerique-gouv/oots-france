@@ -32,6 +32,17 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       .with(hash_including(requester:, beneficiary: an_instance_of(NaturalPerson)))
   end
 
+  # CA2 of OOTS-438: what the token says of the fake FranceConnect+ reaches
+  # the exchange `OpenExchange` opens.
+  it 'passes on whether the token says the fake FranceConnect+ attested the beneficiary' do
+    allow(EvidenceRequest::Authenticate).to receive(:call)
+      .and_return(Interactor::Context.build(requester:, beneficiary: build(:natural_person), fake_france_connect: true))
+
+    demand(parameters)
+
+    expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(fake_france_connect: true))
+  end
+
   describe 'the feature flag' do
     # Unchanged: the system is not accredited, and the querying stays shut in
     # production until it is.
