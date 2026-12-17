@@ -39,6 +39,12 @@ threads threads_count, threads_count
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
 port ENV.fetch("PORT", 3000)
 
+# `KeySetWarmer` reads its key sets over HTTP from this same server: in a
+# thread, so that the server serves meanwhile.
+after_booted do
+  Thread.new { KeySetWarmer.keep_warm }
+end
+
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 

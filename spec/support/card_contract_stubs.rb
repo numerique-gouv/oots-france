@@ -1,4 +1,4 @@
-# The contract as the request card meets it: from the outside, over HTTP, the
+# The contract as the request card meets it, inside the process: the
 # resolution first, then the demand, the state and the confirmation that
 # `DemoContractStubs` already answers.
 module CardContractStubs

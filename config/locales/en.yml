@@ -1528,9 +1528,8 @@ en:
     evidence_subject_builder:
       unknown_subject: "Evidence subject of a type the response cannot write: \"%{type}\"."
   clients:
-    card:
-      resolution_client:
-        unreachable: "The resolution of the contract could not be read: %{error}"
+    requester_contract:
+      failed: "The contract did not answer on %{path}: %{error}"
     domibus_client:
       submission_refused: "%{code}: %{message}"
       retrying: "Gateway call %{operation} retried (attempt %{attempt}): %{cause}"
@@ -1598,10 +1597,6 @@ en:
       contract_answer:
         unreadable: "Unreadable response from %{path} (%{status}): %{error}"
         unreadable_date: "Unreadable announced date for exchange %{exchange_id} (%{date}): %{error}"
-      exchange_state_client:
-        unreachable: "The contract did not answer: %{error}"
-      preview_confirmation_client:
-        unreachable: "The contract did not answer the preview confirmation: %{error}"
     beneficiary_token:
       claim_missing: "The token carries no %{claim} claim."
       jti_unusable: "The jti claim must hold in %{longest} characters, with no null character."
@@ -1666,6 +1661,7 @@ en:
       unclaimed: "Card: no call token from the portal names exchange %{exchange}, nothing is read"
       unresolved: "The card could not read the resolution in %{country} (%{status}): %{error}"
       unanswered: "State of the demonstration procedure request unreadable: %{error}"
+      out_of_time: The card's request ran out of time to read states.
       unreadable: "The contract did not give the state of exchange %{exchange} of the demonstration procedure (%{status}): %{error}"
     card:
       base:
@@ -1761,6 +1757,9 @@ en:
     erase_held_evidences_job:
       failed: "Cannot erase held evidence %{id}: %{error}"
   lib:
+    key_set_warmer:
+      failed: "The public keys of %{what} could not be read again: %{error}"
+      round_failed: "Reading the public keys again failed: %{error}"
     audit_trail:
       unreadable_field: "Field \"%{field}\" unreadable, absent from the log line: %{error}"
       unhandled_action: "No handling for the ebMS action \"%{action}\""

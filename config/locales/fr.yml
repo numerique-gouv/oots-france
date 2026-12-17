@@ -1867,9 +1867,11 @@ fr:
     evidence_subject_builder:
       unknown_subject: "Sujet de justificatif d'un type que la réponse ne sait pas écrire : « %{type} »."
   clients:
-    card:
-      resolution_client:
-        unreachable: "La résolution du contrat n'a pas pu être lue : %{error}"
+    # Une exception levée pendant l'appel du contrat par la carte ou la démarche,
+    # sans que le contrat ait répondu par un refus : on dit alors qu'il est
+    # injoignable.
+    requester_contract:
+      failed: "Le contrat n'a pas répondu sur %{path} : %{error}"
     domibus_client:
       # La cause d'un fault de la passerelle, à la place du statut HTTP.
       submission_refused: "%{code} : %{message}"
@@ -1964,18 +1966,13 @@ fr:
       beneficiary_token_writer:
         no_key: "Le jeu de clés publié en %{url} ne porte aucune clé de chiffrement (use: enc) : le jeton du bénéficiaire ne peut être chiffré pour personne."
         unreadable: "Jeu de clés illisible en %{url} : %{error}"
-      # Posée sur la réponse et non sur l'un des deux clients : les deux appellent
-      # le même contrat, et un corps qui n'est pas un objet JSON est la même
-      # non-réponse pour l'un comme pour l'autre.
+      # Posée sur la réponse et non sur chaque appel : un corps qui n'est pas un
+      # objet JSON est la même non-réponse pour les quatre.
       contract_answer:
         unreadable: "Réponse illisible de %{path} (%{status}) : %{error}"
         # Une date illisible, que le contrat n'écrit jamais : la démarche la dit
         # à l'écran comme une annonce sans date, et le signale ici.
         unreadable_date: "Date annoncée illisible pour l'échange %{exchange_id} (%{date}) : %{error}"
-      exchange_state_client:
-        unreachable: "Le contrat n'a pas répondu : %{error}"
-      preview_confirmation_client:
-        unreachable: "Le contrat n'a pas répondu à la confirmation de la prévisualisation : %{error}"
     beneficiary_token:
       claim_missing: "Le jeton ne porte pas de claim %{claim}."
       jti_unusable: "Le claim jti doit tenir en %{longest} caractères, sans caractère nul."
@@ -2062,9 +2059,12 @@ fr:
       unresolved: "La carte n'a pas pu lire la résolution dans %{country} (%{status}) : %{error}"
       # Écrit dans le log et nulle part ailleurs. La zone dit déjà la panne à
       # l'usager dans ses propres mots ; ce que le log garde, c'est qu'elle a eu
-      # lieu — le client qui lève l'erreur ne journalise pas, laissant la trace à
-      # son appelant, comme les interacteurs de `Demo::` le font tous.
+      # lieu, et pourquoi.
       unanswered: "État de la demande de la démarche de démonstration illisible : %{error}"
+      # La raison pour laquelle la requête n'a pas lu un échange : elle avait déjà
+      # passé tout son temps de lecture (`BuildsRequestCards::READING_BUDGET`)
+      # sur les autres.
+      out_of_time: La requête de la carte a épuisé son temps de lecture des états.
       unreadable: "Le contrat n'a pas dit l'état de l'échange %{exchange} de la démarche de démonstration (%{status}) : %{error}"
     card:
       base:
@@ -2215,6 +2215,13 @@ fr:
     erase_held_evidences_job:
       failed: "Effacement impossible pour le justificatif gardé %{id} : %{error}"
   lib:
+    # Écrit quand la lecture périodique des clés échoue. Rien ne s'arrête : la
+    # première requête qui a besoin des clés les relit. `what` nomme le jeu de
+    # clés, ou le requêteur dont l'inscription manque ; `round_failed` dit une
+    # relecture qui a échoué entière.
+    key_set_warmer:
+      failed: "Les clés publiques de %{what} n'ont pas pu être relues : %{error}"
+      round_failed: "La relecture des clés publiques a échoué : %{error}"
     audit_trail:
       unreadable_field: "Champ « %{field} » illisible, absent de la ligne de journal : %{error}"
       unhandled_action: "Aucun traitement pour l'action ebMS « %{action} »"

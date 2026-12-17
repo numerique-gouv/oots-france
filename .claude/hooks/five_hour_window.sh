@@ -2,7 +2,7 @@
 # Hook on the main session's agent launches (PostToolUse on Agent) and on what wakes it while a batch
 # runs (UserPromptSubmit, which a background subagent's report also fires). It reads the five-hour
 # window from the payload the status line leaves on disk, and says nothing unless the window is in
-# danger; then one line goes into the model's context, pointing at `orchestrateur` § 3 for what to do.
+# danger; then one line goes into the model's context, pointing at `regisseur` § 2 for what to do.
 # The spending happens in the subagents, outside the orchestrator's transcript: on 2026-12-15 it had
 # launched fourteen agents and reached 63 % at 10:35, four hours before the reset, without one look.
 # Subagents (agent_id set) are left alone: the decision to launch belongs to the main session.
@@ -35,7 +35,7 @@ jq -c --arg event "$EVENT" --argjson now "$NOW" --argjson age "$AGE" --argjson s
   | select($used >= $ceiling or ($used >= $floor and $used > $elapsed))
   | (.resets_at | localtime | strftime("%H:%M")) as $reset
   | "Fenêtre de cinq heures : \($used) % dépensés pour \($elapsed) % du temps écoulé, remise à \($reset)."
-    + " Ne lance plus d’agent : conduite à tenir dans `orchestrateur` § 3."
+    + " Ne lance plus d’agent : conduite à tenir dans `regisseur` § 2."
     + (if $age > $stale then " Lecture vieille de \($age / 60 | floor) min : la statusline ne dépose plus le payload, relis-le avant de décider." else "" end)
   | {hookSpecificOutput: {hookEventName: $event, additionalContext: .}}
 ' "$PAYLOAD" 2>/dev/null

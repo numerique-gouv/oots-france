@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""What the orchestrator decides at each wake-up of the regisseur, measured rather than remembered.
+
+Reads the five-hour window through prevision.py (mesurer-les-jetons, the one forecasting method),
+the week from the status line's payload, the user's last message from the session transcripts,
+and the regisseur's state on disk. Prints a few lines ending with one `décision`. Owner: regisseur/SKILL.md.
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+REVIEW_HOURS = (10, 14, 19)
+PREPARE_AHEAD_S = 40 * 60           # a wake-up fires every 30 min, late by a constant up to 15
+MISSED_LIMIT = 3
+WEEK_TOLERANCE = 5                  # points of the week spent ahead of the time elapsed
+CRON_RENEW_AFTER_S = 25 * 86400     # recurring CronCreate tasks expire after 30 days
+WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a message of the user
+
+HERE = pathlib.Path(__file__).resolve().parent
+PAYLOAD = pathlib.Path(os.environ.get("STATUSLINE_PAYLOAD", pathlib.Path.home() / ".claude/.statusline-derniere-entree.json"))
+
+
+def main_checkout():
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True, cwd=HERE).stdout.strip()
+    return pathlib.Path(common).parent
+
+
+def state_dir():
+    return pathlib.Path(os.environ.get("REGISSEUR_ETAT") or main_checkout() / ".claude/regisseur")
+
+
+def transcripts_dir():
+    if os.environ.get("REGISSEUR_TRANSCRIPTS"):
+        return pathlib.Path(os.environ["REGISSEUR_TRANSCRIPTS"])
+    return pathlib.Path.home() / ".claude/projects" / str(main_checkout()).replace("/", "-")
+
+
+def text_of(content):
+    if isinstance(content, str):
+        return content
+    return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
+
+
+def last_human_message(now):
+    """Newest message a person typed in any main session of this repository (subagents excluded)."""
+    latest = None
+    for f in transcripts_dir().glob("*.jsonl"):
+        if f.stat().st_mtime < now - 4 * 86400:
+            continue
+        for line in f.open(errors="replace"):
+            if '"human"' not in line:
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("type") != "user" or (e.get("origin") or {}).get("kind") != "human":
+                continue
+            if text_of(e["message"].get("content", "")).lstrip().startswith(WAKE_TEXT):
+                continue
+            t = dt.datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).timestamp()
+            latest = t if latest is None or t > latest else latest
+    return latest
+
+
+def slots(start, end):
+    """Review times in (start, end], local time."""
+    day = dt.datetime.fromtimestamp(start).date()
+    while True:
+        for h in REVIEW_HOURS:
+            t = dt.datetime.combine(day, dt.time(h)).timestamp()
+            if t > end:
+                return
+            if t > start:
+                yield t
+        day += dt.timedelta(days=1)
+
+
+def hhmm(t):
+    return dt.datetime.fromtimestamp(t).strftime("%a %H:%M")
+
+
+def forecast():
+    out = subprocess.run([sys.executable, str(HERE.parent / "mesurer-les-jetons/prevision.py")],
+                         capture_output=True, text=True).stdout
+    verdict = next((l for l in out.splitlines() if l.startswith(("verdict", "fenêtre fermée", "trop tôt", "!"))), "verdict  illisible")
+    launch = next((l for l in out.splitlines() if l.startswith("lancer")), None)
+    n = 0
+    if launch and (m := re.match(r"lancer\s+(\d+)", launch)):
+        n = int(m.group(1))
+    return out.splitlines(), verdict, launch, n
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--demarrer", action="store_true", help="prend le service : la revue passée compte pour préparée")
+    p.add_argument("--arreter", action="store_true", help="rend le service")
+    p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
+    p.add_argument("--revue-publiee", metavar="SLUG", help="l'artefact de la revue vient d'être publié")
+    p.add_argument("--session", help="la session qui porte le régisseur, que le hook de démarrage a nommée")
+    a = p.parse_args()
+
+    now = float(os.environ.get("REGISSEUR_MAINTENANT") or time.time())
+    sd = state_dir()
+    sd.mkdir(parents=True, exist_ok=True)
+    state_file = sd / "etat.json"
+    state = json.loads(state_file.read_text()) if state_file.exists() else {}
+
+    past = list(slots(now - 2 * 86400, now))
+    latest_slot = past[-1] if past else None
+    upcoming = next(slots(now, now + 86400))
+    prepared = state.get("revue_preparee", 0)
+    due = None
+    if upcoming - now <= PREPARE_AHEAD_S and prepared < upcoming:
+        due = upcoming
+    elif latest_slot and prepared < latest_slot:
+        due = latest_slot
+
+    if a.demarrer:
+        if not a.session:
+            p.error("--demarrer demande --session <id>, que la ligne du hook de démarrage donne")
+        state.update(actif=True, demarree=now, revue_preparee=latest_slot or 0, session=a.session, battement=now)
+        state.pop("cron", None)
+    elif a.session and a.session == state.get("session"):
+        state["battement"] = now  # the heartbeat regisseur_au_demarrage.sh reads
+        state_file.write_text(json.dumps(state, indent=1))
+    if a.arreter:
+        state["actif"] = False
+    if a.cron:
+        state.update(cron=a.cron, cron_cree=now)
+    if a.revue_publiee:
+        state.update(revue_preparee=due or latest_slot, artefact=a.revue_publiee)
+    if a.demarrer or a.arreter or a.cron or a.revue_publiee:
+        state_file.write_text(json.dumps(state, indent=1))
+        print(f"état     écrit dans {state_file}")
+        return
+    missed = 0
+    if not state.get("actif"):
+        print("service  rendu : seul le budget suit ; `reveil.py --demarrer` le reprend (regisseur § 1)")
+    else:
+        human = last_human_message(now) or state.get("demarree", now)
+        missed = max(len(list(slots(human, now))) - 1, 0)
+        seen = list(slots(human - 2 * 86400, human))
+        since = seen[-1] if seen else human
+        print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message de l'utilisateur {hhmm(human)} ; prochaine {hhmm(upcoming)}")
+        if not state.get("cron") or now - state.get("cron_cree", 0) > CRON_RENEW_AFTER_S:
+            print("réveil   à (re)créer : CronCreate puis `reveil.py --cron <id>` (regisseur § 1)")
+        if due:
+            print(f"revue    à publier pour {hhmm(due)}, ce qui s'est passé depuis {dt.datetime.fromtimestamp(since).isoformat(timespec='minutes')} (regisseur § 3)")
+
+    payload = json.loads(PAYLOAD.read_text())
+    week = payload["rate_limits"]["seven_day"]
+    elapsed = (604800 - (week["resets_at"] - now)) * 100 / 604800
+    ahead = week["used_percentage"] - elapsed
+    print(f"semaine  {week['used_percentage']:.0f} % dépensés pour {elapsed:.0f} % écoulés, remise {hhmm(week['resets_at'])}")
+    window = (payload.get("rate_limits") or {}).get("five_hour")
+    if window:
+        lines, verdict, launch, n = forecast()
+        print(verdict)
+        if launch:
+            print(launch)
+    else:
+        print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
+
+    if missed >= MISSED_LIMIT:
+        print(f"décision ARRÊT : {missed} revues manquées d'affilée, ne lance rien jusqu'au prochain message de l'utilisateur")
+    elif ahead > WEEK_TOLERANCE:
+        print(f"décision retenir : la semaine est dépensée {ahead:.0f} points plus vite qu'elle ne s'écoule")
+    elif not window:
+        print("décision lancer autant que la machine en porte (orchestrateur § 3) : la semaine est à l'allure")
+    elif n > 0:
+        print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3)")
+    else:
+        print("décision retenir : la fenêtre ne tient pas un agent de plus jusqu'à sa remise")
+
+
+if __name__ == "__main__":
+    main()

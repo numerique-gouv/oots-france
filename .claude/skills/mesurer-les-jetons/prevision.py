@@ -2,7 +2,7 @@
 """La fenêtre de cinq heures tiendra-t-elle jusqu'à sa remise, et combien d'agents peut-on lancer avant de la vider ?
 
 Lit le payload que la statusline dépose (`rate_limits.five_hour`) et les transcripts de tout le compte depuis l'ouverture
-de la fenêtre. Rend le reste, le rythme, l'heure où la fenêtre sera vide à ce rythme, et ce que la marge permet de lancer.
+de la fenêtre. Rend le reste, le rythme pondéré vers l'heure présente, l'heure où la fenêtre sera vide à ce rythme, et ce que la marge permet de lancer.
 
     python3 prevision.py                       # maintenant
     python3 prevision.py --taille 16           # taille de la fenêtre en M, quand il est trop tôt pour l'étalonner
@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 
 FENETRE_S = 5 * 3600
 RECENT_S = 30 * 60
+DEMI_VIE_S = 30 * 60
 PAYLOAD = os.path.expanduser("~/.claude/.statusline-derniere-entree.json")
 PROJETS = os.path.expanduser("~/.claude/projects")
 
@@ -75,6 +76,18 @@ def tours(depuis, jusqua):
     return vus.values()
 
 
+def rythme_pondere(points, ouverture, maintenant):
+    """Unités par seconde, chaque dépense pesant moitié moins toutes les DEMI_VIE_S : la moyenne exponentielle du rythme.
+
+    Normalisée sur le temps écoulé depuis l'ouverture, elle vaut la moyenne simple au début de la fenêtre et pèse
+    l'heure présente ensuite. La statusline (`a_sec` de `.claude/statusline/session.sh`) applique la même formule aux
+    pourcentages qu'elle relève : la changer ici, c'est la changer là."""
+    if maintenant <= ouverture:
+        return 0.0
+    somme = sum(n * 2 ** (-(maintenant - t) / DEMI_VIE_S) for t, n in points if t <= maintenant)
+    return somme / (DEMI_VIE_S / math.log(2) * (1 - 2 ** (-(maintenant - ouverture) / DEMI_VIE_S)))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--taille", type=float, help="taille de la fenêtre en M de jetons neufs, si l'étalonnage est impossible")
@@ -118,14 +131,14 @@ def main():
         return
     print(f"taille   ≈ {taille:.1f} M de jetons neufs ({origine}), dont {depuis_ouverture:.2f} M dépensés")
 
-    # Le rythme retenu est celui de la dernière demi-heure : c'est la flotte d'à présent qui videra la fenêtre, et la moyenne
-    # depuis l'ouverture garde le poids d'un lot déjà rendu, ou ignore celui qu'on vient de lancer.
+    # Le rythme retenu pèse chaque dépense moitié moins par demi-heure écoulée. Rejoué sur les fenêtres du 2026-11-16 au
+    # 2026-12-17, il prévoyait mieux que la moyenne depuis l'ouverture, qui garde le poids d'un lot rendu, et que la seule
+    # dernière demi-heure, qui oublie un lot lancé trente et une minutes plus tôt : 15,3 points d'erreur moyenne contre 16,6 et 16,0.
     moyenne = pct / (ecoule / 60) if ecoule > 0 else 0.0
     fenetre_recente = min(RECENT_S, ecoule)
-    recent_mh = sum(n for n, _ in recents) / 1e6 * 3600 / fenetre_recente if fenetre_recente > 0 else 0.0
-    recent = recent_mh / taille * 100 / 60
-    rythme = recent if ecoule >= RECENT_S else max(moyenne, recent)
-    print(f"rythme   {moyenne:.2f} %/min depuis l'ouverture, {recent:.2f} %/min sur la dernière demi-heure ({recent_mh:.1f} M/h)")
+    pondere_mh = rythme_pondere([(t, n) for t, n, _ in liste], ouverture, maintenant) / 1e6 * 3600
+    rythme = pondere_mh / taille * 100 / 60
+    print(f"rythme   {moyenne:.2f} %/min depuis l'ouverture, {rythme:.2f} %/min pondéré sur une demi-vie de 30 min ({pondere_mh:.1f} M/h)")
 
     if rythme <= 0:
         print("verdict  TIENT : rien ne dépense")
@@ -137,7 +150,7 @@ def main():
         print(f"verdict  À SEC vers {heure(a_sec)}, {duree(remise - a_sec)} avant la remise")
 
     tenable_mh = (100 - pct) / 100 * taille / (reste_s / 3600)
-    courant_mh = recent_mh
+    courant_mh = pondere_mh
     par_agent = {}
     for n, r in recents:
         if r[0] != "session":

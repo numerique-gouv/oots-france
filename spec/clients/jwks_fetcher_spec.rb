@@ -111,6 +111,55 @@ RSpec.describe JwksFetcher do
     end
   end
 
+  # OOTS-426 RG24, CA21: five readings arriving at the expiry, the first of
+  # which reads the set again while the others serve the expired one.
+  describe 'the expiry of the set held' do
+    let(:release) { Queue.new }
+    let(:asked) { Queue.new }
+
+    before do
+      publish(url, old_key)
+      fetcher.call(url)
+      readings = 0
+      stub_request(:get, url).to_return do
+        readings += 1
+        asked << readings
+        release.pop if readings == 1
+        { body: { keys: [new_key.export] }.to_json }
+      end
+    end
+
+    after { release << true }
+
+    def in_thread(force: false) = Thread.new { kids(described_class.new.call(url, force:)) }
+
+    def settled(thread) = thread.join(5)&.value
+
+    it 'serves the expired set to the others while one request reads it again' do
+      travel(described_class::CACHE_DURATION + 1.second) do
+        refreshing = in_thread
+        asked.pop
+
+        others = Array.new(4) { in_thread }.map { |thread| settled(thread) }
+        release << true
+
+        expect(others).to all(eq([old_key.kid]))
+        expect(settled(refreshing)).to eq([new_key.kid])
+      end
+    end
+
+    it 'still reads a key just published at once, the reading at the expiry under way' do
+      travel(described_class::CACHE_DURATION + 1.second) do
+        refreshing = in_thread
+        asked.pop
+
+        expect(settled(in_thread(force: true))).to eq([new_key.kid])
+        release << true
+        settled(refreshing)
+      end
+    end
+  end
+
   # OOTS-401: the key set address of a registration a service provider amends
   # itself is called only on a public host, at the address verified.
   describe 'a reading held to a public host' do
