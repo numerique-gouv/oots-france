@@ -11,7 +11,10 @@ module Demo
   # provider, and names no person outside it. Beside them, the four that make
   # the token usable once: who issues it, for whom, until when, and under which
   # name; and, where the token route sets one, the `reference` the contract
-  # hands back with the state of the exchange.
+  # hands back with the state of the exchange. One claim belongs to the
+  # demonstration alone: `fakeFranceConnect`, for an identity the fake
+  # FranceConnect+ attested, which sends the browser back to the fake when the
+  # preview space asks it to identify again.
   class BeneficiaryTokenWriter
     # The only signature `BeneficiaryToken::SIGNATURE` admits, hence a P-256 key
     # and not one of the RSA keys this deployment decrypts with.
@@ -46,7 +49,7 @@ module Demo
     def signed(identity, requester_id, reference)
       jwk = Settings.demo_signing_key_jwk
 
-      JWT.encode(claims(identity).merge(usable_once(requester_id), { 'reference' => reference }.compact),
+      JWT.encode(claims(identity).merge(attested_by(identity), usable_once(requester_id), { 'reference' => reference }.compact),
         JWT::JWK.new(jwk).signing_key, SIGNATURE,
         kid: PublicKeySet.new(jwk).kid)
     end
@@ -67,6 +70,8 @@ module Demo
         'placeOfBirth' => identity.place_of_birth,
       }.compact_blank
     end
+
+    def attested_by(identity) = identity.attested_by_the_fake? ? { 'fakeFranceConnect' => true } : {}
 
     def usable_once(requester_id)
       { 'iss' => requester_id, 'aud' => Settings.oots_france_url, 'exp' => clock.now.to_i + VALIDITY.to_i,

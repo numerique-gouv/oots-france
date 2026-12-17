@@ -170,5 +170,6 @@ module RendersContractRefusals
     @requester = authentication.requester
     @beneficiary = authentication.beneficiary
     @reference = authentication.reference
+    @fake_france_connect = authentication.fake_france_connect
   end
 end

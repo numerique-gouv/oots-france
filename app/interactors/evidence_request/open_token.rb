@@ -21,11 +21,13 @@ module EvidenceRequest
     private
 
     def keep(opened)
-      context.requester = opened.requester
-      context.beneficiary = opened.beneficiary
-      context.token_id = opened.jti
-      context.token_expiry = opened.expires_at
-      context.reference = opened.reference
+      kept = context
+      kept.requester = opened.requester
+      kept.beneficiary = opened.beneficiary
+      kept.token_id = opened.jti
+      kept.token_expiry = opened.expires_at
+      kept.reference = opened.reference
+      kept.fake_france_connect = opened.fake_france_connect
     end
 
     def token_opener = context.token_opener ||= BeneficiaryToken.new(clock:)

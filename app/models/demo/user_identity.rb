@@ -74,5 +74,7 @@ module Demo
     def to_cookie = attributes.compact
 
     def identified? = eidas_identifier.present?
+
+    def attested_by_the_fake? = france_connect == FranceConnectInstance::FAKE
   end
 end

@@ -37,6 +37,14 @@ RSpec.describe 'Admin::Demo::Tokens' do
     expect(beneficiary_claims).to include('iss' => Demo::Entrance::CONSOLE.requester_id, 'reference' => reference)
   end
 
+  # CA1 of OOTS-438: identified by the fake FranceConnect+, the user is sent
+  # back to it by the preview space.
+  it 'says in the beneficiary token that the fake FranceConnect+ attested the identity' do
+    ask
+
+    expect(beneficiary_claims).to include('fakeFranceConnect' => true)
+  end
+
   # CA5: an exchange the card opened is learnt from its state, the first time
   # the card asks for it, and read under the server's own call token.
   it 'seals a call token for an exchange whose state names the card, and keeps it' do

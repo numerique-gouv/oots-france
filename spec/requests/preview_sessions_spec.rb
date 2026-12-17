@@ -893,145 +893,66 @@ RSpec.describe 'The preview space' do
     end
   end
 
-  # OOTS-308: the demonstration procedure, identified by the fake
-  # FranceConnect+, opens the preview of its own request without identifying
-  # again where the space would send it to the real one.
-  describe 'the demonstration procedure identified by the fake FranceConnect+' do
-    def identify_on_the_fake(userinfo: FranceConnectStubs::REQUESTED_USERINFO)
-      sign_in
-      identify_demo_user(userinfo:)
+  # OOTS-438: a deployment that declares both FranceConnect+ re-authenticates
+  # by the fake the user of the demonstration procedure the fake identified.
+  describe 'a request of the demonstration procedure, for a user the fake FranceConnect+ identified' do
+    before do
+      stub_france_connect
       stub_real_france_connect
     end
 
-    def journey_id = Demo::Journey.from_session(request.session[:demo_journey]).id
-
-    def requested_in_this_journey(address = session.location, journey: journey_id)
-      card_previewed_at(address, journey_id: journey)
+    def requested(fake_france_connect: true, location: session.location)
+      create(:exchange, :preview_required, preview_location: location, fake_france_connect:,
+        evidence_requester_id: Demo::Entrance::PUBLIC.requester_id)
     end
 
-    def sent_to_the_real_france_connect?
-      response.redirect? && response.headers['Location'].start_with?(FranceConnectStubs::REAL_AUTHORIZATION_ENDPOINT)
+    def departed_to = response.headers['Location']
+
+    # CA4.
+    it 'sends the user to identify again by the fake, and opens the decision page to the person of the request' do
+      requested
+      identify
+      expect(response).to redirect_to(space_path)
+
+      visit_space
+      expect(page.css('input[type=radio]').pluck('value')).to eq(PreviewSession::DECISIONS)
+      expect(AuditEvent.where(event_type: 'preview_identified').pluck(:detail)).to eq([PreviewSession::CONFIRMED])
     end
 
-    # CA1.
-    it 'shows the document and the choice, and answers the choice' do
-      identify_on_the_fake
-      requested_in_this_journey
+    it 'departs to the fake FranceConnect+' do
+      requested
       visit_space
 
-      expect(response).to have_http_status(:ok)
-      expect(page.css('input[type=radio]').pluck('value')).to eq(PreviewSession::DECISIONS)
-      get preview_session_document_path(segment, session.token)
-      expect(response.body).to eq(session.document_bytes)
-      post preview_session_choice_path(segment, session.token), params: { choice: 'accepted' }
-      expect(session.reload.decision).to eq('accepted')
+      expect(departed_to).to start_with(FranceConnectStubs::AUTHORIZATION_ENDPOINT)
     end
 
-    it 'dispenses the visitor of the public demonstration, on its own journey, and journals it' do
+    # CA5 and CA6: neither another request, nor another address.
+    it 'sends to the real FranceConnect+ for a request nothing marks, or a preview at another address' do
+      requested(fake_france_connect: false)
+      requested(location: create(:preview_session).location)
+      visit_space
+
+      expect(departed_to).to start_with(FranceConnectStubs::REAL_AUTHORIZATION_ENDPOINT)
+    end
+
+    # CA7: the identity swap check of step 18 holds whichever FranceConnect+.
+    it 'refuses someone else the fake identified, and concludes the address' do
+      requested
+      identify(userinfo: FranceConnectStubs::REQUESTED_USERINFO.merge('birthdate' => '1965-11-26'))
+      visit_space
+
+      expect(page.css('input[type=radio]')).to be_empty
+      expect(session.reload).to have_attributes(status: 'failed', identification: PreviewSession::MISMATCHED)
+    end
+
+    # CA9: the identity the demonstration holds lets nobody through.
+    it 'sends to identify a browser the demonstration identified, journalling nothing' do
+      requested
       identify_demo_user(userinfo: FranceConnectStubs::REQUESTED_USERINFO, entrance: Demo::Entrance::PUBLIC)
-      stub_real_france_connect
-      public_journey = Demo::Journey.from_session(request.session[Demo::Entrance::PUBLIC.journey_key])
-      requested_in_this_journey(journey: public_journey.id)
       visit_space
 
-      expect(response).to have_http_status(:ok)
-      expect(page.css('input[type=radio]').pluck('value')).to eq(PreviewSession::DECISIONS)
-      expect(AuditEvent.where(event_type: 'preview_identified').pluck(:detail)).to eq([PreviewSession::DISPENSED])
-    end
-
-    it 'sends to the real FranceConnect+ the visitor of the public demonstration identified by the real one' do
-      stub_france_connect
-      identify_demo_user(userinfo: FranceConnectStubs::REQUESTED_USERINFO, instance: real_france_connect,
-        entrance: Demo::Entrance::PUBLIC)
-      public_journey = Demo::Journey.from_session(request.session[Demo::Entrance::PUBLIC.journey_key])
-      requested_in_this_journey(journey: public_journey.id)
-      visit_space
-
-      expect(sent_to_the_real_france_connect?).to be(true)
-    end
-
-    # CA3.
-    it 'journals that the identification was dispensed, and not confirmed' do
-      identify_on_the_fake
-      requested_in_this_journey
-      2.times { visit_space }
-
-      expect(AuditEvent.where(event_type: 'preview_identified').pluck(:detail)).to eq([PreviewSession::DISPENSED])
-    end
-
-    # CA2.
-    describe 'an address no document matches' do
-      let!(:session) { create(:preview_session, :unmatched) }
-
-      it 'says no document matches, without sending the user to identify' do
-        identify_on_the_fake
-        requested_in_this_journey
-        visit_space
-
-        expect(response).to have_http_status(:ok)
-        expect(page.at_css('h1').text).to eq('Aucun document ne vous correspond')
-      end
-    end
-
-    # CA5.
-    describe 'on the 1.2 line' do
-      let!(:session) { create(:preview_session, :legacy_line) }
-
-      it 'offers the way back the visit brought' do
-        identify_on_the_fake
-        requested_in_this_journey("#{session.location}?returnurl=https%3A%2F%2Fportail.example%2Fretour&returnmethod=GET")
-        visit_space(params: { returnurl: 'https://portail.example/retour', returnmethod: 'GET' })
-        post preview_session_choice_path(segment, session.token), params: { choice: 'accepted' }
-
-        expect(response).to redirect_to('https://portail.example/retour')
-      end
-    end
-
-    # CA4: a request of a foreign requester, or of another journey.
-    it 'sends to the real FranceConnect+ for a request this journey did not make' do
-      identify_on_the_fake
-      visit_space
-      expect(sent_to_the_real_france_connect?).to be(true)
-
-      requested_in_this_journey(journey: SecureRandom.uuid)
-      visit_space
-      expect(sent_to_the_real_france_connect?).to be(true)
-
-      requested_in_this_journey(create(:preview_session).location)
-      visit_space
-      expect(sent_to_the_real_france_connect?).to be(true)
+      expect(departed_to).to start_with(FranceConnectStubs::AUTHORIZATION_ENDPOINT)
       expect(AuditEvent.where(event_type: 'preview_identified')).to be_empty
-    end
-
-    # CA6.
-    it 'sends to the real FranceConnect+ an identity that is not the subject of the request' do
-      identify_on_the_fake(userinfo: FranceConnectStubs::REQUESTED_USERINFO.merge('birthdate' => '1965-11-26'))
-      requested_in_this_journey
-      visit_space
-
-      expect(sent_to_the_real_france_connect?).to be(true)
-      expect(AuditEvent.where(event_type: 'preview_identified')).to be_empty
-    end
-
-    # CA7.
-    it 'sends to the real FranceConnect+ the procedure identified by the real one' do
-      sign_in
-      stub_france_connect
-      identify_demo_user(userinfo: FranceConnectStubs::REQUESTED_USERINFO, instance: real_france_connect)
-      requested_in_this_journey
-      visit_space
-
-      expect(sent_to_the_real_france_connect?).to be(true)
-    end
-
-    # CA8.
-    it 'sends to the fake FranceConnect+ a deployment that declares only it' do
-      sign_in
-      identify_demo_user(userinfo: FranceConnectStubs::REQUESTED_USERINFO)
-      requested_in_this_journey
-      visit_space
-
-      expect(response.headers['Location']).to start_with(FranceConnectStubs::AUTHORIZATION_ENDPOINT)
     end
   end
 
@@ -1110,23 +1031,16 @@ RSpec.describe 'The preview space' do
       end
     end
 
-    # CA9: the dispensation of OOTS-308 is not asked, and journals nothing.
-    {
-      'the console' => Demo::Entrance::CONSOLE,
-      'the public demonstration' => Demo::Entrance::PUBLIC,
-    }.each do |name, entrance|
-      it "lets through the browser #{name} identified by the fake FranceConnect+, journalling no check" do
-        sign_in if entrance == Demo::Entrance::CONSOLE
-        identify_demo_user(userinfo: FranceConnectStubs::REQUESTED_USERINFO, entrance:)
-        stub_real_france_connect
-        journey = Demo::Journey.from_session(request.session[entrance.journey_key])
-        card_previewed_at(session.location, journey_id: journey.id)
-        visit_space
+    # CA10 of OOTS-438: whoever identified the user, nobody is sent to identify.
+    it 'lets through the browser of a request the fake FranceConnect+ identified, journalling no check' do
+      stub_france_connect
+      stub_real_france_connect
+      create(:exchange, :preview_required, preview_location: session.location, fake_france_connect: true)
+      visit_space
 
-        expect(response).to have_http_status(:ok)
-        expect(page.css('input[type=radio]').pluck('value')).to eq(PreviewSession::DECISIONS)
-        expect(journalled('preview_identified')).to be_empty
-      end
+      expect(response).to have_http_status(:ok)
+      expect(page.css('input[type=radio]').pluck('value')).to eq(PreviewSession::DECISIONS)
+      expect(journalled('preview_identified')).to be_empty
     end
   end
 end

@@ -13,6 +13,9 @@
 # deployment declares, nothing reads one back from a session, and no two of them
 # differ by a line of code.
 class FranceConnectInstance < Data.define(:name, :issuer, :client_id, :client_secret)
+  # The name `Settings::FRANCE_CONNECT` declares the fake FranceConnect+ under.
+  FAKE = 'fake'.freeze
+
   # What the fake FranceConnect+ knows the demonstration procedure by: public,
   # since anyone reading this repository runs the same fake. The fake plays a
   # third party and does not load the application, so it holds its own copy in

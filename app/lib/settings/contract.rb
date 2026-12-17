@@ -74,7 +74,7 @@ module Settings
       return if FRANCE_CONNECT.each_value.any? { |variables| complete?(variables) }
 
       refuse(I18n.t('lib.settings.france_connect_absent',
-        fake: FRANCE_CONNECT.fetch('fake').values.join(', '), real: FRANCE_CONNECT.fetch('real').values.join(', ')))
+        fake: FRANCE_CONNECT.fetch(FranceConnectInstance::FAKE).values.join(', '), real: FRANCE_CONNECT.fetch('real').values.join(', ')))
     end
 
     # The fake lets whoever reaches the demonstration type an identity by hand,
@@ -83,7 +83,7 @@ module Settings
     # recognised by the directories it joins, or by an API Particulier other
     # than its staging.
     def reject_fake_france_connect_in_production
-      fake = FRANCE_CONNECT.fetch('fake')
+      fake = FRANCE_CONNECT.fetch(FranceConnectInstance::FAKE)
       markers = production_markers
       return if markers.empty? || !complete?(fake)
 

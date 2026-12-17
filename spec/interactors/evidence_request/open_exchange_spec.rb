@@ -8,9 +8,10 @@ RSpec.describe EvidenceRequest::OpenExchange do
 
   let(:provider) { build(:evidence_provider) }
 
-  def open_one(conversation_id: nil, reference: nil)
+  def open_one(conversation_id: nil, reference: nil, requester: self.requester, fake_france_connect: nil)
     described_class.call(
       requester:, procedure_code: ProcedureCode::SYSTEM_CHECK, country_code: 'DE', uuid:, conversation_id:, reference:,
+      fake_france_connect:,
       requirement: build(:requirement), provider:, recipient: provider.access_point,
       data_service: build(:data_service), evidence_type: build(:evidence_type), preview_possible: true,
     )
@@ -41,6 +42,25 @@ RSpec.describe EvidenceRequest::OpenExchange do
 
   it 'keeps no reference when the token gave none' do
     expect(open_exchange.exchange.reload.reference).to be_nil
+  end
+
+  # CA2 and RG2 of OOTS-438: the demonstration procedure alone is believed.
+  describe 'the fake FranceConnect+ the token names' do
+    let(:demonstration) { build(:evidence_requester, id: Demo::Entrance::PUBLIC.requester_id) }
+
+    it 'is kept under a registration of the demonstration' do
+      opened = open_one(requester: demonstration, fake_france_connect: true).exchange.reload
+
+      expect(opened.fake_france_connect).to be(true)
+    end
+
+    it 'is ignored under any other registration' do
+      expect(open_one(fake_france_connect: true).exchange.reload.fake_france_connect).to be(false)
+    end
+
+    it 'is not kept where the token does not name it' do
+      expect(open_one(requester: demonstration).exchange.reload.fake_france_connect).to be(false)
+    end
   end
 
   # Chapter 4.9 §2 step 12: should a correspondent ask for a preview, the

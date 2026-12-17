@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -170,6 +170,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
     t.string "request_message_id"
     t.string "reference", limit: 128
     t.datetime "evidence_held_until"
+    t.boolean "fake_france_connect", default: false, null: false
     t.index ["conversation_id"], name: "index_exchanges_on_conversation_id"
     t.index ["exchange_id"], name: "index_exchanges_on_exchange_id", unique: true
     t.index ["request_message_id"], name: "index_exchanges_on_request_message_id"

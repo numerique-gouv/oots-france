@@ -200,6 +200,12 @@ class Exchange < ApplicationRecord
     where(conversation_id:).order(:created_at).includes(audit_events: :exchange)
   }
 
+  # The request France sent for a user the fake FranceConnect+ identified, and
+  # whose answer asked for the preview at `location`.
+  scope :attested_by_fake_france_connect, lambda { |location|
+    where(incoming: false, fake_france_connect: true, preview_location: location)
+  }
+
   # Chapter 4.4, table « Evidence Exchange Timeouts »: past the interval the
   # deployment configures, an exchange nobody settled is a failure, either way
   # round. Each direction is counted from the instant that does not move for it
