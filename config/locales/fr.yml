@@ -147,7 +147,7 @@ fr:
             gender:
               inclusion: "vaut « %{value} », alors que les TDD n'admettent que %{admitted}"
             place_of_birth:
-              too_short: doit porter au moins deux caractères une fois les blancs réduits
+              too_short: doit contenir au moins deux caractères une fois les blancs réduits
         legal_person:
           attributes:
             eidas_identifier:
@@ -3806,7 +3806,7 @@ fr:
         evidence_digest: Empreinte du justificatif
         evidence_mime_type: Type MIME du justificatif
         # Les mots du chapitre, et non « identifiant du justificatif », qui est
-        # la ligne du dessus : celui-ci désigne la pièce jointe qui l'a porté,
+        # la ligne du dessus : celui-ci désigne la pièce jointe qui l'a contenu,
         # et c'est ce qui la relie à son `rim:RepositoryItemRef`. Le suffixe
         # départage les quatre lignes voisines, qui parlent tour à tour du
         # justificatif et du corps RegRep.
@@ -3829,8 +3829,8 @@ fr:
         request_refused: Requête refusée
         response_received: Réponse reçue
         error_received: Erreur reçue
-        evidence_delivered: Justificatif remis
-        evidence_erased: Justificatif gardé effacé sans retrait
+        evidence_delivered: Justificatif transmis
+        evidence_erased: Justificatif gardé effacé sans avoir été récupéré
         request_received: Requête reçue
         response_sent: Réponse émise
         error_sent: Erreur émise
@@ -3842,7 +3842,7 @@ fr:
         # lisible ne revienne.
         message_unreadable: Message illisible
         message_unhandled: Message non traité
-        answer_not_sent: Réponse non remise
+        answer_not_sent: Réponse non envoyée
         answer_outcome_unknown: Réponse à l'issue inconnue
         # Les trois pas de l'usager dans l'espace de prévisualisation de la
         # France (chapitre 4.8 §3.2, article 17 du règlement 2022/1463) : la
@@ -3898,9 +3898,9 @@ fr:
           person_legend: La personne physique recherchée
           organisation_legend: La personne morale recherchée
           exact_only: >-
-            Chaque formulaire se remplit en entier et se compare à l'exact. La clé du sujet
-            est chiffrée en mode déterministe : cela rend l'égalité interrogeable, et rien
-            d'autre — ni fragment de nom, ni recherche approchante.
+            Remplissez chaque formulaire en entier : la comparaison est exacte. La clé du
+            sujet est chiffrée de façon déterministe, ce qui permet de chercher par égalité,
+            mais pas par fragment de nom ni par recherche approchante.
           person_submit: Rechercher une personne physique
           organisation_submit: Rechercher une personne morale
           refused: La recherche n'a pas été faite
@@ -3924,12 +3924,12 @@ fr:
           zero: Aucun échange
           one: Un échange
           other: "%{count} échanges"
-        # Le sens que porte `Exchange#incoming?` : la France demande, ou on lui
+        # Le sens que donne `Exchange#incoming?` : la France demande, ou on lui
         # demande.
         directions:
           incoming: Reçu
           outgoing: Émis
-        # Les états que porte `Exchange::STATUSES`, dits à un exploitant.
+        # Les états de `Exchange::STATUSES`, dits à un exploitant.
         statuses:
           pending: En attente
           sent: Envoyé
@@ -3949,7 +3949,7 @@ fr:
         attributes:
           direction: Sens
           # La version elle-même ne se traduit pas : `oots-edm:v1.2` est ce que
-          # le message porte, comme les versions qu'un fournisseur déclare au
+          # le message contient, comme les versions qu'un fournisseur déclare au
           # DSD.
           specification: Version
           procedure: Démarche
@@ -3960,7 +3960,7 @@ fr:
           title: Échange %{id}
           caption: Détail de l'échange
           rows:
-            settled_at: Réglé le
+            settled_at: Dernier changement d'état le
             response_available_at: Réponse annoncée pour le
             edm_error_code: Code d'erreur EDM
             preview_location: Espace de prévisualisation
@@ -3970,7 +3970,7 @@ fr:
           simulate: Simuler cette chaîne de requêtes
           journal:
             caption: Journal de cet échange
-            empty: Aucun événement ne porte cet échange.
+            empty: Aucun événement pour cet échange.
           failure_reason: Raison de l'échec
       # Une conversation n'a pas d'enregistrement : la page est bâtie des
       # échanges qui la nomment, un tableau d'événements par échange.
@@ -3979,17 +3979,16 @@ fr:
         show:
           title: Conversation %{id}
           lede: >-
-            Tout ce qu'a laissé la session d'un usager : chaque échange qu'elle couvre, et
-            sous chacun les événements qu'il a laissés au journal.
+            Les échanges de la session d'un usager, chacun avec ses événements au journal.
           journal: "Le journal de l'échange %{id}"
-          empty: Aucun événement ne porte cet échange.
+          empty: Aucun événement pour cet échange.
           test_files:
             legend: Fichiers pour un test de la Commission
             test_case: Cas de test
             run: Exécution
             submit: Télécharger les messages XML
     sessions:
-      # Le flash porte ces clés plutôt que leur texte : `layouts/_messages` les
+      # Le flash contient ces clés plutôt que leur texte : `layouts/_messages` les
       # traduit, dans une requête servie par le backend I18n de l'application.
       pro_connect_failed: La connexion par ProConnect n'a pas abouti. Réessayez.
       signed_out: Vous êtes déconnecté.
@@ -4115,10 +4114,10 @@ fr:
         show:
           title: Publication aux annuaires en cours
           preparing: >-
-            Les annuaires sont relus pour composer la publication, qui partira ensuite vers les Common Services de la
+            Les annuaires sont relus pour composer la publication, qui sera ensuite envoyée aux Common Services de la
             Commission européenne.
           waiting: >-
-            La publication est partie vers les Common Services de la Commission européenne. Cette page attend leur
+            La publication a été envoyée aux Common Services de la Commission européenne. Cette page attend leur
             réponse.
           back: Retour à la liste des exigences
           back_to_procedures: Retour à la liste des démarches
@@ -4130,7 +4129,7 @@ fr:
             Ce que la France déclare aux annuaires centraux : les justificatifs qu'elle délivre pour chaque
             exigence européenne.
           journal: >-
-            La trace de chaque requête, réponse et refus, conservée douze mois. Porte des
+            La trace de chaque requête, réponse et refus, conservée douze mois. Contient des
             données personnelles.
           common_services: >-
             Ce que l'Evidence Broker et le Data Service Directory publient : démarches, exigences,
@@ -4184,9 +4183,9 @@ fr:
           # bas et l'intitulé de la démarche : elle s'adresse à un usager d'un
           # autre État membre.
           #
-          # Ce que la phrase promet est exactement ce que le parcours tient :
-          # le chapitre 1 §3.3 veut que l'usager demande explicitement l'usage
-          # du système, et c'est le bouton de la confirmation qui le porte.
+          # Le parcours respecte ce que la phrase promet : le chapitre 1 §3.3
+          # veut que l'usager demande explicitement l'usage du système, et il
+          # le demande par le bouton de la confirmation.
           lead: >-
             Cette démarche peut obtenir les justificatifs dont elle a besoin directement auprès de
             l'administration d'un autre pays de l'UE qui les détient, sans que vous ayez à les
@@ -4239,7 +4238,7 @@ fr:
           # Le nom du bouton de la carte de l'identité, qui ferme la seule
           # session FranceConnect+ : distinct du « Se déconnecter » de l'en-tête,
           # qui ferme la console, deux boutons menant à deux endroits ne
-          # pouvant porter le même intitulé (critère 11.9 du RGAA,
+          # pouvant avoir le même intitulé (critère 11.9 du RGAA,
           # https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9).
           sign_out: Se déconnecter de FranceConnect+
           # Ce qui offre d'ajouter, sous les cartes de la démarche, la carte de
@@ -4268,9 +4267,9 @@ fr:
           title: Points d'accès
           lede: >-
             Chaque partie du PMode chargé dans la passerelle, et l'issue du dernier test de connectivité
-            que la France a lancé d'ici vers elle : un message AS4 de test, parti d'AP_FR_01, que le point
-            d'accès acquitte si son PMode connaît celui de la France et que son truststore porte son
-            certificat.
+            que la France a lancé d'ici vers elle : un message AS4 de test, envoyé depuis AP_FR_01, que le
+            point d'accès acquitte si son PMode connaît celui de la France et si son truststore contient
+            son certificat.
           test_all: Tester tous les points d'accès
           test: Tester
           test_title: Tester %{party}
@@ -4281,8 +4280,8 @@ fr:
               Le truststore de la passerelle n'a pas pu être lu : les parties déclarées sous un schéma EAS
               s'affichent sans pays
             refused: >-
-              La passerelle a refusé le Plugin User de la France : c'est la configuration de la France
-              qui est à corriger.
+              La passerelle a refusé le Plugin User de la France : corrigez la configuration de la
+              France.
         outcome:
           requested_at: Demandé le %{at}
         gateway_error:
@@ -4296,27 +4295,26 @@ fr:
           one: Un résultat
           other: "%{count} résultats"
       # Le titre des deux alertes de refus qu'un contrôleur rattrape lui-même,
-      # `refusal.html.erb` et `providers/index.html.erb` — d'où sa place un cran
-      # au-dessus des deux gabarits qui la partagent. La page des résolutions,
-      # elle, nomme l'échec de l'interacteur qui l'a prononcé, et porte donc la
-      # même phrase sous `interactors.failures.common_services_refused` :
+      # dans `refusal.html.erb` et `providers/index.html.erb`, d'où sa place un
+      # cran au-dessus des deux gabarits qui la partagent. La page des
+      # résolutions, elle, nomme l'échec de l'interacteur qui l'a prononcé, et
+      # a donc la même phrase sous `interactors.failures.common_services_refused` :
       # récrire l'une sans l'autre fait diverger le libellé de trois pages
-      # voisines. Ce que le corps porte déjà — le code que l'annuaire a nommé,
-      # puis son message — n'a pas à être reposé au-dessus : le titre dit ce qui
-      # s'est passé.
+      # voisines. Le corps contient déjà le code et le message de l'annuaire :
+      # le titre n'a pas à les répéter, il dit ce qui s'est passé.
       refused: L'annuaire a refusé
       refusal:
         unreachable: Annuaire injoignable
       # Le titre de l'alerte d'une page qui réunit les pays, quand l'instance
-      # qu'un État membre tient lui-même n'a pas rendu de réponse lisible ; le
-      # corps porte l'erreur. `country` est « de l'Italie », « du Portugal ».
+      # qu'un État membre gère lui-même n'a pas renvoyé de réponse lisible ; le
+      # corps contient l'erreur. `country` est « de l'Italie », « du Portugal ».
       instance_failures:
         title: L'instance des Common Services %{country} n'a pas répondu
       catalogue:
         show:
           lead: >-
             Ce que l'Evidence Broker et le Data Service Directory publient, tel qu'ils le
-            répondent à cette application.
+            renvoient à cette application.
           tiles:
             countries:
               zero: Aucun pays n'a publié de déclaration.
@@ -4332,7 +4330,7 @@ fr:
               one: Une exigence, et les types de justificatif qui la satisfont.
               other: "%{count} exigences, et les types de justificatif qui les satisfont."
           providers:
-            title: Et les fournisseurs ?
+            title: Les fournisseurs
             body: >-
               Le Data Service Directory ne répond que sur un couple type de justificatif et
               pays : il n'existe aucune liste de ses fournisseurs. On y arrive depuis une
@@ -4355,7 +4353,7 @@ fr:
               Evidence Broker, dans le pays <strong>requêteur</strong> — le nôtre, %{country},
               puisque la démarche %{procedure} est la nôtre.
             # Une exigence, d'où l'accord ; l'étape suivante parle d'un type de
-            # justificatif et porte donc ses propres clés.
+            # justificatif et a donc ses propres clés.
             chosen: Retenue
             choose: Poursuivre avec celle-ci
           evidence_types:
@@ -4369,7 +4367,7 @@ fr:
             title: 3. Qui le délivre, et par où
             lead_html: >-
               Data Service Directory, dans le pays <strong>fournisseur</strong> — %{country}.
-              C'est le point d'accès de cette réponse que la requête réelle adresse.
+              La requête réelle s'adresse au point d'accès de cette réponse.
             detail: point d'accès %{access_point} · destinataire final %{recipient}
       procedures:
         # La démarche d'essai « 00 » ne figure dans aucune liste de codes, et un
@@ -4415,7 +4413,7 @@ fr:
           # exigence part d'ici, et le lecteur n'aurait sinon rien à lire. La
           # phrase est entière, l'accord ne survivant pas à un nom interpolé.
           loading: Chargement de toutes les exigences publiées, veuillez patienter.
-        # La page de l'exigence et celle d'un de ses pays fournisseurs portent le
+        # La page de l'exigence et celle d'un de ses pays fournisseurs ont le
         # même bouton, vers la même page, et la même phrase sur leurs cartes.
         see_procedures: Voir les démarches qui l’exigent
         # Le titre de la page est loin au-dessus quand on est descendu de vingt
@@ -4474,16 +4472,16 @@ fr:
           title: Pays
           lead: >-
             Les États membres qui ont publié au moins une déclaration à l'Evidence
-            Broker. Un pays absent d'ici n'a rien déclaré, ce qui n'est pas la même chose
-            que ne pas être inscrit au Data Service Directory.
+            Broker. Un pays absent de cette liste n'a rien déclaré à l'Evidence Broker ; il
+            peut pourtant figurer au Data Service Directory.
           roles:
             title: Requêteur ou fournisseur ?
             body_html: >-
-              Un pays tient deux rôles, et l'annuaire ne répond pas la même chose selon
-              celui qu'on lui demande. <strong>Requêteur</strong>, il déclare ses démarches
+              Un pays a deux rôles, et l'annuaire répond différemment selon le rôle
+              demandé. <strong>Requêteur</strong>, il déclare ses démarches
               et ce qu'elles exigent de prouver : c'est ce que ces pages montrent.
               <strong>Fournisseur</strong>, il délivre les justificatifs qui satisfont une
-              exigence — la sienne ou celle d'un autre —, et cela se lit sous l'exigence.
+              exigence, la sienne ou celle d'un autre. Vous le lisez sous l'exigence.
             requester_html: En <strong>requêteur</strong> — %{procedures}
             provider_html: En <strong>fournisseur</strong>
           search: Rechercher un pays, son code
@@ -4506,7 +4504,7 @@ fr:
           crumb: Justificatifs
           lead_html: >-
             Ce pays en <strong>fournisseur</strong> : les exigences pour lesquelles il publie un type de justificatif, quel que
-            soit le pays qui les impose. C'est ce qu'un correspondant obtient en lui adressant une requête.
+            soit le pays qui les impose. Un correspondant obtient ces justificatifs en lui adressant une requête.
           search: Rechercher une exigence, un type de justificatif
           # Comme celle de la liste des exigences, et pour la même raison : la
           # page balaye le catalogue avant de pouvoir écrire une seule ligne.
@@ -4515,7 +4513,7 @@ fr:
         role_html: "%{country}, en <strong>requêteur</strong>"
         lead_html: >-
           Ce que ce pays exige de prouver pour cette démarche. Chaque exigence mène à ce qui la satisfait, dans
-          <strong>tous</strong> les pays fournisseurs : l'usager qui accomplit cette démarche peut tenir son justificatif
+          <strong>tous</strong> les pays fournisseurs : l'usager qui accomplit cette démarche peut obtenir son justificatif
           de n'importe lequel d'entre eux.
         no_requirement: Déclaration sans exigence publiée
         no_detail: Sans description publiée.
