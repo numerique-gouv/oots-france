@@ -39,6 +39,16 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/regisseur_au_demarrage.sh"
+          }
+        ]
+      }
     ]
   },
   "claudeMdExcludes": [

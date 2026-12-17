@@ -104,6 +104,7 @@ def main():
     p.add_argument("--arreter", action="store_true", help="rend le service")
     p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
     p.add_argument("--revue-publiee", metavar="SLUG", help="l'artefact de la revue vient d'être publié")
+    p.add_argument("--session", help="la session qui porte le régisseur, que le hook de démarrage a nommée")
     a = p.parse_args()
 
     now = float(os.environ.get("REGISSEUR_MAINTENANT") or time.time())
@@ -123,7 +124,13 @@ def main():
         due = latest_slot
 
     if a.demarrer:
-        state.update(actif=True, demarree=now, revue_preparee=latest_slot or 0)
+        if not a.session:
+            p.error("--demarrer demande --session <id>, que la ligne du hook de démarrage donne")
+        state.update(actif=True, demarree=now, revue_preparee=latest_slot or 0, session=a.session, battement=now)
+        state.pop("cron", None)
+    elif a.session and a.session == state.get("session"):
+        state["battement"] = now  # the heartbeat regisseur_au_demarrage.sh reads
+        state_file.write_text(json.dumps(state, indent=1))
     if a.arreter:
         state["actif"] = False
     if a.cron:

@@ -1,6 +1,6 @@
 ---
 name: regisseur
-description: Tient le minutage de la flotte d'OOTS-France, jour et nuit — réveil toutes les trente minutes, fenêtre de cinq heures dépensée à l'allure de la semaine, revues de 10 h, 14 h et 19 h en artefact, arrêt après trois revues manquées. L'orchestrateur lui demande combien lancer. Déclencheurs : « travaille cette nuit », « lance le régisseur », un tir du réveil, « combien je peux lancer ? ».
+description: Tient le minutage de la flotte d'OOTS-France, jour et nuit — réveil toutes les trente minutes, fenêtre de cinq heures dépensée à l'allure de la semaine, revues de 10 h, 14 h et 19 h en artefact, arrêt après trois revues manquées. L'orchestrateur lui demande combien lancer. Déclencheurs : la ligne du hook de démarrage, « travaille cette nuit », un tir du réveil, « combien je peux lancer ? ».
 ---
 
 # regisseur
@@ -15,20 +15,20 @@ R=$(dirname "$(git rev-parse --git-common-dir)"); python3 "$R/.claude/skills/reg
 
 ## 1. Prendre le service, et le rendre
 
-À la demande de l'utilisateur (« travaille cette nuit », « lance le régisseur »), depuis la session principale :
+**Un seul régisseur par poste, lancé au premier tour de chaque session.** Le hook [`regisseur_au_demarrage.sh`](../../hooks/regisseur_au_demarrage.sh) met une ligne avant ce tour : prendre le service, avec l'identifiant de la session ; le reprendre, si cette session le tient déjà (reprise, compaction) ; ou ne rien lancer, si une autre session le tient et que son dernier réveil est assez récent — le seuil est écrit dans le hook seul. Un hook ne lance pas de skill : c'est sa ligne qui te le fait faire. Pour prendre le service, depuis la session principale :
 
-1. `reveil.py --demarrer` : l'état s'ouvre dans `.claude/regisseur/etat.json`, et la revue qui vient de passer compte pour faite.
-2. `CronCreate` avec le cron `13,43 * * * *`, récurrent, et pour texte exactement `Réveil du régisseur : regisseur § 2.` — le script reconnaît ses tirs à ce début, et ne les prend pas pour un message de l'utilisateur. Puis `reveil.py --cron <id>`.
+1. `reveil.py --demarrer --session <id>` : l'état s'ouvre dans `.claude/regisseur/etat.json` au nom de cette session, et la revue qui vient de passer compte pour faite.
+2. `CronCreate` avec le cron `13,43 * * * *`, récurrent, et pour texte exactement `Réveil du régisseur : regisseur § 2, session <id>.` — le script reconnaît ses tirs à ce début, et ne les prend pas pour un message de l'utilisateur ; l'identifiant que le tir porte te le redonne après une compaction. Puis `reveil.py --cron <id du cron>`.
 
 **Pourquoi un cron, et toutes les trente minutes** ([Run prompts on a schedule](https://code.claude.com/docs/en/scheduled-tasks), lu le 2026-12-17 sur Claude Code 2.1.351). Une boucle `/loop` sans intervalle se reprogramme par `ScheduleWakeup` à chaque itération, et s'arrête au premier tour qui l'oublie : la nuit, personne ne le voit. Un `CronCreate` récurrent ne dépend d'aucune mémoire du modèle ; il part toujours avec le même retard, au plus quinze minutes à cette fréquence, et trente minutes restent sous l'heure de cache du contexte (`prompt_cache.ttl`), si bien qu'un réveil relit son contexte au lieu de le réécrire. Les revues n'ont pas de cron à elles : une tâche quotidienne partirait jusqu'à trente minutes en retard, et le réveil les prépare dans l'heure qui les précède.
 
 **Ce que le réveil exige** : la machine éveillée (c'est le rôle de l'utilisateur), la session ouverte, et **un tour qui se termine** — un tir attend la fin du tour en cours, si bien qu'un tour suspendu à une réponse suspend toute la nuit (§ 4). Une tâche récurrente expire au bout de trente jours, une session reprise par `--resume` retrouve ses crons mais pas ceux d'une session fermée : la ligne `réveil à (re)créer` du script le dit, et on refait l'étape 2.
 
-**Fermer** : sur un mot de l'utilisateur, `CronDelete` puis `reveil.py --arreter`.
+**Rendre le service** : sur un mot de l'utilisateur, `CronDelete` puis `reveil.py --arreter` ; la prochaine session qui s'ouvre le reprend.
 
 ## 2. À chaque réveil
 
-Un tir, un rapport d'agent ou un message de l'utilisateur te réveille ; lance le script, une fois, et suis sa dernière ligne :
+Un tir, un rapport d'agent ou un message de l'utilisateur te réveille ; lance le script, une fois, avec `--session <id>` — c'est le battement qui dit aux autres sessions que tu vis —, et suis sa dernière ligne :
 
 | `décision` | Ce que tu fais |
 | --- | --- |
