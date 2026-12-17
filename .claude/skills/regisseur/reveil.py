@@ -8,6 +8,7 @@ and the regisseur's state on disk. Prints a few lines ending with one `décision
 import argparse
 import datetime as dt
 import json
+import math
 import os
 import pathlib
 import re
@@ -23,6 +24,8 @@ CRON_RENEW_AFTER_S = 25 * 86400     # recurring CronCreate tasks expire after 30
 WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a message of the user
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "mesurer-les-jetons"))
+from prevision import PLAFOND_PCT  # noqa: E402  the ceiling above which nothing is launched, owned by prevision.py
 PAYLOAD = pathlib.Path(os.environ.get("STATUSLINE_PAYLOAD", pathlib.Path.home() / ".claude/.statusline-derniere-entree.json"))
 
 
@@ -87,8 +90,12 @@ def hhmm(t):
     return dt.datetime.fromtimestamp(t).strftime("%a %H:%M")
 
 
-def forecast():
-    out = subprocess.run([sys.executable, str(HERE.parent / "mesurer-les-jetons/prevision.py")],
+def iso(t):
+    return dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat()
+
+
+def forecast(args=()):
+    out = subprocess.run([sys.executable, str(HERE.parent / "mesurer-les-jetons/prevision.py"), *args],
                          capture_output=True, text=True).stdout
     verdict = next((l for l in out.splitlines() if l.startswith(("verdict", "fenêtre fermée", "trop tôt", "!"))), "verdict  illisible")
     launch = next((l for l in out.splitlines() if l.startswith("lancer")), None)
@@ -104,6 +111,7 @@ def main():
     p.add_argument("--arreter", action="store_true", help="rend le service")
     p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
     p.add_argument("--revue-publiee", metavar="SLUG", help="l'artefact de la revue vient d'être publié")
+    p.add_argument("--reveil-unique", type=int, metavar="INSTANT", help="le cron récurrent est supprimé, un réveil unique est créé à cet instant (epoch)")
     p.add_argument("--session", help="la session qui porte le régisseur, que le hook de démarrage a nommée")
     a = p.parse_args()
 
@@ -135,9 +143,13 @@ def main():
         state["actif"] = False
     if a.cron:
         state.update(cron=a.cron, cron_cree=now)
+        state.pop("reveil_unique", None)
+    if a.reveil_unique:
+        state.update(reveil_unique=a.reveil_unique)
+        state.pop("cron", None)
     if a.revue_publiee:
         state.update(revue_preparee=due or latest_slot, artefact=a.revue_publiee)
-    if a.demarrer or a.arreter or a.cron or a.revue_publiee:
+    if a.demarrer or a.arreter or a.cron or a.revue_publiee or a.reveil_unique:
         state_file.write_text(json.dumps(state, indent=1))
         print(f"état     écrit dans {state_file}")
         return
@@ -150,7 +162,9 @@ def main():
         seen = list(slots(human - 2 * 86400, human))
         since = seen[-1] if seen else human
         print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message de l'utilisateur {hhmm(human)} ; prochaine {hhmm(upcoming)}")
-        if not state.get("cron") or now - state.get("cron_cree", 0) > CRON_RENEW_AFTER_S:
+        if state.get("reveil_unique", 0) > now:
+            print(f"réveil   unique à {hhmm(state['reveil_unique'])}, qui recrée le récurrent : rien à faire d'ici là (regisseur § 2)")
+        elif not state.get("cron") or now - state.get("cron_cree", 0) > CRON_RENEW_AFTER_S:
             print("réveil   à (re)créer : CronCreate puis `reveil.py --cron <id>` (regisseur § 1)")
         if due:
             print(f"revue    à publier pour {hhmm(due)}, ce qui s'est passé depuis {dt.datetime.fromtimestamp(since).isoformat(timespec='minutes')} (regisseur § 3)")
@@ -161,13 +175,35 @@ def main():
     ahead = week["used_percentage"] - elapsed
     print(f"semaine  {week['used_percentage']:.0f} % dépensés pour {elapsed:.0f} % écoulés, remise {hhmm(week['resets_at'])}")
     window = (payload.get("rate_limits") or {}).get("five_hour")
+    # Right after a reset the payload may carry no five-hour window until the first turn opens the next one (2026-12-17,
+    # 14:11): absent less than a day after the last reset seen, or past its reset, it is a fresh one, not a plan without one.
+    fresh = window["resets_at"] <= now if window else now - 86400 < state.get("fenetre_remise", 0) <= now
+    if window and window.get("resets_at") != state.get("fenetre_remise"):
+        state["fenetre_remise"] = window["resets_at"]
+        state_file.write_text(json.dumps(state, indent=1))
+    replay = ["--a", iso(now), "--pourcent", str(window["used_percentage"]), "--remise", iso(window["resets_at"])] \
+        if window and os.environ.get("REGISSEUR_MAINTENANT") else []
+    if fresh:
+        print("fenêtre  neuve : remise passée, la suivante s'ouvre au prochain tour ; prévue vide sur cinq heures")
+        window = {"used_percentage": 0, "resets_at": now + 5 * 3600}
+        replay = (["--a", iso(now)] if os.environ.get("REGISSEUR_MAINTENANT") else []) + ["--pourcent", "0", "--remise", iso(window["resets_at"])]
     if window:
-        lines, verdict, launch, n = forecast()
+        lines, verdict, launch, n = forecast(replay)
         print(verdict)
         if launch:
             print(launch)
     else:
         print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
+
+    if window and not fresh and state.get("actif") and state.get("cron") and missed < MISSED_LIMIT \
+            and window["used_percentage"] >= PLAFOND_PCT:
+        # Nothing can be launched before the reset: the recurring wake-ups would all hold back. Sleep until the reset,
+        # or until the next review must be prepared, if it comes first.
+        nxt = upcoming if due != upcoming and prepared < upcoming else next(slots(upcoming, upcoming + 86400))
+        wake = int(min(math.ceil((window["resets_at"] + 60) / 60) * 60, nxt - 30 * 60))
+        w = dt.datetime.fromtimestamp(wake)
+        print(f"réveil   utile à {hhmm(wake)} : CronDelete du récurrent {state['cron']}, CronCreate unique « {w.minute} {w.hour} {w.day} {w.month} * », "
+              f"puis `reveil.py --reveil-unique {wake}` (regisseur § 2)")
 
     if missed >= MISSED_LIMIT:
         print(f"décision ARRÊT : {missed} revues manquées d'affilée, ne lance rien jusqu'au prochain message de l'utilisateur")
