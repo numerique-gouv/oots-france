@@ -50,8 +50,10 @@ export default class extends Controller {
   // listing after they have loaded, and the field arrives with it.
   connect() {
     // The words of an entry are taken once: the rendered text no longer moves.
+    // An entry that also carries a button says which of its parts is searched
+    // by `data-filter-text`, so that the button's text matches nothing.
     this.items = Array.from(document.querySelectorAll(this.entriesValue))
-      .map((element) => ({ element, words: words(element.textContent) }))
+      .map((element) => ({ element, words: words((element.querySelector('[data-filter-text]') || element).textContent) }))
     this.tally = this.hasTallyValue && document.querySelector(this.tallyValue)
     this.empty = this.hasEmptyValue && document.querySelector(this.emptyValue)
     this.forms = this.tally && JSON.parse(this.tally.dataset.tally)
