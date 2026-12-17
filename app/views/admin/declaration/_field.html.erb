@@ -2,7 +2,7 @@
 <% messages = @form.errors.full_messages_for(attribute) %>
 <div class="fr-input-group <%= 'fr-input-group--error' if messages.any? %>">
   <%= form.label attribute, class: 'fr-label' do %>
-    <%= EvidenceTypeForm.human_attribute_name(attribute) %><%= ' *' if local_assigns[:required] %>
+    <%= form.object.class.human_attribute_name(attribute) %><%= ' *' if local_assigns[:required] %>
     <% if local_assigns[:hint] %><span class="fr-hint-text"><%= hint %></span><% end %>
   <% end %>
   <% if local_assigns[:multiline] %>
