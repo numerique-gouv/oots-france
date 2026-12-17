@@ -128,7 +128,7 @@ def regles(texte):
         for fichier in glob.glob(f"{dossier}/*.sch"):
             contenu = open(fichier, encoding="utf-8").read()
             contexte = None
-            for morceau in re.finditer(r"<sch:rule context=\"([^\"]+)\"|<sch:assert\s+(.*?)>", contenu, re.S):
+            for morceau in re.finditer(r"<sch:rule context=\"([^\"]+)\"|<sch:assert((?:\s+[\w:]+=(?:\"[^\"]*\"|'[^']*'))*)\s*>", contenu, re.S):
                 if morceau.group(1):
                     contexte = morceau.group(1)
                     continue
