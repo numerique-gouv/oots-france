@@ -1,0 +1,11 @@
+<% title = t('admin.declaration.procedures.new.title') %>
+<% content_for :title, title %>
+
+<%= render DeclarationBreadcrumbsComponent.new(trail: [
+      [t('admin.declaration.procedures.index.crumb'), admin_declaration_procedures_path],
+      [title, nil],
+    ]) %>
+
+<h1 class="fr-h3"><%= title %></h1>
+
+<%= render 'form', url: admin_declaration_procedures_path, method: :post %>

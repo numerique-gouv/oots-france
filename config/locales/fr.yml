@@ -122,6 +122,11 @@ fr:
         description_fr: Description en français
         formats: Formats délivrés
         level_of_assurance: Niveau de garantie
+      procedure_form:
+        procedure_code: Code de démarche
+        title_en: Intitulé en anglais
+        title_fr: Intitulé en français
+        requirements: Exigences de la démarche
     errors:
       models:
         address:
@@ -3115,19 +3120,30 @@ fr:
       pending: Une publication aux annuaires attend la réponse des Common Services.
       succeeded: La publication aux annuaires a réussi.
       # `%{delay}` est le terme de `LcmSubmission::RESPONSE_TIMEOUT`, dit par `delay`.
-      unanswered: >-
-        Aucune réponse des Common Services %{delay} après l'enregistrement : on ne sait pas si la publication a été acceptée.
-        La liste des exigences montre ce que les annuaires publient vraiment : vérifiez-y si votre changement
-        apparaît.
+      # Chacun renvoie à la liste d'où la publication est partie.
+      unanswered:
+        requirements: >-
+          Aucune réponse des Common Services %{delay} après l'enregistrement : on ne sait pas si la publication a été
+          acceptée. La liste des exigences montre ce que les annuaires publient vraiment : vérifiez-y si votre
+          changement apparaît.
+        procedures: >-
+          Aucune réponse des Common Services %{delay} après l'enregistrement : on ne sait pas si la publication a été
+          acceptée. La liste des démarches montre ce que les annuaires publient vraiment : vérifiez-y si votre
+          changement apparaît.
       # Restée en préparation jusqu'au terme : la tâche n'est pas allée jusqu'à l'envoi.
       unprepared: "La publication ne s'est pas préparée en %{delay} : rien n'est parti."
       delay:
         one: une heure
         other: "%{count} heures"
-      unattributed: >-
-        Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : on ne sait
-        pas si celle-ci a été acceptée. La liste des exigences montre ce que les annuaires publient vraiment :
-        vérifiez-y si votre changement apparaît.
+      unattributed:
+        requirements: >-
+          Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : on ne sait
+          pas si celle-ci a été acceptée. La liste des exigences montre ce que les annuaires publient vraiment :
+          vérifiez-y si votre changement apparaît.
+        procedures: >-
+          Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : on ne sait
+          pas si celle-ci a été acceptée. La liste des démarches montre ce que les annuaires publient vraiment :
+          vérifiez-y si votre changement apparaît.
       failed: Les Common Services ont refusé la publication.
       unreadable: La réponse des Common Services à la publication est illisible.
       not_sent: La passerelle a refusé la publication, rien n'est parti.
@@ -3424,12 +3440,13 @@ fr:
       lcm_submission_expired: La publication n'a pas pu être préparée avant son terme, rien n'est parti
       lcm_submission_interrupted: La préparation de la publication s'est interrompue sur une erreur imprévue, rien n'est parti
       lcm_submission_waiting: Une publication aux annuaires est en cours, aucune autre ne part avant son issue ou son terme
-      # Les refus de la console avant toute soumission d'un justificatif : les
-      # annuaires, relus, ne publient plus ce que le formulaire modifiait, ne
-      # disent pas à qui rattacher un justificatif nouveau, déclarent `NoMatch`
-      # pour l'exigence, ou publient un format avec un modèle de données que le
-      # formulaire retirerait.
+      # Les refus de la console avant toute soumission d'un justificatif ou d'une
+      # démarche : les annuaires, relus, ne publient plus ce que le formulaire
+      # modifiait, ne disent pas à qui rattacher un justificatif nouveau,
+      # déclarent `NoMatch` pour l'exigence, ou publient un format avec un
+      # modèle de données que le formulaire retirerait.
       evidence_type_unpublished: Les annuaires ne publient plus ce type de justificatif pour la France, rien n'est parti
+      procedure_unpublished: Les annuaires ne publient plus cette démarche pour la France, rien n'est parti
       evidence_type_services: Ce type de justificatif n'est pas publié sous un seul service de données, rien n'est parti
       french_parties: Les annuaires ne publient pas pour la France un seul fournisseur et un seul point d'accès, rien n'est parti
       modelled_format_withdrawn: Les annuaires publient ce format avec un modèle de données, qui ne se retire pas d'ici, rien n'est parti
@@ -3996,7 +4013,7 @@ fr:
           requirements_title: Exigences européennes
           requirements_description: Et les justificatifs français qui sont déclarés pour leur correspondre
           procedures_title: Démarches françaises
-          procedures_description: Les démarches que la France déclare, et les justificatifs qu'elles requièrent
+          procedures_description: Les démarches que la France déclare, avec leurs exigences
       requirements:
         index:
           title: Exigences européennes
@@ -4044,6 +4061,43 @@ fr:
             High: Élevé
           save: Enregistrer et publier
           cancel: Annuler
+      # Les déclarations de démarche de la France, une carte chacune, et le
+      # formulaire d'une démarche, dont l'enregistrement ouvre une publication
+      # comme celui d'un justificatif.
+      procedures:
+        index:
+          title: Démarches françaises
+          crumb: Démarches françaises
+          add: Ajouter une démarche française
+          edit: Modifier
+          empty: La France ne déclare aucune démarche.
+          search: Rechercher un code, un intitulé, une exigence
+          no_match: Aucune démarche ne correspond à cette recherche.
+          # Le décompte que le champ de recherche réécrit.
+          count:
+            zero: Aucune démarche
+            one: Une démarche
+            other: "%{count} démarches"
+          # Chaque intitulé que la France publie, précédé de sa langue.
+          title_en: "Intitulé anglais :"
+          title_fr: "Intitulé français :"
+          requirements:
+            zero: Sans exigence.
+            one: "Avec l'exigence :"
+            other: "Avec %{count} exigences :"
+        new:
+          title: Ajouter une démarche française
+        edit:
+          title: Modifier « %{name} »
+        form:
+          refused: Le formulaire n'est pas enregistré
+          code_hint: Le code de la démarche européenne à laquelle elle correspond, ou 00 pour une démarche d'essai.
+          choose: Choisir un code
+          # `00` n'est pas dans la liste `Procedures` : R-EB-SUB-C023 le réserve aux essais.
+          test_code: 00 — Démarche d'essai
+          search: Rechercher une exigence
+          save: Enregistrer et publier
+          cancel: Annuler
       # L'alerte au-dessus de la liste et du formulaire ; le lien n'est offert
       # qu'à un administrateur, tant que la publication est en cours.
       submission_status:
@@ -4060,6 +4114,7 @@ fr:
             La publication est partie vers les Common Services de la Commission européenne. Cette page attend leur
             réponse.
           back: Retour à la liste des exigences
+          back_to_procedures: Retour à la liste des démarches
     home:
       show:
         heading: Administration

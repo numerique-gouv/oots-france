@@ -50,7 +50,15 @@ class LcmSubmissionStatus
     { delay: I18n.t('presenters.lcm_submission_status.delay', count: LcmSubmission::RESPONSE_TIMEOUT.in_hours.round) }
   end
 
-  def title = failure ? "interactors.failures.#{failure}" : "presenters.lcm_submission_status.#{outcome}"
+  def title = failure ? "interactors.failures.#{failure}" : "presenters.lcm_submission_status.#{outcome}#{list}"
+
+  # An outcome left unsettled sends the reader to the list it was saved from,
+  # where the directories say what they publish.
+  def list
+    return unless outcome.in?(%i[unanswered unattributed])
+
+    submission.procedure? ? '.procedures' : '.requirements'
+  end
 
   def response = @response ||= submission.response_for(outcome)
 

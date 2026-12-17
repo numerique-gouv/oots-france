@@ -11,7 +11,8 @@
           description: t('admin.declaration.home.show.requirements_description')) %>
   </div>
   <div class="fr-col-12 fr-col-md-6">
-    <%= render 'admin/unlinked_tile', title: t('admin.declaration.home.show.procedures_title'),
-          description: t('admin.declaration.home.show.procedures_description') %>
+    <%= dsfr_tile(title: t('admin.declaration.home.show.procedures_title'),
+          url: admin_declaration_procedures_path,
+          description: t('admin.declaration.home.show.procedures_description')) %>
   </div>
 </div>

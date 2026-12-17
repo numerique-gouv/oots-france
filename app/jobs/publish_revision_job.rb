@@ -1,17 +1,18 @@
 # Reads what the directories publish for France, applies the one evidence type
-# the console saved and submits the whole, so that saving answers without
-# waiting on the directories or the gateway (chapter 3.6.3 §3.1: a submission
-# replaces everything a member state publishes).
+# or the one procedure the console saved — the submission's `origin` says which
+# — and submits the whole, so that saving answers without waiting on the
+# directories or the gateway (chapter 3.6.3 §3.1: a submission replaces
+# everything a member state publishes).
 #
 # What keeps the message from leaving becomes the outcome of the submission,
 # an unforeseen error included. Nothing is retried.
-class PublishEvidenceTypeJob < ApplicationJob
+class PublishRevisionJob < ApplicationJob
   queue_as :default
 
   def perform(submission, wording, target)
     return unless submission.preparing?
 
-    outcome = DeclarationSubmitting::PublishEvidenceType.call(submission:, wording:, **target)
+    outcome = publication(submission).call(submission:, wording:, **target)
     abandon(submission, outcome.error[:key], outcome.error[:errors]) if outcome.failure?
   rescue StandardError => e
     interrupted(submission, "#{e.class}: #{e.message}")
@@ -19,6 +20,10 @@ class PublishEvidenceTypeJob < ApplicationJob
   end
 
   private
+
+  def publication(submission)
+    submission.procedure? ? DeclarationSubmitting::PublishProcedure : DeclarationSubmitting::PublishEvidenceType
+  end
 
   # Once composed, the message may have left: the submission stays pending,
   # saying what stopped the job, as it does of a gateway that did not confirm.

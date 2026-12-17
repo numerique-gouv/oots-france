@@ -111,6 +111,11 @@ en:
         description_fr: Description in French
         formats: Formats delivered
         level_of_assurance: Level of assurance
+      procedure_form:
+        procedure_code: Procedure code
+        title_en: Title in English
+        title_fr: Title in French
+        requirements: Procedure requirements
     errors:
       models:
         address:
@@ -2362,18 +2367,28 @@ en:
       preparing: "A publication to the directories is being prepared: the directories are read before it is sent."
       pending: A publication to the directories is waiting for the answer of the Common Services.
       succeeded: The publication to the directories succeeded.
-      unanswered: >-
-        No answer from the Common Services %{delay} after it was saved: whether the publication was accepted is unknown.
-        The list of requirements shows what the directories actually publish: check there whether your change
-        appears.
+      unanswered:
+        requirements: >-
+          No answer from the Common Services %{delay} after it was saved: whether the publication was accepted is
+          unknown. The list of requirements shows what the directories actually publish: check there whether your
+          change appears.
+        procedures: >-
+          No answer from the Common Services %{delay} after it was saved: whether the publication was accepted is
+          unknown. The list of procedures shows what the directories actually publish: check there whether your
+          change appears.
       unprepared: "The publication was not prepared within %{delay}: nothing was sent."
       delay:
         one: one hour
         other: "%{count} hours"
-      unattributed: >-
-        An answer of the Common Services arrived that could not be attributed to a publication: whether it was
-        accepted is unknown. The list of requirements shows what the directories actually publish: check there
-        whether your change appears.
+      unattributed:
+        requirements: >-
+          An answer of the Common Services arrived that could not be attributed to a publication: whether it was
+          accepted is unknown. The list of requirements shows what the directories actually publish: check there
+          whether your change appears.
+        procedures: >-
+          An answer of the Common Services arrived that could not be attributed to a publication: whether it was
+          accepted is unknown. The list of procedures shows what the directories actually publish: check there
+          whether your change appears.
       failed: The Common Services refused the publication.
       unreadable: The answer of the Common Services to the publication is unreadable.
       not_sent: The gateway refused the publication; nothing was sent.
@@ -2566,6 +2581,7 @@ en:
       lcm_submission_interrupted: Preparing the publication stopped on an unforeseen error, nothing was sent
       lcm_submission_waiting: A publication to the directories is under way, no other leaves before its outcome or its deadline
       evidence_type_unpublished: The directories no longer publish this evidence type for France; nothing was sent
+      procedure_unpublished: The directories no longer publish this procedure for France; nothing was sent
       evidence_type_services: This evidence type is not published under a single data service; nothing was sent
       french_parties: The directories do not publish a single provider and a single access point for France; nothing was sent
       modelled_format_withdrawn: The directories publish this format with a data model, which is not withdrawn from here; nothing was sent
@@ -2969,7 +2985,7 @@ en:
           requirements_title: European requirements
           requirements_description: And the French evidence declared to match them
           procedures_title: French procedures
-          procedures_description: The procedures France declares, and the evidence they require
+          procedures_description: The procedures France declares, with their requirements
       requirements:
         index:
           title: European requirements
@@ -3011,6 +3027,37 @@ en:
             High: High
           save: Save and publish
           cancel: Cancel
+      procedures:
+        index:
+          title: French procedures
+          crumb: French procedures
+          add: Add a French procedure
+          edit: Edit
+          empty: France declares no procedure.
+          search: Search a code, a title, a requirement
+          no_match: No procedure matches this search.
+          count:
+            zero: No procedure
+            one: One procedure
+            other: "%{count} procedures"
+          title_en: "English title:"
+          title_fr: "French title:"
+          requirements:
+            zero: With no requirement.
+            one: "With the requirement:"
+            other: "With %{count} requirements:"
+        new:
+          title: Add a French procedure
+        edit:
+          title: Edit “%{name}”
+        form:
+          refused: The form was not saved
+          code_hint: The code of the European procedure it matches, or 00 for a test procedure.
+          choose: Choose a code
+          test_code: 00 — Test procedure
+          search: Search for a requirement
+          save: Save and publish
+          cancel: Cancel
       submission_status:
         follow: Follow the publication
       submissions:
@@ -3023,6 +3070,7 @@ en:
             The publication has left for the Common Services of the European Commission. This page waits for their
             answer.
           back: Back to the list of requirements
+          back_to_procedures: Back to the list of procedures
     home:
       show:
         heading: Administration

@@ -7,11 +7,11 @@
 
 <%= form_with model: @form, scope: :evidence_type, url:, method:, class: 'fr-col-12 fr-col-md-8' do |form| %>
   <% limit = EvidenceTypeForm::DESCRIPTION_LIMIT %>
-  <%= render 'field', form:, attribute: :title_en, required: true %>
-  <%= render 'field', form:, attribute: :title_fr %>
-  <%= render 'field', form:, attribute: :description_en, multiline: true,
+  <%= render 'admin/declaration/field', form:, attribute: :title_en, required: true %>
+  <%= render 'admin/declaration/field', form:, attribute: :title_fr %>
+  <%= render 'admin/declaration/field', form:, attribute: :description_en, multiline: true,
         hint: t('admin.declaration.evidence_types.form.limit', count: limit) %>
-  <%= render 'field', form:, attribute: :description_fr, multiline: true,
+  <%= render 'admin/declaration/field', form:, attribute: :description_fr, multiline: true,
         hint: t('admin.declaration.evidence_types.form.limit', count: limit) %>
 
   <% format_errors = @form.errors.full_messages_for(:formats) %>

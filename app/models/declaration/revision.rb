@@ -25,6 +25,14 @@ class Declaration
       end
     end
 
+    # What a directory publishes in the two languages typed, replaced by what was
+    # typed, a blank one removing it; any other language kept as read.
+    def self.worded(published, typed)
+      LANGUAGES.reduce(published) do |wordings, language|
+        typed[language].present? ? wordings.merge(language => typed[language]) : wordings.except(language)
+      end
+    end
+
     # `wording` is `{ titles:, descriptions:, formats:, level_of_assurance: }`,
     # the titles and descriptions by language, a blank one removing it.
     def initialize(wording:, uuid:, semantic_repository:)
@@ -149,11 +157,7 @@ class Declaration
       end
     end
 
-    def worded(published, typed)
-      LANGUAGES.reduce(published) do |wordings, language|
-        typed[language].present? ? wordings.merge(language => typed[language]) : wordings.except(language)
-      end
-    end
+    def worded(published, typed) = self.class.worded(published, typed)
 
     def replaced(entries, entry) = entries.map { |found| found.key == entry.key ? entry : found }
   end

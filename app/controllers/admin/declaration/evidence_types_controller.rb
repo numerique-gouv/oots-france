@@ -10,6 +10,7 @@ module Admin
     # cache; the job reads them again past it.
     class EvidenceTypesController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
+      include PublishesRevision
 
       before_action :require_named_administrator
 
@@ -25,14 +26,14 @@ module Admin
       def create
         refuse_no_match
         @form = EvidenceTypeForm.new(**form_params)
-        publish(:new, requirement_id: requirement.id) do |submission|
+        publish(:new, target: { requirement_id: requirement.id }) do |submission|
           new_admin_declaration_requirement_evidence_type_path(requirement.uuid, brouillon: submission.id)
         end
       end
 
       def update
         @form = EvidenceTypeForm.new(published: data_service.distributions, **form_params)
-        publish(:edit, classification: evidence_type.key) do |submission|
+        publish(:edit, target: { classification: evidence_type.key }) do |submission|
           edit_admin_declaration_requirement_evidence_type_path(requirement.uuid, params[:id], brouillon: submission.id)
         end
       end
@@ -40,6 +41,8 @@ module Admin
       private
 
       helper_method :evidence_type
+
+      def origin = LcmSubmission::EVIDENCE_TYPE
 
       def french = @french ||= Directories::FrenchDeclaration.new(fresh: false)
 
@@ -71,28 +74,9 @@ module Admin
           .to_h.symbolize_keys
       end
 
-      # What was typed before a refusal brought the administrator back.
       def drafted(published:)
-        submission = params[:brouillon].presence && LcmSubmission.find_by(id: params[:brouillon])
-        draft = submission && EvidenceTypeDraft.find(submission)
-        draft && EvidenceTypeForm.new(published:, **draft.attributes.symbolize_keys)
-      end
-
-      def publish(template, **target)
-        return render(template, status: :unprocessable_content) unless @form.valid?
-
-        outcome = DeclarationSubmitting::OpenPublication.call(wording: @form.wording, target:)
-        return refuse(template, :"interactors.failures.#{outcome.error[:key]}", outcome.error[:errors]) if outcome.failure?
-
-        submission = outcome.submission
-        EvidenceTypeDraft.keep(submission, path: yield(submission), attributes: @form.attributes)
-        redirect_to admin_declaration_submission_path(submission), status: :see_other
-      end
-
-      def refuse(template, title, details)
-        flash.now[:alert] = title
-        flash.now[:details] = details
-        render template, status: :unprocessable_content
+        attributes = drafted_attributes
+        attributes && EvidenceTypeForm.new(published:, **attributes)
       end
     end
   end

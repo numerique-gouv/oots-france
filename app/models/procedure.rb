@@ -21,9 +21,12 @@ class Procedure
   def self.group(declarations)
     declarations.group_by(&:procedure_code)
       .reject { |code, _| code.blank? }
-      .sort_by { |code, _| [code.sub(/\d+\z/, ''), code[/\d+\z/].to_i] }
+      .sort_by { |code, _| order(code) }
       .map { |code, declared| new(code:, declarations: declared) }
   end
+
+  # Where a code falls among the others: on its letters, then its number.
+  def self.order(code) = [code.sub(/\d+\z/, ''), code[/\d+\z/].to_i]
 
   def initialize(code:, declarations:)
     @code = code

@@ -1,7 +1,8 @@
 # A search box that narrows a listing already on the page, in the browser.
 #
 # It submits nothing: `filter_controller.js` reads the values below and hides
-# what does not match. Hence no `fr-search-bar`, which the DSFR builds around a
+# what does not match, and holds back the Enter that would send a form around
+# the field. Hence no `fr-search-bar`, which the DSFR builds around a
 # submit button — one here would be a control that does nothing.
 #
 # The caller gives CSS selectors rather than the elements themselves: what is
@@ -28,7 +29,7 @@ class SearchFieldComponent < ViewComponent::Base
   # placeholder has none left the moment someone types into it.
   def field
     tag.input(class: 'fr-input', type: 'search', id:, autocomplete: 'off', placeholder: label,
-      data: { controller: 'filter', action: 'input->filter#apply', filter_entries_value: @entries,
+      data: { controller: 'filter', action: 'input->filter#apply keydown.enter->filter#hold', filter_entries_value: @entries,
               filter_tally_value: @tally, filter_empty_value: @empty, filter_choice_value: choice && "##{choice[:id]}" })
   end
 

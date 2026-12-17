@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -331,6 +331,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
     t.datetime "opened_at", null: false
     t.string "failure"
     t.jsonb "failure_details", default: [], null: false
+    t.string "origin"
     t.index ["request_id"], name: "index_lcm_submissions_on_request_id", unique: true
   end
 
