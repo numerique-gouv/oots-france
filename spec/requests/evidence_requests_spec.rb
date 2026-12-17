@@ -89,6 +89,7 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
 
       expect(response).to have_http_status(:unauthorized)
       expect(response.parsed_body['code']).to eq('invalid_token')
+      expect(response.parsed_body['error']).to eq(I18n.t('controllers.renders_contract_refusals.token_missing'))
       expect(response.headers['WWW-Authenticate']).to eq('Bearer')
       expect(lines.sole).to eq(LogLine.t('controllers.renders_contract_refusals.turned_away',
         code: 'invalid_token', verb: 'POST', path: '/api/v1/evidence_requests',

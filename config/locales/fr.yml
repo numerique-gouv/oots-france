@@ -2094,7 +2094,7 @@ fr:
       unreadable_body: Le corps de la demande n'est pas un JSON lisible.
       unreadable_text: Un texte de la demande porte un caractère nul, ou des octets qui ne sont pas de l'UTF-8.
       unreadable_parameters: Les paramètres de la demande ne peuvent pas être lus.
-      token_missing: "Le jeton doit être porté dans l'en-tête Authorization: Bearer."
+      token_missing: "Le jeton doit être envoyé dans l'en-tête Authorization: Bearer."
       # Une ligne du journal applicatif, jamais une réponse : le refus d'un
       # appelant que rien n'a encore authentifié, que le journal des échanges
       # ne prend pas.

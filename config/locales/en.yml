@@ -1687,7 +1687,7 @@ en:
       unreadable_body: The body of the request is no readable JSON.
       unreadable_text: A text of the request carries a null character, or bytes that are not UTF-8.
       unreadable_parameters: The parameters of the request cannot be read.
-      token_missing: "The token must be carried in the Authorization: Bearer header."
+      token_missing: "The token must be sent in the Authorization: Bearer header."
       turned_away: "Contract call refused before authentication, outside the exchange log: %{code}, %{verb} %{path} — %{reason}"
     resolutions:
       too_many_requests: Too many calls to the resolution from this address within the minute; try again after the delay the Retry-After header gives
