@@ -335,7 +335,7 @@ fr:
             title: L'organisme belge reçoit les justificatifs de Lucas
             body: Ils arrivent directement de l'administration française et sont réputés authentiques.
         roles:
-          title: Deux rôles, un seul point de raccordement
+          title: Rôles et raccordement
           intro: >-
             Le parcours fonctionne dans les deux sens : votre administration peut demander des
             justificatifs, en fournir, ou les deux. Dans tous les cas, elle ne se raccorde qu'à
@@ -396,7 +396,7 @@ fr:
             title: Le vocabulaire commun
             body: >-
               Le catalogue des descriptions partagées — exigences, types de justificatif, listes de
-              codes —, consulté à la conception des démarches et non pendant un échange.
+              codes —, utilisé pour concevoir les démarches ; aucun échange ne le consulte.
           use: >-
             Pour chaque demande d'une démarche française, OOTS-France lit dans ces annuaires quel
             type de justificatif prouve l'exigence, et qui le délivre.
@@ -580,7 +580,7 @@ fr:
               body: >-
                 Votre démarche appelle l'API d'OOTS-France avec le code de la démarche, le pays et
                 l'identité de l'usager, signée avec les clés de votre démarche et chiffrée pour la
-                clé publique d'OOTS-France. OOTS-France remet ensuite le justificatif à l'adresse
+                clé publique d'OOTS-France. OOTS-France envoie ensuite le justificatif à l'adresse
                 que votre démarche lui a déclarée.
             test:
               title: Tester, puis ouvrir aux usagers
@@ -712,9 +712,9 @@ fr:
       unregistered:
         title: Votre SIRET n'est pas inscrit
         body: >-
-          ProConnect vous rattache au SIRET %{siret}, qu'aucun fournisseur de service inscrit ne
-          porte. C'est l'équipe d'OOTS-France qui inscrit les fournisseurs de service : écrivez-lui à
-          %{address}.
+          ProConnect vous rattache au SIRET %{siret}, qui ne correspond à aucun fournisseur de
+          service inscrit. L'équipe d'OOTS-France inscrit les fournisseurs de service : écrivez-lui
+          à %{address}.
         onboarding: Ce qu'il faut pour se raccorder
       unnamed:
         title: Vous n'êtes pas nommé pour ce fournisseur de service
@@ -742,7 +742,7 @@ fr:
         edit: Modifier
         no_origin: Aucune origine déclarée.
         no_delivery_url: >-
-          Aucune : votre serveur retire chaque justificatif par GET
+          Aucune : votre serveur récupère chaque justificatif par GET
           /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.
         exempted: Dispensée de prévisualisation.
         offered: La prévisualisation est offerte à l'usager.
@@ -762,7 +762,7 @@ fr:
             Le JWKS où OOTS-France lit les clés qui signent vos jetons : le jeton du bénéficiaire et le
             jeton d'appel.
           delivery_url: >-
-            OOTS-France y pousse chaque justificatif, signé. Laissée vide, votre serveur retire chaque
+            OOTS-France y envoie chaque justificatif, signé. Laissée vide, votre serveur récupère chaque
             justificatif par GET /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.
           preview_exemption_basis: Le texte de droit français qui la prévoit.
         exempt: Dispenser cette démarche de prévisualisation
@@ -778,9 +778,9 @@ fr:
             not_admitted: L'adresse de réception doit être une adresse absolue en https://.
             internal_host: "L'adresse de réception doit désigner un hôte public : une adresse interne ou privée est refusée."
           preview_exemption_basis:
-            blank: Une dispense de prévisualisation ne s'enregistre qu'avec sa base légale.
+            blank: Indiquez la base légale pour enregistrer une dispense de prévisualisation.
       update:
-        saved: Raccordement enregistré. Il vaut dès votre prochaine demande.
+        saved: Raccordement enregistré. Il s'applique dès votre prochaine demande.
   # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
   # Elle ne présente comme disponible que ce qui l'est, et transmet le reste au
   # développeur, sur `/developpeurs`.
@@ -794,7 +794,7 @@ fr:
           Un étudiant allemand qui s'inscrit chez vous, une infirmière portugaise qui fait
           reconnaître son diplôme : avec OOTS, votre démarche fait venir le justificatif directement
           de l'administration qui le détient, avec l'accord de l'usager. Vous ne vous raccordez qu'à
-          OOTS-France, qui parle aux autres pays européens.
+          OOTS-France, qui échange avec les autres pays européens.
         concerned: Ma démarche est-elle concernée ?
         journey: Voir le parcours de raccordement
       # Le `lead` de `home.index.status`, sans ce qu'il dit des fournisseurs
@@ -826,9 +826,8 @@ fr:
           body_html: Un diplôme, un acte de naissance, une attestation d'inscription. %{available}.
           available: Consultez les justificatifs que chaque pays met déjà à disposition
         obligation_html: >-
-          Pour une démarche de l'annexe II, proposer OOTS n'est pas une option : l'%{article}
-          l'impose dès lors que le justificatif est délivré sous forme électronique dans l'autre
-          pays.
+          Pour une démarche de l'annexe II, l'%{article} impose de proposer OOTS dès lors que le
+          justificatif est délivré sous forme électronique dans l'autre pays.
         article: article 14
       roles:
         title: Ce que vous faites, ce que nous faisons
@@ -855,7 +854,7 @@ fr:
               les annuaires européens ;
             - >-
               échanger avec l'autre pays par eDelivery, chiffré et signé, dans la version du
-              protocole qu'il parle ;
+              protocole qu'il utilise ;
             - tenir le journal des échanges que le droit européen impose de conserver au moins douze mois ;
             - >-
               suivre les évolutions de la spécification européenne : votre intégration ne bouge pas
@@ -865,13 +864,13 @@ fr:
         prerequisites:
           title: Ce qu'il vous faut avant de commencer
           items:
-            - le SIRET de l'organisme qui porte la démarche ;
+            - le SIRET de l'organisme responsable de la démarche ;
             - >-
               une habilitation FranceConnect+ avec accès à la passerelle eIDAS — à demander à
               l'équipe FranceConnect, elle n'est pas activée par défaut ;
             - un serveur que vous opérez, joignable en HTTPS depuis OOTS-France ;
             - >-
-              un développeur : l'intégration tient en un composant à poser et deux routes serveur,
+              un développeur : l'intégration se résume à un composant à poser et deux routes serveur,
               quel que soit votre langage ; un kit les écrit pour vous si votre serveur est en
               Node.
       # L'inscription est faite par l'équipe : l'étape 2 dit le courriel, pas un
@@ -890,7 +889,7 @@ fr:
             body_html: >-
               Écrivez à l'équipe, qui inscrit votre démarche et vous répond avec l'adresse de
               l'acceptation. Le justificatif est déposé sur l'adresse de réception (webhook) qu'elle
-              inscrit si vous en déclarez une, facultative : sans elle, votre serveur le retire par
+              inscrit si vous en déclarez une, facultative : sans elle, votre serveur le récupère par
               %{withdrawal} dans les vingt-quatre heures. Vous modifiez ensuite votre raccordement dans votre %{space}.
             space: espace du fournisseur de service
           integrate:
@@ -925,7 +924,7 @@ fr:
           answer: >-
             Le justificatif tel que l'autre pays l'a émis — un PDF le plus souvent, parfois une
             donnée structurée —, déposé sur l'adresse de réception (webhook) que l'équipe inscrit pour votre
-            démarche, ou, sans adresse de réception, retiré par votre serveur dans les
+            démarche, ou, sans adresse de réception, récupéré par votre serveur dans les
             vingt-quatre heures. Vous le rangez dans le dossier comme une pièce téléversée.
             OOTS-France le garde chiffré vingt-quatre heures dans tous les cas, et l'usager peut
             l'ouvrir depuis la carte OOTS.
@@ -952,13 +951,13 @@ fr:
         domestic:
           question: Puis-je utiliser OOTS pour un usager français ?
           answer: >-
-            Non : OOTS est transfrontalier. Pour un justificatif français, l'API Particulier ou
-            l'API Entreprise sont les bons outils.
+            Non : OOTS est transfrontalier. Pour un justificatif français, utilisez l'API
+            Particulier ou l'API Entreprise.
   # Les deux pages publiques du développeur d'un fournisseur de service :
   # `/developpeurs`, un démarrage rapide jusqu'au premier justificatif de test,
   # et `/developpeurs/integration`, le guide. Elles ne redisent pas les champs du
   # contrat, que `docs/openapi.yml` décrit et que `/api/docs` rend, et ne
-  # nomment de refus que ceux que cette description porte. Le vocabulaire est
+  # nomment de refus que ceux de cette description. Le vocabulaire est
   # celui d'un développeur : générer, appeler, récupérer, intégrer.
   developers:
     title: Développeurs
@@ -1066,8 +1065,8 @@ fr:
         body: >-
           La spécification OpenAPI 3.1 fait référence : routes, paramètres, réponses et erreurs. Avec
           la carte, votre serveur n'appelle que deux routes : l'état d'un échange et la récupération
-          du justificatif. Les autres servent à qui construit sa propre interface ; la carte les
-          appelle pour vous.
+          du justificatif. Les autres servent si vous construisez votre propre interface ; la carte
+          les appelle pour vous.
         routes: Les routes d'OOTS-France
         delivery_html: >-
           La réception du justificatif passe par une route que vous exposez, facultative : déclarez
@@ -1075,9 +1074,9 @@ fr:
           l'en-tête <code>Oots-Signature</code>. Un envoi sans réponse est retenté : le même
           justificatif peut donc arriver plusieurs fois.
         token_route_html: >-
-          Votre route de jeton est elle aussi exposée par vous, mais ce n'est pas un webhook : c'est
-          le chargeur qui l'appelle depuis votre page, avec le cookie de session. OOTS-France ne
-          l'appelle jamais. Le %{guide} la détaille.
+          Vous exposez aussi une route de jeton, que le chargeur appelle depuis votre page avec le
+          cookie de session. Ce n'est pas un webhook : OOTS-France ne l'appelle jamais. Le %{guide}
+          la détaille.
         guide: guide d'intégration
         documentation: Ouvrir la référence (Swagger UI)
         description: Télécharger openapi.json
@@ -1121,7 +1120,7 @@ fr:
       languages:
         title: Quel que soit votre langage
         body_html: >-
-          Le kit ne fait rien de plus que ce que montre le %{guide} : une clé publique, deux jetons,
+          Le kit se limite à ce que montre le %{guide} : une clé publique, deux jetons,
           la réception ou la récupération du justificatif. Il suffit d'une bibliothèque JOSE qui gère
           ES256, RSA-OAEP-256 et A256GCM ; il en existe en Java, PHP, Python, .NET, Go et Ruby.
         guide: guide d'intégration sans kit
@@ -1177,12 +1176,12 @@ fr:
           no_script: "Votre page n'a besoin de rien d'autre : aucune ligne de JavaScript à écrire."
           loader_html: >-
             Le chargeur et sa feuille de style sont servis à une adresse fixe, celle de leur version
-            (<code>%{version}</code> aujourd'hui), et chacun est épinglé par son empreinte dans
+            (<code>%{version}</code> aujourd'hui), et chacun est vérifié par son empreinte dans
             <code>integrity</code>. Placez la feuille dans le <code>&lt;head&gt;</code> : elle
             masque votre champ dès le premier affichage. Ce champ ne réapparaît, sous la carte, que
             si aucun document n'arrive, ou si la carte n'est pas prête au bout de dix secondes. Sans
-            JavaScript, l'élément n'est jamais défini : c'est le même champ, placé dans un
-            <code>&lt;noscript&gt;</code> à côté, qui prend le relais.
+            JavaScript, l'élément n'est pas défini, et le même champ, placé dans un
+            <code>&lt;noscript&gt;</code> à côté, prend le relais.
           exchanges_html: >-
             La carte ajoute au formulaire un champ caché <code>oots_exchange</code>, qui contient les
             identifiants des échanges en cours, séparés par une espace. Votre serveur le lit à la
@@ -1320,8 +1319,8 @@ fr:
               imposée par l'administration étrangère si l'identité ne correspond pas à une seule
               personne (%{flow}) : la carte l'affiche alors normalement.
           reauthentication_html: >-
-            <strong>La réauthentification ne se demande pas.</strong> C'est l'administration qui
-            détient le document qui décide si l'usager doit se réidentifier : « <em lang="en">the
+            <strong>Vous ne demandez pas la réauthentification.</strong> L'administration qui
+            détient le document décide si l'usager doit se réidentifier : « <em lang="en">the
             requirement for re-authentication is defined by the Data Service</em> » (%{matching}) ;
             « <em lang="en">This is an implementation and/or policy decision</em> » (%{preview}).
           matching: chapitre 2.1 §3.2
@@ -1397,14 +1396,13 @@ fr:
     logout_callback:
       title: Vous êtes déconnecté
       lead: >-
-        Votre session FranceConnect+ est close, et la démarche de démonstration ne tient plus
-        aucune identité. Recommencer demande de s'identifier à nouveau.
+        Votre session FranceConnect+ est fermée, et la démarche de démonstration ne conserve plus
+        aucune identité. Pour recommencer, identifiez-vous à nouveau.
       # Le `state` ne correspond pas : la page répond quand même, FranceConnect+
       # exigeant qu'une adresse déclarée réponde, mais elle n'atteste rien.
       unexpected: >-
-        Cette page est celle où FranceConnect+ ramène l'usager après une déconnexion, et cette
-        arrivée-ci ne correspond à aucune déconnexion demandée depuis ce navigateur : elle
-        n'atteste donc rien.
+        FranceConnect+ ramène l'usager sur cette page après une déconnexion, mais aucune n'a
+        été demandée depuis ce navigateur : cette page ne confirme donc aucune déconnexion.
       back: Revenir à la démarche de démonstration
   # Le titre d'un lien qui ouvre une nouvelle fenêtre, qui l'annonce comme le
   # composant Lien du DSFR le demande.
@@ -1423,9 +1421,9 @@ fr:
       # de page du DSFR). La page d'accueil, qui n'en pose pas, dit le nom seul.
       page_title_html: "%{page} - %{site}"
       skiplink_content: Contenu
-      # Le bandeau que chaque écran de la démonstration publique porte sous
+      # Le bandeau que chaque écran de la démonstration publique affiche sous
       # l'entête, quel que soit le FranceConnect+ choisi : le justificatif que
-      # la démarche reçoit reste celui que la France engendre pour elle.
+      # la démarche reçoit reste celui que la France génère pour elle.
       demonstration_notice: Démonstration — données fictives
     # Le bloc-marque du DSFR se lit sur deux lignes, la seconde après un saut.
     # L'entête et le pied de page le disent tous les deux.
@@ -1437,7 +1435,7 @@ fr:
       contact: Contact
       # Le menu du site public : les ancres de la page de présentation, la
       # page des justificatifs disponibles, celle du raccordement et celle des
-      # développeurs, qui portent le même entête.
+      # développeurs, qui ont le même entête.
       navigation:
         in_brief: OOTS en bref
         how_it_works: Comment ça marche
@@ -1512,14 +1510,14 @@ fr:
       refused_for_configuration: refusé pour sa configuration
       failed: en échec
       no_verdict: sans verdict
-      not_submitted: non parti
-    # La miette de l'écran du choix de la version, sous laquelle pend chaque
-    # page du parcours : le mot du menu. La miette de la version, elle, est son
+      not_submitted: non envoyé
+    # La miette de l'écran du choix de la version, dont dépend chaque page du
+    # parcours : le mot du menu. La miette de la version, elle, est son
     # numéro, qui ne se traduit pas.
     demo_breadcrumbs:
       demo: Démo
       # Le premier maillon sur la démonstration publique, dont le visiteur n'a
-      # pas d'espace d'administration où remonter.
+      # pas d'espace d'administration vers lequel revenir.
       home: Accueil
       procedure: "Démarche %{code}"
       # Le bouton du fil d'Ariane montre le nom de l'usager que FranceConnect+ a
@@ -1563,10 +1561,10 @@ fr:
       # phrase des annuaires, eux, restent à la console : un portail ne les
       # montre pas à son usager. Le pays est dans la boîte où les pages
       # d'annuaires en mettent un, d'où le balisage dans la traduction.
-      # L'emoji redit l'avertissement que le fond rouge pâle porte, l'RGAA 3.1
-      # interdisant de ne le porter que par la couleur. Il est dans le gabarit
-      # et non dans la traduction : c'est un pictogramme, pas un mot. La graisse,
-      # elle, est dans la traduction : c'est la phrase qui la porte. Le pays est
+      # L'emoji répète l'avertissement du fond rouge pâle, le RGAA 3.1 interdisant
+      # de le signaler par la seule couleur. Il est dans le gabarit, car c'est un
+      # pictogramme et non un mot. La graisse est dans la traduction, car elle
+      # fait partie de la phrase. Le pays est
       # ici son seul nom — la liste des pays, ou la boîte d'une carte qui suit
       # une demande, le montre déjà au-dessus, avec son drapeau et son code.
       no_provider_html: <strong>%{country} ne déclare aucun fournisseur pour ce justificatif</strong>
@@ -1680,11 +1678,11 @@ fr:
       # Request must be made »), que seul l'usager décide.
       deferred_title: Document annoncé pour plus tard
       deferred_body: >-
-        L'administration n'a pas envoyé le document : elle l'a annoncé pour le %{date}. Redemandez à
-        partir de cette date pour lancer une nouvelle demande.
+        L'administration a annoncé le document pour le %{date}. Redemandez à partir de cette date
+        pour lancer une nouvelle demande.
       deferred_undated_body: >-
-        L'administration n'a pas envoyé le document : elle l'a annoncé pour plus tard, sans dire
-        quand. Redemandez plus tard pour lancer une nouvelle demande.
+        L'administration a annoncé le document pour plus tard, sans dire quand. Redemandez plus
+        tard pour lancer une nouvelle demande.
       # Un format que `l` lit, dont `%B` écrit le mois dans la langue de la page, dans le
       # décalage horaire que le contrat publie — celui du déploiement —, sans
       # autre conversion.
@@ -1692,7 +1690,7 @@ fr:
       # Un `PUT`, que le chapitre 4.9 v1.2.3 §5 permet au correspondant et
       # qu'aucun formulaire HTML n'envoie.
       unpresentable_title: Le lien de prévisualisation ne peut pas être présenté
-      unpresentable_body: L'administration demande à être jointe d'une manière que cette page ne peut pas offrir.
+      unpresentable_body: L'administration demande un mode de redirection que cette page ne gère pas.
       # La confirmation elle-même refusée ou sans réponse. Ce que le contrat a
       # répondu, ou l'exception, est écrit pour l'exploitant et en français :
       # il reste au journal applicatif, et l'usager lit une phrase du portail.
@@ -1738,7 +1736,7 @@ fr:
     # requête disant l'en-tête entier.
     interface_badge:
       label: Common Services %{version}
-    # La pastille que porte l'identifiant d'un échange conduit en 1.2 : la
+    # La pastille à côté de l'identifiant d'un échange conduit en 1.2 : la
     # France se l'est attribué à l'ouverture et ne l'a émis dans aucun message.
     # Le sens dit ce que « Factice » seul laisserait croire — l'échange, lui, a
     # bien eu lieu.
@@ -1760,7 +1758,7 @@ fr:
     directory_query:
       section: Requête effectuée
       identifiers_title: Identifiants
-      # L'adresse de l'instance interrogée, quand le bloc en porte une.
+      # L'adresse de l'instance interrogée, quand le bloc en contient une.
       address: Instance
       # Nommés à l'appel par un symbole : quatre gabarits les affichent, et un
       # cinquième ne doit pas pouvoir inventer un cinquième intitulé.
@@ -1770,7 +1768,7 @@ fr:
     edm_error_code:
       chapter: "%{code} (chapitre 4.5.3 des TDD, qui définit les huit codes)"
       # Les huit codes de la liste publiée avec les TDD, glosés pour un
-      # exploitant. Le libellé que porte le message, lui, reste dans
+      # exploitant. Le libellé du message, lui, reste dans
       # `EdmException#message` : c'est celui qui part sur le fil, mot pour mot.
       codes:
         "EDM:ERR:0001": Authentification échouée
@@ -1781,9 +1779,8 @@ fr:
         "EDM:ERR:0006": Objet référencé impossible à résoudre
         "EDM:ERR:0007": Fonction ou capacité facultative non prise en charge
         "EDM:ERR:0008": Requête dont la syntaxe ou la sémantique doit être corrigée
-    # Le Schematron plutôt que le chapitre, qui porte la règle lui aussi : le
-    # premier est épinglé sur une étiquette de version, le second est une page
-    # vivante.
+    # Le Schematron plutôt que le chapitre, qui donne la règle lui aussi : le
+    # premier renvoie à une version figée, le second à une page qui change.
     tdd_rule:
       schematron: "%{rule} (cette règle des TDD, telle que le Schematron l'écrit)"
     pagination:
@@ -1827,15 +1824,15 @@ fr:
         identifiers: Identifiants
   builders:
     # La description de l'espace de prévisualisation que l'exception
-    # EDM:ERR:0002 porte (chapitre 4.9 §4), en anglais, la langue largement
-    # comprise que le chapitre demande au moins, et en français. Des valeurs de
-    # message, que `en.yml` ne porte pas.
+    # EDM:ERR:0002 contient (chapitre 4.9 §4), en anglais, la langue largement
+    # comprise que le chapitre demande au moins, et en français. Ce sont des
+    # valeurs de message, absentes de `en.yml`.
     error_response_builder:
       preview_description:
         en: The French administration holding your document will show it to you before sending it, and let you decide whether to use it.
         fr: L'administration française qui détient votre document vous le montrera avant de l'envoyer, et vous laissera décider de l'utiliser ou non.
     # Le justificatif de démonstration que la France sert. Aucun chapitre ne dit
-    # ce qu'un PDF porte : ces libellés sont à nous, et l'ordre dans lequel le
+    # ce qu'un PDF contient : ces libellés sont à nous, et l'ordre dans lequel le
     # document les pose aussi. Les titres du type demandé, eux, restent dans la
     # langue où la requête les donne, `type_title` nommant cette langue.
     evidence_document_builder:
@@ -1849,7 +1846,7 @@ fr:
       sections:
         evidence_type: Type de justificatif demandé
         subject: Usager concerné
-      # Chaque ligne porte son libellé **et** sa valeur : le deux-points et
+      # Chaque ligne contient son libellé **et** sa valeur : le deux-points et
       # l'espace qui les séparent appartiennent à la phrase, et une langue qui
       # ponctuerait autrement ne pourrait pas le dire si le code les recollait.
       classification: "Identifiant de classification : %{value}"
@@ -2161,7 +2158,7 @@ fr:
       # Le titre de l'alerte de l'accueil de la démarche, où ramène la
       # déconnexion de FranceConnect+ depuis la carte de l'identité ou le fil
       # d'Ariane.
-      signed_out: Votre session FranceConnect+ est close
+      signed_out: Votre session FranceConnect+ est fermée
       incomplete_departure: >-
         Le départ vers FranceConnect+ n'a retenu aucune version ou aucune démarche : choisir une version
         et une démarche, puis s'identifier de nouveau.
@@ -3266,7 +3263,7 @@ fr:
       refused:
         title: Requête refusée
         lead: Votre demande n'a pas pu être traitée.
-        body_html: "Si vous avez envoyé un formulaire, il a peut-être expiré : rechargez la page qui le porte et recommencez. Sinon, vérifiez l'adresse saisie dans le navigateur."
+        body_html: "Si vous avez envoyé un formulaire, il a peut-être expiré : rechargez la page du formulaire et recommencez. Sinon, vérifiez l'adresse saisie dans le navigateur."
   # Ce que l'adresse de retour répond quand elle ne ramène personne : du texte
   # brut, aucune page n'étant rendue à l'usager.
   returns:
@@ -3348,7 +3345,7 @@ fr:
     document:
       filename: justificatif.pdf
     return:
-      awaiting: Votre démarche va reprendre la main, et vous y serez ramené dans un instant.
+      awaiting: Vous allez être redirigé vers votre démarche dans un instant.
       refresh: Actualiser la page
       none: Vous pouvez fermer cette page et revenir à votre démarche.
       back: Revenir à ma démarche
@@ -3706,9 +3703,9 @@ fr:
     snapshot:
       taken_at: Données des annuaires de production au %{date}
       never_taken: Aucune mise à jour n'a encore réussi.
-      refused_html: "Dernière tentative échouée le %{date} : un annuaire l'a refusée, code %{code}."
+      refused_html: "La dernière tentative a échoué le %{date} : un annuaire l'a refusée, code %{code}."
       failed: >-
-        Dernière tentative échouée le %{date}, sans code de refus d'un annuaire : injoignable,
+        La dernière tentative a échoué le %{date}, sans code de refus d'un annuaire : injoignable,
         réponse illisible ou mal signée, ou truststore illisible.
       refresh: Mettre à jour
       # Une alerte par État membre dont l'instance des annuaires n'a pas pu
