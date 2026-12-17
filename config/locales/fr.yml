@@ -4004,6 +4004,16 @@ fr:
             declared: Avec un justificatif déclaré par la France
             undeclared: Sans justificatif déclaré par la France
           none_declared: Aucun justificatif français n'est déclaré pour cette exigence.
+          # Le décompte sous la recherche, et dans sa phrase celui des exigences
+          # à l'état « avec » du sélecteur. Les deux suivent ce qui est affiché.
+          count:
+            zero: Aucun résultat
+            one: Un résultat, dont %{part}
+            other: "%{count} résultats, dont %{part}"
+          declared_count:
+            zero: aucun avec un justificatif français renseigné
+            one: un avec un justificatif français renseigné
+            other: "%{count} avec un justificatif français renseigné"
           add: Ajouter un justificatif français
       # Le formulaire d'un justificatif français, dont l'enregistrement ouvre une
       # publication aux annuaires de tout ce que la France publie, avec ce seul

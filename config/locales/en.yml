@@ -2984,6 +2984,14 @@ en:
             declared: With evidence declared by France
             undeclared: Without evidence declared by France
           none_declared: No French evidence is declared for this requirement.
+          count:
+            zero: No results
+            one: One result, %{part}
+            other: "%{count} results, %{part}"
+          declared_count:
+            zero: none with French evidence entered
+            one: one with French evidence entered
+            other: "%{count} with French evidence entered"
           add: Add a French evidence type
       evidence_types:
         new:

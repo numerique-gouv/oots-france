@@ -10,7 +10,13 @@
                           [t('admin.declaration.requirements.listing.states.undeclared'), 'undeclared']] },
     ) %>
 
-<%= render 'admin/common_services/results_count', id: 'decompte-exigences-declarees', count: @declared.size %>
+<% declared_count = @declared.count { |_, lists| lists.any?(&:published?) } %>
+<%= render 'admin/common_services/results_count', id: 'decompte-exigences-declarees',
+      text: t('admin.declaration.requirements.listing.count', count: @declared.size,
+        part: t('admin.declaration.requirements.listing.declared_count', count: declared_count)),
+      forms: tally_forms('admin.declaration.requirements.listing.count', part: TallyHelper::PART),
+      part_forms: tally_forms('admin.declaration.requirements.listing.declared_count'),
+      part_filter: 'declared' %>
 
 <div id="exigences-declarees">
   <%# A `NoMatch` declares no evidence, and falls on the side without. %>

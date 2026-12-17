@@ -8,7 +8,8 @@ import { Controller } from "@hotwired/stimulus"
 //
 // The tally is rewritten from the forms the server rendered into `data-tally`:
 // the plurals live in `config/locales/fr.yml` and `config/locales/en.yml` and
-// nowhere else, `COUNT` standing there for the number.
+// nowhere else, `COUNT` standing there for the number and `PART` for the
+// sentence of a part the tally also counts (`TallyHelper`).
 //
 // What is narrowed is named by CSS selector rather than by target: what is
 // narrowed, what tallies it, what is said when nothing is left and the list
@@ -50,6 +51,10 @@ export default class extends Controller {
     this.tally = this.hasTallyValue && document.querySelector(this.tallyValue)
     this.empty = this.hasEmptyValue && document.querySelector(this.emptyValue)
     this.forms = this.tally && JSON.parse(this.tally.dataset.tally)
+    // A tally may also count, among what is shown, the entries whose
+    // `data-filter-keys` name a key of its own, said inside its sentence.
+    this.partForms = this.tally?.dataset.tallyPart && JSON.parse(this.tally.dataset.tallyPart)
+    this.partFilter = this.tally?.dataset.tallyPartFilter
     // A list beside the field, which keeps the entries whose
     // `data-filter-keys` name what it chose: outside this element, so listened
     // to rather than declared as an action.
@@ -68,6 +73,7 @@ export default class extends Controller {
     const terms = words(this.element.value)
     let counted = 0
     let entries = 0
+    let part = 0
 
     this.items.forEach((item) => {
       const kept = matches(item.words, terms) && chosen(item.element, this.choice?.value)
@@ -75,11 +81,16 @@ export default class extends Controller {
       item.element.hidden = !kept
       if (!kept) return
 
+      const weighed = weight(item.element)
       entries += 1
-      counted += weight(item.element)
+      counted += weighed
+      if (this.partForms && chosen(item.element, this.partFilter)) part += weighed
     })
 
-    if (this.tally) this.tally.textContent = say(this.forms, counted)
+    if (this.tally) {
+      const tally = say(this.forms, counted)
+      this.tally.textContent = this.partForms ? tally.replace('PART', say(this.partForms, part)) : tally
+    }
     // The empty state answers « is anything left on screen », which is not what
     // the tally counts: an entry can be shown and weigh nothing, a country
     // declaring it issues no evidence type being one. Keyed on the tally, the
