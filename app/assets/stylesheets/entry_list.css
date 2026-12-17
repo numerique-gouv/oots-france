@@ -120,3 +120,20 @@
 .entry--current {
   box-shadow: inset 0.25rem 0 0 0 var(--border-action-high-blue-france);
 }
+
+/*
+ * A listing too long for the page, which scrolls within a frame of its own so
+ * that the field narrowing it stays in sight above. Not inside a card footer,
+ * hence no negative margins.
+ */
+.entry-list--scrolling {
+  max-height: 30rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-default-grey);
+}
+
+.entry-list--scrolling .entry {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  align-items: center;
+}

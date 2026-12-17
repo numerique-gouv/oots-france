@@ -89,6 +89,14 @@ RSpec.describe 'Admin::Declaration::Procedures' do
       expect(page.at_css('#etat-soumission').text).to include('Une publication aux annuaires se prépare')
     end
 
+    it 'reads the Evidence Broker past the cache when asked' do
+      allow(CommonServicesQuery).to receive(:new).and_call_original
+
+      get admin_declaration_procedures_path(relue: 1)
+
+      expect(CommonServicesQuery).to have_received(:new).with(CommonServicesInstance::EVIDENCE_BROKER, fresh: true)
+    end
+
     # CA20 of OOTS-440.
     it 'stands in English when English was chosen' do
       cookies[:locale] = 'en'

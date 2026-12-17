@@ -73,8 +73,17 @@ remise() {
   fi
 }
 
-# The five-hour window is always orange, so the eye finds it at once, and
-# turns red with the others in its last tenth.
+# The five-hour window goes green, yellow, orange, red as it fills, so the eye
+# reads how much is left without the number; the week keeps the alert-only
+# colours above, red in its last tenth.
+teinte_fenetre() {
+  if [ "$1" -le 10 ]; then printf '\033[31m'
+  elif [ "$1" -le 25 ]; then printf '\033[38;5;208m'
+  elif [ "$1" -le 50 ]; then printf '\033[33m'
+  else printf '\033[32m'
+  fi
+}
+
 credit() {
   CREDIT=$(( 100 - $1 ))
   TEINTE=$(teinte "$CREDIT")
@@ -128,7 +137,7 @@ a_sec() {
   printf '\033[31m, dry at %s\033[0m' "$(date -d "@$A_SEC" +%H:%M 2>/dev/null || date -r "$A_SEC" +%H:%M)"
 }
 
-[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" '' "$FENETRE_REMISE_A" "$(printf '\033[38;5;208m')")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
+[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" '' "$FENETRE_REMISE_A" "$(teinte_fenetre $(( 100 - FENETRE )))")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
 [ -n "$SEMAINE" ] && LIGNE1="$LIGNE1 · $(credit "$SEMAINE" week "$REMISE_A")"
 
 # Les indices ferment la ligne, en gris : ils sont toujours vrais, donc ne
@@ -136,31 +145,5 @@ a_sec() {
 [ -n "$INDICES" ] && LIGNE1="$LIGNE1 $(printf '\033[2m')· ${INDICES}$(printf '\033[0m')"
 
 printf '%s\n' "$LIGNE1"
-
-# --- seconde ligne, s'il y a lieu : les ouvriers rendus ou endormis ---
-[ -n "$TRANSCRIPT" ] || exit 0
-
-RENDUS=""
-ENDORMIS=""
-UN_ACTIF=""
-TAB=$(printf '\t')
-
-while IFS="$TAB" read -r TICKET ETAT LIBELLE ETAPE DEPUIS_S AGENT ACTIVITE; do
-  case "$ETAT" in
-    rendu)   RENDUS="$RENDUS  ⚒ $TICKET ($LIBELLE)" ;;
-    # Celui qui vient d'agir est affiché par le panneau d'agents : ne pas le
-    # redoubler ici. Et tant qu'un seul travaille, le panneau ne masque aucune
-    # ligne — c'est sa règle, il n'escamote qu'une fois *tout* endormi. Les
-    # endormis ne servent donc qu'au cas où plus rien n'est affiché en dessous.
-    actif)   UN_ACTIF=1 ;;
-    endormi) ENDORMIS="$ENDORMIS  ⚒ $TICKET (asleep $(( DEPUIS_S / 60 )) min)" ;;
-  esac
-done <<FIN
-$("$(dirname "$0")/ouvriers.sh" "$TRANSCRIPT" "${RACINE:-.}")
-FIN
-
-[ -n "$UN_ACTIF" ] && ENDORMIS=""
-OUVRIERS="$RENDUS$ENDORMIS"
-[ -n "$OUVRIERS" ] && printf '%s\n' "$(printf '%s' "$OUVRIERS" | sed 's/^  //')"
 
 exit 0
