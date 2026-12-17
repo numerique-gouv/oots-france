@@ -275,7 +275,7 @@ Rules:
 | [`designer-ux`](.claude/agents/designer-ux.md) | Draws the mockups of a workstream from the existing screens, publishes them as a claude.ai artifact and handles the user's comments on it; writes no code. Launched by `orchestrateur` |
 | [`harness-engineer`](.claude/agents/harness-engineer.md) | Rereads the harness against the latest runs, measures its shape, and fixes it where the rule will be read. Audits, opens the PR, never merges; `/harness-engineer` launches it |
 | [`relecteur-langue`](.claude/agents/relecteur-langue.md) | Proposes plain rewrites of a PR's machine-sounding sentences, against `.claude/rules/textes.md`; launched by `review-loop`. Read-only |
-| [`revue-architecture`](.claude/agents/revue-architecture.md) | Proposed every 20 PRs: rereads `main` for layers, duplication, dead code and false docs; audits, changes nothing |
+| [`revue-architecture`](.claude/agents/revue-architecture.md) | Proposed every 20 PRs: rereads `main` for layers, duplication, dead code, false docs, security across classes and the tests; audits, changes nothing |
 
 | Skill | What it does |
 | --- | --- |
