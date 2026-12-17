@@ -471,6 +471,7 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       demand(parameters.merge(format: 'text/plain'))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('format_invalid')
       expect(response.parsed_body['error']).to include('application/json', 'image/svg+xml')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
       expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused')
@@ -481,6 +482,7 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       demand(parameters.merge(format: ['application/json']))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('parameter_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
