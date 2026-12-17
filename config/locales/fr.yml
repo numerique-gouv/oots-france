@@ -3854,7 +3854,7 @@ fr:
         # l'adresse de retour de la France (chapitre 4.9 §5).
         return_to_procedure: Retour à la démarche
       filter:
-        # Le format attendu se dit dans l'étiquette, où il fait partie du nom
+        # Le format attendu est écrit dans l'étiquette, où il fait partie du nom
         # accessible du champ : un `placeholder` disparaît à la première frappe et
         # n'est pas restitué de façon fiable.
         country_hint: Code à deux lettres, par exemple FI
