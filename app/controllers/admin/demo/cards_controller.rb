@@ -20,11 +20,9 @@ module Admin
       # add, the log keeping why.
       rescue_from CommonServicesError, with: :report_unreachable_catalogue
 
-      # A submission that chose nothing adds nothing, and the page comes back as
-      # it was; one resubmitted lands on the card it already added. A value that
-      # is no UUID comes from no form this application renders.
+      # A submission resubmitted lands on the card it already added. A value
+      # that is no UUID comes from no form this application renders.
       def create
-        return redirect_to(demo_path(:documents)) if requirement_uuid.blank?
         return head :unprocessable_content unless requirement_uuid.match?(SemanticRepositoryAsset::UUID)
         return back_to_the_card if carried?
 

@@ -264,15 +264,6 @@ RSpec.describe 'Admin::Demo::Cards' do
       expect(Rails.logger).to have_received(:warn).with(/Catalogue de l'Evidence Broker illisible/)
     end
 
-    # No row sends an empty requirement; a submission that carries none adds
-    # nothing.
-    it 'adds nothing when no requirement is sent' do
-      post cards_path, params: { requirement: '' }
-
-      expect(response).to redirect_to(documents_path)
-      expect(Demo::Card.added(journey_id)).to be_empty
-    end
-
     # The catalogue changed since the page was rendered: nothing is added, and
     # the log says which requirement.
     it 'adds nothing of a requirement the catalogue no longer holds, and logs it' do
