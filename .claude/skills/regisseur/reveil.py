@@ -160,15 +160,21 @@ def main():
     elapsed = (604800 - (week["resets_at"] - now)) * 100 / 604800
     ahead = week["used_percentage"] - elapsed
     print(f"semaine  {week['used_percentage']:.0f} % dépensés pour {elapsed:.0f} % écoulés, remise {hhmm(week['resets_at'])}")
-    lines, verdict, launch, n = forecast()
-    print(verdict)
-    if launch:
-        print(launch)
+    window = (payload.get("rate_limits") or {}).get("five_hour")
+    if window:
+        lines, verdict, launch, n = forecast()
+        print(verdict)
+        if launch:
+            print(launch)
+    else:
+        print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
 
     if missed >= MISSED_LIMIT:
         print(f"décision ARRÊT : {missed} revues manquées d'affilée, ne lance rien jusqu'au prochain message de l'utilisateur")
     elif ahead > WEEK_TOLERANCE:
         print(f"décision retenir : la semaine est dépensée {ahead:.0f} points plus vite qu'elle ne s'écoule")
+    elif not window:
+        print("décision lancer autant que la machine en porte (orchestrateur § 3) : la semaine est à l'allure")
     elif n > 0:
         print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3)")
     else:
