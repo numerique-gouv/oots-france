@@ -1569,6 +1569,8 @@ en:
     classification_values:
       insecure: the address is not https
       empty: no active value can be read in it
+      internal_host: "the host of the address, %{host}, is internal: the list is not read"
+      too_large: "the body exceeds %{limit} bytes: the reading is abandoned"
       unreadable: "Provider classification value list unreadable (%{address}): %{reason}"
     common_services_signature:
       invalid: Invalid signature on the directory response.

@@ -1080,6 +1080,13 @@ def stub_greece
   stub_code_list(countries: CodeListStubs::DEFAULT_COUNTRIES.merge('EL' => 'Grèce (la)'),
     country_names: CodeListStubs::DEFAULT_COUNTRY_NAMES.merge('EL' => 'Greece'))
   stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_el', country: 'EL')
+  stub_greek_code_list
+end
+
+# Resolved to a public address, so that no scenario depends on a real DNS.
+def stub_greek_code_list
+  allow(PublicHost).to receive(:addresses).and_call_original
+  allow(PublicHost).to receive(:addresses).with(URI(GREEK_CODE_LIST).host).and_return(['93.184.216.34'])
   stub_request(:get, GREEK_CODE_LIST)
     .to_return(body: Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read,
       headers: { 'Content-Type' => 'text/plain;charset=UTF-8' })

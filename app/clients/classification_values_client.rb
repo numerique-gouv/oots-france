@@ -8,6 +8,10 @@
 # received it. And like `CodeListClient`, no failure of this reading reaches a
 # controller: a list that cannot be read costs the values alone, the question
 # being asked in a text field instead.
+#
+# The address comes from a directory, and the reading is triggered by requests
+# anyone can send: it is followed only to a host whose every address is public,
+# at the address verified (`PublicHost`), and abandoned past `MAX_LIST_SIZE`.
 class ClassificationValuesClient
   # The columns the template of chapter 3.1.4 §4.4.3.3 gives such a list: the
   # code, its name « in a Latin script, preferably English », whether it « is no
@@ -16,32 +20,57 @@ class ClassificationValuesClient
   NAME = 'name-Value'.freeze
   DEPRECATED = 'deprecated'.freeze
 
-  def initialize(connection: nil)
-    @connection = connection
-  end
+  # Chapter 3.1.4 fixes no size for a list; this is the ceiling
+  # `ApiParticulierClient` sets on an attestation.
+  MAX_LIST_SIZE = 25_000_000
+
+  class ListTooLarge < StandardError; end
+  private_constant :ListTooLarge
 
   # `[[name, code], …]` in the order the list publishes them, deprecated codes
   # left out, each named in `language` where the list carries a column for it,
   # failing which in `name-Value`, failing which by its code. `nil` where the
   # list cannot be read, or reads empty. Only an `https://` address is followed,
-  # as `R-DSD-ERR-C038` (FATAL) holds it.
-  def values(address, language: nil)
+  # as `R-DSD-ERR-C038` (FATAL) holds it. A failure is only logged, so its
+  # reason is composed in the log's language.
+  def values(address, language: nil) = LogLine.speaking { read_values(address, language) }
+
+  private
+
+  def read_values(address, language)
     return unreadable(address, I18n.t('clients.classification_values.insecure')) unless secure?(address)
 
     named(rows(address, language), language).presence ||
       unreadable(address, I18n.t('clients.classification_values.empty'))
+  rescue InternalHostError, ListTooLarge => e
+    unreadable(address, e.message)
   # Large on purpose: whatever stops the reading — a timeout, a redirect, a body
   # that is not genericode — costs the values and nothing else.
   rescue StandardError => e
     unreadable(address, "#{e.class}: #{e.message}")
   end
 
-  private
-
   def secure?(address) = address.to_s.match?(EvidenceProviderClassification::SECURE_EXPRESSION)
 
   def rows(address, language)
-    GenericodeParser.new(connection.get(address).body).rows(CODE, NAME, DEPRECATED, language_column(language))
+    GenericodeParser.new(read(address)).rows(CODE, NAME, DEPRECATED, language_column(language))
+  end
+
+  def read(address)
+    addresses = PublicHost.new.verified_addresses(address, refusal: 'clients.classification_values.internal_host')
+    PublicHost.first_answering(addresses) do |verified|
+      received = +''
+      connection(verified).get(address) { |request| request.options.on_data = receiver(received) }
+      received
+    end
+  end
+
+  def receiver(received)
+    proc do |chunk, size|
+      raise ListTooLarge, I18n.t('clients.classification_values.too_large', limit: MAX_LIST_SIZE) if size > MAX_LIST_SIZE
+
+      received << chunk
+    end
   end
 
   def named(rows, language)
@@ -60,12 +89,12 @@ class ClassificationValuesClient
     nil
   end
 
-  def connection
-    @connection ||= Faraday.new do |builder|
+  def connection(verified)
+    Faraday.new do |builder|
       builder.response :raise_error
       builder.options.timeout = CommonServicesQuery::TIMEOUT
       builder.options.open_timeout = CommonServicesQuery::TIMEOUT
-      builder.adapter :net_http
+      builder.adapter(:net_http) { |http| http.ipaddr = verified }
     end
   end
 end
