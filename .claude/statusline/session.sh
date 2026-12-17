@@ -73,9 +73,12 @@ remise() {
   fi
 }
 
+# The five-hour window is always orange, so the eye finds it at once, and
+# turns red with the others in its last tenth.
 credit() {
   CREDIT=$(( 100 - $1 ))
   TEINTE=$(teinte "$CREDIT")
+  [ -n "$4" ] && [ "$CREDIT" -gt 10 ] && TEINTE="$4"
   [ -n "$TEINTE" ] && NEUTRE=$(printf '\033[0m') || NEUTRE=''
   printf '%s%s%%%s%s%s' "$TEINTE" "$CREDIT" "${2:+ $2}" "$(remise "$3")" "$NEUTRE"
 }
@@ -95,7 +98,7 @@ a_sec() {
   printf '\033[31m, dry at %s\033[0m' "$(date -d "@$A_SEC" +%H:%M 2>/dev/null || date -r "$A_SEC" +%H:%M)"
 }
 
-[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" '' "$FENETRE_REMISE_A")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
+[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" '' "$FENETRE_REMISE_A" "$(printf '\033[38;5;208m')")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
 [ -n "$SEMAINE" ] && LIGNE1="$LIGNE1 · $(credit "$SEMAINE" week "$REMISE_A")"
 
 # Les indices ferment la ligne, en gris : ils sont toujours vrais, donc ne
