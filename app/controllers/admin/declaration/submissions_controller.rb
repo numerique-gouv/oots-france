@@ -1,10 +1,11 @@
 module Admin
   module Declaration
-    # Where the submission of the evidence type the form saved stands while it
+    # Where the submission a form of the declaration saved stands while it
     # prepares or waits for its answer, and whence the outcome sends the
-    # administrator on: back to the form on a refusal, to the list of
-    # requirements, read again past the cache, otherwise. Leaving it stops
-    # nothing. Chapter 3.6.3 promises no delay; the deployment's deadline
+    # administrator on: back to the form on a refusal; otherwise, or when what
+    # was typed is lost, to the list it was saved from — the procedures for a
+    # procedure, the requirements otherwise —, read again past the cache.
+    # Leaving it stops nothing. Chapter 3.6.3 promises no delay; the deployment's deadline
     # bounds the wait.
     class SubmissionsController < Admin::BaseController
       before_action :require_named_administrator
@@ -27,7 +28,7 @@ module Admin
         draft = PublicationDraft.find(submission)
         return draft.path if @status.refused? && draft
 
-        admin_declaration_requirements_path(relue: 1)
+        submission.procedure? ? admin_declaration_procedures_path(relue: 1) : admin_declaration_requirements_path(relue: 1)
       end
     end
   end

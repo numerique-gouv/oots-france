@@ -118,7 +118,8 @@ RSpec.describe 'Admin::Declaration::Submissions' do
 
     expect(response).to redirect_to(admin_declaration_requirements_path(relue: 1))
     expect(landed_status['class']).to include('fr-alert--warning')
-    expect(response.parsed_body.at_css('#etat-soumission').text).to include("Aucune réponse des Common Services une heure après l'enregistrement", 'execution expired')
+    expect(response.parsed_body.at_css('#etat-soumission').text).to include("Aucune réponse des Common Services une heure après l'enregistrement", 'execution expired',
+      'La liste des exigences montre')
   end
 
   it 'goes back to the list at once on an answer naming no submission' do
@@ -128,7 +129,54 @@ RSpec.describe 'Admin::Declaration::Submissions' do
     get admin_declaration_submission_path(submission)
 
     expect(response).to redirect_to(admin_declaration_requirements_path(relue: 1))
-    expect(landed_status.text).to include('sans pouvoir être attribuée', 'LCM:ERR:0003 : Refus')
+    expect(landed_status.text).to include('sans pouvoir être attribuée', 'LCM:ERR:0003 : Refus', 'La liste des exigences montre')
+  end
+
+  # CA17, CA18 and CA22 of OOTS-440: a procedure saved sends the administrator
+  # back to the list of procedures, and its warning names that list wherever it
+  # is shown.
+  context 'with a procedure saved' do
+    let(:submission) { create(:lcm_submission, sent_at: 1.minute.ago, origin: LcmSubmission::PROCEDURE) }
+
+    before do
+      stub_code_list
+      stub_directory_resolution
+      stub_directory_body('eb', 'requirements-by-procedure', *common_services_answer('eb_requirements_catalogue'))
+    end
+
+    it 'leads back to the list of procedures while it waits' do
+      get admin_declaration_submission_path(submission)
+
+      expect(response.parsed_body.css('main a').pluck('href')).to eq([admin_declaration_procedures_path])
+    end
+
+    it 'goes back to the list of procedures with a warning naming it, once past the deadline and what was typed is lost' do
+      submission.update!(opened_at: 61.minutes.ago, sent_at: 61.minutes.ago)
+      cache.clear
+
+      get admin_declaration_submission_path(submission)
+
+      expect(response).to redirect_to(admin_declaration_procedures_path(relue: 1))
+      expect(landed_status.text).to include('La liste des démarches montre')
+    end
+
+    it 'goes back to the list of procedures at once on an answer naming no submission, and names it' do
+      LcmResponse.create!(received_at: Time.current, status: LcmResponseParser::FAILURE,
+        exceptions: [{ 'code' => 'LCM:ERR:0003', 'message' => 'Refus' }])
+
+      get admin_declaration_submission_path(submission)
+
+      expect(response).to redirect_to(admin_declaration_procedures_path(relue: 1))
+      expect(landed_status.text).to include('sans pouvoir être attribuée', 'La liste des démarches montre')
+    end
+
+    it 'names the list of procedures in the warning the list of requirements shows' do
+      submission.update!(opened_at: 61.minutes.ago, sent_at: 61.minutes.ago)
+
+      get admin_declaration_requirements_path
+
+      expect(response.parsed_body.at_css('#etat-soumission').text).to include('La liste des démarches montre')
+    end
   end
 
   it 'refuses an agent nobody named administrator' do

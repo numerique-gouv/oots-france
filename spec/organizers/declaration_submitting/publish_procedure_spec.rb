@@ -71,6 +71,14 @@ RSpec.describe DeclarationSubmitting::PublishProcedure do
     end
   end
 
+  it 'refuses a procedure the directories no longer publish, and sends nothing' do
+    target[:procedure_id] = 'ffffffff-0000-4000-8000-000000000000'
+
+    expect(outcome).to be_failure
+    expect(outcome.error).to include(key: :procedure_unpublished)
+    expect(gateway).not_to have_received(:submit)
+  end
+
   it 'refuses a requirement the catalogue does not hold, and sends nothing' do
     unknown = 'https://sr.oots.tech.ec.europa.eu/requirements/ffffffff-0000-4000-8000-00000000000f'
     answers[{ 'requirement-id' => unknown }] = refusal('EB:ERR:0001')

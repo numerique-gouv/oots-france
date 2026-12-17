@@ -21,11 +21,11 @@ class LcmSubmission < ApplicationRecord
   NOT_SENT = 'not_sent'.freeze
 
   STATES = [PREPARING, PENDING, SUCCEEDED, FAILED, UNREADABLE, NOT_SENT].freeze
+  UNSETTLED = [PREPARING, PENDING].freeze
 
   EVIDENCE_TYPE = 'evidence_type'.freeze
   PROCEDURE = 'procedure'.freeze
   ORIGINS = [EVIDENCE_TYPE, PROCEDURE].freeze
-  UNSETTLED = [PREPARING, PENDING].freeze
 
   # How long a submission waits for its answer before another may leave:
   # chapter 3.6.3 promises no delay.

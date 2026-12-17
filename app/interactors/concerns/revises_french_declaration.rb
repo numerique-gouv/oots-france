@@ -2,8 +2,12 @@
 # directories publish for France, past the cache, the requirement a revision
 # points to, read with that declaration or from the catalogue, and what a
 # refusal becomes. Included by `DeclarationSubmitting::Revise` and
-# `DeclarationSubmitting::ReviseProcedure`.
+# `DeclarationSubmitting::ReviseProcedure`, which say how they `revised` it.
 module RevisesFrenchDeclaration
+  def call
+    revising { context.declaration = revised(reading.read) }
+  end
+
   private
 
   def revising

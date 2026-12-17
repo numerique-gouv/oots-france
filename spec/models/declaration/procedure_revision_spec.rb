@@ -71,6 +71,20 @@ RSpec.describe Declaration::ProcedureRevision do
       end
     end
 
+    context 'when a combination alone still names the requirement left' do
+      let(:described) do
+        declaration.with(reference_frameworks: declaration.reference_frameworks.map do |found|
+          found.key == t1 ? found : found.with(requirements: [FrenchDeclarationAnswers::OTHER_REQUIREMENT])
+        end)
+      end
+      let(:requirements) { [other_requirement] }
+
+      it 'keeps it in what is submitted' do
+        expect(described.reference_frameworks.flat_map(&:requirements) - [FrenchDeclarationAnswers::OTHER_REQUIREMENT]).to eq([FrenchDeclarationAnswers::REQUIREMENT])
+        expect(requirement_keys(revised)).to include(FrenchDeclarationAnswers::REQUIREMENT)
+      end
+    end
+
     context 'when a requirement no French procedure nor combination names any longer is left' do
       let(:described) do
         declaration.with(

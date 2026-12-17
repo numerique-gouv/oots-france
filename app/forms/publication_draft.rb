@@ -5,9 +5,9 @@
 # In the cache rather than the session, whose cookie holds 4 KB once encrypted
 # and encoded, where two descriptions of 512 characters reach 2 KB of UTF-8
 # with their accents alone; and not in the database, the directories being the
-# only copy of what France publishes. Lost, a change form is filled from the
-# directories again and an addition form comes back empty, the alert still
-# saying what failed.
+# only copy of what France publishes. Lost, the outcome sends the
+# administrator to the list rather than to the form, the alert still saying
+# what failed.
 PublicationDraft = Data.define(:path, :attributes) do
   def self.keep(submission, path:, attributes:)
     Rails.cache.write(key(submission.id), { path:, attributes: }, expires_in: LcmSubmission::RESPONSE_TIMEOUT + 1.hour)

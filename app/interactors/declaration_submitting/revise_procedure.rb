@@ -10,10 +10,6 @@ module DeclarationSubmitting
   class ReviseProcedure < ApplicationInteractor
     include RevisesFrenchDeclaration
 
-    def call
-      revising { context.declaration = revised(reading.read) }
-    end
-
     private
 
     def revised(declaration)

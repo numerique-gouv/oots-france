@@ -10,8 +10,8 @@ class Declaration
   # combination: the reading holds no other requirement, and a requirement
   # France publishes nothing for has no place in what it submits.
   class ProcedureRevision
-    # `wording` is `{ procedure_code:, titles:, requirements: }`, the titles by
-    # language, a blank one removing it, and the requirements by identifier.
+    # `wording` is `{ procedure_code:, titles:, … }`, the titles by language, a
+    # blank one removing it; its requirements come to `add` and `change` read.
     def initialize(wording:, uuid:)
       @procedure_code, @titles = wording.values_at(:procedure_code, :titles)
       @uuid = uuid

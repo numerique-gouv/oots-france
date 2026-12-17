@@ -26,14 +26,14 @@ module Admin
       def create
         refuse_no_match
         @form = EvidenceTypeForm.new(**form_params)
-        publish(:new, origin: LcmSubmission::EVIDENCE_TYPE, target: { requirement_id: requirement.id }) do |submission|
+        publish(:new, target: { requirement_id: requirement.id }) do |submission|
           new_admin_declaration_requirement_evidence_type_path(requirement.uuid, brouillon: submission.id)
         end
       end
 
       def update
         @form = EvidenceTypeForm.new(published: data_service.distributions, **form_params)
-        publish(:edit, origin: LcmSubmission::EVIDENCE_TYPE, target: { classification: evidence_type.key }) do |submission|
+        publish(:edit, target: { classification: evidence_type.key }) do |submission|
           edit_admin_declaration_requirement_evidence_type_path(requirement.uuid, params[:id], brouillon: submission.id)
         end
       end
@@ -41,6 +41,8 @@ module Admin
       private
 
       helper_method :evidence_type
+
+      def origin = LcmSubmission::EVIDENCE_TYPE
 
       def french = @french ||= Directories::FrenchDeclaration.new(fresh: false)
 

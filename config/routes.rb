@@ -234,6 +234,9 @@ Rails.application.routes.draw do
         # the last segment of each identifier, as everywhere in the console.
         resources :evidence_types, only: %i[new create edit update], path: 'justificatifs'
       end
+      # A French procedure declaration added or changed, addressed by its
+      # identifier, a UUID (`R-EB-SUB-C015`).
+      resources :procedures, only: %i[index new create edit update], path: 'demarches'
       # Where the administrator waits for the answer to what was submitted.
       resources :submissions, only: :show, path: 'soumissions'
     end

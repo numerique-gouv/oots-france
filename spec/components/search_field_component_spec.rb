@@ -12,7 +12,7 @@ RSpec.describe SearchFieldComponent, type: :component do
     input = page.find('input')
 
     expect(input['data-controller']).to eq('filter')
-    expect(input['data-action']).to eq('input->filter#apply')
+    expect(input['data-action']).to eq('input->filter#apply keydown.enter->filter#hold')
     expect(input['data-filter-entries-value']).to eq('#liste > *')
     expect(input['data-filter-tally-value']).to eq('#decompte')
     expect(input['data-filter-empty-value']).to eq('#aucun')

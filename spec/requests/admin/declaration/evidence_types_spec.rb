@@ -19,7 +19,7 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
     { title_en: 'Birth certificate', title_fr: 'Acte de naissance', description_en: '', description_fr: '',
       formats: ['application/pdf'], level_of_assurance: 'Substantial' }
   end
-  let(:submission) { create(:lcm_submission) }
+  let(:submission) { create(:lcm_submission, origin: LcmSubmission::EVIDENCE_TYPE) }
 
   before do
     sign_in_as_administrator

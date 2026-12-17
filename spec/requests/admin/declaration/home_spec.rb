@@ -14,15 +14,14 @@ RSpec.describe 'Admin::Declaration::Home' do
         'Et les justificatifs français qui sont déclarés pour leur correspondre')
     end
 
-    # The procedures have no page yet: their tile says what will be there, and
-    # leads nowhere.
-    it 'shows the procedures beside it, without a link' do
+    # CA1 of OOTS-440.
+    it 'leads to the list of French procedures beside it' do
       get admin_declaration_root_path
 
       tiles = response.parsed_body.css('.fr-tile')
       expect(tiles.size).to eq(2)
       expect(tiles.last.text).to include('Démarches françaises')
-      expect(tiles.last.css('a')).to be_empty
+      expect(tiles.last.css('a').pluck('href')).to eq([admin_declaration_procedures_path])
     end
 
     it 'hangs from the console, with nothing between the heading and the tiles' do

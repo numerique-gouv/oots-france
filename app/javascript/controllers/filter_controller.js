@@ -33,6 +33,10 @@ const matches = (found, terms) =>
 const chosen = (element, value) =>
   !value || (element.dataset.filterKeys || '').split(' ').includes(value)
 
+// A box the reader ticked stays in sight whatever is typed: hidden, it would
+// still be sent, and nothing on screen would say so.
+const ticked = (element) => element.querySelector('input[type="checkbox"]:checked') !== null
+
 const say = (forms, count) => (forms[count] || forms.other).replace('COUNT', count)
 
 // An entry weighs what it holds — a providing country counts for its evidence
@@ -65,6 +69,12 @@ export default class extends Controller {
     this.apply()
   }
 
+  // Inside a form, Enter in a field sends it: here, that would publish what
+  // the form holds while the reader was only searching.
+  hold(event) {
+    event.preventDefault()
+  }
+
   disconnect() {
     this.choice?.removeEventListener('change', this.applied)
   }
@@ -76,7 +86,7 @@ export default class extends Controller {
     let part = 0
 
     this.items.forEach((item) => {
-      const kept = matches(item.words, terms) && chosen(item.element, this.choice?.value)
+      const kept = ticked(item.element) || (matches(item.words, terms) && chosen(item.element, this.choice?.value))
 
       item.element.hidden = !kept
       if (!kept) return

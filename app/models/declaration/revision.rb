@@ -25,8 +25,6 @@ class Declaration
       end
     end
 
-    # `wording` is `{ titles:, descriptions:, formats:, level_of_assurance: }`,
-    # the titles and descriptions by language, a blank one removing it.
     # What a directory publishes in the two languages typed, replaced by what was
     # typed, a blank one removing it; any other language kept as read.
     def self.worded(published, typed)
@@ -35,6 +33,8 @@ class Declaration
       end
     end
 
+    # `wording` is `{ titles:, descriptions:, formats:, level_of_assurance: }`,
+    # the titles and descriptions by language, a blank one removing it.
     def initialize(wording:, uuid:, semantic_repository:)
       @titles, @descriptions, @formats, @level_of_assurance =
         wording.values_at(:titles, :descriptions, :formats, :level_of_assurance)
