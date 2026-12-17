@@ -19,15 +19,16 @@ module LcmResponses
       %(message="Soumission refusée" code="#{code}"#{detailed}/></rs:RegistryResponse>)
   end
 
-  def lcm_envelope(body, action: 'SubmitObjectsResponse', service: 'LifecycleManager')
+  def lcm_envelope(body, **) = RetrievedMessageParser.new(lcm_retrieved_message(body, **))
+
+  # What `retrieveMessage` answers, as the gateway writes it.
+  def lcm_retrieved_message(body, action: 'SubmitObjectsResponse', service: 'LifecycleManager')
     document = Nokogiri::XML(real_envelope('objectNotFoundError'))
     namespaces = OotsNamespaces::NAMESPACES
     document.at_xpath('//eb:Service', namespaces).content = service
     document.at_xpath('//eb:Action', namespaces).content = action
     document.at_xpath('//payload/value').content = Base64.strict_encode64(body)
 
-    RetrievedMessageParser.new(document.to_xml)
+    document.to_xml
   end
 end
-
-RSpec.configure { |config| config.include LcmResponses }

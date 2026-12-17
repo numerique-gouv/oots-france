@@ -52,3 +52,42 @@ Alors("le formulaire n'est pas envoyé") do
   expect(filter_field.value).to eq('enrolment')
   expect(LcmSubmission.count).to eq(0)
 end
+
+Quand('il clique sur {string}') do |label|
+  click_on label
+end
+
+Quand('il choisit le code {string}') do |code|
+  find("select[name='procedure[procedure_code]'] option[value='#{code}']").select_option
+  @added_code = code
+end
+
+Quand("il saisit l'intitulé anglais {string}") do |title|
+  fill_in 'procedure[title_en]', with: title
+  @added_title = title
+end
+
+Quand('il enregistre la démarche') do
+  click_button I18n.t('admin.declaration.procedures.form.save')
+end
+
+Alors("il voit la page de la publication, qui affiche son message d'attente et un lien vers la liste des démarches") do
+  expect(page).to have_css('h1', text: I18n.t('admin.declaration.submissions.show.title'))
+  expect(page).to have_css('[role="status"]', text: I18n.t('admin.declaration.submissions.show.preparing'))
+  expect(page).to have_link(I18n.t('admin.declaration.submissions.show.back_to_procedures'), href: admin_declaration_procedures_path)
+end
+
+# The page of the publication reloads on its own every
+# `SubmissionsController::REFRESH` seconds, and the reload that follows the
+# answer can come a whole period later: the wait covers several.
+Alors("l'administrateur voit, sans cliquer, la liste des démarches françaises") do
+  using_wait_time(Admin::Declaration::SubmissionsController::REFRESH * 3) do
+    expect(page).to have_css('h1', text: I18n.t('admin.declaration.procedures.index.title'))
+  end
+  expect(page).to have_current_path(admin_declaration_procedures_path(relue: 1))
+end
+
+Alors('la liste affiche la démarche {string} intitulée {string}') do |code, title|
+  cards = all('#demarches-francaises > *').select { |card| card.find('.fr-card__title').text.start_with?(code) }
+  expect(cards.map(&:text)).to include(a_string_including(title))
+end

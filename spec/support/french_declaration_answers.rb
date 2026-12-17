@@ -126,5 +126,3 @@ module FrenchDeclarationAnswers
       "</sdg:AccessService>#{loa}</sdg:DataServiceEvidenceType>"
   end
 end
-
-RSpec.configure { |config| config.include FrenchDeclarationAnswers }
