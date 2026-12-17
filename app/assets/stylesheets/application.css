@@ -33,3 +33,14 @@ body > main {
 [hidden] {
   display: none !important;
 }
+
+/*
+ * What a click is changing, from the click until the server answers: greyed
+ * and inert, so that the reader sees it at work and cannot click it again.
+ */
+.pending-change {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: progress;
+  transition: opacity 0.15s;
+}

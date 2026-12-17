@@ -32,6 +32,13 @@ module HoldsDemoJourney
 
   def demo_specification = journey.specification
 
+  # A card of the documents page, on the exchanges the register of the journey
+  # holds for its requirement.
+  def request_card(requirement_uuid:, requirement_id:, added:)
+    DemoRequestCard.new(requirement_uuid:, requirement_id:, added:,
+      exchanges: ::Demo::Request.exchanges(journey_id: journey.id, requirement_uuid:))
+  end
+
   def require_journey
     redirect_to demo_path(:root) unless journey_held? && walked_line?
   end

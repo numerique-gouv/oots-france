@@ -571,14 +571,30 @@ end
   mark_the_page
 end
 
-# Adding reloads the page, which the steps after it start from.
-Quand("l'usager ajoute la carte {string}") do |name|
-  select name, from: I18n.t('admin.demo.documents.show.add.label')
-  click_button I18n.t('admin.demo.documents.show.add.submit')
+# What an add may take on a CI runner: the server reads the whole catalogue
+# again while the frames of the cards already there keep asking it.
+ADDING_PATIENCE = 15
 
-  expect(page).to have_css("#{added_card_selector(name)} iframe")
+# Found as a reader finds it, by typing its name in the opened section, and
+# added by the button of its row. Only the added card is marked: the page and
+# the cards already there keep the marks they had, which a reload would lose.
+Quand("l'usager ajoute la carte {string}") do |name|
+  open_addition
+  search_requirement(name)
+  find("#exigences-a-ajouter button[aria-label=\"#{I18n.t('admin.demo.documents.addable_requirement.action', name:)}\"]").click
+
+  expect(page).to have_css("#{added_card_selector(name)} iframe", wait: ADDING_PATIENCE)
   await_cards
-  mark_the_page
+  within_added_card(name) { mark_the_zone }
+end
+
+# Each card keeps the mark it was given when it came into the page: the page
+# and its cards were marked on arrival, and a card added since on its adding.
+Alors("les cartes déjà affichées n'ont pas été rechargées") do
+  expect(page.evaluate_script('window.pageMark')).to eq(PAGE_MARK)
+  card_frames(minimum: 1).each do |frame|
+    within_frame(frame) { expect(page).to have_css("#{ZONE}[data-scenario-zone='#{ZONE_MARK}']", visible: :all) }
+  end
 end
 
 Quand("l'usager choisit {string} dans la liste des pays de la carte {string}") do |country, name|
@@ -591,7 +607,7 @@ end
 
 Quand("l'usager retire la carte {string}") do |name|
   await_registered_exchanges
-  within(added_card_selector(name)) { click_button I18n.t('admin.demo.documents.show.remove') }
+  within(added_card_selector(name)) { click_button I18n.t('admin.demo.documents.card.remove') }
 end
 
 # The cross stands outside the frame, above it: the card, served from another
@@ -613,6 +629,16 @@ Alors("la page n'affiche pas la carte {string}") do |name|
 end
 
 def added_card_selector(name) = "#exigence-#{CATALOGUE.fetch(name)}"
+
+# Left as it is when already open: the heading's button folds it again.
+def open_addition
+  heading = find_button(I18n.t('admin.demo.documents.show.add.heading'))
+  heading.click if heading['aria-expanded'] == 'false'
+end
+
+def search_requirement(terms) = fill_in(I18n.t('admin.demo.documents.show.add.search'), with: terms)
+
+def requirements_to_add = all('#exigences-a-ajouter > li .entry__name').map(&:text)
 
 def within_added_card(name, &) = within_frame(find("#{added_card_selector(name)} iframe"), &)
 
@@ -811,10 +837,12 @@ end
 def mark_the_page
   page.execute_script("window.pageMark = '#{PAGE_MARK}'")
   card_frames.each do |frame|
-    within_frame(frame) do
-      page.execute_script("const zone = document.querySelector('#{ZONE}'); if (zone) zone.dataset.scenarioZone = '#{ZONE_MARK}'")
-    end
+    within_frame(frame) { mark_the_zone }
   end
+end
+
+def mark_the_zone
+  page.execute_script("const zone = document.querySelector('#{ZONE}'); if (zone) zone.dataset.scenarioZone = '#{ZONE_MARK}'")
 end
 
 # The click is answered once the register carries the request: the procedure
@@ -1136,3 +1164,54 @@ def question_control(group)
 end
 
 def directory_value_meaning = I18n.t('components.directory_value.meaning')
+
+Quand("l'usager ouvre la section d'ajout d'une carte") do
+  open_addition
+end
+
+Quand("l'usager cherche l'exigence {string}") do |terms|
+  search_requirement(terms)
+end
+
+Quand("l'usager vide la recherche d'une exigence") do
+  find_field(I18n.t('admin.demo.documents.show.add.search')).send_keys([:control, 'a'], :backspace)
+end
+
+# The DSFR hides what a folded section holds: neither the field nor the list is
+# there to be read.
+Alors('la liste des exigences à ajouter est en ordre alphabétique') do
+  names = all('#exigences-a-ajouter > li .entry__name', visible: :all).map { |name| name.text(:all) }
+
+  expect(names).to eq(names.sort_by(&:downcase))
+end
+
+Alors("le champ de recherche d'une exigence a le focus") do
+  expect(page.evaluate_script('document.activeElement.id')).to eq('recherche-exigence')
+end
+
+Alors("la section d'ajout d'une carte est ouverte") do
+  expect(page).to have_css("h2 button[aria-controls='ajout-exigence'][aria-expanded='true']",
+    text: I18n.t('admin.demo.documents.show.add.heading'))
+  expect(page).to have_field(I18n.t('admin.demo.documents.show.add.search'))
+end
+
+Alors("la section d'ajout d'une carte est repliée") do
+  expect(page).to have_css("h2 button[aria-controls='ajout-exigence'][aria-expanded='false']",
+    text: I18n.t('admin.demo.documents.show.add.heading'))
+  expect(page).to have_no_field(I18n.t('admin.demo.documents.show.add.search'))
+  expect(page).to have_no_css('#exigences-a-ajouter')
+end
+
+Alors('la liste des exigences à ajouter ne montre que {string}') do |name|
+  expect(page).to have_css('#exigences-a-ajouter > li', count: 1)
+  expect(requirements_to_add).to eq([name])
+end
+
+Alors('la liste des exigences à ajouter ne montre que {string} et {string}') do |first, second|
+  expect(page).to have_css('#exigences-a-ajouter > li', count: 2)
+  expect(requirements_to_add).to eq([first, second])
+end
+
+Alors('la liste des exigences à ajouter est vide') do
+  expect(page).to have_no_css('#exigences-a-ajouter > li')
+end

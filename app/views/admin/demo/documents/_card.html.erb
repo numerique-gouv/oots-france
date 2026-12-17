@@ -1,0 +1,19 @@
+<div class="fr-col-12 fr-col-md-8 fr-mb-3w" id="exigence-<%= card.requirement_uuid %>">
+  <%# The cross of an added card, above it and on its right: the card is a
+      frame of another origin, which knows nothing of a card being added. Its
+      name is said in words to whoever cannot see the icon (criterion 11.9 of
+      the RGAA). %>
+  <% if card.added %>
+    <div class="fr-grid-row fr-grid-row--right">
+      <%= button_to demo_path(:card, requirement: card.requirement_uuid), method: :delete,
+            class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-close-line',
+            title: t('admin.demo.documents.card.remove') do %>
+        <%= t('admin.demo.documents.card.remove') %>
+      <% end %>
+    </div>
+  <% end %>
+  <%= content_tag 'oots-request-card', nil, procedure:, requirement: card.requirement_id,
+        'token-route': demo_path(:card_token, requirement: card.requirement_uuid), lang: I18n.locale,
+        specification: demo_specification.identifier, 'requirement-outside-procedure': (true if card.added),
+        exchange: card.exchanges.join(' ').presence %>
+</div>

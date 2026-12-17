@@ -32,19 +32,16 @@ module Admin
         requirements = procedure_requirements
         @procedure = procedure_wording(requirements)
         listed = requirements.map { |requirement| card(requirement.uuid, requirement.id) }
-        @cards = listed + added_cards(listed.map(&:requirement_uuid))
-        @addable = addable_requirements(@cards.map(&:requirement_uuid))
+        listed_uuids = listed.map(&:requirement_uuid)
+        added = added_cards(listed_uuids)
+        @cards = listed + added
+        @addable = addable_requirements(listed_uuids, added.map(&:requirement_uuid))
       end
 
       private
 
-      # One request card: its requirement, whether the operator added it, and
-      # the exchanges it opened, which the loader hands the card to resume on.
-      RequestCard = Data.define(:requirement_uuid, :requirement_id, :added, :exchanges)
-
       def card(requirement_uuid, requirement_id, added: false)
-        RequestCard.new(requirement_uuid:, requirement_id:, added:,
-          exchanges: ::Demo::Request.exchanges(journey_id: journey.id, requirement_uuid:))
+        request_card(requirement_uuid:, requirement_id:, added:)
       end
 
       def added_cards(listed)
@@ -74,21 +71,20 @@ module Admin
 
       # Every requirement of the Evidence Broker's catalogue — its first query,
       # asked with neither of its optional parameters (chapter 3.2.4 §4.2) — less
-      # those the page already carries a card for, named as the directory names
-      # them. A catalogue that cannot be read costs this choice and nothing
+      # those of the procedure, in the alphabetical order of their names. Those
+      # of a card the operator added are carried, their rows hidden: taking the
+      # card off shows its row again, without reading the catalogue a second
+      # time. A catalogue that cannot be read costs this choice and nothing
       # else: the cards stand, and the log keeps why.
-      def addable_requirements(carried)
+      def addable_requirements(listed, added)
         Directories::Catalogue.new.requirements
-          .reject { |requirement| requirement.uuid.in?(carried) }.map { |requirement| addable_option(requirement) }
+          .reject { |requirement| requirement.uuid.in?(listed) }
+          .map { |requirement| DemoAddableRequirement.of(requirement, carried: requirement.uuid.in?(added)) }
+          .sort_by { |addable| addable.name.downcase }
       rescue CommonServicesError => e
         Rails.logger.warn(LogLine.t('controllers.admin.demo.catalogue_unreachable', error: e.message))
 
         nil
-      end
-
-      # In the language the page is read in first.
-      def addable_option(requirement)
-        [requirement.label || requirement.uuid, requirement.uuid, { lang: requirement.label_language }]
       end
 
       def report_unreachable_directories(error)

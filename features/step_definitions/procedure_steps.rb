@@ -196,7 +196,7 @@ end
 # carrying the new card, whether or not the Evidence Broker ties its
 # requirement to the procedure.
 Quand('l\'usager ajoute la carte {string} à la page des justificatifs') do |card|
-  @browser.add_card(procedure_address('cartes'), card)
+  @browser.add_card(card)
   live_page_stale!
 
   expect(@browser.current_url).to include(procedure_address('documents'))
