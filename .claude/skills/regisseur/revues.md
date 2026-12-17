@@ -1,0 +1,18 @@
+# Les revues de 10 h, 14 h et 19 h, et la file qu'elles montrent
+
+Lu au § 2 de [`SKILL.md`](SKILL.md), quand le script dit `revue à publier`, et chaque fois que quelque chose attend l'utilisateur.
+
+## La revue de 10 h, 14 h et 19 h
+
+Quand le script dit `revue à publier pour <heure>, ce qui s'est passé depuis <instant>`, **tu publies la revue toi-même**, en artefact claude.ai : c'est le seul artefact de la session principale, les maquettes restant à `designer-ux`.
+
+- **Un seul artefact pour toutes les revues**, titré « Revue de la flotte », republié à chaque revue — le lien de l'utilisateur ne change pas, et les revues passées restent dans l'historique des versions. La première fois de la session, `mcp__claude-artifacts__guide` (topic `pages`) ; la première revue tout court, `publish_version` sans `slug` ; les suivantes, `get_artifact` puis `publish_version` avec le `slug` d'`etat.json` et `base_version`, `label` « Revue du <jour> <heure> ». Puis `reveil.py --revue-publiee <slug>`.
+- **Elle couvre tout ce qui s'est passé depuis l'instant que donne le script** : la dernière revue que l'utilisateur a pu voir, celle d'avant son dernier message. Une revue manquée ne se perd donc pas, la suivante la contient.
+- **Dans l'ordre** : ce qui l'attend (la file, plus bas, entière) ; ce qui a été fait — les PR fusionnées (`gh pr list --state merged --search "merged:>=<instant>" --json number,title,url`), les ouvriers lancés et leurs verdicts, chaque travail nommé par son issue (`CLAUDE.md` § Git conventions), les adresses d'écran recopiées entières ; la dépense — les lignes `semaine` et `verdict` du script, ce qui a été retenu et pourquoi ; l'état — revues manquées, et `ARRÊT` s'il tient.
+- **Une cloche par revue, et une seule** : le message qui la rend commence par 🔔 et une phrase complète — « La revue de 14 h est prête : trois choses t'attendent. » —, le lien sur la ligne suivante.
+
+## Ce qui attend l'utilisateur : la file
+
+**En service, rien de ce qui attend l'utilisateur ne passe par `AskUserQuestion` ni par une cloche hors de la revue.** `AskUserQuestion` tient le tour ouvert jusqu'à la réponse, et aucun réveil ne part pendant ce temps : une question posée à 23 h arrête la flotte jusqu'au matin. Chaque chose qui l'attend — un `ÉCRAN` et ses adresses, un `PLAN` ou un `ARBITRAGE` à trancher, les `QUESTIONS` de `spec-nerd` ou de `designer-ux`, une PR dont la fusion lui revient, les reliquats d'un lot, une revue périodique due, un `BLOQUÉ` — s'écrit au moment où elle paraît dans `.claude/regisseur/file.md`, une ligne chacune : la date, l'issue en gras avec son lien, ce qui est attendu, ta recommandation. L'agent qui attend continue d'attendre, comme `orchestrateur` § 5 le dit ; le reste de la flotte avance.
+
+L'utilisateur répond par un message, dans l'ordre qu'il veut : tu rapproches sa réponse de la ligne, tu agis, et tu retires la ligne. Le reste ne change pas : une PR qui ne change aucun écran se fusionne verte, de nuit comme de jour ; celle qui en change un attend sa validation dans la file.
