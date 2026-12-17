@@ -18,6 +18,15 @@ module Directories
 
     def declarations_in(country_code) = declarations.select { |declared| declared.country == country_code }
 
+    # The directory nests a declaration in every requirement it rests on, under
+    # one identifier: each identifier of a country's declarations, with one copy
+    # per requirement, in the order of their procedure codes.
+    def declarations_by_id(country_code)
+      procedures_in(country_code)
+        .flat_map { |procedure| procedure.declarations.group_by(&:id).values }
+        .index_by { |same| same.first.id }
+    end
+
     # What a country publishes as a provider. One entry per UUID: an instance
     # may give one requirement under several identifiers, each asked apart.
     def published_in(country_code)

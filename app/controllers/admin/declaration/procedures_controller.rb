@@ -48,14 +48,7 @@ module Admin
 
       def french = @french ||= scope_to_country(country)
 
-      # Each French declaration with the requirements it rests on: the
-      # directory nests a declaration in every requirement it rests on, under
-      # one identifier. In the order of their codes, as the list of procedures.
-      def declared
-        @declared ||= Procedure.group(french.declarations_in(country))
-          .flat_map { |procedure| procedure.declarations.group_by(&:id).values }
-          .index_by { |same| same.first.id }
-      end
+      def declared = @declared ||= french.declarations_by_id(country)
 
       def procedure = @procedure ||= found!(declared[params[:id]])
 
