@@ -288,7 +288,7 @@ Le test vérifie ces points avant de commencer et échoue sur un message explici
 | Symptôme | Piste |
 | --- | --- |
 | `501 service_closed` | `EVIDENCE_REQUEST_ENABLED` ne vaut pas `true` |
-| « `URL_BASE_…` est renseignée » au démarrage du scénario | un `.env.oots` antérieur au retrait du double nomme encore le faux annuaire : vider les deux variables |
+| « `EVIDENCE_BROKER_BASE_URL` est renseignée » ou « `DATA_SERVICE_DIRECTORY_BASE_URL` est renseignée » au démarrage du scénario | un `.env.oots` antérieur au retrait du double nomme encore le faux annuaire : vider les deux variables |
 | `502` avec « Annuaire injoignable » | l'acceptation ne répond pas, ou le HTTPS sortant et la résolution NAPTR sont filtrés sur le réseau qui joue le test |
 | `500` avec « Truststore des annuaires illisible » | `config/certificats/services_communs_acc.pem` manque ou ne se lit pas |
 | `500`, signature refusée | la chaîne `EC-OOTS-CS-ACC` → `CommisSign - 2 test` → racine a été renouvelée : reprendre `config/certificats/services_communs_acc.pem` |
