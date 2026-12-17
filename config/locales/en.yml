@@ -298,7 +298,7 @@ en:
             title: The Belgian body receives Lucas's evidence
             body: It comes directly from the French administration and is deemed authentic.
         roles:
-          title: Two roles, a single connection point
+          title: Roles and connection
           intro: >-
             The journey works both ways: your administration can request evidence, provide it, or
             both. Either way, it connects to OOTS-France alone, which handles the rest:
@@ -352,7 +352,7 @@ en:
             title: The common vocabulary
             body: >-
               The catalogue of shared descriptions — requirements, evidence types, code lists —,
-              consulted when procedures are designed and not during an exchange.
+              used to design procedures; no exchange consults it.
           use: >-
             For each request of a French procedure, OOTS-France reads in these directories which
             evidence type proves the requirement, and who issues it.
@@ -641,7 +641,7 @@ en:
       unregistered:
         title: Your SIRET is not registered
         body: >-
-          ProConnect ties you to the SIRET %{siret}, which no registered service provider carries.
+          ProConnect ties you to the SIRET %{siret}, which does not match any registered service provider.
           The OOTS-France team registers service providers: write to it at %{address}.
         onboarding: What it takes to connect
       unnamed:
@@ -701,7 +701,7 @@ en:
             not_admitted: The delivery address must be an absolute https:// address.
             internal_host: "The delivery address must name a public host: an internal or private address is refused."
           preview_exemption_basis:
-            blank: An exemption from the preview is saved only with its legal basis.
+            blank: Give the legal basis to save an exemption from the preview.
       update:
         saved: Connection saved. It applies from your next request.
   onboarding:
@@ -742,8 +742,8 @@ en:
           body_html: A diploma, a birth certificate, a certificate of enrolment. %{available}.
           available: See the evidence each country already makes available
         obligation_html: >-
-          For a procedure of Annex II, offering OOTS is not optional: %{article} requires it
-          whenever the evidence is issued in electronic form in the other country.
+          For a procedure of Annex II, %{article} requires offering OOTS whenever the evidence is
+          issued in electronic form in the other country.
         article: Article 14
       roles:
         title: What you do, what we do
@@ -768,7 +768,7 @@ en:
               European directories;
             - >-
               exchange with the other country over eDelivery, encrypted and signed, in the version
-              of the protocol it speaks;
+              of the protocol it uses;
             - keep the exchange log that European law requires to be kept for at least twelve months;
             - >-
               follow the changes of the European specification: your integration does not move when
@@ -856,8 +856,7 @@ en:
         domestic:
           question: Can I use OOTS for a French user?
           answer: >-
-            No: OOTS is cross-border. For French evidence, API Particulier or API Entreprise are the
-            right tools.
+            No: OOTS is cross-border. For French evidence, use API Particulier or API Entreprise.
   developers:
     title: Developers
     home: Home
@@ -965,8 +964,8 @@ en:
           <code>Oots-Signature</code> header. A delivery left unanswered is retried: the same
           evidence may arrive more than once.
         token_route_html: >-
-          You expose your token route too, but it is not a webhook: the loader calls it from your
-          page, with the session cookie. OOTS-France never calls it. The %{guide} covers it.
+          You also expose a token route, which the loader calls from your page with the session
+          cookie. It is not a webhook: OOTS-France never calls it. The %{guide} covers it.
         guide: integration guide
         documentation: Open the reference (Swagger UI)
         description: Download openapi.json
@@ -1010,7 +1009,7 @@ en:
       languages:
         title: Whatever your language
         body_html: >-
-          The kit does nothing more than what the %{guide} shows: a public key, two tokens, receiving
+          The kit is limited to what the %{guide} shows: a public key, two tokens, receiving
           or fetching the evidence. All you need is a JOSE library that supports ES256, RSA-OAEP-256
           and A256GCM; there are some for Java, PHP, Python, .NET, Go and Ruby.
         guide: integration guide without the kit
@@ -1064,7 +1063,7 @@ en:
           no_script: "Your page needs nothing else: not a single line of JavaScript to write."
           loader_html: >-
             The loader and its stylesheet are served at a fixed address, that of their version
-            (<code>%{version}</code> today), and each is pinned by its hash in
+            (<code>%{version}</code> today), and each is checked against its hash in
             <code>integrity</code>. Put the stylesheet in the <code>&lt;head&gt;</code>: it hides
             your field from the first render. The field only reappears, under the card, if no
             document arrives, or if the card is not ready after ten seconds. Without JavaScript, the
@@ -1199,7 +1198,7 @@ en:
               the foreign administration still requires the preview if the identity does not match a
               single person (%{flow}): the card then shows it as usual.
           reauthentication_html: >-
-            <strong>Re-authentication is not something you ask for.</strong> The administration
+            <strong>You do not request re-authentication.</strong> The administration
             holding the document decides whether the user must sign in again: “<em>the requirement
             for re-authentication is defined by the Data Service</em>” (%{matching}); “<em>This is an
             implementation and/or policy decision</em>” (%{preview}).
@@ -1272,12 +1271,11 @@ en:
     logout_callback:
       title: You are signed out
       lead: >-
-        Your FranceConnect+ session is closed, and the demonstration procedure no longer holds
-        any identity. Starting again requires signing in anew.
+        Your FranceConnect+ session is closed, and the demonstration procedure no longer keeps
+        any identity. To start over, sign in again.
       unexpected: >-
-        This page is where FranceConnect+ brings the user back after a sign-out, and this
-        arrival matches no sign-out requested from this browser: it therefore attests
-        nothing.
+        FranceConnect+ brings the user back to this page after a sign-out, but no sign-out was
+        requested from this browser: so this page does not confirm any sign-out.
       back: Back to the demonstration procedure
   helpers:
     application_helper:
@@ -1417,14 +1415,14 @@ en:
       declined_body: You chose not to use it on the preview space, or no document matched you there. You can ask for the document again.
       deferred_title: Document announced for later
       deferred_body: >-
-        The administration has not sent the document: it announced it for %{date}. Ask again from that
-        date to start a new request.
+        The administration announced the document for %{date}. Ask again from that date to start a
+        new request.
       deferred_undated_body: >-
-        The administration has not sent the document: it announced it for later, without saying when.
-        Ask again later to start a new request.
+        The administration announced the document for later, without saying when. Ask again later to
+        start a new request.
       deferred_date: "%B %-d, %Y at %H:%M (UTC%:z)"
       unpresentable_title: The preview link cannot be presented
-      unpresentable_body: The administration asks to be reached in a way this page cannot offer.
+      unpresentable_body: The administration asks for a redirection mode this page does not support.
       unconfirmed_title: The preview has failed
       unconfirmed_body: >-
         The preview of your document could not be started. You can try to request the document again.
@@ -1581,9 +1579,9 @@ en:
       invalid: Invalid signature on the directory response.
       digest_mismatch: The announced digest does not cover the directory response.
       not_http_headers: Directory signature does not conform to the HttpHeaders mechanism.
-      no_certificate: The directory response carries no certificate.
+      no_certificate: The directory response contains no certificate.
       certificate_rejected: "Directory certificate rejected by the truststore: %{error}."
-      certificate_outside_unit: 'Directory certificate refused: its subject "%{subject}" carries no unit "%{unit}".'
+      certificate_outside_unit: 'Directory certificate refused: its subject "%{subject}" contains no unit "%{unit}".'
       header_unreadable: Unreadable signature header on the directory response.
       header_unreadable_detail: "Unreadable signature header on the directory response: %{error}."
       certificate_unreadable: "Unreadable certificate in the directory response: %{error}."
@@ -1597,25 +1595,25 @@ en:
         payload_unreadable: The signed payload is not a JSON object.
         mismatched: "The signed payload does not match the delivery received on: %{claims}."
         unusable: "The key set published at %{url} cannot be read: %{error}"
-        no_key: "The key set published at %{url} carries no signing key (use: sig): no delivery can be verified against it."
+        no_key: "The key set published at %{url} contains no signing key (use: sig): no delivery can be verified against it."
       beneficiary_token_writer:
-        no_key: "The key set published at %{url} carries no encryption key (use: enc): the beneficiary token cannot be encrypted for anyone."
+        no_key: "The key set published at %{url} contains no encryption key (use: enc): the beneficiary token cannot be encrypted for anyone."
         unreadable: "Unreadable key set at %{url}: %{error}"
       contract_answer:
         unreadable: "Unreadable response from %{path} (%{status}): %{error}"
         unreadable_date: "Unreadable announced date for exchange %{exchange_id} (%{date}): %{error}"
     beneficiary_token:
-      claim_missing: "The token carries no %{claim} claim."
-      jti_unusable: "The jti claim must hold in %{longest} characters, with no null character."
+      claim_missing: "The token contains no %{claim} claim."
+      jti_unusable: "The jti claim must not exceed %{longest} characters, nor contain a null character."
       reference_unusable: "The reference claim, optional, is a string of 1 to 128 printable ASCII characters."
       compressed: "Beneficiary token compressed (%{zip}): compression is not admitted."
       header_unreadable: The header of the token is no JSON object.
       long_lived: "The token expires more than %{minutes} minutes ahead: it is refused."
-      gender: "Gender \"%{value}\" refused: the beneficiary token only carries %{admitted}."
+      gender: "Gender \"%{value}\" refused: the beneficiary token only admits %{admitted}."
       invalid: "Invalid beneficiary token: %{error}"
       unexpected_algorithms: Beneficiary token encrypted with %{announced}, expected %{expected}.
     call_token:
-      claim_missing: "The call token carries no %{claim} claim."
+      claim_missing: "The call token contains no %{claim} claim."
       exchange_unusable: "The exchange claim, optional, is the non-empty identifier of a request."
       invalid: "Invalid call token: %{error}"
       long_lived: "The call token expires more than %{minutes} minutes ahead: it is refused."
@@ -1626,7 +1624,7 @@ en:
       unreadable_endpoint: "FranceConnect+ publishes a %{name} that is not an address: %{error}"
       unreadable_discovery: "The FranceConnect+ discovery document does not read as JSON: %{error}"
       unreadable_grant: "Unreadable response from /token: %{error}"
-      incomplete_grant: "The /token response does not carry %{names}."
+      incomplete_grant: "The /token response does not contain %{names}."
     france_connect_refusal:
       refused: "%{url} answered %{status}: %{error}"
       refused_described: "%{url} answered %{status}: %{error} — %{description}"
@@ -1638,7 +1636,7 @@ en:
         discovery: FranceConnect+ discovery document
         grant: /token response
         claims: FranceConnect+ token
-        sealed_header: Sealed token header
+        sealed_header: Encrypted token header
     france_connect_token:
       unreadable: "FranceConnect+ token cannot be decrypted: %{error}"
       invalid: "Invalid FranceConnect+ signature: %{error}"
@@ -1650,7 +1648,7 @@ en:
       unreadable_endpoint: "ProConnect publishes a %{name} that is not an address: %{error}"
       unreadable_discovery: "The ProConnect discovery document does not read as JSON: %{error}"
       unreadable_grant: "Unreadable response from the ProConnect /token: %{error}"
-      incomplete_grant: "The ProConnect /token response does not carry %{names}."
+      incomplete_grant: "The ProConnect /token response does not contain %{names}."
     pro_connect_answer:
       not_an_object: "%{subject}: the body is a %{type}, whereas ProConnect publishes an object."
       subjects:
@@ -1669,7 +1667,7 @@ en:
       unresolved: "The card could not read the resolution in %{country} (%{status}): %{error}"
       unanswered: "State of the demonstration procedure request unreadable: %{error}"
       out_of_time: The card's request ran out of time to read states.
-      unreadable: "The contract did not give the state of exchange %{exchange} of the demonstration procedure (%{status}): %{error}"
+      unreadable: "The contract did not return the state of exchange %{exchange} of the demonstration procedure (%{status}): %{error}"
     card:
       base:
         unframed: "Card refused under procedure %{procedure} from %{origin}: %{reason}"
@@ -1678,20 +1676,20 @@ en:
         unnamed: "Card click on a type it did not name: %{type}"
       preview_confirmations:
         unconfirmed: "Card: preview of exchange %{exchange} not confirmed (token: %{token}, memory: %{memory})"
-        unconfirmable: No token from the portal, or nothing kept of the answers of the request
+        unconfirmable: No token from the portal, or no answer of the request in memory
     fake_portal:
       documents:
         refused: "Fake portal: delivery refused, invalid signature: %{error}"
     renders_contract_refusals:
       service_closed: Requesting is not open on this deployment.
       unreadable_body: The body of the request is no readable JSON.
-      unreadable_text: A text of the request carries a null character, or bytes that are not UTF-8.
+      unreadable_text: A text of the request contains a null character, or bytes that are not UTF-8.
       unreadable_parameters: The parameters of the request cannot be read.
       token_missing: "The token must be sent in the Authorization: Bearer header."
       turned_away: "Contract call refused before authentication, outside the exchange log: %{code}, %{verb} %{path} — %{reason}"
     resolutions:
-      too_many_requests: Too many calls to the resolution from this address within the minute; try again after the delay the Retry-After header gives
-      provider_classification_invalid: Each providerClassification must be named by the identifier of an evidence type, then by the UUID of its classification, and carry a value
+      too_many_requests: Too many calls to the resolution from this address within the minute; try again after the delay given in the Retry-After header
+      provider_classification_invalid: Each providerClassification must be named by the identifier of an evidence type, then by the UUID of its classification, and contain a value
     admin:
       demo:
         procedures:
@@ -1704,7 +1702,7 @@ en:
         home:
           no_requirements: "Requirements of the demonstration procedure unreadable: %{error}"
         tokens:
-          unavailable: "Token of the demonstration procedure not sealed: %{error}"
+          unavailable: "Token of the demonstration procedure not generated: %{error}"
           foreign: "Call token refused for the exchange %{exchange}, which is neither of this journey nor of this card"
       pro_connect:
         undeclared: ProConnect return on a deployment that declares none.
@@ -1712,14 +1710,14 @@ en:
         agent_refused: "Agent refused, neither in an admitted domain nor invited: %{email}"
     provider_space:
       connections:
-        unregistered: "Service provider space refused, SIRET registered by nobody: %{siret}, %{email}"
+        unregistered: "Service provider space refused, SIRET not registered: %{siret}, %{email}"
         unnamed: "Service provider space refused, agent not named on the registration: %{siret}, %{email}"
     ends_france_connect_session:
       undeclared: "FranceConnect+ session not closed: the identity had been attested by \"%{name}\", which this deployment no longer declares."
     france_connect:
       signed_out: Your FranceConnect+ session is closed
       incomplete_departure: >-
-        The departure to FranceConnect+ retained no version or no procedure: choose a version
+        The version or the procedure was not chosen before leaving for FranceConnect+: choose a version
         and a procedure, then identify again.
     preview_identifications:
       unknown_departure: This identification return matches no preview under way. Go back to your procedure to resume it.
@@ -1748,7 +1746,7 @@ en:
         unknown_requirement: Requirement "%{requirement}" unknown to the Evidence Broker
         no_evidence_for_requirement: No evidence type for the requirement "%{requirement}" in the country "%{country}"
       evidence_requesters:
-        unknown: The requester with the identifier "%{id}" does not exist.
+        unknown: No requester has the identifier "%{id}".
   jobs:
     row_sweep:
       rows_failed:
@@ -1793,20 +1791,20 @@ en:
       unknown_key_type: "Unknown key type: \"%{type}\"."
     settings:
       france_connect_algorithm: "The procedure's key declares the algorithm \"%{algorithm}\": FranceConnect+ only accepts %{expected}."
-      france_connect_algorithm_absent: "The procedure's key declares no algorithm: FranceConnect+ only accepts %{expected}, and a JWK key carries one only if it is written into it."
+      france_connect_algorithm_absent: "The procedure's key declares no algorithm: FranceConnect+ only accepts %{expected}, and a JWK key contains one only if it has been written into it."
       france_connect_key_unreadable: "FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64 does not decode to a JWK key: the expected value is a JSON object encoded in base64."
-      france_connect_incomplete: "Declaration of the real FranceConnect+ with gaps: %{names} missing. The real FranceConnect+ is declared by its issuer and its two identifiers, or not at all."
-      france_connect_absent: "No FranceConnect+ declared: the demonstration procedure would have no way to identify. Fill in the address of the fake, %{fake}, or the three variables of the real one, %{real}."
+      france_connect_incomplete: "Incomplete declaration of the real FranceConnect+: %{names} missing. To declare the real FranceConnect+, fill in its issuer and its two identifiers, or none of the three."
+      france_connect_absent: "No FranceConnect+ declared: the demonstration procedure could not identify the user. Fill in the address of the fake, %{fake}, or the three variables of the real one, %{real}."
       fake_france_connect_in_production: "The fake FranceConnect+ is declared (%{fake}) on a production deployment (%{production}): it would let a visitor type in the identity of a real person by hand. Empty %{fake} and declare the real FranceConnect+."
-      proconnect_incomplete: "ProConnect declaration with gaps: %{names} missing. ProConnect is declared by its issuer and its two identifiers, or not at all."
+      proconnect_incomplete: "Incomplete ProConnect declaration: %{names} missing. To declare ProConnect, fill in its issuer and its two identifiers, or none of the three."
       agent_domains_absent: "%{name} is empty: Administration would admit no agent. List the admitted address domains in it, separated by commas, e.g. numerique.gouv.fr."
       signing_key_unreadable: "%{name} does not decode to a JWK key: the expected value is a JSON object encoded in base64."
       signing_curve: "%{name} declares a %{kty} key on %{crv}: it signs with ES256, which requires an EC key on P-256."
-      signing_key_unusable: "%{name} does not read as a private EC key: a signing key carries x, y and d, a point of the curve and its private scalar."
+      signing_key_unusable: "%{name} is not shaped like a private EC key: a signing key contains x, y and d, a point of the curve and its private scalar."
       french_provider_scheme: "%{name} is \"%{value}\": an agent's identifier scheme is urn:cef.eu:names:identifier:EAS: followed by a code of the EAS list, or urn:oasis:names:tc:ebcore:partyid-type:unregistered: followed by an OOTS country code or oots."
       unnamed_member: without value
       missing: "Mandatory environment variables absent or empty: %{names}."
-      not_boolean: "%{name} is \"%{value}\": this variable controls a feature, it can only be true, false, or nothing at all."
+      not_boolean: "%{name} is \"%{value}\": this variable turns a feature on or off, set true or false, or leave it empty."
       lcm_authority_scheme: "%{name} is « %{value} »: chapter 3.6.3 §3.6 wants for originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: followed by a country code, or urn:cef.eu:names:identifier:EAS: followed by a code of the EAS list."
       required: The environment variable %{name} is mandatory and cannot be empty.
   middleware:
@@ -1819,7 +1817,7 @@ en:
       in_received_message: "%{description} in the received message."
       missing: Slot "%{name}" missing from the received message.
       empty: The slot "%{name}" is empty
-      without: The slot "%{name}" does not carry %{path}
+      without: The slot "%{name}" does not contain %{path}
     evidence_request:
       not_a_query_request: "The received message is not a QueryRequest but a %{root}."
       unnamed_root: document without a root element
@@ -1828,7 +1826,7 @@ en:
         not %{expected}.
       unnamed_namespace: no namespace
       issue_date_time_malformed: >-
-        The date carried by the received request (%{date}) does not have the form of an
+        The date of the received request (%{date}) does not have the form of an
         xsd:dateTime timestamp.
       unnamed_date: empty
       return_type_unexpected: >-
@@ -1837,29 +1835,29 @@ en:
         The query:Query of the received request names %{declared}, not %{expected}.
       unnamed_value: a missing value
       request_language_forbidden: >-
-        The received request carries an xml:lang attribute, which its version forbids.
+        The received request has an xml:lang attribute, which its version forbids.
       slot_name_unexpected: >-
-        The received request carries a slot "%{name}", which is not one that its
+        The received request contains a slot "%{name}", which is not one that its
         version admits here (%{admitted}).
       unnamed_slot: unnamed
       evidence_type_child_unexpected: >-
-        The requested evidence type carries elements (%{children}) beyond
+        The requested evidence type contains elements (%{children}) beyond
         those the request admits (%{admitted}).
       slot_value_not_alone: >-
-        The slot "%{name}" of the received request must carry exactly one
+        The slot "%{name}" of the received request must contain exactly one
         rim:SlotValue (%{count} declared).
       slot_value_empty: >-
-        The rim:SlotValue of the slot "%{name}" of the received request carries no element.
+        The rim:SlotValue of the slot "%{name}" of the received request contains no element.
       slot_value_without_element: >-
-        The rim:SlotValue of the slot "%{name}" of the received request does not carry a %{element}.
+        The rim:SlotValue of the slot "%{name}" of the received request does not contain a %{element}.
       evidence_type_without_identifier: >-
-        The requested evidence type does not carry an sdg:Identifier.
+        The requested evidence type does not contain an sdg:Identifier.
       evidence_type_format_unpublished: >-
         The requested evidence type names a format (%{declared}) that is not in the
         OOTSMediaTypes list (%{admitted}).
       unnamed_format: empty
       wordings_share_a_language: >-
-        The received request carries %{count} "%{name}" elements of language "%{language}"
+        The received request contains %{count} "%{name}" elements of language "%{language}"
         in the same place, where only one is admitted.
       unnamed_language: without a language
       evidence_type_description_without_language: >-
@@ -1876,9 +1874,9 @@ en:
         XX/YY/Z…Z on country codes from the OOTS_Country list.
       unnamed_person_identifier: empty
       person_without_level_of_assurance: >-
-        A person that the received request describes does not carry a level of assurance.
+        A person that the received request describes has no level of assurance.
       person_level_of_assurance_unknown: >-
-        A person that the received request describes carries a level of assurance (%{level})
+        A person that the received request describes has a level of assurance (%{level})
         that is not in the LoA list (%{admitted}).
       person_country_unknown: >-
         A person that the received request describes names a country (%{country}) that is not
@@ -1893,7 +1891,7 @@ en:
         The representative is identified under eidas: their gender must be present and be
         one of the three values of the eIDAS profile (%{admitted}).
       representative_without_identifier: >-
-        The organization representing the subject does not carry an sdg:LegalPersonIdentifier.
+        The organization representing the subject does not contain an sdg:LegalPersonIdentifier.
       representative_identifier_without_scheme: >-
         An identifier of the organization representing the subject does not name its scheme.
       representative_scheme_unpublished: >-
@@ -1902,10 +1900,10 @@ en:
       representative_procedure_unpublished: >-
         The representative's mandate names procedures (%{procedures}) that are not in the
         Procedures list.
-      slot_required: The received request must carry exactly one slot "%{name}".
+      slot_required: The received request must contain exactly one slot "%{name}".
       possibility_for_preview_not_boolean: The slot "PossibilityForPreview" must be an XML boolean (true, false, 1 or 0), not "%{value}".
-      preview_locations_unpaired: The request must carry the slots "PreviewLocation" and "ReturnLocation" together, or neither.
-      location_not_secure: The slot "%{name}" must carry an https:// address, not "%{location}".
+      preview_locations_unpaired: The request must contain the slots "PreviewLocation" and "ReturnLocation" together, or neither.
+      location_not_secure: The slot "%{name}" must contain an https:// address, not "%{location}".
       unexpected_specification: The received request announces %{announced}, not %{expected}.
       unnamed_specification: an unnamed version
       evidence_subject_not_alone: >-
@@ -1917,9 +1915,9 @@ en:
       unnamed_request_id: missing
       no_query: No query:Query in the received message.
       collection_without_agent: >-
-        The "EvidenceRequester" collection of the received request carries no agent.
+        The "EvidenceRequester" collection of the received request contains no agent.
       requester_agent_not_alone: >-
-        The received request must carry exactly one agent classified ER (%{count} declared).
+        The received request must contain exactly one agent classified ER (%{count} declared).
       agent_without_identifier: The agent classified ER has no identifier.
       agent_without_id: The identifier of the agent classified ER is empty
       evidence_type_without_id: The evidence type has no identifier
@@ -1931,7 +1929,7 @@ en:
         evidence type (%{count} requested).
       legal_identifier_without_scheme: An identifier of the legal person has no scheme
       agent_without_scheme: >-
-        The identifier of the agent classified ER does not carry a "schemeID" attribute.
+        The identifier of the agent classified ER has no "schemeID" attribute.
       agent_scheme_unknown: >-
         The identifier scheme of the agent classified ER ("%{scheme}") is neither a code from the
         EAS list nor an OOTS country code.
@@ -1939,7 +1937,7 @@ en:
         The identifier of the agent classified ER is %{length} characters long, beyond the %{maximum} admitted.
       agent_without_name: The agent classified ER has no name
       agent_name_too_short: The name of the agent classified ER ("%{name}") is shorter than two characters
-      agent_without_language: The name of the agent classified ER does not carry a "lang" attribute
+      agent_without_language: The name of the agent classified ER has no "lang" attribute
       agent_language_unknown: >-
         The language of the name of the agent classified ER ("%{language}") is not a code from the
         LanguageCode list.
@@ -1951,12 +1949,12 @@ en:
       agent_territory_unknown: >-
         The territory of the agent classified ER ("%{territory}") is not a code from the NUTS list.
       platform_without_classification: >-
-        The agent accompanying the requester does not carry a classification.
+        The agent accompanying the requester does not contain a classification.
       platform_classification_unexpected: >-
         The agent accompanying the requester is classified "%{classification}", not ER or IP.
       platform_without_identifier: The intermediary platform has no identifier.
       platform_without_scheme: >-
-        The identifier of the intermediary platform does not carry a "schemeID" attribute.
+        The identifier of the intermediary platform has no "schemeID" attribute.
       platform_scheme_unknown: >-
         The identifier scheme of the intermediary platform ("%{scheme}") is neither a code from the
         EAS list nor an OOTS country code.
@@ -1967,7 +1965,7 @@ en:
       platform_name_too_short: >-
         The name of the intermediary platform ("%{name}") is shorter than two characters.
       platform_without_language: >-
-        A name of the intermediary platform does not carry a "lang" attribute.
+        A name of the intermediary platform has no "lang" attribute.
       platform_language_unknown: >-
         The language of a name of the intermediary platform ("%{language}") is not a code from the
         LanguageCode list.
@@ -1978,13 +1976,13 @@ en:
         The territory of the intermediary platform ("%{territory}") is not a code from the
         NUTS list.
       collection_agent_unexpected_children: >-
-        An agent of the "EvidenceRequester" collection can carry only sdg:Identifier,
+        An agent of the "EvidenceRequester" collection can contain only sdg:Identifier,
         sdg:Name, sdg:Address and sdg:Classification (additionally received: %{children}).
       provider_without_agent: >-
-        The "EvidenceProvider" slot of the received request does not carry an agent.
+        The "EvidenceProvider" slot of the received request does not contain an agent.
       provider_without_identifier: The designated provider has no identifier.
       provider_without_scheme: >-
-        The identifier of the designated provider does not carry a "schemeID" attribute.
+        The identifier of the designated provider has no "schemeID" attribute.
       provider_scheme_unknown: >-
         The identifier scheme of the designated provider ("%{scheme}") is neither a code from the
         EAS list nor an OOTS country code.
@@ -1995,15 +1993,15 @@ en:
       provider_name_too_short: >-
         The name of the designated provider ("%{name}") is shorter than two characters.
       provider_without_language: >-
-        A name of the designated provider does not carry a "lang" attribute.
+        A name of the designated provider has no "lang" attribute.
       provider_language_unknown: >-
         The language of a name of the designated provider ("%{language}") is not a code from the
         LanguageCode list.
       provider_unexpected_children: >-
-        The designated provider can carry only sdg:Identifier and sdg:Name (additionally received:
+        The designated provider can contain only sdg:Identifier and sdg:Name (additionally received:
         %{children}).
       accompanying_provider_without_scheme: >-
-        The identifier of a provider that the request does not designate does not carry a "schemeID"
+        The identifier of a provider that the request does not designate has no "schemeID"
         attribute.
       accompanying_provider_scheme_unknown: >-
         The identifier scheme of a provider that the request does not designate ("%{scheme}")
@@ -2012,7 +2010,7 @@ en:
         The identifier of a provider that the request does not designate is %{length} characters long,
         beyond the %{maximum} admitted.
       accompanying_provider_without_language: >-
-        A name of a provider that the request does not designate does not carry a "lang" attribute.
+        A name of a provider that the request does not designate has no "lang" attribute.
       accompanying_provider_language_unknown: >-
         The language of a name of a provider that the request does not designate ("%{language}") is
         not a code from the LanguageCode list.
@@ -2025,9 +2023,9 @@ en:
         Repository URL naming an OOTS country and a UUID.
       unnamed_classification: empty
       evidence_type_without_title: >-
-        The requested evidence type carries no title.
+        The requested evidence type contains no title.
       evidence_type_title_without_language: >-
-        A title of the requested evidence type does not carry a "lang" attribute.
+        A title of the requested evidence type has no "lang" attribute.
       evidence_type_title_language_unknown: >-
         The language of a title of the requested evidence type ("%{language}") is not a code from
         the LanguageCode list.
@@ -2036,26 +2034,26 @@ en:
         ("%{identifier}") are not codes from the OOTS_Country list.
       unnamed_subject_identifier: empty
       element_without_requirement: >-
-        An element of the "Requirements" slot of the received request does not carry an sdg:Requirement.
+        An element of the "Requirements" slot of the received request does not contain an sdg:Requirement.
       requirement_id_unexpected: >-
         The identifier of a requirement of the received request ("%{id}") is not a Semantic
         Repository URL ending with a UUID.
       unnamed_requirement_id: empty
       requirement_name_without_language: >-
-        The name of a requirement of the received request does not carry a "lang" attribute.
+        The name of a requirement of the received request has no "lang" attribute.
       requirement_name_language_unknown: >-
         The language of the name of a requirement of the received request ("%{language}") is not a code from
         the LanguageCode list.
       requirement_description_without_language: >-
-        The description of a requirement of the received request does not carry a "lang" attribute.
+        The description of a requirement of the received request has no "lang" attribute.
       requirement_description_language_unknown: >-
         The language of the description of a requirement of the received request ("%{language}") is not
         a code from the LanguageCode list.
       requirement_unexpected_children: >-
-        A requirement of the received request can carry only sdg:Identifier, sdg:Name and
+        A requirement of the received request can contain only sdg:Identifier, sdg:Name and
         sdg:Description (additionally received: %{children}).
       element_without_classification: >-
-        An element of the "EvidenceProviderClassification" slot of the received request does not carry an
+        An element of the "EvidenceProviderClassification" slot of the received request does not contain an
         sdg:EvidenceProviderClassification.
       classification_id_not_a_uuid: >-
         The identifier of a provider classification ("%{id}") is not a UUID.
@@ -2068,17 +2066,17 @@ en:
         participating in OOTS.
       classification_scheme_name_unexpected: >-
         The short name of the identifier scheme of a provider classification ("%{scheme}")
-        carries something other than letters and digits.
+        contains something other than letters and digits.
       classification_without_type: A provider classification does not declare its type.
       classification_type_unexpected: >-
         The type of a provider classification ("%{type}") is neither "string", nor
         "boolean", nor "codelist".
       classification_without_supported_value: >-
-        A provider classification does not carry an sdg:SupportedValue.
+        A provider classification does not contain an sdg:SupportedValue.
       classification_supported_value_empty: >-
         A supported value of a provider classification is empty.
       classification_values_counted: >-
-        A provider classification must carry exactly one supported value (%{count}
+        A provider classification must contain exactly one supported value (%{count}
         declared).
       classification_value_without_string_value: >-
         The supported value of a provider classification of type "string" or "codelist"
@@ -2087,29 +2085,29 @@ en:
         The supported value of a provider classification of type "boolean" must be an
         sdg:BooleanValue.
       classification_without_scheme: >-
-        The identifier of a provider classification of type "codelist" does not carry
-        a "schemeID" attribute.
+        The identifier of a provider classification of type "codelist" has no
+        "schemeID" attribute.
       classification_without_value_expression: >-
-        A provider classification of type "codelist" does not carry an
+        A provider classification of type "codelist" does not contain an
         sdg:ValueExpression.
       classification_expression_not_https: >-
         The value expression of a provider classification ("%{expression}") does not start
         with "https://".
       classification_description_without_language: >-
-        The description of a provider classification does not carry a "lang" attribute.
+        The description of a provider classification has no "lang" attribute.
       classification_description_language_unknown: >-
         The language of the description of a provider classification ("%{language}") is not
         a code from the LanguageCode list.
       slot_type_unexpected: >-
-        The slot "%{name}" of the received request must carry a rim:SlotValue of type %{expected}
+        The slot "%{name}" of the received request must contain a rim:SlotValue of type %{expected}
         (received: %{declared}).
       element_type_unexpected: >-
         A rim:Element of the slot "%{name}" of the received request must be of type %{expected}
         (received: %{declared}).
       unnamed_slot_type: missing attribute
-      collection_without_element: A RegRep collection of the received request carries no rim:Element.
+      collection_without_element: A RegRep collection of the received request contains no rim:Element.
       collection_type_unexpected: >-
-        A RegRep collection of the received request must carry collectionType="%{expected}"
+        A RegRep collection of the received request must contain collectionType="%{expected}"
         (received: %{declared}).
       wording_too_short: >-
         The wording %{path} of the received request ("%{value}") is shorter than two characters.
@@ -2129,13 +2127,13 @@ en:
     evidence_response:
       requester_without_id: The requester agent has no identifier
       requester_without_scheme: The requester agent has no identifier scheme
-      slot_required: The received response must carry exactly one "%{name}" slot.
+      slot_required: The received response must contain exactly one "%{name}" slot.
       unexpected_specification: The received response announces %{announced}, not %{expected}.
       absent_status: The received response declares no status.
       unexpected_status: >-
         The status of the received response (%{announced}) is neither Success nor Unavailable.
       deferral_without_date: >-
-        A response with the Unavailable status must carry exactly one "%{name}" slot.
+        A response with the Unavailable status must contain exactly one "%{name}" slot.
       date_without_deferral: The "%{name}" slot belongs only in a response with the Unavailable status.
       absent_request_id: The received response declares no request identifier.
       request_id_not_a_uuid: >-
@@ -2147,18 +2145,18 @@ en:
         The availability date (%{value}) is not a date-time.
       provider_identifier_without_scheme: >-
         The provider's identifier "%{id}" does not name its scheme.
-      no_object_list: The received response carries no rim:RegistryObjectList.
-      no_single_ep_agent: The "EvidenceProvider" slot must carry exactly one agent classified EP.
-      exception_in_a_success: A successful response cannot carry an rs:Exception.
+      no_object_list: The received response contains no rim:RegistryObjectList.
+      no_single_ep_agent: The "EvidenceProvider" slot must contain exactly one agent classified EP.
+      exception_in_a_success: A successful response cannot contain an rs:Exception.
       unexpected_child: The "%{name}" element does not belong in a response.
       object_not_a_package: >-
         The top-level object (%{id}) is not of type rim:RegistryPackageType.
       package_without_one_list: >-
-        The package (%{id}) must carry exactly one rim:RegistryObjectList.
+        The package (%{id}) must contain exactly one rim:RegistryObjectList.
       list_without_main_evidence: >-
-        The package's list (%{id}) carries no object classified MainEvidence.
+        The package's list (%{id}) contains no object classified MainEvidence.
       object_without_classification: >-
-        The object (%{id}) must carry exactly one rim:Classification under the
+        The object (%{id}) must contain exactly one rim:Classification under the
         urn:fdc:oots:classification:edm scheme.
       unknown_classification_node: >-
         The classification %{node} of the object (%{id}) is none of MainEvidence,
@@ -2166,32 +2164,32 @@ en:
       classification_id_not_a_uuid: >-
         The identifier "%{id}" of a rim:Classification is not a UUID prefixed
         with "urn:uuid:".
-      object_without_reference: The object (%{id}) carries no rim:RepositoryItemRef.
+      object_without_reference: The object (%{id}) contains no rim:RepositoryItemRef.
       reference_without_href: >-
         The rim:RepositoryItemRef of the object (%{id}) designates no payload
         (xlink:href).
       reference_without_title: >-
-        The rim:RepositoryItemRef of the object (%{id}) carries no xlink:title
+        The rim:RepositoryItemRef of the object (%{id}) has no xlink:title
         attribute.
-      object_without_id: A rim:RegistryObject (%{type}) carries no id attribute.
+      object_without_id: A rim:RegistryObject (%{type}) has no id attribute.
       object_id_not_a_uuid: >-
         The identifier "%{id}" of a rim:RegistryObject is not a UUID prefixed
         with "urn:uuid:".
       main_evidence_incomplete: >-
-        The object classified MainEvidence (%{id}) does not carry all six elements
+        The object classified MainEvidence (%{id}) does not contain all six elements
         Identifier, IssuingDate, IsAbout, IssuingAuthority, IsConformantTo and
         Distribution.
       supplementary_with_main_elements: >-
-        The supplementary object (%{id}) carries elements that the TDD reserve
+        The supplementary object (%{id}) contains elements that the TDD reserve
         for MainEvidence: %{elements}.
       subject_unexpected_children: >-
-        The evidence subject (%{person}) carries elements that the TDD do not
+        The evidence subject (%{person}) contains elements that the TDD do not
         allow there: %{elements}.
       supplementary_without_association: >-
         The object classified %{node} (%{id}) is not the source of any association
         in its list.
-      association_without_source: The association (%{id}) carries no sourceObject attribute.
-      association_without_target: The association (%{id}) carries no targetObject attribute.
+      association_without_source: The association (%{id}) has no sourceObject attribute.
+      association_without_target: The association (%{id}) has no targetObject attribute.
       association_source_misclassified: >-
         The sourceObject of the association (%{id}) designates no object classified
         %{node} under the urn:fdc:oots:classification:edm scheme.
@@ -2217,21 +2215,21 @@ en:
         not %{expected}.
       unnamed_root: an unnamed element
       unnamed_namespace: no namespace
-      slot_required: The received error response must carry exactly one "%{name}" slot.
-      slot_doubled: The received error response carries several "%{name}" slots, where only one is allowed.
+      slot_required: The received error response must contain exactly one "%{name}" slot.
+      slot_doubled: The received error response contains several "%{name}" slots, where only one is allowed.
       unexpected_specification: The received error response announces %{announced}, not %{expected}.
       absent_specification: an unnamed version
       unexpected_status: The status of the received error response (%{announced}) is not Failure.
-      object_list_in_a_failure: An error response cannot carry a rim:RegistryObjectList.
-      response_without_exception: The received error response carries no rs:Exception.
+      object_list_in_a_failure: An error response cannot contain a rim:RegistryObjectList.
+      response_without_exception: The received error response contains no rs:Exception.
       failure_without_exception: >-
-        A response with the Failure status must carry at least one rs:Exception.
+        A response with the Failure status must contain at least one rs:Exception.
       unexpected_slot: The "%{name}" slot does not belong in an error response.
       request_id_not_a_uuid: >-
         The identifier of the request being answered (%{id}) is not a UUID prefixed with "urn:uuid:".
       response_id_not_a_uuid: The identifier of the error response (%{id}) is not a UUID.
       uncorrelated_without_invalid_request: >-
-        An error response without a requestId must carry an exception of type %{type}.
+        An error response without a requestId must contain an exception of type %{type}.
       requester_slot_missing: >-
         The "EvidenceRequester" slot is missing, where the exception is not an
         rs:InvalidRequestExceptionType.
@@ -2242,18 +2240,18 @@ en:
         The exception code ("%{code}") is not in the EDMErrorCodes list.
       exception_severity_unexpected: >-
         The exception severity ("%{severity}") is not a severity an error response
-        may carry.
+        may have.
       exception_severity_not_ordinary: >-
         The exception severity (%{severity}) is not %{expected}, where its code
         is not EDM:ERR:0002.
-      slot_required_in_exception: The rs:Exception must carry exactly one "%{name}" slot.
+      slot_required_in_exception: The rs:Exception must contain exactly one "%{name}" slot.
       timestamp_not_a_date_time: The exception timestamp (%{value}) is not a date-time.
       absent_date: absent
       unexpected_exception_slot: The "%{name}" slot does not belong in an rs:Exception.
       preview_location_not_secure: >-
         The preview address (%{location}) does not start with %{expected}.
       preview_without_authorisation: >-
-        An exception that carries a "PreviewLocation" slot must have severity
+        An exception that contains a "PreviewLocation" slot must have severity
         %{severity} and type %{type}.
       preview_language_unknown: >-
         The language of a preview description ("%{language}") is not a code in the
@@ -2262,10 +2260,10 @@ en:
         The preview method (%{method}) is not one of the HTTP verbs the TDD
         allow (%{expected}).
       preview_location_without_method: >-
-        An exception that carries a "PreviewLocation" slot must carry a
+        An exception that contains a "PreviewLocation" slot must contain a
         "PreviewMethod" slot alongside it.
-      slot_without_one_agent: The "%{slot}" slot must carry exactly one sdg:Agent.
-      agent_without_identifier: The agent of the "%{slot}" slot carries no sdg:Identifier.
+      slot_without_one_agent: The "%{slot}" slot must contain exactly one sdg:Agent.
+      agent_without_identifier: The agent of the "%{slot}" slot contains no sdg:Identifier.
       agent_identifier_without_scheme: >-
         The identifier of the agent of the "%{slot}" slot does not name its scheme.
       agent_scheme_unknown: >-
@@ -2274,7 +2272,7 @@ en:
       agent_id_too_long: >-
         The identifier of the agent of the "%{slot}" slot is %{length} characters long, where
         the TDD allow fewer than %{maximum}.
-      agent_without_name: The agent of the "%{slot}" slot carries no sdg:Name.
+      agent_without_name: The agent of the "%{slot}" slot contains no sdg:Name.
       agent_name_without_language: >-
         A name of the agent of the "%{slot}" slot does not declare its language.
       agent_language_unknown: >-
@@ -2285,9 +2283,9 @@ en:
         The classification of the agent of the "ErrorProvider" slot (%{classification}) is not
         one an error response allows (%{expected}).
       provider_without_one_address: >-
-        The agent of the "ErrorProvider" slot must carry exactly one sdg:Address.
+        The agent of the "ErrorProvider" slot must contain exactly one sdg:Address.
       address_without_one_country: >-
-        The sdg:Address of the agent of the "ErrorProvider" slot must carry exactly one
+        The sdg:Address of the agent of the "ErrorProvider" slot must contain exactly one
         sdg:AdminUnitLevel1.
       provider_country_unknown: >-
         The country of the agent of the "ErrorProvider" slot ("%{country}") is not a code in
@@ -2297,8 +2295,8 @@ en:
         code in the NUTS list.
       slot_value_mistyped: >-
         The rim:SlotValue of the "%{name}" slot is of type %{declared}, not %{expected}.
-      slot_without_one_value: The "%{name}" slot must carry exactly one rim:SlotValue.
-      slot_value_without_content: The rim:SlotValue of the "%{name}" slot carries no element.
+      slot_without_one_value: The "%{name}" slot must contain exactly one rim:SlotValue.
+      slot_value_without_content: The rim:SlotValue of the "%{name}" slot contains no element.
       unnamed_slot: unnamed
       wording_too_short: >-
         The wording %{path} of the received error response ("%{value}") is shorter than two
@@ -2307,7 +2305,7 @@ en:
         The wording %{path} of the received error response is empty, where the rule requires one
         character.
       wordings_share_a_language: >-
-        The received error response carries %{count} "%{name}" elements in the language
+        The received error response contains %{count} "%{name}" elements in the language
         "%{language}" at the same place, where only one is allowed.
       unnamed_language: without a language
       absent_value: absent
@@ -2445,7 +2443,7 @@ en:
     unknown: This request is unknown.
     flag_invalid: "Must be true or false, as a JSON boolean: %{names}"
     conversation_invalid: The conversation identifier must be a UUID
-    provider_classification_invalid: Each providerClassification must be named by the UUID of its classification and carry a value
+    provider_classification_invalid: Each providerClassification must be named by the UUID of its classification and contain a value
     format_invalid: "The requested format must be one of %{spoken}"
   filters:
     contract_parameters:
@@ -2477,7 +2475,7 @@ en:
       refused:
         title: Request refused
         lead: Your request could not be processed.
-        body_html: "If you submitted a form, it may have expired: reload the page that carries it and start again. Otherwise, check the address typed in the browser."
+        body_html: "If you submitted a form, it may have expired: reload the page of the form and start again. Otherwise, check the address typed in the browser."
   returns:
     show:
       unknown: This return URL is unknown.
@@ -2529,7 +2527,7 @@ en:
     document:
       filename: evidence.pdf
     return:
-      awaiting: Your procedure is about to resume, and you will be taken back to it in a moment.
+      awaiting: You will be redirected to your procedure in a moment.
       refresh: Refresh the page
       none: You can close this page and go back to your procedure.
       back: Back to my procedure
@@ -2568,7 +2566,7 @@ en:
       agent_refused: The agent's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_delivery_keys_unreachable: The key set of OOTS-France could not be read to verify the delivery
-      demo_delivery_unauthenticated: The delivery of the evidence carries no signature of OOTS-France that verifies it
+      demo_delivery_unauthenticated: The evidence received contains no OOTS-France signature that the procedure can verify
       demo_locked: Querying is locked on this deployment
       demo_not_forwarded: The query service could not forward the request
       demo_preview_unconfirmed: The preview could not be confirmed
@@ -2578,22 +2576,22 @@ en:
       evidence_type_unchosen: No evidence type chosen among those the country publishes
       evidence_erased: "The evidence is erased: twenty-four hours have passed since it arrived, or it no longer decrypted."
       evidence_not_arrived: The evidence of this exchange has not arrived yet.
-      evidence_not_held: No evidence is held for this exchange — it settled without evidence.
+      evidence_not_held: No evidence is held for this exchange, which ended without evidence.
       exemption_not_declared: Preview exemption not declared
       format_not_published: Format not published for this evidence
       gateway_refused: The gateway refused the message
       identification_refused: Identification with FranceConnect+ did not succeed
       invalid_configuration: This installation cannot build the message
-      invalid_directory_entry: The directory published an entry that a message cannot carry
+      invalid_directory_entry: The directory published an entry that a message cannot contain
       invalid_token: Invalid beneficiary token
       lcm_submission_expired: The publication could not be prepared before its deadline, nothing was sent
       lcm_submission_interrupted: Preparing the publication stopped on an unforeseen error, nothing was sent
-      lcm_submission_waiting: A publication to the directories is under way, no other leaves before its outcome or its deadline
+      lcm_submission_waiting: A publication to the directories is under way, no other is sent before its outcome or its deadline
       evidence_type_unpublished: The directories no longer publish this evidence type for France; nothing was sent
       procedure_unpublished: The directories no longer publish this procedure for France; nothing was sent
       evidence_type_services: This evidence type is not published under a single data service; nothing was sent
       french_parties: The directories do not publish a single provider and a single access point for France; nothing was sent
-      modelled_format_withdrawn: The directories publish this format with a data model, which is not withdrawn from here; nothing was sent
+      modelled_format_withdrawn: The directories publish this format with a data model, which this console cannot withdraw; nothing was sent
       requirement_no_match: France declares it issues no evidence for this requirement (NoMatch); nothing was sent
       no_evidence_type: No evidence type in this country
       no_provider: No provider in this country
@@ -2607,7 +2605,7 @@ en:
       unknown_requester: Unknown requester
       unknown_requirement: Requirement unknown to the procedure
       unannounced_specification: The access point does not announce the requested version
-      unsupported_specification: The access point does not speak our version of the model
+      unsupported_specification: The access point does not use our version of the model
     admin:
       start_pro_connect_sign_in:
         undiscoverable: "ProConnect did not answer the discovery of its configuration: %{error}"
@@ -2617,10 +2615,10 @@ en:
       refused_by_provider: "ProConnect refused the sign-in: %{error} %{description}"
       unexpected_state: The state of the ProConnect return is not the one the session expected.
       subjects_differ: The ID Token and the ProConnect UserInfo response do not designate the same agent.
-      no_email: The ProConnect UserInfo response carries no address.
+      no_email: The ProConnect UserInfo response contains no address.
     provider_space:
       complete_pro_connect_sign_in:
-        no_siret: The ProConnect UserInfo response carries no fourteen-digit SIRET.
+        no_siret: The ProConnect UserInfo response contains no fourteen-digit SIRET.
     card:
       request_evidence:
         refused: "The contract refused the card's request (%{status}): %{error}"
@@ -2649,7 +2647,7 @@ en:
           This return comes from a FranceConnect+ that this deployment does not declare (%{name}).
         unnamed_france_connect: unnamed
         unexpected_nonce: >-
-          The ID Token does not carry the nonce of the call: it does not answer this identification.
+          The ID Token does not contain the nonce of the call, so it does not belong to this identification.
         level_too_low: "The level of assurance reached (%{reached}) is lower than the one requested (%{requested})."
         no_level: none
         subjects_differ: >-
@@ -2679,7 +2677,7 @@ en:
           the rules of the error response.
         unnamed_rule: no named rule
       reject_unidentified_request:
-        unidentified: The header does not carry the two required correlation identifiers.
+        unidentified: The header does not contain the two required correlation identifiers.
     evidence_request:
       erase_held:
         erased: "Held evidence erased at the end of its term, exchange %{id}"
@@ -2694,7 +2692,7 @@ en:
         not_awaited: "The exchange no longer awaits the confirmation of a preview: it has already been given, or the T2 delay has elapsed."
       choose_specification:
         unsupported: >-
-          Access point %{access_point} announces %{announced}; France speaks %{spoken}: the
+          Access point %{access_point} announces %{announced}; France uses %{spoken}: the
           request is not sent.
         unannounced: >-
           Access point %{access_point} announces %{announced}; the requested version, %{requested},
@@ -2708,8 +2706,8 @@ en:
         format_not_published: >-
           The format "%{media_type}" is not published for the evidence type "%{evidence_type}" in the country "%{country}"
       record_delivery_failure:
-        unknown: "Notification %{status} ignored: no sent request carries message identifier %{id}"
-        ignored: "Notification %{status} ignored for message %{id}: exchange %{exchange} is already settled"
+        unknown: "Notification %{status} ignored: no sent request has message identifier %{id}"
+        ignored: "Notification %{status} ignored for message %{id}: exchange %{exchange} has already ended"
         unreadable: "Delivery errors of message %{id} unreadable at the gateway: %{error}"
       send_to_gateway:
         invalid_configuration: "The configuration of this installation does not allow building the request: %{error}"
@@ -2722,11 +2720,11 @@ en:
     incoming_message:
       settle_exchange:
         unknown: "Unknown exchange: %{id}"
-        already_settled: "Response ignored, exchange %{id} is already settled"
-        already_delivering: "Response ignored, another process is already handing over the evidence of exchange %{id}"
-        foreign_request: "Response ignored, it does not carry the request identifier of exchange %{id}"
-        settled_meanwhile: "Evidence discarded, exchange %{id} settled otherwise before it could be held"
-        delivery_failed: "Delivery of the evidence of exchange %{id} refused, evidence held for withdrawal: %{error}"
+        already_settled: "Response ignored, exchange %{id} has already ended"
+        already_delivering: "Response ignored, another process is already sending the evidence of exchange %{id}"
+        foreign_request: "Response ignored, it does not have the request identifier of exchange %{id}"
+        settled_meanwhile: "Evidence discarded, exchange %{id} ended otherwise before it could be held"
+        delivery_failed: "Delivery of the evidence of exchange %{id} refused, evidence held to be fetched: %{error}"
       process:
         unreadable_logged: "Unreadable message (%{id}): %{error}"
         unknown_action: "Unknown ebMS action: \"%{action}\"."
@@ -2762,9 +2760,9 @@ en:
     snapshot:
       taken_at: Data of the production directories as of %{date}
       never_taken: No update has succeeded yet.
-      refused_html: "Last attempt failed on %{date}: a directory refused it, code %{code}."
+      refused_html: "The last attempt failed on %{date}: a directory refused it, code %{code}."
       failed: >-
-        Last attempt failed on %{date}, with no refusal code from a directory: unreachable, an
+        The last attempt failed on %{date}, with no refusal code from a directory: unreachable, an
         unreadable or badly signed answer, or an unreadable trust store.
       refresh: Update
       absent: >-
@@ -2853,14 +2851,14 @@ en:
         response_received: Response received
         error_received: Error received
         evidence_delivered: Evidence delivered
-        evidence_erased: Held evidence erased unwithdrawn
+        evidence_erased: Held evidence erased without being fetched
         request_received: Request received
         response_sent: Response sent
         error_sent: Error sent
         response_refused: Response discarded
         message_unreadable: Unreadable message
         message_unhandled: Unhandled message
-        answer_not_sent: Answer not delivered
+        answer_not_sent: Answer not sent
         answer_outcome_unknown: Answer with unknown outcome
         preview_visited: Preview opened
         preview_identified: Identity checked
@@ -2902,9 +2900,9 @@ en:
           person_legend: The natural person searched for
           organisation_legend: The legal person searched for
           exact_only: >-
-            Each form must be filled in completely and is compared exactly. The subject key
-            is encrypted deterministically: this makes equality searchable, and nothing
-            else, with no partial names or approximate matching.
+            Fill in each form completely: the comparison is exact. The subject key is
+            encrypted deterministically, which allows searching by equality, but not by
+            partial name or approximate matching.
           person_submit: Search for a natural person
           organisation_submit: Search for a legal person
           refused: The search was not performed
@@ -2945,7 +2943,7 @@ en:
           title: Exchange %{id}
           caption: Exchange details
           rows:
-            settled_at: Settled on
+            settled_at: Last status change on
             response_available_at: Response expected on
             edm_error_code: EDM error code
             preview_location: Preview Space
@@ -2953,17 +2951,16 @@ en:
           simulate: Simulate this chain of requests
           journal:
             caption: Log of this exchange
-            empty: No events carry this exchange.
+            empty: No events for this exchange.
           failure_reason: Failure reason
       conversations:
         section: Conversations
         show:
           title: Conversation %{id}
           lede: >-
-            Everything a user's session left behind: each exchange it covers, and under
-            each one the events it left in the log.
+            The exchanges of a user's session, each with its events in the log.
           journal: "Log of exchange %{id}"
-          empty: No events carry this exchange.
+          empty: No events for this exchange.
           test_files:
             legend: Files for a Commission test
             test_case: Test case
@@ -3073,10 +3070,10 @@ en:
         show:
           title: Publishing to the directories
           preparing: >-
-            The directories are being read to compose the publication, which will then leave for the Common Services
+            The directories are being read to compose the publication, which will then be sent to the Common Services
             of the European Commission.
           waiting: >-
-            The publication has left for the Common Services of the European Commission. This page waits for their
+            The publication has been sent to the Common Services of the European Commission. This page waits for their
             answer.
           back: Back to the list of requirements
           back_to_procedures: Back to the list of procedures
@@ -3088,7 +3085,7 @@ en:
             What France declares to the Common Services: the evidence it issues for each European
             requirement.
           journal: >-
-            The trace of every request, response and refusal, kept for twelve months. Carries
+            The trace of every request, response and refusal, kept for twelve months. Contains
             personal data.
           common_services: >-
             What the Evidence Broker and the Data Service Directory publish: procedures,
@@ -3180,8 +3177,8 @@ en:
               The gateway truststore could not be read: parties declared under an EAS scheme
               are shown without a country
             refused: >-
-              The gateway refused France's Plugin User: France's own configuration
-              needs to be fixed.
+              The gateway refused France's Plugin User: fix France's own
+              configuration.
         outcome:
           requested_at: Requested on %{at}
         gateway_error:
@@ -3217,7 +3214,7 @@ en:
               one: One requirement, and the evidence types that satisfy it.
               other: "%{count} requirements, and the evidence types that satisfy them."
           providers:
-            title: What about the providers?
+            title: Providers
             body: >-
               The Data Service Directory only answers on a pair of evidence type and
               country: there is no list of its providers. You reach them from a
@@ -3250,7 +3247,7 @@ en:
             title: 3. Who issues it, and through which access point
             lead_html: >-
               Data Service Directory, in the <strong>provider</strong> country — %{country}.
-              The real request addresses the access point of this answer.
+              The real request is sent to the access point of this answer.
             detail: access point %{access_point} · final recipient %{recipient}
       procedures:
         no_label: No label
@@ -3334,16 +3331,16 @@ en:
           title: Countries
           lead: >-
             The Member States that have published at least one declaration to the Evidence
-            Broker. A country missing here has declared nothing, which is not the same
-            as not being registered in the Data Service Directory.
+            Broker. A country missing from this list has declared nothing to the Evidence
+            Broker; it may still be registered in the Data Service Directory.
           roles:
             title: Evidence Requester or Evidence Provider?
             body_html: >-
-              A country plays two roles, and the directory does not answer the same thing depending on
-              which one is asked. As a <strong>requester</strong>, it declares its procedures
+              A country has two roles, and the directory answers differently depending on the role
+              asked. As a <strong>requester</strong>, it declares its procedures
               and what they require to be proven: this is what these pages show.
               As a <strong>provider</strong>, it issues the evidence that satisfies a
-              requirement — its own or another country's —, and this is read under the requirement.
+              requirement, its own or another country's. You read it under the requirement.
             requester_html: As a <strong>requester</strong> — %{procedures}
             provider_html: As a <strong>provider</strong>
           search: Search a country, its code
@@ -3366,7 +3363,7 @@ en:
           crumb: Evidence
           lead_html: >-
             This country as a <strong>provider</strong>: the requirements for which it publishes an evidence type, whichever
-            country imposes them. This is what a correspondent obtains by sending it a request.
+            country imposes them. A correspondent obtains this evidence by sending it a request.
           search: Search a requirement, an evidence type
           loading: Loading all the evidence published by this country, please wait.
       declarations:
