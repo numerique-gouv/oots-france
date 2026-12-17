@@ -67,8 +67,7 @@ class EvidenceForwarder
     end
   end
 
-  def initialize(connection: nil, signature: DeliverySignature.new)
-    @connection = connection
+  def initialize(signature: DeliverySignature.new)
     @signature = signature
   end
 
@@ -105,7 +104,7 @@ class EvidenceForwarder
     ), cause: nil
   end
 
-  def connection(address) = @connection || self.class.connection(address)
+  def connection(address) = self.class.connection(address)
 
   def verified_addresses(requester, exchange, retries: 0)
     PublicHost.new.verified_addresses(requester.delivery_url, refusal: 'clients.evidence_forwarder.internal_host')
