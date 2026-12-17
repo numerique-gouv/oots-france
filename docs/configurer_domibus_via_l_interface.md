@@ -51,7 +51,7 @@ Dans la colonne de gauche, cliquez sur « Connection Monitoring ». Une ligne s'
 
 ## Mettre le plugin WS en tête des filtres de message
 
-Dans la colonne de gauche, cliquez sur « Message Filter ». `backendWSPlugin` doit être sur la première ligne : l'image installe aussi le plugin REST, dont le filtre sans critère prendrait sinon tous les messages entrants, et l'application ne serait plus notifiée — voir [versions_domibus.md](versions_domibus.md#le-plugin-rest-installé-et-pas-employé). S'il n'est pas en tête, sélectionnez-le, remontez-le en première position, puis enregistrez.
+Dans la colonne de gauche, cliquez sur « Message Filter ». `backendWSPlugin` doit être sur la première ligne : l'image installe aussi le plugin REST, dont le filtre sans critère prendrait sinon tous les messages entrants, et l'application ne serait plus notifiée — voir [versions_domibus.md](versions_domibus.md#le-domibus-rest-plugin). S'il n'est pas en tête, sélectionnez-le, remontez-le en première position, puis enregistrez.
 
 ## Sécuriser les comptes d'administration
 
