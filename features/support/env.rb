@@ -1,3 +1,10 @@
+# `cucumber-rails` loads `rails/test_help`, which arms `Minitest.autorun`, and
+# `MultiTest.disable_autorun` knows only `Test::Unit`: at exit, Minitest would
+# replay Cucumber's ARGV as its own, refuse `--dry-run` and overwrite the exit
+# code. The flag its `autorun` checks keeps that hook from being installed.
+require 'minitest'
+Minitest.class_variable_set(:@@installed_at_exit, true) # rubocop:disable Style/ClassVars -- the variable is Minitest's
+
 require 'cucumber/rails'
 require 'webrick'
 
