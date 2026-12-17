@@ -4,7 +4,7 @@ info:
   version: v1
   summary: Demander un justificatif à un autre État membre de l'Union, par le système technique « Once-Only ».
   description: |
-    Cette description est **la seule description du contrat** qu'un fournisseur de service français programme contre OOTS-France : ses routes, ses paramètres, ses réponses, ses refus, ses deux jetons et l'envoi du justificatif. La suite de tests d'OOTS-France confronte à ce qui est écrit ici chaque réponse que ses tests obtiennent de ces routes. Deux paramètres propres aux écrans de la démarche de démonstration d'OOTS-France n'y sont pas décrits : un portail n'a pas à les poser.
+    Cette description est **la seule description du contrat** qu'un fournisseur de service français programme contre OOTS-France : ses routes, ses paramètres, ses réponses, ses refus, ses deux jetons et l'envoi du justificatif. La suite de tests d'OOTS-France confronte à ce qui est écrit ici chaque réponse que ses tests obtiennent de ces routes. Deux paramètres propres aux écrans de la démarche de démonstration d'OOTS-France n'y sont pas décrits, ni la mention `fakeFranceConnect` que contient son jeton du bénéficiaire et que le contrat ignore sous toute autre inscription : un portail n'a pas à les poser.
 
     ## Le déroulé
 
