@@ -389,7 +389,7 @@ Les issues possibles :
 - « connecté » ;
 - « refusé pour sa configuration », avec le code ebMS et son détail : l'un des quatre codes de `DeliveryError::CONFIGURATION_REFUSALS` ;
 - « en échec », avec un autre code ou sans code ;
-- « non parti », quand la passerelle a refusé la soumission, avec le code et le message de l'erreur (`EBMS:0003` pour une partie que son PMode ne connaît pas), ou son texte quand elle n'a pas de code ;
+- « non envoyé », quand la passerelle a refusé la soumission, avec le code et le message de l'erreur (`EBMS:0003` pour une partie que son PMode ne connaît pas), ou son texte quand elle n'a pas de code ;
 - « sans verdict », quand la passerelle ne connaît plus le message ou que quinze minutes ont passé sans réponse.
 
 La France garde le dernier test de chaque partie dans `connectivity_tests`, car la console de la passerelle efface le sien à chaque nouveau test vers la même partie. Un test gardé pour une partie que le PMode ne déclare plus reste affiché, marqué « absent du PMode chargé », sans bouton.

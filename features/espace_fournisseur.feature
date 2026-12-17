@@ -12,7 +12,7 @@ Fonctionnalité: Modifier son raccordement dans l'espace du fournisseur de servi
     Et qu'il ajoute l'origine "https://recette.demarche-exemple.gouv.fr"
     Et qu'il dispense la démarche "T1" de prévisualisation, sur la base légale "Décret de test, article 4"
     Et qu'il envoie le formulaire
-    Alors la page affiche "Raccordement enregistré. Il vaut dès votre prochaine demande."
+    Alors la page affiche "Raccordement enregistré. Il s'applique dès votre prochaine demande."
     Et l'espace du fournisseur de service affiche l'origine "https://recette.demarche-exemple.gouv.fr", sans aucun champ
     Et la demande suivante du portail est dispensée de prévisualisation pour la démarche "T1" seule
     Et l'inscription du fournisseur de service contient l'origine "https://recette.demarche-exemple.gouv.fr"

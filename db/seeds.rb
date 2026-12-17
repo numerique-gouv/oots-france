@@ -1118,7 +1118,7 @@ end
 # ceux des échanges semés : aucun message de test n'est jamais parti.
 #
 # Chaque champ est celui que le chemin de production remplit pour cette issue,
-# et rien de plus : un test non parti n'a pas d'identifiant de message.
+# et rien de plus : un test non envoyé n'a pas d'identifiant de message.
 if Rails.env.development?
   party_identifier_type = 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:oots'
   requested_at = Time.zone.parse('2026-10-06 09:30')

@@ -191,7 +191,7 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
         expect(response).to redirect_to(admin_demo_root_path)
         expect(session[:demo_journey]).to be_nil
         follow_redirect!
-        expect(alert).to include("L'identification par FranceConnect+ n'a pas abouti", 'aucune version')
+        expect(alert).to include("L'identification par FranceConnect+ n'a pas abouti", 'La version ou la démarche')
       end
 
       it 'opens no journey, and says why, when the departure kept no admitted procedure' do
@@ -449,7 +449,7 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
     it 'says it attests nothing when the state answers no sign-out of this browser' do
       get '/demo/franceconnect/retour_deconnexion', params: { state: 'un-etat-invente' }
 
-      expect(response.parsed_body.css('main').text).to include("n'atteste donc rien")
+      expect(response.parsed_body.css('main').text).to include('ne confirme donc aucune déconnexion')
     end
 
     describe 'the way back it offers' do

@@ -439,7 +439,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Étant donné une demande en cours
     Quand le fournisseur répond par une réponse différée au "2026-10-23T14:05:00+02:00"
     Alors la page affiche "Document annoncé pour plus tard"
-    Et la page affiche "L'administration n'a pas envoyé le document : elle l'a annoncé pour le 23 octobre 2026 à 14:05 (UTC+02:00). Redemandez à partir de cette date pour lancer une nouvelle demande."
+    Et la page affiche "L'administration a annoncé le document pour le 23 octobre 2026 à 14:05 (UTC+02:00). Redemandez à partir de cette date pour lancer une nouvelle demande."
     Et la page affiche le bouton "Redemander le document"
     Et la page n'affiche pas "Demande du document en cours…"
     Et la page n'affiche pas "EDM:ERR"
@@ -452,7 +452,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
   Scénario: une réponse différée sans date se dit sans date
     Étant donné une demande en cours
     Quand le fournisseur répond par une réponse différée sans date
-    Alors la page affiche "L'administration n'a pas envoyé le document : elle l'a annoncé pour plus tard, sans dire quand. Redemandez plus tard pour lancer une nouvelle demande."
+    Alors la page affiche "L'administration a annoncé le document pour plus tard, sans dire quand. Redemandez plus tard pour lancer une nouvelle demande."
     Et la page affiche le bouton "Redemander le document"
 
   Scénario: une réponse différée reste dite à la page relue après l'échéance de l'écran, et la carte offre de nouveau ses listes

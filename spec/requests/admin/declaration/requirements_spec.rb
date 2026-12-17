@@ -108,7 +108,7 @@ RSpec.describe 'Admin::Declaration::Requirements' do
         get admin_declaration_requirements_path
 
         expect(status['class']).to include('fr-alert--error')
-        expect(status.text).to include("ne s'est pas préparée en une heure", "rien n'est parti")
+        expect(status.text).to include("ne s'est pas préparée en une heure", "rien n'a été envoyé")
       end
     end
 

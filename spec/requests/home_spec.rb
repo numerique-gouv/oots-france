@@ -91,7 +91,7 @@ RSpec.describe 'Home' do
         ['Le vocabulaire commun', 'Semantic Repository'],
       ])
       expect(section('fonctionnement').css('.public-site-box--card').last.text)
-        .to include('listes de codes', 'à la conception', 'non pendant un échange')
+        .to include('listes de codes', 'concevoir les démarches', 'aucun échange ne le consulte')
       expect(section('fonctionnement').text).not_to include('Ils sont trois')
       expect(section('fonctionnement').text).to include("L'annuaire européen : les annuaires centraux")
       expect(section('fonctionnement').text).not_to include('Common Services')

@@ -135,7 +135,7 @@ end
 Alors('FranceConnect+ le ramène sur la page de déconnexion de la démarche') do
   expect(@browser.current_url).to include('/demo/franceconnect/retour_deconnexion')
   expect(@browser.title).to eq(I18n.t('france_connect.logout_callback.title'))
-  expect(@browser.body).to include('session FranceConnect+ est close')
+  expect(@browser.body).to include('session FranceConnect+ est fermée')
 end
 
 Quand('il se reconnecte à l\'espace d\'administration') do

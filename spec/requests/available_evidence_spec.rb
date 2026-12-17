@@ -134,7 +134,7 @@ RSpec.describe 'AvailableEvidence' do
 
         expect(page.at_css('#mise-a-jour').text.squish).to include('Données des annuaires de production au 8 novembre 2026')
         expect(page.at_css('#echec-mise-a-jour').text.squish).to include(
-          'Dernière tentative échouée le 9 novembre 2026, sans code de refus d\'un annuaire : injoignable', 'Délai dépassé'
+          'La dernière tentative a échoué le 9 novembre 2026, sans code de refus d\'un annuaire : injoignable', 'Délai dépassé'
         )
       end
 
@@ -152,7 +152,7 @@ RSpec.describe 'AvailableEvidence' do
         get available_evidence_index_path
 
         expect(page.at_css('#mise-a-jour').text.squish).to include("Aucune mise à jour n'a encore réussi.")
-        expect(page.at_css('#echec-mise-a-jour').text.squish).to include("Dernière tentative échouée le 9 novembre 2026 : un annuaire l'a refusée, code DSD:ERR:0003.")
+        expect(page.at_css('#echec-mise-a-jour').text.squish).to include("La dernière tentative a échoué le 9 novembre 2026 : un annuaire l'a refusée, code DSD:ERR:0003.")
       end
     end
 
@@ -164,7 +164,7 @@ RSpec.describe 'AvailableEvidence' do
       get available_evidence_index_path
 
       expect(page.at_css('main').text).to include('Données des annuaires de production au 8 novembre 2026')
-      expect(page.at_css('main').text).not_to include('échouée', 'injoignable', 'Délai dépassé')
+      expect(page.at_css('main').text).not_to include('a échoué', 'injoignable', 'Délai dépassé')
       expect(page.css('#echec-mise-a-jour, form')).to be_empty
     end
 

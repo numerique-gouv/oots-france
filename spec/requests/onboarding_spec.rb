@@ -104,7 +104,7 @@ RSpec.describe 'Onboarding' do
       expect(main_text).not_to include('en préparation', 'formulaire')
       expect(section('parcours').css('ol > li')[1].text.squish)
         .to include("Le justificatif est déposé sur l'adresse de réception (webhook) qu'elle inscrit si vous en " \
-                    'déclarez une, facultative : sans elle, votre serveur le retire par ' \
+                    'déclarez une, facultative : sans elle, votre serveur le récupère par ' \
                     'GET /api/v1/evidence_requests/{exchange}/document dans les vingt-quatre heures.')
       expect(section('faq').at_css('#faq-received').text.squish).to include("l'adresse de réception (webhook) que l'équipe inscrit")
     end
@@ -113,7 +113,7 @@ RSpec.describe 'Onboarding' do
     it 'says the evidence withdrawn by the server without a reception address' do
       received = section('faq').at_css('#faq-received').text.squish
 
-      expect(received).to include('sans adresse de réception, retiré par votre serveur dans les vingt-quatre heures')
+      expect(received).to include('sans adresse de réception, récupéré par votre serveur dans les vingt-quatre heures')
     end
 
     # CA15 of OOTS-394.

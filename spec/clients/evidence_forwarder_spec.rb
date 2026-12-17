@@ -284,7 +284,7 @@ RSpec.describe EvidenceForwarder do
 
       expect { forwarder.deliver(evidence, requester, exchange) }.to raise_error(InternalHostError) { |error|
         expect(error.message)
-          .to eq("l'hôte de l'adresse de réception, fournisseur.example, est interne : aucune remise n'est tentée")
+          .to eq("l'hôte de l'adresse de réception, fournisseur.example, est interne : aucun envoi n'est tenté")
       }
       expect(a_request(:post, address)).not_to have_been_made
       expect(PublicHost).to have_received(:addresses).once
