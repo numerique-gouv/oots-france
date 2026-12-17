@@ -72,6 +72,7 @@ services:
 
   certbot:
     image: certbot/certbot:v5.11.0
+    restart: unless-stopped
     container_name: certbot
     volumes:
       - ./nginx/certbot/conf:/etc/letsencrypt
