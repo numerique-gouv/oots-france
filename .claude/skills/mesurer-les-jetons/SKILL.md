@@ -1,6 +1,6 @@
 ---
 name: mesurer-les-jetons
-description: Mesure ce qu'un arbre d'agents a coûté en jetons neufs et en cache relu, et ce qu'il reste de la fenêtre de cinq heures et de la semaine — à la source, dédoublonné par message.id, étalonné plutôt que recopié. L'orchestrateur l'appelle avant chaque lot, harness-engineer à chaque audit. Déclencheurs : "combien a coûté…", "qu'est-ce qui reste dans la fenêtre ?", "qu'est-ce qui reste cette semaine ?".
+description: Mesure ce qu'un arbre d'agents a coûté en jetons neufs et en cache relu, et ce qu'il reste de la fenêtre de cinq heures et de la semaine — à la source, dédoublonné par message.id, étalonné plutôt que recopié. regisseur la lit avant chaque lancement, harness-engineer à chaque audit. Déclencheurs : "combien a coûté…", "qu'est-ce qui reste dans la fenêtre ?", "qu'est-ce qui reste cette semaine ?".
 ---
 
 # mesurer-les-jetons
@@ -34,7 +34,7 @@ Les **jetons neufs** sont ce que le travail coûte ; le **cache relu**, ce que l
 
 ## 2. Ce qu'il reste : la fenêtre de cinq heures, puis la semaine
 
-Deux limites, deux clés du payload : `rate_limits.five_hour`, qui coupe tous les agents du compte en plein tour quand elle est vide, et `rate_limits.seven_day`. La fenêtre de cinq heures avait disparu début novembre 2026 ; elle est revenue début décembre, et le 2026-12-08 elle a coupé huit ouvriers en plein travail, dont deux en revue, quand la semaine n'en était qu'au quart. **Lis les deux, et décide sur la plus courte.**
+Deux limites, deux clés du payload : `rate_limits.five_hour`, qui coupe tous les agents du compte en plein tour quand elle est vide, et `rate_limits.seven_day`. La fenêtre de cinq heures avait disparu début novembre 2026 ; elle est revenue début décembre, et le 2026-12-08 elle a coupé huit ouvriers en plein travail, dont deux en revue, quand la semaine n'en était qu'au quart. **Lis les deux** ; ce qu'on en décide appartient à [`regisseur`](../regisseur/SKILL.md).
 
 **Étalonne, ne recopie pas.** La taille d'une limite en jetons périme au prochain changement de forfait : celle de la fenêtre s'est démentie d'un facteur dix en une journée (2026-09-09). La commande la remesure — `L=five_hour D=18000` pour la fenêtre, `L=seven_day D=604800` pour la semaine : l'ouverture est `resets_at` moins la durée, les jetons dépensés depuis sont la somme dédoublonnée des `usage` postérieurs, et la taille est `jetons × 100 / pourcentage` — le pourcentage n'étant publié qu'en entier, c'est un ordre de grandeur, qui ne distingue pas les modèles et ignore le cache relu.
 
