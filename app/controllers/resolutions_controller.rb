@@ -60,7 +60,7 @@ class ResolutionsController < ActionController::API
       requested_specification: EdmSpecification.find(params.fetch(:specification, nil)), outside_procedure: outside_procedure? }
   end
 
-  def country_code = params.expect(:countryCode).upcase
+  def country_code = contract_parameters.country_code
 
   def answer(result)
     ResolutionAnswer.new(procedure_code:, country_code:, requirements: result.requirements,
@@ -85,54 +85,34 @@ class ResolutionsController < ActionController::API
     render_refusal(:service_closed, I18n.t('controllers.renders_contract_refusals.service_closed'))
   end
 
-  # A query string may repeat a parameter as a list or nest it as an object.
-  def check_types
-    malformed = TEXTS.reject { |name| params[name].nil? || params[name].is_a?(String) }
-    return if malformed.empty?
-
-    render_refusal(:parameter_invalid, I18n.t('evidence_requests.text_invalid', names: malformed.join(', ')))
+  def contract_parameters
+    @contract_parameters ||= ContractParameters.new(params, texts: TEXTS, outside_procedure: outside_procedure?)
   end
 
-  def check_required
-    missing = %w[procedureCode countryCode].select { |name| params[name].blank? }
-    return if missing.empty?
+  def refuse_with(refusal) = refusal && render_refusal(refusal.key, refusal.reason)
 
-    render_refusal(:parameter_missing, I18n.t('evidence_requests.parameter_missing', names: missing.join(', ')))
-  end
+  def check_types = refuse_with(contract_parameters.texts_refusal)
 
-  def check_country
-    return if CountryIdentificationCode.valid?(country_code)
+  def check_required = refuse_with(contract_parameters.missing_refusal)
 
-    render_refusal(:unknown_country, I18n.t('evidence_requests.country_unknown', code: params[:countryCode]))
-  end
+  def check_country = refuse_with(contract_parameters.country_refusal)
 
-  def check_specification
-    supplied = params[:specification]
-    return if supplied.nil? || EdmSpecification.find(supplied)
+  def check_specification = refuse_with(contract_parameters.specification_refusal)
 
-    render_refusal(:specification_invalid,
-      I18n.t('evidence_requests.specification_invalid', spoken: EdmSpecification.identifiers.join(', ')))
-  end
-
-  def check_outside_procedure
-    return unless outside_procedure? && params[:requirementId].blank?
-
-    render_refusal(:parameter_missing, I18n.t('evidence_requests.outside_procedure.requirement_required'))
-  end
+  def check_outside_procedure = refuse_with(contract_parameters.outside_procedure_refusal)
 
   # By evidence type, then by question: the shape of the answers the
   # request takes, one level deeper.
   def check_provider_classifications
     asked = params[:providerClassification]
-    return if asked.nil? || (keyed_by_evidence_type?(asked) && asked.values.all? { |answers| well_formed?(answers) })
+    return if asked.nil? || answers_by_evidence_type?(asked)
 
     render_refusal(:provider_classification_invalid, I18n.t('controllers.resolutions.provider_classification_invalid'))
   end
 
-  def keyed_by_evidence_type?(asked) = asked.is_a?(ActionController::Parameters) && asked.keys.all?(&:present?)
-
-  def well_formed?(answers)
-    answers.is_a?(ActionController::Parameters) && EvidenceProviderClassification.well_formed_answers?(answers.to_unsafe_h)
+  def answers_by_evidence_type?(asked)
+    asked.is_a?(ActionController::Parameters) && asked.keys.all?(&:present?) &&
+      asked.values.all? { |answers| ContractParameters.well_formed_answers?(answers) }
   end
 
   def turn_away(key, reason) = render_refusal(key, reason)

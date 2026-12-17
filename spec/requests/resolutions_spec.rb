@@ -268,8 +268,33 @@ RSpec.describe 'GET /api/v1/resolution' do
       expect_refusal(:unprocessable_content, 'parameter_missing')
     end
 
-    it 'refuses a country code no country carries' do
-      resolve(countryCode: 'ZZ')
+    describe 'a procedure code outside the procedure' do
+      let(:outside) { "#{sr}/requirements/99999999-9999-9999-9999-999999999999" }
+
+      before do
+        allow(broker).to receive(:requirement_evidence)
+          .and_return(instance_double(EvidenceTypesResponseParser, requirement: build(:requirement, id: outside)))
+      end
+
+      it 'refuses one R-EDM-REQ-C003 does not admit, as the request does, before any directory' do
+        resolve(procedureCode: 'ZZ9', requirementId: outside, requirementOutsideProcedure: 'true')
+
+        expect_refusal(:unprocessable_content, 'unknown_procedure', 'Le code de démarche doit être un code de la liste Procedures, ou 00')
+        expect(broker).not_to have_received(:requirements)
+        expect(broker).not_to have_received(:requirement_evidence)
+      end
+
+      it 'does not refuse 00 nor a code of the Procedures list for it' do
+        %w[00 T1].each do |code|
+          resolve(procedureCode: code, requirementId: outside, requirementOutsideProcedure: 'true')
+
+          expect(response).to have_http_status(:ok)
+        end
+      end
+    end
+
+    it 'refuses a country code no country carries, and journals nothing' do
+      expect { resolve(countryCode: 'ZZ') }.not_to change(AuditEvent, :count)
 
       expect_refusal(:unprocessable_content, 'unknown_country', /ZZ/)
     end

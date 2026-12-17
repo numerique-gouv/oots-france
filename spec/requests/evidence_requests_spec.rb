@@ -847,12 +847,13 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
     end
 
     # CA26.
-    it 'refuses a country code that is no country\'s' do
-      demand(parameters.merge(countryCode: 'ZZ'))
+    it 'refuses a country code that is no country\'s, and journals it upcased' do
+      demand(parameters.merge(countryCode: 'zz'))
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['code']).to eq('unknown_country')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
+      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused', country_code: 'ZZ')
     end
   end
 
