@@ -4,7 +4,7 @@
 >
 > | Pour… | Voir |
 > | --- | --- |
-> | les adresses de la console, le cycle `Draft` → `In Review` → `Published` → `Archived`, les rôles, l'*Access Service* approuvé | [testing_services.md](testing_services.md#trois-environnements-à-ne-pas-confondre) |
+> | les adresses de la console, le cycle `Draft` → `In Review` → `Published` → `Archived`, les rôles, l'*Access Service* approuvé | [testing_services.md](testing_services.md#les-trois-environnements) |
 > | ce que sont l'Evidence Broker, le Data Service Directory, le Semantic Repository, une combinaison | [glossaire.md](glossaire.md#les-annuaires-centraux) |
 > | la forme d'une requête de vérification aux annuaires | [test_e2e.md](test_e2e.md#les-annuaires-centraux-sont-les-vrais) |
 
@@ -36,7 +36,7 @@ L'outil attribue l'URL de la classification dès cette sous-étape, avant toute 
 > [!IMPORTANT]
 > **La description est limitée à 512 caractères** : au-delà, l'outil refuse avec « *The description must be at least 2 characters long and no more than 512 characters.* » Mesurez un texte rédigé d'avance dans un ticket avant de le coller, et reportez sur le ticket la version publiée si elle diffère.
 
-**2. *Evidence Provider's classification concepts*.** Facultative, comme l'écran l'indique : « *You can skip this step if not needed* ». Un concept assigné ici est une question que le Data Service Directory posera au requêteur avant de désigner le fournisseur : il répond d'abord `DSD:ERR:0005` en demandant l'attribut manquant ([testing_services.md](testing_services.md), composant 11, « Les schémas de classification propres à un État membre »). La France n'ayant qu'un fournisseur par type, elle n'en assigne aucun.
+**2. *Evidence Provider's classification concepts*.** Facultative, comme l'écran l'indique : « *You can skip this step if not needed* ». Un concept assigné ici est une question que le Data Service Directory posera au requêteur avant de désigner le fournisseur : il répond d'abord `DSD:ERR:0005` en demandant l'attribut manquant ([testing_services.md](testing_services.md), composant 7, « Les schémas de classification propres à un État membre »). La France n'ayant qu'un fournisseur par type, elle n'en assigne aucun.
 
 **3. *Domains*.** Sept domaines au choix (`Education`, `Vehicles`, `Population`, `Professional Qualifications`, `Social Security`, `Income`…). **Aucun n'est obligatoire** : l'outil publie avec zéro domaine. Un domaine coché apparaît au récapitulatif, sous `Domains` (« *1 domains* » pour `Education`). La fiche publique du type au Semantic Repository n'en affiche aucun : les domaines restent internes à la console.
 
