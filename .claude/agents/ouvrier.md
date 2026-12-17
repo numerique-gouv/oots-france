@@ -98,7 +98,7 @@ Dans ton worktree, sur ta branche, selon `CLAUDE.md` — commits, specs, `make l
 
 ## Ce que tu rends
 
-L'un de ces sept verdicts, dont [`verdicts.md`](ouvrier/verdicts.md) donne le format — le mot-clé seul sur la première ligne, la statusline le lit :
+L'un de ces sept verdicts, dont [`verdicts.md`](ouvrier/verdicts.md) donne le format — le mot-clé seul sur la première ligne, `.claude/statusline/ouvriers.sh` le lit :
 
 | Verdict | Quand |
 | --- | --- |
