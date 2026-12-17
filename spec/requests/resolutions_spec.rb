@@ -123,6 +123,20 @@ RSpec.describe 'GET /api/v1/resolution' do
     expect(a_request(:get, /#{Regexp.escape(host)}/)).not_to have_been_made
   end
 
+  it 'reads no code list whose reading lasts past the timeout, the question still asked' do
+    allow(ClassificationValuesClient).to receive(:new).and_wrap_original do |original|
+      original.call.tap { allow(it).to receive(:monotonic).and_return(0.0, 5.0, 11.0) }
+    end
+    allow(PublicHost).to receive(:addresses).with(URI(question.value_expression).host).and_return(['93.184.216.34'])
+    list = Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read
+    stub_request(:get, question.value_expression).to_return(body: list)
+
+    resolve
+
+    expect(response).to have_http_status(:ok)
+    expect(type_entry(asking)['questions'].first).to include('type' => 'codelist', 'values' => nil)
+  end
+
   it 'names the provider once the questions are answered, asking the directory with the answers' do
     resolve(providerClassification: { asking.id => { question.id => 'TC1', free_question.id => '42' } })
 

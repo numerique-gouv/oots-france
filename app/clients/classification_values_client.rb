@@ -11,7 +11,10 @@
 #
 # The address comes from a directory, and the reading is triggered by requests
 # anyone can send: it is followed only to a host whose every address is public,
-# at the address verified (`PublicHost`), and abandoned past `MAX_LIST_SIZE`.
+# at the address verified (`PublicHost`), and abandoned past `MAX_LIST_SIZE`, or
+# once `CommonServicesQuery::TIMEOUT` has elapsed since it began, all addresses
+# of the host together. The deadline is checked before each address and at each
+# chunk: the adapter's timeout bounds a silent wait, not a body sent drop by drop.
 class ClassificationValuesClient
   # The columns the template of chapter 3.1.4 §4.4.3.3 gives such a list: the
   # code, its name « in a Latin script, preferably English », whether it « is no
@@ -25,7 +28,8 @@ class ClassificationValuesClient
   MAX_LIST_SIZE = 25_000_000
 
   class ListTooLarge < StandardError; end
-  private_constant :ListTooLarge
+  class ReadingTooLong < StandardError; end
+  private_constant :ListTooLarge, :ReadingTooLong
 
   # `[[name, code], …]` in the order the list publishes them, deprecated codes
   # left out, each named in `language` where the list carries a column for it,
@@ -42,7 +46,7 @@ class ClassificationValuesClient
 
     named(rows(address, language), language).presence ||
       unreadable(address, I18n.t('clients.classification_values.empty'))
-  rescue InternalHostError, ListTooLarge => e
+  rescue InternalHostError, ListTooLarge, ReadingTooLong => e
     unreadable(address, e.message)
   # Large on purpose: whatever stops the reading — a timeout, a redirect, a body
   # that is not genericode — costs the values and nothing else.
@@ -57,21 +61,32 @@ class ClassificationValuesClient
   end
 
   def read(address)
+    deadline = monotonic + CommonServicesQuery::TIMEOUT
     addresses = PublicHost.new.verified_addresses(address, refusal: 'clients.classification_values.internal_host')
     PublicHost.first_answering(addresses) do |verified|
+      ensure_within(deadline)
       received = +''
-      connection(verified).get(address) { |request| request.options.on_data = receiver(received) }
+      connection(verified).get(address) { |request| request.options.on_data = receiver(received, deadline) }
       received
     end
   end
 
-  def receiver(received)
+  def receiver(received, deadline)
     proc do |chunk, size|
       raise ListTooLarge, I18n.t('clients.classification_values.too_large', limit: MAX_LIST_SIZE) if size > MAX_LIST_SIZE
 
+      ensure_within(deadline)
       received << chunk
     end
   end
+
+  def ensure_within(deadline)
+    return if monotonic <= deadline
+
+    raise ReadingTooLong, I18n.t('clients.classification_values.too_long', limit: CommonServicesQuery::TIMEOUT)
+  end
+
+  def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
   def named(rows, language)
     rows.reject { |row| row[DEPRECATED].to_s.strip.casecmp?('true') }.filter_map do |row|

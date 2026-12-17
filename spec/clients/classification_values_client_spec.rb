@@ -139,4 +139,40 @@ RSpec.describe ClassificationValuesClient do
       expect(Rails.logger).to have_received(:warn).with(a_string_including(address, '25000000'))
     end
   end
+
+  describe 'the duration of the reading' do
+    it 'abandons a reading that lasts more than the timeout' do
+      client = described_class.new
+      allow(client).to receive(:monotonic).and_return(0.0, 5.0, 11.0)
+
+      expect(client.values(address, language: 'EN')).to be_nil
+    end
+
+    it 'reads a list received within the timeout' do
+      client = described_class.new
+      allow(client).to receive(:monotonic).and_return(0.0, 1.0, 9.0)
+
+      expect(client.values(address, language: 'EN').size).to eq(8)
+    end
+
+    it 'tries no further address once the timeout is past' do
+      allow(PublicHost).to receive(:addresses).with(host).and_return([public_address, '8.8.8.8'])
+      stub_request(:get, address).to_raise(Faraday::ConnectionFailed.new('refused')).then.to_return(body: list)
+      client = described_class.new
+      allow(client).to receive(:monotonic).and_return(0.0, 1.0, 11.0)
+
+      expect(client.values(address, language: 'EN')).to be_nil
+      expect(pinned.map(&:ipaddr)).to eq([public_address])
+    end
+
+    it 'says the timeout in the log' do
+      client = described_class.new
+      allow(client).to receive(:monotonic).and_return(0.0, 5.0, 11.0)
+      allow(Rails.logger).to receive(:warn)
+
+      client.values(address, language: 'EN')
+
+      expect(Rails.logger).to have_received(:warn).with(a_string_including(address, 'plus de 10 s'))
+    end
+  end
 end

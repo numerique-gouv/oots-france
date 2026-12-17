@@ -855,7 +855,7 @@ components:
           enum: [codelist, string, boolean]
         values:
           type: [array, 'null']
-          description: Pour une `codelist`, ses valeurs, lues à cette réponse-ci ; `null` si la liste n'a pu être lue — injoignable, illisible, sur un hôte interne ou de plus de 25 Mo.
+          description: Pour une `codelist`, ses valeurs, lues à cette réponse-ci ; `null` si la liste n'a pu être lue — hôte injoignable ou interne, liste illisible, de plus de 25 Mo ou qui met plus de 10 secondes à arriver.
           items:
             type: object
             required: [code, label]
