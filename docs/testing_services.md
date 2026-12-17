@@ -96,7 +96,7 @@ Autre conséquence du rythme trimestriel : **une évolution du modèle de donné
 
 ### 5. Espace de prévisualisation simple et scénarios de bout en bout
 
-Le composant qui approche le plus un vrai correspondant hors [Projectathon](implementations_europeennes.md#les-projectathons--pourquoi-il-ny-a-pas-plus). La plateforme joue le fournisseur : elle reçoit la requête, la contrôle comme le ferait un observateur de Projectathon, renvoie une exception portant une URL de prévisualisation, sert un écran où l'on accepte ou refuse le justificatif, puis répond à la seconde requête par la réponse et sa pièce jointe.
+Le composant qui approche le plus un vrai correspondant hors [Projectathon](implementations_europeennes.md#les-projectathons--peu-de-matériel-public). La plateforme joue le fournisseur : elle reçoit la requête, la contrôle comme le ferait un observateur de Projectathon, renvoie une exception portant une URL de prévisualisation, sert un écran où l'on accepte ou refuse le justificatif, puis répond à la seconde requête par la réponse et sa pièce jointe.
 
 Une quinzaine de scénarios sont proposés — sans prévisualisation, sans justificatif correspondant, erreur de registre de base, prévisualisation acceptée, refusée, expirée, justificatif PDF ou XML, empaquetage à plusieurs pièces, classification du fournisseur, personne morale — chacun décliné avec ou sans vérification explicite des trois appels d'annuaire qui précèdent l'échange. Les variantes « avec appels d'annuaire » exigent un code pays préfixé `P7`, pour séparer ces données de celles des cas ordinaires.
 
