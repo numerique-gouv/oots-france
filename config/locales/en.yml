@@ -2567,6 +2567,7 @@ en:
       lcm_submission_interrupted: Preparing the publication stopped on an unforeseen error, nothing was sent
       lcm_submission_waiting: A publication to the directories is under way, no other leaves before its outcome or its deadline
       evidence_type_unpublished: The directories no longer publish this evidence type for France; nothing was sent
+      procedure_unpublished: The directories no longer publish this procedure for France; nothing was sent
       evidence_type_services: This evidence type is not published under a single data service; nothing was sent
       french_parties: The directories do not publish a single provider and a single access point for France; nothing was sent
       modelled_format_withdrawn: The directories publish this format with a data model, which is not withdrawn from here; nothing was sent

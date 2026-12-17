@@ -5,7 +5,10 @@
 # directories are the source, read again at each submission.
 #
 # Opened from the console, it first prepares: a job reads the directories and
-# composes the message, or records under `failure` why none could leave.
+# composes the message, or records under `failure` why none could leave. Its
+# `origin` says what the console saved — an evidence type or a procedure —, and
+# so which list its outcome sends the administrator to; the command opens one
+# without.
 #
 # `unanswered?` is derived from the opening and never written: an answer
 # arriving after the deadline still settles it, with nothing to undo.
@@ -18,6 +21,10 @@ class LcmSubmission < ApplicationRecord
   NOT_SENT = 'not_sent'.freeze
 
   STATES = [PREPARING, PENDING, SUCCEEDED, FAILED, UNREADABLE, NOT_SENT].freeze
+
+  EVIDENCE_TYPE = 'evidence_type'.freeze
+  PROCEDURE = 'procedure'.freeze
+  ORIGINS = [EVIDENCE_TYPE, PROCEDURE].freeze
   UNSETTLED = [PREPARING, PENDING].freeze
 
   # How long a submission waits for its answer before another may leave:
@@ -29,6 +36,7 @@ class LcmSubmission < ApplicationRecord
   validates :opened_at, presence: true
   validates :request_id, :sent_at, :header, :message, presence: true, if: :composed?
   validates :state, inclusion: { in: STATES }
+  validates :origin, inclusion: { in: ORIGINS }, allow_nil: true
 
   scope :pending, -> { where(state: PENDING) }
 
@@ -43,8 +51,8 @@ class LcmSubmission < ApplicationRecord
   end
 
   # A new submission whose message a job composes, refused (`nil`) likewise.
-  def self.prepare(timeout:, now:)
-    exclusively(timeout:, now:) { create!(state: PREPARING, opened_at: now) }
+  def self.prepare(timeout:, now:, origin:)
+    exclusively(timeout:, now:) { create!(state: PREPARING, opened_at: now, origin:) }
   end
 
   # The table lock holds a concurrent opening back until this one is written.
@@ -65,6 +73,8 @@ class LcmSubmission < ApplicationRecord
   def composed? = !preparing? && failure.nil?
 
   def unsettled? = state.in?(UNSETTLED)
+
+  def procedure? = origin == PROCEDURE
 
   def unanswered?(timeout:, now:) = unsettled? && opened_at <= now - timeout
 

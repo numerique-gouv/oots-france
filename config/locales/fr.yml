@@ -3417,12 +3417,14 @@ fr:
       lcm_submission_expired: La publication n'a pas pu être préparée avant son terme, rien n'est parti
       lcm_submission_interrupted: La préparation de la publication s'est interrompue sur une erreur imprévue, rien n'est parti
       lcm_submission_waiting: Une publication aux annuaires est en cours, aucune autre ne part avant son issue ou son terme
-      # Les refus de la console avant toute soumission d'un justificatif : les
+      # Les refus de la console avant toute soumission d'un justificatif ou d'une
+      # démarche : les
       # annuaires, relus, ne publient plus ce que le formulaire modifiait, ne
       # disent pas à qui rattacher un justificatif nouveau, déclarent `NoMatch`
       # pour l'exigence, ou publient un format avec un modèle de données que le
       # formulaire retirerait.
       evidence_type_unpublished: Les annuaires ne publient plus ce type de justificatif pour la France, rien n'est parti
+      procedure_unpublished: Les annuaires ne publient plus cette démarche pour la France, rien n'est parti
       evidence_type_services: Ce type de justificatif n'est pas publié sous un seul service de données, rien n'est parti
       french_parties: Les annuaires ne publient pas pour la France un seul fournisseur et un seul point d'accès, rien n'est parti
       modelled_format_withdrawn: Les annuaires publient ce format avec un modèle de données, qui ne se retire pas d'ici, rien n'est parti

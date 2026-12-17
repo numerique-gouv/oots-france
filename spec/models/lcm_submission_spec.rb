@@ -21,21 +21,25 @@ RSpec.describe LcmSubmission do
     let(:now) { Time.zone.parse('2026-12-08T10:00:00Z') }
 
     it 'opens a submission preparing, with no message yet' do
-      expect(described_class.prepare(timeout: 60.minutes, now:))
-        .to have_attributes(state: 'preparing', opened_at: now, sent_at: nil, message: nil)
+      expect(described_class.prepare(timeout: 60.minutes, now:, origin: 'procedure'))
+        .to have_attributes(state: 'preparing', opened_at: now, sent_at: nil, message: nil, origin: 'procedure')
+    end
+
+    it 'refuses an origin the console does not save' do
+      expect { described_class.prepare(timeout: 60.minutes, now:, origin: 'requirement') }.to raise_error(ActiveRecord::RecordInvalid)
     end
 
     it 'refuses while another prepares within its deadline, and so does the command' do
       create(:lcm_submission, :preparing, opened_at: now - 59.minutes)
 
-      expect(described_class.prepare(timeout: 60.minutes, now:)).to be_nil
+      expect(described_class.prepare(timeout: 60.minutes, now:, origin: 'procedure')).to be_nil
       expect(described_class.open(timeout: 60.minutes, now:, request_id: 'urn:uuid:x', header: 'h', message: 'm')).to be_nil
     end
 
     it 'opens one once the other is past its deadline' do
       create(:lcm_submission, :preparing, opened_at: now - 61.minutes)
 
-      expect(described_class.prepare(timeout: 60.minutes, now:)).to be_preparing
+      expect(described_class.prepare(timeout: 60.minutes, now:, origin: 'procedure')).to be_preparing
     end
   end
 
@@ -47,13 +51,13 @@ RSpec.describe LcmSubmission do
       submission = create(:lcm_submission, opened_at: now - 61.minutes, sent_at: now - 1.minute)
 
       expect(submission.outcome(timeout: 60.minutes, now:)).to eq(:unanswered)
-      expect(described_class.prepare(timeout: 60.minutes, now:)).to be_preparing
+      expect(described_class.prepare(timeout: 60.minutes, now:, origin: 'procedure')).to be_preparing
     end
 
     it 'holds another back while its opening is within the deadline' do
       create(:lcm_submission, opened_at: now - 59.minutes, sent_at: now - 1.minute)
 
-      expect(described_class.prepare(timeout: 60.minutes, now:)).to be_nil
+      expect(described_class.prepare(timeout: 60.minutes, now:, origin: 'procedure')).to be_nil
     end
   end
 

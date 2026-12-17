@@ -81,7 +81,7 @@ module Admin
       def publish(template, **target)
         return render(template, status: :unprocessable_content) unless @form.valid?
 
-        outcome = DeclarationSubmitting::OpenPublication.call(wording: @form.wording, target:)
+        outcome = DeclarationSubmitting::OpenPublication.call(origin: LcmSubmission::EVIDENCE_TYPE, wording: @form.wording, target:)
         return refuse(template, :"interactors.failures.#{outcome.error[:key]}", outcome.error[:errors]) if outcome.failure?
 
         submission = outcome.submission

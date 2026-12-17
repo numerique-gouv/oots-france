@@ -9,6 +9,7 @@ FactoryBot.define do
 
     trait :preparing do
       state { LcmSubmission::PREPARING }
+      origin { LcmSubmission::EVIDENCE_TYPE }
       request_id { nil }
       sent_at { nil }
       header { nil }

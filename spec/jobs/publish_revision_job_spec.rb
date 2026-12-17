@@ -58,12 +58,30 @@ RSpec.describe PublishRevisionJob do
     end
   end
 
+  # CA13 of OOTS-440: a procedure saved goes the same way, its origin choosing
+  # what is applied before the submission.
+  context 'when the console saved a procedure' do
+    subject(:perform) { described_class.perform_now(submission, wording, {}) }
+
+    let(:submission) { create(:lcm_submission, :preparing, origin: LcmSubmission::PROCEDURE) }
+    let(:wording) { { procedure_code: '00', titles: { 'EN' => 'Test procedure', 'FR' => '' }, requirements: [FrenchDeclarationAnswers::REQUIREMENT] } }
+
+    it 'reads past the cache, adds the procedure to everything France publishes, and submits it into the submission opened' do
+      perform
+
+      expect(Directories::FrenchDeclaration).to have_received(:new).with(no_args)
+      expect(submission.reload).to have_attributes(state: 'pending', message_id: 'lcm@domibus.eu')
+      codes = Nokogiri::XML(submission.message).xpath('//sdg:ReferenceFramework/sdg:RelatedTo/sdg:Identifier', namespaces).map(&:text)
+      expect(codes).to contain_exactly('T1', 'T2', '00')
+    end
+  end
+
   # Enqueued as the console enqueues it: the wording the form gives survives
   # the serialisation of the queue.
   it 'submits what the console opened, once played from the queue' do
     form = EvidenceTypeForm.new(published: [], title_en: 'Student status', title_fr: 'Statut étudiant', description_en: '',
       description_fr: '', formats: %w[application/json application/pdf], level_of_assurance: 'Substantial')
-    opened = DeclarationSubmitting::OpenPublication.call(wording: form.wording, target: { classification: FrenchDeclarationAnswers::STUDENT_STATUS })
+    opened = DeclarationSubmitting::OpenPublication.call(origin: LcmSubmission::EVIDENCE_TYPE, wording: form.wording, target: { classification: FrenchDeclarationAnswers::STUDENT_STATUS })
 
     perform_enqueued_jobs
 
