@@ -24,6 +24,16 @@ DEMI_VIE_S = 30 * 60
 # Un agent dont l'arbre n'a rien écrit depuis dix minutes est tenu pour arrêté : 99,5 % des silences entre deux tours
 # d'un même arbre durent moins de 3,1 min (2026-11-16 au 2026-12-17) ; ce qui dépasse est surtout une attente de CI.
 VIVANT_S = 10 * 60
+# Le coût d'un agent se mesure sur la part de la demi-heure qu'il a vécue, et pas avant cinq minutes : divisée par trente
+# minutes, la dépense d'un agent né vingt secondes plus tôt a fait dire « lancer 7 » à 89 % le 2026-12-17.
+MESURABLE_S = 5 * 60
+# Sans agent mesurable, la médiane d'un ouvrier en revue (138 épisodes, audit 2026-12-17-harnais-prevision-vivants) :
+# c'est la revue qui vide une fenêtre, et un ouvrier admis l'atteint en une demi-heure.
+COUT_REPLI_MH = 1.91
+# Au-delà, rien ne part, quoi que dise la marge : ce qui tourne finit la fenêtre.
+PLAFOND_PCT = 85
+# Sous 5 % la taille ne s'étalonne pas : celle de orchestrateur/couts.md, relevée le 2026-12-08.
+TAILLE_REPLI_M = 16
 PAYLOAD = os.path.expanduser("~/.claude/.statusline-derniere-entree.json")
 PROJETS = os.path.expanduser("~/.claude/projects")
 
@@ -130,21 +140,19 @@ def main():
     liste, activite = tours(ouverture, maintenant, bool(a.a))
     liste = list(liste)
     depuis_ouverture = sum(n for _, n, _ in liste) / 1e6
-    recents = [(n, r) for t, n, r in liste if t >= maintenant - RECENT_S]
+    recents = [(t, n, r) for t, n, r in liste if t >= maintenant - RECENT_S]
     if pct >= 5:
         taille, origine = depuis_ouverture * 100 / pct, "étalonnée"
     elif a.taille:
         taille, origine = a.taille, "donnée"
     else:
-        print(f"trop tôt pour étalonner ({pct:.0f} %, {depuis_ouverture:.2f} M) : relance avec --taille <M>, le dernier chiffre de orchestrateur/couts.md")
-        return
+        taille, origine = TAILLE_REPLI_M, f"trop tôt pour l'étalonner à {pct:.0f} %, celle de orchestrateur/couts.md"
     print(f"taille   ≈ {taille:.1f} M de jetons neufs ({origine}), dont {depuis_ouverture:.2f} M dépensés")
 
     # Le rythme retenu pèse chaque dépense moitié moins par demi-heure écoulée. Rejoué sur les fenêtres du 2026-11-16 au
     # 2026-12-17, il prévoyait mieux que la moyenne depuis l'ouverture, qui garde le poids d'un lot rendu, et que la seule
     # dernière demi-heure, qui oublie un lot lancé trente et une minutes plus tôt : 15,3 points d'erreur moyenne contre 16,6 et 16,0.
     moyenne = pct / (ecoule / 60) if ecoule > 0 else 0.0
-    fenetre_recente = min(RECENT_S, ecoule)
     # Seuls la session principale et les agents vivants se prolongent : la dépense d'un agent arrêté a compté dans le
     # pourcentage, elle ne compte plus dans le rythme. Rejoué sur le même banc, l'erreur moyenne passe de 14,8 à 13,6 points.
     def vivant(role):
@@ -158,33 +166,38 @@ def main():
         arretes_m = sum(n for _, n, r in liste if r in morts) / 1e6
         print(f"agents   {len(vivants)} vivant(s) ; {len(morts)} arrêté(s) depuis plus de {VIVANT_S // 60} min, dont les {arretes_m:.2f} M ne se prolongent pas")
 
+    a_sec = maintenant + (100 - pct) / rythme * 60 if rythme > 0 else remise
     if rythme <= 0:
         print("verdict  TIENT : rien ne dépense")
-        return
-    a_sec = maintenant + (100 - pct) / rythme * 60
-    if a_sec >= remise:
+    elif a_sec >= remise:
         print(f"verdict  TIENT : {pct + rythme * reste_s / 60:.0f} % à la remise, à ce rythme")
     else:
         print(f"verdict  À SEC vers {heure(a_sec)}, {duree(remise - a_sec)} avant la remise")
 
     tenable_mh = (100 - pct) / 100 * taille / (reste_s / 3600)
     courant_mh = pondere_mh
-    par_agent = {}
-    for n, r in recents:
-        if r[1] != "session":
+    par_agent, ne = {}, {}
+    for t, n, r in recents:
+        if r[1] != "session" and vivant(r):
             par_agent[r] = par_agent.get(r, 0) + n
-    if not par_agent:
-        print(f"marge    {tenable_mh - courant_mh:+.1f} M/h — aucun agent actif sur la demi-heure pour en déduire le coût d'un ouvrier")
-        return
-    unitaire = sum(par_agent.values()) / 1e6 * 3600 / fenetre_recente / len(par_agent)
+            ne[r] = min(ne.get(r, t), t)
+    couts = {r: n / 1e6 * 3600 / (maintenant - ne[r]) for r, n in par_agent.items() if maintenant - ne[r] >= MESURABLE_S}
+    if couts:
+        unitaire = sum(couts.values()) / len(couts)
+        cout = f"un agent vivant coûte ici {unitaire:.1f} M/h en moyenne"
+    else:
+        unitaire = COUT_REPLI_MH
+        cout = f"aucun agent vivant depuis {MESURABLE_S // 60} min pour le mesurer, {unitaire} M/h, la médiane d'un ouvrier en revue"
     marge = tenable_mh - courant_mh
-    print(f"marge    {marge:+.1f} M/h — tenable {tenable_mh:.1f}, dépensé {courant_mh:.1f} ; un agent actif coûte ici {unitaire:.1f} M/h en moyenne")
-    if marge >= 0:
+    print(f"marge    {marge:+.1f} M/h — tenable {tenable_mh:.1f}, dépensé {courant_mh:.1f} ; {cout}")
+    if pct >= PLAFOND_PCT:
+        print(f"lancer   aucun : {pct:.0f} % dépensés, au plafond de {PLAFOND_PCT} % ; ce qui tourne finit la fenêtre")
+    elif marge >= 0:
         print(f"lancer   {math.floor(marge / unitaire)} agent(s) de plus tient jusqu'à la remise")
     else:
         print(f"lancer   aucun ; {math.ceil(-marge / unitaire)} agent(s) en trop pour tenir jusqu'à la remise")
-    for r, n in sorted(par_agent.items(), key=lambda x: -x[1])[:6]:
-        print(f"  {n / 1e6 * 3600 / fenetre_recente:5.1f} M/h  {r[1]} — {r[2]}{'' if vivant(r) else ' (arrêté)'}")
+    for r in sorted(par_agent, key=lambda r: -couts.get(r, 0))[:6]:
+        print(f"  {f'{couts[r]:5.1f} M/h' if r in couts else 'trop jeune'}  {r[1]} — {r[2]}")
 
 
 if __name__ == "__main__":
