@@ -28,7 +28,7 @@ module Card
 
       context.answer = answer
       context.request = keep(answer)
-    rescue Faraday::Error, UnusableKeySetError => e
+    rescue DemoContractError => e
       Rails.logger.warn(LogLine.t('interactors.card.request_evidence.unreachable', error: e.message))
 
       fail_with_error(:demo_unreachable, errors: [e.message])
@@ -39,7 +39,7 @@ module Card
     def keep(answer) = Request.create!(exchange_id: answer.exchange_id, **asked, **named_type)
 
     def ask_the_contract
-      client.fetch(procedure_code: context.procedure_code, country_code: context.country_code, token: context.token,
+      contract.request_evidence(procedure_code: context.procedure_code, country_code: context.country_code, token: context.token,
         requirement_id: named['requirement'], evidence_type_id: evidence_type['id'], provider_classifications: answers,
         **demonstration_parameters)
     end
@@ -47,7 +47,7 @@ module Card
     # The line and the requirement outside its procedure the demonstration's
     # cards ask for, and no other portal's.
     def demonstration_parameters
-      { specification: context.specification&.identifier, outside_procedure: context.outside_procedure.present? }
+      { specification: context.specification, outside_procedure: context.outside_procedure.present? }
     end
 
     def named = context.named
@@ -77,6 +77,6 @@ module Card
       fail_with_error(key, errors: [answer.status.to_s, answer.error].compact_blank)
     end
 
-    def client = context.evidence_request_client ||= Demo::EvidenceRequestClient.new
+    def contract = context.requester_contract ||= RequesterContract.new
   end
 end

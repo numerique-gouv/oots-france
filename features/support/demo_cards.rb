@@ -3,10 +3,9 @@
 # `127.0.0.1` — the origin `Demo::CardOrigin` derives from the deployment's own,
 # on Capybara's server either way. Two origins for the browser, one application.
 #
-# The card's server calls the contract at `Settings.oots_france_url`, which is
-# therefore that server too: the demand and the state are doubled at the HTTP
-# boundary, and the resolution is left to reach this application, which answers
-# it from the doubled directories.
+# The card calls the contract inside the process: the demand and the state are
+# doubled at their address (`StubbedContract`), and the resolution is left to
+# reach the router, which answers it from the doubled directories.
 module DemoCards
   CARD_FRAME = 'oots-request-card iframe'.freeze
 

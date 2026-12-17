@@ -8,25 +8,34 @@ module Card
   # The return address is the portal's page, with `oots_exchange` naming every
   # exchange the card follows (OOTS-351 RG19): the portal resumes on it.
   #
-  # Under the row's lock, and never twice.
+  # Under the row's lock, and never twice. A refusal or an unreachable contract
+  # comes out of the lock as a reason, not as an exception: the contract, called
+  # in the process, writes the exchange log on the same connection, and an
+  # exception crossing the lock would roll that back.
   class ConfirmPreview < ApplicationInteractor
     def call
       request = context.request
-
-      request.with_lock do
-        next if request.preview_link?
-
-        answer = confirm(request)
-        answer.confirmed? ? keep(request, answer) : unconfirmed(answer.error.presence || answer.status.to_s)
-      end
-    rescue DemoContractError => e
-      unconfirmed(e.message)
+      failure = request.with_lock { confirm_once(request) }
+      unconfirmed(failure) if failure
     end
 
     private
 
+    # The reason it was not confirmed, or nothing.
+    def confirm_once(request)
+      return if request.preview_link?
+
+      answer = confirm(request)
+      return answer.error.presence || answer.status.to_s unless answer.confirmed?
+
+      keep(request, answer)
+      nil
+    rescue DemoContractError => e
+      e.message
+    end
+
     def confirm(request)
-      client.confirm(exchange_id: request.exchange_id, token: context.token, resume_location: context.resume_location,
+      contract.confirm_preview(exchange_id: request.exchange_id, token: context.token, resume_location: context.resume_location,
         provider_classifications: request.provider_classifications)
     end
 
@@ -47,6 +56,6 @@ module Card
       fail_with_error(:demo_preview_unconfirmed, errors: [reason])
     end
 
-    def client = context.confirmation_client ||= Demo::PreviewConfirmationClient.new
+    def contract = context.requester_contract ||= RequesterContract.new
   end
 end

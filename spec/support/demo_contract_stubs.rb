@@ -1,11 +1,11 @@
 # The contract of `POST /api/v1/evidence_requests` as the demonstration
-# procedure meets it — from the outside, over HTTP, exactly as the server of a
-# French service provider meets it.
+# procedure and the request card meet it: called inside the process, answered
+# by these doubles through `StubbedContract`, which hands a call to the router
+# where no double answers it.
 #
-# Stubbed at the HTTP boundary and not at `Demo::EvidenceRequestClient`: what
-# these examples are about is that the procedure goes through the contract at
-# all, and a double standing in for the client would prove only that a method
-# was called.
+# Doubled at the address of the contract and not at `RequesterContract`: what
+# these examples are about is what the procedure asks the contract, and a
+# double standing in for the client would prove only that a method was called.
 module DemoContractStubs
   PATH = '/api/v1/evidence_requests'.freeze
 
@@ -69,8 +69,8 @@ module DemoContractStubs
   end
 
   # The other half of the same contract: `GET /api/v1/evidence_requests/:exchange`, which the
-  # zone of the documents page reads the state of its exchange from. Stubbed at the HTTP
-  # boundary for the reason above — the point is that the procedure asks the
+  # zone of the documents page reads the state of its exchange from. Doubled at
+  # its address for the reason above — the point is that the procedure asks the
   # contract, not that a method was called.
   def stub_exchange_state(exchange_id = accepted_body.fetch(:exchange), http_status: 200, **state)
     stub_request(:get, "#{Settings.oots_france_url}#{PATH}/#{exchange_id}")

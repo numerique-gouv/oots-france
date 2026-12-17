@@ -9,7 +9,7 @@
 # this being neither.
 class ResolutionsController < ActionController::API
   include RendersContractRefusals
-  include CountsResolutions
+  include CountsCalls
 
   TEXTS = %w[procedureCode countryCode requirementId specification requirementOutsideProcedure].freeze
 
@@ -40,11 +40,12 @@ class ResolutionsController < ActionController::API
     super
   end
 
-  # The request card's own calls are not counted: `Card::ResolutionVoucher`.
+  # The request card's own calls are not counted, the card counting each
+  # browser itself; they alone come from inside the process.
   def rate_exceeded?
-    return false if Card::ResolutionVoucher.valid?(request.headers[Card::ResolutionVoucher::HEADER])
+    return false if request.get_header(RequesterContract::IN_PROCESS)
 
-    resolutions_exceeded?(controller_path)
+    calls_exceeded?(controller_path)
   end
 
   def refuse_rate

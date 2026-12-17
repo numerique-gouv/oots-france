@@ -10,7 +10,7 @@ module Card
   # `X-Frame-Options`, which would forbid any framing whatever the policy says.
   class BaseController < ApplicationController
     include BuildsRequestCards
-    include CountsResolutions
+    include CountsCalls
 
     self.allow_forgery_protection = false
 
@@ -24,6 +24,7 @@ module Card
 
     before_action { request.session_options[:skip] = true }
     before_action :require_framing
+    before_action :throttle
     after_action { response.headers.delete('X-Frame-Options') }
 
     helper_method :carried
@@ -66,11 +67,13 @@ module Card
         origin: carried.origin.truncate(200).inspect, reason: carried.unframed_reason))
     end
 
-    # The resolutions a card asks for, counted by the address of the browser
-    # that asks them, in one bucket for every address of the card.
-    def throttle_resolutions
-      return unless resolutions_exceeded?('card')
+    # The calls a card makes, counted by the address of the browser that makes
+    # them, in one bucket for every gesture of the card: they reach the contract.
+    def throttle
+      refuse_rate if calls_exceeded?('card')
+    end
 
+    def refuse_rate
       announce_retry
       action_name == 'show' ? render('card/cards/unavailable', status: :too_many_requests) : head(:too_many_requests)
     end

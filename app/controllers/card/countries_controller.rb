@@ -5,8 +5,6 @@ module Card
   # the user is still on (RGAA 7.4). The combination and the answers are the
   # country's, so choosing another undoes them.
   class CountriesController < BaseController
-    before_action :throttle_resolutions
-
     def update
       return refuse_fragment unless offered_country?(carried.country_code)
 

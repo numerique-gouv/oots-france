@@ -9,8 +9,6 @@ module Card
   # frame by message —, so it renders a waiting the frame replaces through
   # `resume` once it holds them.
   class CardsController < BaseController
-    before_action :throttle_resolutions
-
     def show
       return if resumed.any?
 
