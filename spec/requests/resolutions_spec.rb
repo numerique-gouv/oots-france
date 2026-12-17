@@ -109,6 +109,20 @@ RSpec.describe 'GET /api/v1/resolution' do
     expect(type_entry(asking)['questions'].first['values']).to be_nil
   end
 
+  # Open without a token: the address a directory gives is not followed to an
+  # internal host.
+  it 'reads no code list on an internal host, the question still asked' do
+    allow(ClassificationValuesClient).to receive(:new).and_call_original
+    host = URI(question.value_expression).host
+    allow(PublicHost).to receive(:addresses).with(host).and_return(['10.0.0.5'])
+
+    resolve
+
+    expect(response).to have_http_status(:ok)
+    expect(type_entry(asking)['questions'].first).to include('type' => 'codelist', 'values' => nil)
+    expect(a_request(:get, /#{Regexp.escape(host)}/)).not_to have_been_made
+  end
+
   it 'names the provider once the questions are answered, asking the directory with the answers' do
     resolve(providerClassification: { asking.id => { question.id => 'TC1', free_question.id => '42' } })
 

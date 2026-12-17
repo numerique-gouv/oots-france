@@ -9,8 +9,15 @@ RSpec.describe ClassificationValuesClient do
     'https://query.cs.acc.oots.tech.ec.europa.eu/codelists/EL/ProjectathonTestCases/8b3b6a31-9b62-48d7-8926-997df4f91bb5'
   end
   let(:list) { Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read }
+  let(:host) { 'query.cs.acc.oots.tech.ec.europa.eu' }
+  let(:public_address) { '93.184.216.34' }
+  let(:pinned) { [] }
 
-  before { stub_request(:get, address).to_return(body: list, headers: { 'Content-Type' => 'text/plain;charset=UTF-8' }) }
+  before do
+    allow(PublicHost).to receive(:addresses).with(host).and_return([public_address])
+    allow(Net::HTTP).to receive(:new).and_wrap_original { |original, *args| original.call(*args).tap { pinned << it } }
+    stub_request(:get, address).to_return(body: list, headers: { 'Content-Type' => 'text/plain;charset=UTF-8' })
+  end
 
   it 'offers each code under its name-Value, the list carrying no name in the language asked' do
     values = client.values(address, language: 'EN')
@@ -54,6 +61,82 @@ RSpec.describe ClassificationValuesClient do
     it 'follows no address that is not https' do
       expect(client.values(address.sub('https', 'http'), language: 'EN')).to be_nil
       expect(a_request(:get, /codelists/)).not_to have_been_made
+    end
+  end
+
+  describe 'the host of the address' do
+    it 'reads the list at the address verified, the name resolved once' do
+      expect(client.values(address, language: 'EN').size).to eq(8)
+      expect(PublicHost).to have_received(:addresses).with(host).once
+      expect(pinned.map(&:ipaddr)).to eq([public_address])
+    end
+
+    it 'tries the next address where the first refuses the connection' do
+      allow(PublicHost).to receive(:addresses).with(host).and_return([public_address, '8.8.8.8'])
+      stub_request(:get, address).to_raise(Faraday::ConnectionFailed.new('refused')).then
+        .to_return(body: list)
+
+      expect(client.values(address, language: 'EN').size).to eq(8)
+      expect(pinned.map(&:ipaddr)).to eq([public_address, '8.8.8.8'])
+    end
+
+    %w[10.0.0.5 127.0.0.1 169.254.169.254].each do |internal|
+      it "reads nothing from a host resolved on #{internal}" do
+        allow(PublicHost).to receive(:addresses).with(host).and_return([internal])
+
+        expect(client.values(address, language: 'EN')).to be_nil
+        expect(a_request(:get, /codelists/)).not_to have_been_made
+      end
+    end
+
+    it 'reads nothing from a literal internal address' do
+      allow(PublicHost).to receive(:addresses).and_call_original
+
+      expect(client.values('https://[::1]/codelists/EL/list', language: 'EN')).to be_nil
+      expect(a_request(:get, /codelists/)).not_to have_been_made
+    end
+
+    # One internal address among them is enough: a connection could reach it.
+    it 'reads nothing from a host resolved on a public and an internal address' do
+      allow(PublicHost).to receive(:addresses).with(host).and_return([public_address, '192.168.1.10'])
+
+      expect(client.values(address, language: 'EN')).to be_nil
+      expect(a_request(:get, /codelists/)).not_to have_been_made
+    end
+
+    it 'says in the log which address and which host it refused' do
+      allow(PublicHost).to receive(:addresses).with(host).and_return(['10.0.0.5'])
+      allow(Rails.logger).to receive(:warn)
+
+      client.values(address, language: 'EN')
+
+      expect(Rails.logger).to have_received(:warn).with(a_string_including(address, host, 'interne'))
+    end
+
+    it 'gives its reason in the language of the log, whatever language the reader chose' do
+      allow(PublicHost).to receive(:addresses).with(host).and_return(['10.0.0.5'])
+      allow(Rails.logger).to receive(:warn)
+
+      I18n.with_locale(:en) { client.values(address, language: 'EN') }
+
+      expect(Rails.logger).to have_received(:warn).with(a_string_including("#{host}, est interne"))
+    end
+  end
+
+  describe 'the size of the list' do
+    # A list that would read, but for its size.
+    before { stub_request(:get, address).to_return(body: list.ljust(described_class::MAX_LIST_SIZE + 1)) }
+
+    it 'abandons a body above the ceiling' do
+      expect(client.values(address, language: 'EN')).to be_nil
+    end
+
+    it 'says the ceiling in the log' do
+      allow(Rails.logger).to receive(:warn)
+
+      client.values(address, language: 'EN')
+
+      expect(Rails.logger).to have_received(:warn).with(a_string_including(address, '25000000'))
     end
   end
 end
