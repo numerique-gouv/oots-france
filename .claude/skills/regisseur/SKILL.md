@@ -34,7 +34,7 @@ Un tir, un rapport d'agent ou un message de l'utilisateur te réveille ; lance l
 | --- | --- |
 | `lancer N` | L'orchestrateur choisit (§ 1 et § 2) et plafonne par la machine (§ 3) ; tu lances au plus N agents — sans N quand le payload n'a pas de fenêtre de cinq heures, la machine seule plafonne —, relances d'un `PLANIFIÉ` ou d'un `INTERROMPU` et `spec-nerd` compris, les plus proches de la fusion d'abord |
 | `retenir` | Rien ne part, pas même une relance ; ce qui tourne continue |
-| `ARRÊT` | Trois revues manquées d'affilée : rien ne part, ni ouvrier, ni relance, ni `spec-nerd`. Ce qui est en vol finit son étape ; une PR verte qui ne change aucun écran se fusionne encore, avec ses gestes d'après-merge — c'est finir, pas avancer. Le prochain message de l'utilisateur lève l'arrêt, sans geste de ta part |
+| `ARRÊT` | Trois revues manquées d'affilée : rien ne part, ni ouvrier, ni relance, ni `spec-nerd`. Ce qui est en vol finit son étape ; une PR verte qui ne change aucun écran se fusionne encore, avec ses gestes d'après-merge — c'est finir, pas avancer. Le prochain message de l'utilisateur, ou son prochain commentaire sur l'artefact de revue, lève l'arrêt, sans geste de ta part |
 
 Les lignes qui précèdent se traitent avant : `réveil à (re)créer` (§ 1), `revue à publier` ([`revues.md`](revues.md)), `réveil utile à`. Puis ce que l'orchestrateur fait à chaque reprise — les verdicts arrivés, un ouvrier silencieux (`orchestrateur` § 5) —, et **termine le tour** : ton contexte grandit à chaque réveil, et la nuit en compte une trentaine. Lis par le script et par `jq`, jamais en vrac.
 
@@ -48,7 +48,7 @@ Trois revues par jour, à 10 h, 14 h et 19 h, publiées par toi en artefact ; en
 
 ## L'état sur disque
 
-`.claude/regisseur/`, dans l'atelier du checkout principal, git-ignoré : `etat.json`, que seul `reveil.py` écrit (en service ou non, le cron et sa date, la dernière revue publiée, le `slug` de l'artefact), et `file.md`, que tu écris. Le compte des revues manquées ne s'y garde pas : le script le recalcule à chaque appel, depuis le dernier message que l'utilisateur a tapé dans une session de ce dépôt (`origin.kind` à `human` dans les transcripts), si bien qu'une compaction ou une reprise ne perd rien.
+`.claude/regisseur/`, dans l'atelier du checkout principal, git-ignoré : `etat.json`, que seul `reveil.py` écrit (en service ou non, le cron et sa date, la dernière revue publiée, le `slug` de l'artefact), et `file.md`, que tu écris. Le compte des revues manquées ne s'y garde pas : le script le recalcule à chaque appel, depuis le dernier message que l'utilisateur a tapé dans une session de ce dépôt (`origin.kind` à `human` dans les transcripts), ou le dernier commentaire qu'il a envoyé à Claude sur l'artefact de revue (une notification `artifact-auto-react` qui porte le `slug` d'`etat.json`) : il répond aux revues par là aussi (l'utilisateur, le 2026-12-17), si bien qu'une compaction ou une reprise ne perd rien.
 
 ## Garde-fous
 

@@ -2,7 +2,7 @@
 """What the orchestrator decides at each wake-up of the regisseur, measured rather than remembered.
 
 Reads the five-hour window through prevision.py (mesurer-les-jetons, the one forecasting method),
-the week from the status line's payload, the user's last message from the session transcripts,
+the week from the status line's payload, the user's last message or review comment from the session transcripts,
 and the regisseur's state on disk. Prints a few lines ending with one `décision`. Owner: regisseur/SKILL.md.
 """
 import argparse
@@ -51,26 +51,39 @@ def text_of(content):
     return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
 
 
-def last_human_message(now):
-    """Newest message a person typed in any main session of this repository (subagents excluded)."""
+def last_human_message(now, review_slug=None):
+    """Newest sign that the user saw a review, in any main session of this repository (subagents excluded): a message
+    they typed, or a comment they sent to Claude on the review artifact."""
     latest = None
     for f in transcripts_dir().glob("*.jsonl"):
         if f.stat().st_mtime < now - 4 * 86400:
             continue
         for line in f.open(errors="replace"):
-            if '"human"' not in line:
+            if '"human"' not in line and not (review_slug and review_slug in line):
                 continue
             try:
                 e = json.loads(line)
             except ValueError:
                 continue
-            if e.get("type") != "user" or (e.get("origin") or {}).get("kind") != "human":
+            if e.get("type") != "user":
                 continue
-            if text_of(e["message"].get("content", "")).lstrip().startswith(WAKE_TEXT):
+            text = text_of(e["message"].get("content", ""))
+            if not (is_typed(e, text) or is_review_comment(e, text, review_slug)):
                 continue
             t = dt.datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).timestamp()
             latest = t if latest is None or t > latest else latest
     return latest
+
+
+def is_typed(e, text):
+    return (e.get("origin") or {}).get("kind") == "human" and not text.lstrip().startswith(WAKE_TEXT)
+
+
+def is_review_comment(e, text, review_slug):
+    # A comment sent to Claude on an artifact reaches the session as a task notification, not as a human turn
+    # (2026-12-17, 13:38-13:43): <task-type>artifact-auto-react</task-type>, the artifact's slug in its body.
+    return bool(review_slug) and (e.get("origin") or {}).get("kind") == "task-notification" \
+        and "<task-type>artifact-auto-react</task-type>" in text and f'slug "{review_slug}"' in text
 
 
 def slots(start, end):
@@ -157,11 +170,11 @@ def main():
     if not state.get("actif"):
         print("service  rendu : seul le budget suit ; `reveil.py --demarrer` le reprend (regisseur § 1)")
     else:
-        human = last_human_message(now) or state.get("demarree", now)
+        human = last_human_message(now, state.get("artefact")) or state.get("demarree", now)
         missed = max(len(list(slots(human, now))) - 1, 0)
         seen = list(slots(human - 2 * 86400, human))
         since = seen[-1] if seen else human
-        print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message de l'utilisateur {hhmm(human)} ; prochaine {hhmm(upcoming)}")
+        print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message ou commentaire de l'utilisateur {hhmm(human)} ; prochaine {hhmm(upcoming)}")
         if state.get("reveil_unique", 0) > now:
             print(f"réveil   unique à {hhmm(state['reveil_unique'])}, qui recrée le récurrent : rien à faire d'ici là (regisseur § 2)")
         elif not state.get("cron") or now - state.get("cron_cree", 0) > CRON_RENEW_AFTER_S:
