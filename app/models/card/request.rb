@@ -33,14 +33,6 @@ module Card
 
     scope :forgettable, ->(now = Time.current) { where(created_at: ...(now - KEPT_FOR)) }
 
-    # A request whose preview link leads to `location`: the address as the
-    # space issued it, or followed by the way back the 1.2 line appends to it
-    # for a `GET` (`PreviewLink`).
-    def self.previewed_at(location)
-      where('preview_address = :location OR preview_address LIKE :prefix',
-        location:, prefix: "#{sanitize_sql_like(location)}?%")
-    end
-
     # The user back by the return address of this exchange. The first return
     # only: a reload of the page it lands on is the same return.
     def self.returned!(exchange_id)
