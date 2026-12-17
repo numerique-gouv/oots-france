@@ -155,26 +155,14 @@ bundle exec rspec spec/builders/evidence_request_builder_spec.rb   # a single fi
 
 Running the suite outside Docker needs a reachable database. `docker compose up -d postgres` publishes one on `PORT_POSTGRES`, which `.env.template` sets to 5433, and `DATABASE_HOST=localhost DATABASE_PORT=5433` points the suite at it.
 
-CI (GitHub Actions) runs:
-
-- `tests.yml`, three jobs side by side: every migration replayed on an empty database with RuboCop and `i18n-tasks`, RSpec, Cucumber;
-- CodeQL;
-- `e2e.yml`, the end-to-end suite;
-- `schematron.yml`, the Schematron validation;
-- `kit-node.yml`, the unit tests of the Node kit `kits/node/`, on Node alone; its two example servers are played against the stack by `e2e.yml`;
-- `security.yml`, the security checks: Brakeman, bundler-audit and the importmap audit, each under its own check; `make security` runs the same three commands in turn.
+CI (GitHub Actions, `.github/workflows/`) runs what `make test`, `make e2e`, `make schematron` and `make security` run locally — `tests.yml` adds Cucumber, `i18n-tasks` and every migration replayed on an empty database —, plus CodeQL and the unit tests of the Node kit (`kit-node.yml`).
 
 The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception: Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
 
 > [!IMPORTANT]
-> **Ruby 4.0.10 is required**, and pinned in nine places that must stay in step: `.ruby-version`, `ruby '4.0.10'` in the `Gemfile`, `FROM ruby:4.0.10-slim` in the `Dockerfile`, and the `ruby-version` of every job that runs Ruby — the three of `tests.yml`, then `e2e.yml`, `schematron.yml` and `security.yml`. `grep -rn '4\.0\.10' --exclude-dir=vendor --exclude-dir=.worktrees` finds the lot, along with what follows them: `Gemfile.lock` and the mentions of the image in `docs/securite_transport.md` and `config/initializers/tls_profile.rb`.
+> **Ruby 4.0.10 is required**, pinned to the exact patch in `.ruby-version`, the `Gemfile`, the `Dockerfile` and every workflow job that runs Ruby, which must stay in step: `grep -rn '4\.0\.10' --exclude-dir=vendor --exclude-dir=.worktrees` finds them all. A floating `FROM ruby:4.0` would let a cached image drift behind CI. After a bump, run `docker compose build --pull web`.
 
-> [!WARNING]
-> The `Dockerfile` pins an exact patch on purpose. A floating `FROM ruby:4.0` lets a stale cached image drift far behind CI — the failure mode is a local `make e2e` dying on a Ruby the workflow never exercises. After any bump here, run `docker compose build --pull web`.
-
-`features/` holds the **end-to-end scenarios**, which need a live gateway and are therefore excluded from the default Cucumber profile. `make e2e` runs them with the `bout_en_bout` profile, inside the `web` container. Run them after touching the ebMS payloads or the Domibus plumbing, which the unit suite mocks away entirely.
-
-`scripts/validate_schematron.sh` confronts the messages the code produces to the Schematron rules published with the TDD — the only automated check on OOTS conformance, since the unit suite only asserts that slots are present. It needs no gateway, so `schematron.yml` runs it on a bare runner. Run it after changing anything under `app/templates/` or `app/builders/`; the owning documentation is [README](README.md#validation-des-messages-contre-les-règles-des-tdd).
+The end-to-end scenarios of `features/` need a live gateway and stay out of the default Cucumber profile; `make e2e` runs them. `make schematron`, the only automated check on OOTS conformance, is to run after changing anything under `app/templates/` or `app/builders/` ([README](README.md#validation-des-messages-contre-les-règles-des-tdd)).
 
 ## Architecture rules
 
