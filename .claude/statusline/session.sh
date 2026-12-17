@@ -67,9 +67,9 @@ remise() {
   SECONDES=$(( $1 - $(date +%s) ))
   MINUTES=$(( (SECONDES + 59) / 60 ))
   if [ "$SECONDES" -le 0 ]; then :
-  elif [ "$MINUTES" -lt 60 ]; then printf ', resets in %s min' "$MINUTES"
-  elif [ "$MINUTES" -lt 1440 ]; then printf ', resets in %sh %smin' $(( MINUTES / 60 )) $(( MINUTES % 60 ))
-  else printf ', resets in %sd %sh' $(( MINUTES / 1440 )) $(( MINUTES % 1440 / 60 ))
+  elif [ "$MINUTES" -lt 60 ]; then printf ', %s min left' "$MINUTES"
+  elif [ "$MINUTES" -lt 1440 ]; then printf ', %sh %smin left' $(( MINUTES / 60 )) $(( MINUTES % 60 ))
+  else printf ', %sd %sh left' $(( MINUTES / 1440 )) $(( MINUTES % 1440 / 60 ))
   fi
 }
 
@@ -77,7 +77,7 @@ credit() {
   CREDIT=$(( 100 - $1 ))
   TEINTE=$(teinte "$CREDIT")
   [ -n "$TEINTE" ] && NEUTRE=$(printf '\033[0m') || NEUTRE=''
-  printf '%s%s%% %s left%s%s' "$TEINTE" "$CREDIT" "$2" "$(remise "$3")" "$NEUTRE"
+  printf '%s%s%%%s%s%s' "$TEINTE" "$CREDIT" "${2:+ $2}" "$(remise "$3")" "$NEUTRE"
 }
 
 # The five-hour window cuts every agent mid-turn when it runs dry, so the line
@@ -95,7 +95,7 @@ a_sec() {
   printf '\033[31m, dry at %s\033[0m' "$(date -d "@$A_SEC" +%H:%M 2>/dev/null || date -r "$A_SEC" +%H:%M)"
 }
 
-[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" 5h "$FENETRE_REMISE_A")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
+[ -n "$FENETRE" ] && LIGNE1="$LIGNE1 · $(credit "$FENETRE" '' "$FENETRE_REMISE_A")$(a_sec "$FENETRE" "$FENETRE_REMISE_A")"
 [ -n "$SEMAINE" ] && LIGNE1="$LIGNE1 · $(credit "$SEMAINE" week "$REMISE_A")"
 
 # Les indices ferment la ligne, en gris : ils sont toujours vrais, donc ne
