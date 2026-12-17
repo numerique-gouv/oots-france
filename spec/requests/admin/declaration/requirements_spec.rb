@@ -153,7 +153,19 @@ RSpec.describe 'Admin::Declaration::Requirements' do
       expect(response).to have_http_status(:ok)
       expect(response.headers['Deferred-Fragment']).to eq('1')
       expect(cards.size).to eq(53)
-      expect(response.parsed_body.css('#decompte-exigences-declarees').text).to include('53 résultats')
+      expect(response.parsed_body.css('#decompte-exigences-declarees').text)
+        .to include('53 résultats, dont 2 avec un justificatif français renseigné')
+    end
+
+    # The browser recounts both as the search and the list narrow: it is handed
+    # the forms of the part, and the filter key that names what it counts.
+    it 'hands the browser the forms of the requirements with French evidence' do
+      get admin_declaration_requirements_path(listing: 1)
+
+      tally = response.parsed_body.at_css('#decompte-exigences-declarees')
+      expect(tally['data-tally-part-filter']).to eq('declared')
+      expect(JSON.parse(tally['data-tally-part'])['other']).to eq('COUNT avec un justificatif français renseigné')
+      expect(JSON.parse(tally['data-tally'])['other']).to eq('COUNT résultats, dont PART')
     end
 
     # The Evidence Broker carries a format only for a type with an OOTS data
