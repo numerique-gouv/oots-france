@@ -25,7 +25,7 @@ WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a mes
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "mesurer-les-jetons"))
-from prevision import PLAFOND_PCT  # noqa: E402  the ceiling above which nothing is launched, owned by prevision.py
+from prevision import CIBLE_PCT, PLAFOND_PCT  # noqa: E402  the target at the reset and the launch ceiling, owned by prevision.py
 PAYLOAD = pathlib.Path(os.environ.get("STATUSLINE_PAYLOAD", pathlib.Path.home() / ".claude/.statusline-derniere-entree.json"))
 
 
@@ -112,10 +112,11 @@ def forecast(args=()):
                          capture_output=True, text=True).stdout
     verdict = next((l for l in out.splitlines() if l.startswith(("verdict", "fenêtre fermée", "trop tôt", "!"))), "verdict  illisible")
     launch = next((l for l in out.splitlines() if l.startswith("lancer")), None)
+    spent = next((l for l in out.splitlines() if l.startswith("fenêtre  ")), None)
     n = 0
     if launch and (m := re.match(r"lancer\s+(\d+)", launch)):
         n = int(m.group(1))
-    return out.splitlines(), verdict, launch, n
+    return spent, verdict, launch, n
 
 
 def main():
@@ -201,7 +202,9 @@ def main():
         window = {"used_percentage": 0, "resets_at": now + 5 * 3600}
         replay = (["--a", iso(now)] if os.environ.get("REGISSEUR_MAINTENANT") else []) + ["--pourcent", "0", "--remise", iso(window["resets_at"])]
     if window:
-        lines, verdict, launch, n = forecast(replay)
+        spent, verdict, launch, n = forecast(replay)
+        if spent:
+            print(spent)
         print(verdict)
         if launch:
             print(launch)
@@ -227,7 +230,7 @@ def main():
     elif n > 0:
         print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3)")
     else:
-        print("décision retenir : la fenêtre ne tient pas un agent de plus jusqu'à sa remise")
+        print(f"décision retenir : un agent de plus finirait la fenêtre au-delà de {CIBLE_PCT} %")
 
 
 if __name__ == "__main__":

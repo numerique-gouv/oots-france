@@ -2,7 +2,7 @@
 """La fenêtre de cinq heures tiendra-t-elle jusqu'à sa remise, et combien d'agents peut-on lancer avant de la vider ?
 
 Lit le payload que la statusline dépose (`rate_limits.five_hour`) et les transcripts de tout le compte depuis l'ouverture
-de la fenêtre. Rend le reste, le rythme pondéré vers l'heure présente de la session principale et des agents encore vivants, l'heure où la fenêtre sera vide à ce rythme, et ce que la marge permet de lancer.
+de la fenêtre. Rend le reste, le rythme pondéré vers l'heure présente de la session principale et des agents encore vivants, l'heure où la fenêtre sera vide à ce rythme, et combien d'agents lancer pour la finir près de CIBLE_PCT.
 
     python3 prevision.py                       # maintenant
     python3 prevision.py --taille 16           # taille de la fenêtre en M, quand il est trop tôt pour l'étalonner
@@ -32,6 +32,12 @@ MESURABLE_S = 5 * 60
 COUT_REPLI_MH = 1.91
 # Au-delà, rien ne part, quoi que dise la marge : ce qui tourne finit la fenêtre.
 PLAFOND_PCT = 85
+# Ce que `lancer` vise à la remise. Les dix points au-dessus couvrent l'écart d'un agent cher : rejouée sur 150 fenêtres
+# (2026-11-16 au 2026-12-17), la règle finit à 84 % en moyenne et en coupe 0,4 % (audit 2026-12-17-harnais-fenetre-90).
+CIBLE_PCT = 90
+# Ce qu'un agent lancé dépense dans les cinq heures qui suivent, relecteurs compris : le troisième quartile de 156
+# lancements d'ouvrier du même mois. Il finit : compté à son rythme jusqu'à la remise, il valait cinq à dix fois plus.
+COUT_LANCEMENT_M = 1.3
 # Sous 5 % la taille ne s'étalonne pas : celle de orchestrateur/couts.md, relevée le 2026-12-08.
 TAILLE_REPLI_M = 16
 PAYLOAD = os.path.expanduser("~/.claude/.statusline-derniere-entree.json")
@@ -174,8 +180,6 @@ def main():
     else:
         print(f"verdict  À SEC vers {heure(a_sec)}, {duree(remise - a_sec)} avant la remise")
 
-    tenable_mh = (100 - pct) / 100 * taille / (reste_s / 3600)
-    courant_mh = pondere_mh
     par_agent, ne = {}, {}
     for t, n, r in recents:
         if r[1] != "session" and vivant(r):
@@ -184,18 +188,22 @@ def main():
     couts = {r: n / 1e6 * 3600 / (maintenant - ne[r]) for r, n in par_agent.items() if maintenant - ne[r] >= MESURABLE_S}
     if couts:
         unitaire = sum(couts.values()) / len(couts)
-        cout = f"un agent vivant coûte ici {unitaire:.1f} M/h en moyenne"
+        cout = f"un agent vivant coûte ici {unitaire:.1f} M/h"
     else:
         unitaire = COUT_REPLI_MH
         cout = f"aucun agent vivant depuis {MESURABLE_S // 60} min pour le mesurer, {unitaire} M/h, la médiane d'un ouvrier en revue"
-    marge = tenable_mh - courant_mh
-    print(f"marge    {marge:+.1f} M/h — tenable {tenable_mh:.1f}, dépensé {courant_mh:.1f} ; {cout}")
+    # Un agent lancé ne compte que ce qu'il dépensera avant la remise, une demi-heure au moins : prolongé jusqu'à elle à
+    # 1,9 à 3 M/h, il a fait retenir quatre réveils de la fenêtre du 2026-12-17 14:10, qui a fini vers 88 %.
+    prevu = pct + rythme * reste_s / 60
+    lancement = min(COUT_LANCEMENT_M, unitaire * max(reste_s, RECENT_S) / 3600)
+    marge = (CIBLE_PCT - prevu) / 100 * taille
+    print(f"marge    {marge:+.1f} M avant {CIBLE_PCT} % à la remise ; un agent lancé y dépensera {lancement:.1f} M ; {cout}")
     if pct >= PLAFOND_PCT:
         print(f"lancer   aucun : {pct:.0f} % dépensés, au plafond de {PLAFOND_PCT} % ; ce qui tourne finit la fenêtre")
     elif marge >= 0:
-        print(f"lancer   {math.floor(marge / unitaire)} agent(s) de plus tient jusqu'à la remise")
+        print(f"lancer   {math.floor(marge / lancement)} agent(s) de plus, pour finir sous {CIBLE_PCT} % à la remise")
     else:
-        print(f"lancer   aucun ; {math.ceil(-marge / unitaire)} agent(s) en trop pour tenir jusqu'à la remise")
+        print(f"lancer   aucun ; à ce rythme la fenêtre finit vers {prevu:.0f} %, au-delà de {CIBLE_PCT} %")
     for r in sorted(par_agent, key=lambda r: -couts.get(r, 0))[:6]:
         print(f"  {f'{couts[r]:5.1f} M/h' if r in couts else 'trop jeune'}  {r[1]} — {r[2]}")
 
