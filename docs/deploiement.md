@@ -170,7 +170,7 @@ $ docker compose up -d web worker fake-france-connect
 
 Ce sont les trois services de `make up`, mais lancés en arrière-plan ; `make up` les garde au premier plan, ce qui convient à un poste de développement. Les bases et la passerelle démarrent par dépendance ; `make logs` suit `web` et `worker`, `make down` arrête tout en gardant les volumes.
 
-Seul `nginx` est déclaré `restart: unless-stopped` dans `docker-compose.yml` : après un redémarrage de la machine, le reste ne redémarre pas seul. Ajoutez ce réglage aux cinq autres services dans `docker-compose.override.yml`, que Compose charge automatiquement. Avec le démon activé par `systemctl enable`, la pile redémarre alors avec la machine :
+Seul `nginx` est déclaré `restart: unless-stopped` dans `docker-compose.yml` : après un redémarrage de la machine, le reste ne redémarre pas seul. Ajoutez ce réglage aux six autres services dans `docker-compose.override.yml`, que Compose charge automatiquement. Avec le démon activé par `systemctl enable`, la pile redémarre alors avec la machine :
 
 ```yaml
 services:
