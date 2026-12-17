@@ -6,15 +6,15 @@ module Admin
     # everything France publishes with this one change (chapter 3.6.3 §3.1).
     #
     # The list and the forms read one answer, the requirements query of the
-    # Evidence Broker, through the cache — past it with `relue`, where the end
-    # of a submission sends the administrator.
+    # Evidence Broker.
     class ProceduresController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
       include PublishesRevision
+      include ReadsFrenchDeclaration
 
       before_action :require_named_administrator, except: :index
 
-      helper_method :editable?, :submission_status, :code_options, :offered_requirements, :procedure, :named_code
+      helper_method :code_options, :offered_requirements, :procedure, :named_code
 
       def index
         @declared = declared
@@ -44,18 +44,7 @@ module Admin
 
       private
 
-      def country = ::Declaration::COUNTRY
-
       def origin = LcmSubmission::PROCEDURE
-
-      def editable? = named_administrator?
-
-      def submission_status = @submission_status ||= LcmSubmissionStatus.latest
-
-      def evidence_broker
-        @evidence_broker ||= EvidenceBrokerClient.new(query: CommonServicesQuery.new(CommonServicesInstance::EVIDENCE_BROKER,
-          fresh: params[:relue].present?))
-      end
 
       def french = @french ||= scope_to_country(country)
 
