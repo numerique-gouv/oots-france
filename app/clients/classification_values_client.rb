@@ -62,11 +62,11 @@ class ClassificationValuesClient
 
   def read(address)
     deadline = monotonic + CommonServicesQuery::TIMEOUT
-    addresses = PublicHost.new.verified_addresses(address, refusal: 'clients.classification_values.internal_host')
-    PublicHost.first_answering(addresses) do |verified|
+    PublicHost.new.connect(address, refusal: 'clients.classification_values.internal_host',
+      timeout: CommonServicesQuery::TIMEOUT, middleware: ->(builder) { builder.response :raise_error }) do |connection|
       ensure_within(deadline)
       received = +''
-      connection(verified).get(address) { |request| request.options.on_data = receiver(received, deadline) }
+      connection.get(address) { |request| request.options.on_data = receiver(received, deadline) }
       received
     end
   end
@@ -102,14 +102,5 @@ class ClassificationValuesClient
     Rails.logger.warn(LogLine.t('clients.classification_values.unreadable', address:, reason:))
 
     nil
-  end
-
-  def connection(verified)
-    Faraday.new do |builder|
-      builder.response :raise_error
-      builder.options.timeout = CommonServicesQuery::TIMEOUT
-      builder.options.open_timeout = CommonServicesQuery::TIMEOUT
-      builder.adapter(:net_http) { |http| http.ipaddr = verified }
-    end
   end
 end
