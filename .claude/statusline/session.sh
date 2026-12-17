@@ -146,30 +146,4 @@ a_sec() {
 
 printf '%s\n' "$LIGNE1"
 
-# --- seconde ligne, s'il y a lieu : les ouvriers rendus ou endormis ---
-[ -n "$TRANSCRIPT" ] || exit 0
-
-RENDUS=""
-ENDORMIS=""
-UN_ACTIF=""
-TAB=$(printf '\t')
-
-while IFS="$TAB" read -r TICKET ETAT LIBELLE ETAPE DEPUIS_S AGENT ACTIVITE; do
-  case "$ETAT" in
-    rendu)   RENDUS="$RENDUS  ⚒ $TICKET ($LIBELLE)" ;;
-    # Celui qui vient d'agir est affiché par le panneau d'agents : ne pas le
-    # redoubler ici. Et tant qu'un seul travaille, le panneau ne masque aucune
-    # ligne — c'est sa règle, il n'escamote qu'une fois *tout* endormi. Les
-    # endormis ne servent donc qu'au cas où plus rien n'est affiché en dessous.
-    actif)   UN_ACTIF=1 ;;
-    endormi) ENDORMIS="$ENDORMIS  ⚒ $TICKET (asleep $(( DEPUIS_S / 60 )) min)" ;;
-  esac
-done <<FIN
-$("$(dirname "$0")/ouvriers.sh" "$TRANSCRIPT" "${RACINE:-.}")
-FIN
-
-[ -n "$UN_ACTIF" ] && ENDORMIS=""
-OUVRIERS="$RENDUS$ENDORMIS"
-[ -n "$OUVRIERS" ] && printf '%s\n' "$(printf '%s' "$OUVRIERS" | sed 's/^  //')"
-
 exit 0
