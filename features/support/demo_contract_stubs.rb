@@ -4,7 +4,7 @@ require Rails.root.join('spec/support/demo_contract_stubs')
 # calls — the request and the state of the exchange. `spec/rails_helper.rb` does
 # the same for RSpec, which does not load this directory.
 #
-# The demonstration calls itself over HTTP, so the contract is doubled at that
-# boundary rather than at `Demo::EvidenceRequestClient`: what these scenarios
-# are about is that the procedure goes through the contract at all.
+# Doubled at the address of the contract, which `StubbedContract` reads, rather
+# than at `RequesterContract`: what these scenarios are about is that the
+# procedure goes through the contract at all.
 World(DemoContractStubs)

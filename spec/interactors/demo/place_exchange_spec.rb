@@ -4,11 +4,11 @@ RSpec.describe Demo::PlaceExchange do
   let(:journey_id) { SecureRandom.uuid }
   let(:requirement_uuid) { SecureRandom.uuid }
   let(:reference) { Demo::Request.reference(journey_id:, requirement_uuid:) }
-  let(:state_client) { instance_double(Demo::ExchangeStateClient) }
+  let(:requester_contract) { instance_double(RequesterContract) }
 
   def place(answer)
-    allow(state_client).to receive(:read).with('echange-1', token: 'jeton').and_return(answer)
-    described_class.call(exchange_id: 'echange-1', token: 'jeton', journey_id:, requirement_uuid:, state_client:)
+    allow(requester_contract).to receive(:read_state).with('echange-1', token: 'jeton').and_return(answer)
+    described_class.call(exchange_id: 'echange-1', token: 'jeton', journey_id:, requirement_uuid:, requester_contract:)
   end
 
   def state(status, payload = {}) = Demo::ContractAnswer.new(status:, payload:)
@@ -27,7 +27,7 @@ RSpec.describe Demo::PlaceExchange do
     Demo::Request.create!(exchange_id: 'echange-1', journey_id:, requirement_uuid:)
 
     expect(described_class.call(exchange_id: 'echange-1', token: 'jeton', journey_id:, requirement_uuid:,
-      state_client:).placed).to be(true)
+      requester_contract:).placed).to be(true)
   end
 
   it 'takes an exchange the contract does not know for one that is not the card’s' do

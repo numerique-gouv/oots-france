@@ -22,7 +22,7 @@ module Demo
     def held? = Request.exists?(exchange_id:, journey_id: context.journey_id, requirement_uuid: context.requirement_uuid)
 
     def ours?
-      state = client.read(exchange_id, token: context.token)
+      state = contract.read_state(exchange_id, token: context.token)
       return false if state.status == UNKNOWN
       raise DemoContractError, unreadable(state) unless state.readable?
 
@@ -44,6 +44,6 @@ module Demo
 
     def exchange_id = context.exchange_id
 
-    def client = context.state_client ||= ExchangeStateClient.new
+    def contract = context.requester_contract ||= RequesterContract.new
   end
 end

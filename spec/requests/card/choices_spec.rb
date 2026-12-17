@@ -88,7 +88,7 @@ RSpec.describe 'The choices made on the request card' do
   describe 'the rate of the card' do
     before do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      stub_const('CountsResolutions::LIMIT', 1)
+      stub_const('CountsCalls::LIMIT', 1)
       stub_resolution
     end
 

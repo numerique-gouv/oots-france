@@ -342,7 +342,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     before do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      stub_const('CountsResolutions::LIMIT', 2)
+      stub_const('CountsCalls::LIMIT', 2)
       2.times do
         resolve
         admitted << response.status
@@ -381,16 +381,14 @@ RSpec.describe 'GET /api/v1/resolution' do
       expect_refusal(:too_many_requests, 'too_many_requests')
     end
 
-    it 'leaves the request card uncounted, its server asking for every user at once' do
-      get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE' },
-        headers: { Card::ResolutionVoucher::HEADER => Card::ResolutionVoucher.issue }
+    it 'leaves the request card uncounted, the card counting each browser itself' do
+      answer = RequesterContract.new.resolve(procedure_code: '00', country_code: 'DE')
 
-      expect(response).to have_http_status(:ok)
+      expect(answer.status).to eq(200)
     end
 
-    it 'counts a call whose card voucher this deployment did not sign' do
-      get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE' },
-        headers: { Card::ResolutionVoucher::HEADER => 'card' }
+    it 'counts every call over HTTP, no header standing for the card' do
+      get api_resolution_path, params: { procedureCode: '00', countryCode: 'DE' }, headers: { 'Oots-Card' => 'card' }
 
       expect_refusal(:too_many_requests, 'too_many_requests')
     end
@@ -404,7 +402,7 @@ RSpec.describe 'GET /api/v1/resolution' do
 
     it 'counts again once the window has passed, however often it was called meanwhile' do
       travel(40.seconds) { resolve }
-      travel(CountsResolutions::WINDOW + 1.second) { resolve }
+      travel(CountsCalls::WINDOW + 1.second) { resolve }
 
       expect(response).to have_http_status(:ok)
     end

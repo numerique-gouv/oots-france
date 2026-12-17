@@ -1,11 +1,6 @@
-# The requester contract unreachable, as the demonstration procedure sees it.
-#
-# Faraday raises where the network fails, and that exception stops at
-# `app/clients/`: a controller rescuing it would be the one place in this
-# deployment where the presentation layer names the HTTP library. The procedure
-# is a client of a published contract, so what reaches it is what any French
-# service provider's server would see — an address that did not answer.
-#
-# Distinct from a contract that answered something unusable, which is not an
-# outage and reads on `Demo::ContractAnswer`.
+# The requester contract unreachable, as the request card and the
+# demonstration procedure see it: what any French service provider's server
+# would see of it. `RequesterContract` raises it for an exception the contract
+# raised rather than answered, and `Demo::PlaceExchange` for a state it answered
+# with a refusal the procedure has no use for.
 class DemoContractError < StandardError; end

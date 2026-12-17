@@ -16,6 +16,11 @@ module BuildsRequestCards
   # that one request asks the contract no more than that.
   FOLLOWED_AT_MOST = 10
 
+  # How long one request of the card spends reading states before it starts no
+  # other reading: opening a call token may wait twenty seconds on its
+  # requester's keys, and the browser gives up after thirty (OOTS-426 RG16).
+  READING_BUDGET = 15.seconds
+
   # The `OOTS_Country` code list, which chapter 3.2.4 §4.3 names as the source
   # of the optional parameters, without `EU`: not a state a user designates.
   OFFERED_COUNTRIES = (IdentifierScheme::OOTS_COUNTRIES - ['EU']).freeze
@@ -57,7 +62,7 @@ module BuildsRequestCards
   end
 
   def resolve(country_code, requirement_id, answers)
-    resolution_client.fetch(procedure_code: carried.procedure_code, country_code:, requirement_id:, answers:,
+    requester_contract.resolve(procedure_code: carried.procedure_code, country_code:, requirement_id:, answers:,
       specification: carried.specification, outside_procedure: carried.outside_procedure?)
   end
 
@@ -205,16 +210,26 @@ module BuildsRequestCards
   def follow(exchange_id, token, unconfirmed: nil)
     blank = Card::Request.new(exchange_id:)
     return unclaimed(exchange_id, blank) unless claims?(token, exchange_id)
+    return unanswered(exchange_id, blank, LogLine.t('controllers.builds_request_cards.out_of_time')) if out_of_time?
 
     read(exchange_id, token, blank, unconfirmed)
   rescue DemoContractError => e
-    Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unanswered', error: e.message))
-    wording = CardOutcomeWording.unanswered(request: blank, error: e.message)
-    Followed.new(exchange_id:, answer: nil, wording:, request: nil)
+    unanswered(exchange_id, blank, e.message)
+  end
+
+  def unanswered(exchange_id, blank, error)
+    Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unanswered', error:))
+    Followed.new(exchange_id:, answer: nil, wording: CardOutcomeWording.unanswered(request: blank, error:), request: nil)
+  end
+
+  # Measured from the first reading of the request, whichever pass it belongs to.
+  def out_of_time?
+    @reading_deadline ||= Time.current + READING_BUDGET
+    Time.current >= @reading_deadline
   end
 
   def read(exchange_id, token, blank, unconfirmed)
-    state = state_client.read(exchange_id, token:)
+    state = requester_contract.read_state(exchange_id, token:)
     log_unreadable(exchange_id, state) unless state.readable?
     request = (Card::Request.find_by(exchange_id:) if state.readable?)
 
@@ -264,7 +279,6 @@ module BuildsRequestCards
   def offered_country?(code) = OFFERED_COUNTRIES.include?(code)
 
   def country_names = @country_names ||= CodeListClient.new.country_names(lang: I18n.locale)
-  def resolution_client = @resolution_client ||= Card::ResolutionClient.new
 
-  def state_client = @state_client ||= Demo::ExchangeStateClient.new
+  def requester_contract = @requester_contract ||= RequesterContract.new
 end

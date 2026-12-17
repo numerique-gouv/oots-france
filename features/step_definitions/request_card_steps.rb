@@ -1,7 +1,7 @@
 # The request card played in a browser, on the fake portal: the page is served
 # on Capybara's own server under 127.0.0.1, and the card under `localhost` on
 # the same server — two origins for the browser, one application. The contract
-# the card's server calls is doubled at the HTTP boundary, on that address.
+# the card calls inside the process is doubled at its address (`StubbedContract`).
 
 def card_origin = page.server.base_url.sub('127.0.0.1', 'localhost')
 

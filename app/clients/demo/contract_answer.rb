@@ -1,18 +1,17 @@
 module Demo
-  # What the requester contract answered the demonstration procedure, read as a
-  # service provider's server would read it: a status, and whatever the body
-  # carried.
+  # What the requester contract answered the request card or the demonstration
+  # procedure, read as a service provider's server would read it: a status, and
+  # whatever the body carried.
   #
-  # The body is a hash even when the answer carried no JSON at all — a proxy in
-  # front of the contract may answer an HTML page — so that reading a field is
-  # always the same gesture. Held here rather than trusted from the caller:
-  # a class that documents an invariant its callers must keep is a class that
-  # loses it the day a second caller appears.
+  # The body is a hash even when the answer carried no JSON object, so that
+  # reading a field is always the same gesture. Held here rather than trusted
+  # from the caller: a class that documents an invariant its callers must keep
+  # is a class that loses it the day a second caller appears.
   #
-  # The three calls of the contract land here — the one that opens an exchange,
-  # the one that reads its state back, the one that confirms a preview — because
-  # all three answer the same document: the fields are those `ExchangeState`
-  # writes.
+  # The calls that open an exchange, read its state back and confirm a preview
+  # land here because all three answer the same document: the fields are those
+  # `ExchangeState` writes. The resolution lands here too, for its status and
+  # its body.
   class ContractAnswer
     ACCEPTED = 202
 
@@ -30,20 +29,18 @@ module Demo
 
     attr_reader :status, :payload
 
-    # The reading of a Faraday response, kept here and not in each client: two
-    # clients call this contract and a body that is no JSON object is the same
-    # non-answer to both.
-    def self.from(response, path:)
-      new(status: response.status, payload: parsed_hash(response, path))
+    # The reading of what the contract answered, kept here and not in each
+    # call: a body that is no JSON object is the same non-answer to all four.
+    def self.from(status:, body:, path:)
+      new(status:, payload: parsed_hash(status, body, path))
     end
 
-    def self.parsed_hash(response, path)
-      parsed = JSON.parse(response.body.to_s)
+    def self.parsed_hash(status, body, path)
+      parsed = JSON.parse(body.to_s)
 
       parsed.is_a?(Hash) ? parsed : {}
     rescue JSON::ParserError => e
-      Rails.logger.warn(LogLine.t('clients.demo.contract_answer.unreadable',
-        path:, status: response.status, error: e.message))
+      Rails.logger.warn(LogLine.t('clients.demo.contract_answer.unreadable', path:, status:, error: e.message))
 
       {}
     end
