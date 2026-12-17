@@ -27,19 +27,38 @@ class JwksFetcher
   FORCED_REFRESH_INTERVAL = 1.minute
   TIMEOUT = 10
 
+  # How long an expired set is still served while one request reads it again,
+  # above the twenty seconds a reading can last: the requests arriving at the
+  # expiry would otherwise each read it, and take every thread of the server
+  # when the keys are its own (OOTS-426 RG24).
+  RACE_CONDITION_TTL = 30.seconds
+
   def call(url, force: false, public_hosts_only: false)
     JWT::JWK::Set.new(fetch(url, force:, public_hosts_only:))
   end
 
+  # Read again whatever the cache holds, and held anew: what keeps the sets
+  # this deployment reads on itself from ever expiring (`KeySetWarmer`).
+  def refresh(url, public_hosts_only: false)
+    set = read(url, public_hosts_only)
+    Rails.cache.write(cache_key(url), set, expires_in: CACHE_DURATION, race_condition_ttl: RACE_CONDITION_TTL)
+  end
+
   private
 
-  # Parsed inside the block, so that a body that is not JSON raises before
-  # anything is cached rather than being served for five minutes.
+  def cache_key(url) = "jwks/#{url}"
+
   def fetch(url, force:, public_hosts_only:)
     force &&= claim_forced_refresh(url)
-    Rails.cache.fetch("jwks/#{url}", expires_in: CACHE_DURATION, force:) do
-      JSON.parse(PublicHost.first_answering(addresses(url, public_hosts_only)) { |address| connection(address).get(url) }.body)
+    Rails.cache.fetch(cache_key(url), expires_in: CACHE_DURATION, race_condition_ttl: RACE_CONDITION_TTL, force:) do
+      read(url, public_hosts_only)
     end
+  end
+
+  # Parsed before anything is cached, so that a body that is not JSON raises
+  # rather than being served for five minutes.
+  def read(url, public_hosts_only)
+    JSON.parse(PublicHost.first_answering(addresses(url, public_hosts_only)) { |address| connection(address).get(url) }.body)
   end
 
   def addresses(url, public_hosts_only)

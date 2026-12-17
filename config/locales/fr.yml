@@ -2210,6 +2210,13 @@ fr:
     erase_held_evidences_job:
       failed: "Effacement impossible pour le justificatif gardé %{id} : %{error}"
   lib:
+    # Écrit quand la lecture périodique des clés échoue. Rien ne s'arrête : la
+    # première requête qui a besoin des clés les relit. `what` nomme le jeu de
+    # clés, ou le requêteur dont l'inscription manque ; `round_failed` dit une
+    # relecture qui a échoué entière.
+    key_set_warmer:
+      failed: "Les clés publiques de %{what} n'ont pas pu être relues : %{error}"
+      round_failed: "La relecture des clés publiques a échoué : %{error}"
     audit_trail:
       unreadable_field: "Champ « %{field} » illisible, absent de la ligne de journal : %{error}"
       unhandled_action: "Aucun traitement pour l'action ebMS « %{action} »"

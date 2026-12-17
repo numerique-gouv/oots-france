@@ -1756,6 +1756,9 @@ en:
     erase_held_evidences_job:
       failed: "Cannot erase held evidence %{id}: %{error}"
   lib:
+    key_set_warmer:
+      failed: "The public keys of %{what} could not be read again: %{error}"
+      round_failed: "Reading the public keys again failed: %{error}"
     audit_trail:
       unreadable_field: "Field \"%{field}\" unreadable, absent from the log line: %{error}"
       unhandled_action: "No handling for the ebMS action \"%{action}\""
