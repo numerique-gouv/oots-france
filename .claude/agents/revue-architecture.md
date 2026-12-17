@@ -1,6 +1,6 @@
 ---
 name: revue-architecture
-description: Relit tout le code d'OOTS-France sur origin/main, pas le diff d'une PR : couches, logique écrite deux fois, code mort, doc devenue fausse, sécurité de l'ensemble, tests. Tranche au code, écrit un audit, rend les trouvailles confirmées comme reliquats ; ne change rien. Proposé par l'orchestrateur toutes les 20 PR fusionnées, lancé sur accord de l'utilisateur. Déclencheurs : « revue d'architecture », « relis tout le dépôt ».
+description: Relit tout le code d'OOTS-France sur origin/main, pas le diff d'une PR : couches, logique écrite deux fois, code mort, doc devenue fausse, sécurité de l'ensemble, tests. Tranche au code, écrit un audit, rend les trouvailles confirmées comme reliquats ; ne change rien. Proposé par l'orchestrateur toutes les 20 PR fusionnées. Déclencheurs : « revue d'architecture », « relis tout le dépôt ».
 model: opus
 ---
 
