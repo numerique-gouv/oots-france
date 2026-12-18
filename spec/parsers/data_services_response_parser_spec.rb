@@ -44,8 +44,8 @@ RSpec.describe DataServicesResponseParser do
   end
 
   # Refused at construction and not when `providers` is first asked for: it is
-  # on the strength of having built one of these that a caller caches the body
-  # it was built from.
+  # on the strength of having built one of these that a caller caches what it
+  # read.
   it 'refuses an access service the directory published without a scheme' do
     stripped = body.sub(/schemeID="[^"]*"/, '')
 

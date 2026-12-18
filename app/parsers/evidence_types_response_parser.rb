@@ -19,14 +19,8 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
   # The requirement the answer is about, which chapter 3.2.4 §4.3.1 has it carry
   # whole — identifier, names, descriptions — around its evidence type lists:
   # what a request naming a requirement it already knows writes into its
-  # `Requirements` slot, with no first query to read it from. Read on demand,
-  # the readers of the lists having no use for it.
-  def requirement
-    return @requirement if defined?(@requirement)
-
-    declared = records(REQUIREMENT).first
-    @requirement = declared && build_requirement(declared)
-  end
+  # `Requirements` slot, with no first query to read it from.
+  attr_reader :requirement
 
   private
 
@@ -34,7 +28,10 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
   # are all empty is still rejected as unreadable — unless one of them says its
   # emptiness is deliberate.
   def read
-    @lists = records(REQUIREMENT).flat_map do |declared|
+    requirements = records(REQUIREMENT)
+    first = requirements.first
+    @requirement = first && build_requirement(first)
+    @lists = requirements.flat_map do |declared|
       all(declared, './sdg:EvidenceTypeList').map { |found| build_list(found) }
     end
 
