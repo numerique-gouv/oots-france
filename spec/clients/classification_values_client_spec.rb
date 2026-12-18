@@ -350,7 +350,7 @@ RSpec.describe ClassificationValuesClient do
         client.values(address, scheme:, language: 'EN')
 
         expect(Rails.logger).to have_received(:warn).once
-          .with(a_string_including(address, '404', "lue à la place au Semantic Repository (#{repository})"))
+          .with(a_string_including(address, '404', "lue à la place dans le Semantic Repository (#{repository})"))
       end
 
       it 'names the address of the Semantic Repository that failed' do
@@ -365,7 +365,7 @@ RSpec.describe ClassificationValuesClient do
         client.values(address, scheme: 'https://exemple.test/codelists/EL/Liste', language: 'EN')
 
         expect(Rails.logger).to have_received(:warn).once
-          .with(a_string_including(address, '404', 'illisible aussi au Semantic Repository', "n'est pas une liste du Semantic Repository"))
+          .with(a_string_including(address, '404', 'illisible aussi dans le Semantic Repository', "n'est pas une liste du Semantic Repository"))
       end
     end
   end

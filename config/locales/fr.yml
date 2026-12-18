@@ -1941,8 +1941,8 @@ fr:
       at: "%{address} : %{reason}"
       not_repository: le schemeID n'est pas une liste du Semantic Repository des annuaires lus
       too_many_redirections: "plus de %{limit} redirections : la lecture est abandonnée"
-      read_from_repository: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; lue à la place au Semantic Repository (%{repository})"
-      unreadable_everywhere: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; illisible aussi au Semantic Repository (%{repository}) : %{repository_reason}"
+      read_from_repository: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; lue à la place dans le Semantic Repository (%{repository})"
+      unreadable_everywhere: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; illisible aussi dans le Semantic Repository (%{repository}) : %{repository_reason}"
     common_services_signature:
       invalid: Signature invalide sur la réponse de l'annuaire.
       digest_mismatch: L'empreinte annoncée ne couvre pas la réponse de l'annuaire.
