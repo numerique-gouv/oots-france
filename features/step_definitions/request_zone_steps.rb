@@ -575,13 +575,50 @@ end
 # added by the button of its row. Only the added card is marked: the page and
 # the cards already there keep the marks they had, which a reload would lose.
 Quand("l'usager ajoute la carte {string}") do |name|
-  open_addition
-  search_requirement(name)
-  find("#exigences-a-ajouter button[aria-label=\"#{I18n.t('admin.demo.documents.addable_requirement.action', name:)}\"]").click
+  add_card(name)
+end
 
-  expect(page).to have_css("#{added_card_selector(name)} iframe")
-  await_cards
-  within_added_card(name) { mark_the_zone }
+# Added in a second window of the same browser, which shares the session and
+# so the journey, while the first one keeps the page it showed.
+Étantdonné('la carte {string} ajoutée depuis un autre onglet') do |name|
+  address = current_url
+  other = open_new_window
+  within_window(other) do
+    visit address
+    await_cards
+    add_card(name)
+  end
+  other.close
+end
+
+# Clicked and left at that: what the click leads to is the next step's to say.
+Quand("l'usager clique sur « Ajouter » dans la ligne {string}") do |name|
+  add_button(name).click
+end
+
+Alors('la page des justificatifs a été rechargée') do
+  wait_until('La page des justificatifs n\'a pas été rechargée.') { reloaded? }
+end
+
+Alors('la page affiche une seule carte {string}') do |name|
+  expect(page).to have_css(added_card_selector(name), count: 1)
+end
+
+Alors("l'adresse de la page contient l'ancre de l'exigence {string}") do |name|
+  expect(page.evaluate_script('window.location.hash')).to eq(added_card_selector(name))
+end
+
+Alors("aucune ligne de la liste des exigences à ajouter n'est en attente") do
+  expect(page).to have_css('#exigences-a-ajouter > li', visible: :all, minimum: 1)
+  expect(page).to have_no_css('#exigences-a-ajouter .pending-change, #exigences-a-ajouter [aria-busy]', visible: :all)
+end
+
+Alors("la page n'affiche aucune carte") do
+  expect(page).to have_no_css('#cartes > *')
+end
+
+Alors("la page ne propose pas d'ajouter une carte") do
+  expect(page).to have_no_button(I18n.t('admin.demo.documents.show.add.heading'))
 end
 
 # Each card keeps the mark it was given when it came into the page: the page
@@ -622,6 +659,28 @@ end
 
 Alors("la page n'affiche pas la carte {string}") do |name|
   expect(page).to have_no_css(added_card_selector(name))
+end
+
+# Asked while the reload tears down the page the script runs in: the context
+# destroyed is a page not reloaded yet.
+def reloaded?
+  page.evaluate_script('window.pageMark === undefined && document.readyState === "complete"')
+rescue Ferrum::NoExecutionContextError, Ferrum::ExecutionContextDestroyedError
+  false
+end
+
+def add_card(name)
+  open_addition
+  search_requirement(name)
+  add_button(name).click
+
+  expect(page).to have_css("#{added_card_selector(name)} iframe")
+  await_cards
+  within_added_card(name) { mark_the_zone }
+end
+
+def add_button(name)
+  find("#exigences-a-ajouter button[aria-label=\"#{I18n.t('admin.demo.documents.addable_requirement.action', name:)}\"]")
 end
 
 def added_card_selector(name) = "#exigence-#{CATALOGUE.fetch(name)}"

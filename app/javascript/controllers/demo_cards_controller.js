@@ -10,8 +10,9 @@ import { Controller } from "@hotwired/stimulus"
 // once in the page, the loader defining it as a custom element —, or with
 // nothing when a card is taken off, the row of its requirement waiting in the
 // list, hidden. A redirect — the catalogue out of reach, a card already there —
-// is followed; any other answer, an error, sends the form again as it is, so
-// that the page shows what the server says.
+// is followed, and reloads the page when it leads back to it; any other answer,
+// an error, sends the form again as it is, so that the page shows what the
+// server says.
 //
 // From the click until the answer, what was clicked is shown at work: greyed,
 // its button disabled and the region marked busy.
@@ -51,9 +52,19 @@ export default class extends Controller {
     }
     // A redirect followed by `fetch` loses its anchor: an add lands back on
     // its card.
-    if (response.redirected) return window.location.assign(card ? response.url : `${response.url}#exigence-${row.dataset.requirement}`)
+    if (response.redirected) return this.follow(card ? response.url : `${response.url}#exigence-${row.dataset.requirement}`)
 
     return form.submit()
+  }
+
+  // The page's own address with an anchor is, to the browser, a move within
+  // the page: `assign` loads nothing and the row stays greyed. `reload` alone
+  // would drop the anchor, hence the `replaceState` before it.
+  follow(url) {
+    if (url.split('#')[0] !== window.location.href.split('#')[0]) return window.location.assign(url)
+
+    window.history.replaceState(window.history.state, '', url)
+    window.location.reload()
   }
 
   added(html, row) {

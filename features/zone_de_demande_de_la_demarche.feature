@@ -257,6 +257,31 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la liste des exigences à ajouter est vide
     Et le décompte dit "Aucun résultat"
 
+  Scénario: une carte ajoutée entre-temps depuis un autre onglet recharge la page sur cette carte
+    Étant donné le catalogue de l'Evidence Broker offert sous les cartes de la démarche
+    Quand l'usager ouvre la section d'ajout d'une carte
+    Et l'usager cherche l'exigence "(TEST) Test Requirement 2"
+    Étant donné la carte "(TEST) Test Requirement 2" ajoutée depuis un autre onglet
+    Quand l'usager clique sur « Ajouter » dans la ligne "(TEST) Test Requirement 2"
+    Alors la page des justificatifs a été rechargée
+    Et la page affiche une seule carte "(TEST) Test Requirement 2"
+    Et l'adresse de la page contient l'ancre de l'exigence "(TEST) Test Requirement 2"
+    Et aucune ligne de la liste des exigences à ajouter n'est en attente
+    Quand l'usager ouvre la section d'ajout d'une carte
+    Et l'usager cherche l'exigence "test requirement"
+    Alors la liste des exigences à ajouter est vide
+
+  Scénario: un Evidence Broker qui cesse de répondre pendant l'ajout recharge la page, qui affiche une alerte
+    Étant donné le catalogue de l'Evidence Broker offert sous les cartes de la démarche
+    Quand l'usager ouvre la section d'ajout d'une carte
+    Et l'usager cherche l'exigence "(TEST) Test Requirement 2"
+    Étant donné un Evidence Broker qui ne répond pas
+    Quand l'usager clique sur « Ajouter » dans la ligne "(TEST) Test Requirement 2"
+    Alors la page des justificatifs a été rechargée
+    Et la page affiche l'alerte "Les annuaires européens n'ont pas pu être joints"
+    Et la page n'affiche aucune carte
+    Et la page ne propose pas d'ajouter une carte
+
   Scénario: la carte offre les types que le pays publie, se résout sur celui que l'usager choisit, et la demande part avec lui
     Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte
     Et l'usager identifié sur la page des justificatifs d'un parcours en 1.2
