@@ -73,7 +73,7 @@ namespace :declaration do
     fail_on.call(submitted)
 
     submission = submitted.submission
-    abort "Soumission #{submission.request_id} non partie, la passerelle a refusé : #{submission.refusal}" if submission.not_sent?
+    abort "Soumission #{submission.request_id} non envoyée, la passerelle a refusé : #{submission.refusal}" if submission.not_sent?
 
     if submission.unconfirmed?
       puts "La passerelle n'a ni confirmé ni refusé la soumission #{submission.request_id} (#{submission.refusal}) : elle a pu partir, la réponse est attendue."
