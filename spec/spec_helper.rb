@@ -59,7 +59,13 @@ RSpec.configure do |config|
     every_file = Dir[File.expand_path('**/*_spec.rb', __dir__)]
     every_file_loaded = (every_file - config.files_to_run.map { File.expand_path(it) }).empty?
     unfiltered = config.inclusion_filter.empty? && config.exclusion_filter.empty?
-    SimpleCov.minimum_coverage(98) if every_file_loaded && unfiltered
+    next unless every_file_loaded && unfiltered
+
+    # CI loads every file at boot (`config.eager_load`), which counts the
+    # definition lines of files no example requires; loading them here gives
+    # the workstation the same count.
+    Rails.application.eager_load!
+    SimpleCov.minimum_coverage(98)
   end
 
 # The settings below are suggested to provide a good initial experience
