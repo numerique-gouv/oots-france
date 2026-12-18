@@ -39,6 +39,7 @@ RSpec.describe 'GET /api/v1/resolution' do
     end
   end
   let(:values) { instance_double(ClassificationValuesClient, values: [['Test case one', 'TC1']]) }
+  let(:code_list) { Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read }
 
   before do
     allow(Settings).to receive(:evidence_request_enabled?).and_return(true)
@@ -98,7 +99,7 @@ RSpec.describe 'GET /api/v1/resolution' do
         'values' => [{ 'code' => 'TC1', 'label' => 'Test case one' }] },
       { 'id' => free_question.id, 'descriptions' => free_question.descriptions, 'type' => 'string' },
     ])
-    expect(values).to have_received(:values).with(question.value_expression, language: 'EN')
+    expect(values).to have_received(:values).with(question.value_expression, scheme: question.scheme_id, language: 'EN')
   end
 
   it 'renders a code list it could not read as no values, the question still asked' do
@@ -113,28 +114,58 @@ RSpec.describe 'GET /api/v1/resolution' do
   # internal host.
   it 'reads no code list on an internal host, the question still asked' do
     allow(ClassificationValuesClient).to receive(:new).and_call_original
-    host = URI(question.value_expression).host
-    allow(PublicHost).to receive(:addresses).with(host).and_return(['10.0.0.5'])
+    allow(PublicHost).to receive(:addresses).and_return(['10.0.0.5'])
 
     resolve
 
     expect(response).to have_http_status(:ok)
     expect(type_entry(asking)['questions'].first).to include('type' => 'codelist', 'values' => nil)
-    expect(a_request(:get, /#{Regexp.escape(host)}/)).not_to have_been_made
+    expect(a_request(:get, /oots\.tech\.ec\.europa\.eu/)).not_to have_been_made
   end
 
   it 'reads no code list whose reading lasts past the timeout, the question still asked' do
     allow(ClassificationValuesClient).to receive(:new).and_wrap_original do |original|
       original.call.tap { allow(it).to receive(:monotonic).and_return(0.0, 5.0, 11.0) }
     end
-    allow(PublicHost).to receive(:addresses).with(URI(question.value_expression).host).and_return(['93.184.216.34'])
-    list = Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read
-    stub_request(:get, question.value_expression).to_return(body: list)
+    allow(PublicHost).to receive(:addresses).and_return(['93.184.216.34'])
+    stub_request(:get, question.value_expression).to_return(body: code_list)
+    stub_request(:get, "#{question.scheme_id}?redirect=yes").to_return(status: 404)
 
     resolve
 
     expect(response).to have_http_status(:ok)
     expect(type_entry(asking)['questions'].first).to include('type' => 'codelist', 'values' => nil)
+  end
+
+  # Chapter 3.1.4 §4.4.3.3: « via the SR with all values included using the
+  # schemeID […] and adding "?redirect=yes" as postfix ».
+  describe 'a code list read at the Semantic Repository, the first unreadable' do
+    let(:file) { 'https://code.europa.eu/oots/tdd/ms_assets/-/raw/acceptance_sr/ms_classifications/EL/ProjectathonTestCases/1.0.gc' }
+
+    before do
+      allow(ClassificationValuesClient).to receive(:new).and_call_original
+      allow(PublicHost).to receive(:addresses).and_return(['93.184.216.34'])
+      stub_request(:get, question.value_expression).to_return(status: 404)
+      stub_request(:get, "#{question.scheme_id}?redirect=yes")
+        .to_return(status: 302, headers: { 'Location' => file.sub('/-/raw/', '/blob/') })
+    end
+
+    it 'renders the values of the whole list of the Member State' do
+      stub_request(:get, file).to_return(body: code_list)
+
+      resolve
+
+      expect(type_entry(asking)['questions'].first['values'].first)
+        .to eq('code' => 'TC03', 'label' => 'TC03 - Evidence request error flow due to Basic Registry error')
+    end
+
+    it 'renders no values where that list cannot be read either' do
+      stub_request(:get, file).to_return(status: 404)
+
+      resolve
+
+      expect(type_entry(asking)['questions'].first).to include('type' => 'codelist', 'values' => nil)
+    end
   end
 
   it 'names the provider once the questions are answered, asking the directory with the answers' do

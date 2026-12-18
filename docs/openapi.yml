@@ -855,7 +855,7 @@ components:
           enum: [codelist, string, boolean]
         values:
           type: [array, 'null']
-          description: Pour une `codelist`, ses valeurs, lues à cette réponse-ci ; `null` si la liste n'a pu être lue — hôte injoignable ou interne, liste illisible, de plus de 25 Mo ou qui met plus de 10 secondes à arriver.
+          description: Pour une `codelist`, ses valeurs, lues au moment de cette réponse à l'adresse que donne le Data Service Directory. Si cette liste n'a pu être lue (hôte injoignable ou interne, liste illisible ou sans valeur active, de plus de 25 Mo ou qui met plus de 10 secondes à arriver), ce sont les valeurs de la liste entière de l'État membre, lue au Semantic Repository ; certaines peuvent ne correspondre à aucun fournisseur. `null` si aucune des deux listes n'a pu être lue.
           items:
             type: object
             required: [code, label]

@@ -932,11 +932,13 @@ end
 ANSWER_ADDRESS = '*/card/v1/provider_classification*'.freeze
 
 # The Greek evidence type the Data Service Directory asks a question about on
-# the acceptance environment, the question it asks, and the list its
-# `sdg:ValueExpression` addresses — `dsd_classification_required_el_8b3b6a31`.
+# the acceptance environment, the question it asks, the list its
+# `sdg:ValueExpression` addresses and the `schemeID` of its `sdg:Identifier` —
+# `dsd_classification_required_el_8b3b6a31`.
 GREEK_TYPE = 'https://sr.acc.oots.tech.ec.europa.eu/evidencetypeclassifications/EL/8b3b6a31-9b62-48d7-8926-997df4f91bb5'.freeze
 GREEK_CODE_LIST =
   'https://query.cs.acc.oots.tech.ec.europa.eu/codelists/EL/ProjectathonTestCases/8b3b6a31-9b62-48d7-8926-997df4f91bb5'.freeze
+GREEK_SCHEME = 'https://sr.acc.oots.tech.ec.europa.eu/codelists/EL/ProjectathonTestCases'.freeze
 
 # Each question by the words the card asks it in: the first is the one the
 # capture carries, the two others are written beside it to make the three types
@@ -993,8 +995,9 @@ Quand('la Grèce ne pose plus que sa question sans classification') do
   stub_dsd_for_greece([body, { 'content-type' => 'application/x-ebrs+xml' }])
 end
 
-Étantdonné('la liste des valeurs de la question injoignable') do
+Étantdonné('la liste des valeurs de la question injoignable, au Data Service Directory comme au Semantic Repository') do
   stub_request(:get, GREEK_CODE_LIST).to_return(status: 503)
+  stub_request(:get, "#{GREEK_SCHEME}?redirect=yes").to_return(status: 503)
 end
 
 # `DSD:ERR:0001` is the refusal captured for France, whose signature covers the
@@ -1122,13 +1125,19 @@ def stub_greece
   stub_greek_code_list
 end
 
-# Resolved to a public address, so that no scenario depends on a real DNS.
 def stub_greek_code_list
-  allow(PublicHost).to receive(:addresses).and_call_original
-  allow(PublicHost).to receive(:addresses).with(URI(GREEK_CODE_LIST).host).and_return(['93.184.216.34'])
+  resolve_greek_lists
   stub_request(:get, GREEK_CODE_LIST)
     .to_return(body: Rails.root.join('spec/fixtures/common_services/classification_list_el_projectathon.gc').read,
       headers: { 'Content-Type' => 'text/plain;charset=UTF-8' })
+end
+
+# Resolved to a public address, so that no scenario depends on a real DNS.
+def resolve_greek_lists
+  allow(PublicHost).to receive(:addresses).and_call_original
+  { GREEK_CODE_LIST => '93.184.216.34', GREEK_SCHEME => '93.184.216.35' }.each do |list, address|
+    allow(PublicHost).to receive(:addresses).with(URI(list).host).and_return([address])
+  end
 end
 
 def stub_dsd_for_greece((body, headers))

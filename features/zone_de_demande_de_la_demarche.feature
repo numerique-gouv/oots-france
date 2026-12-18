@@ -355,9 +355,9 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Quand l'usager clique sur "Demander le document"
     Alors le contrat a reçu la demande avec la réponse "TC03" à la question "Projectathon test case"
 
-  Scénario: une liste de valeurs illisible fait poser la question en texte, et un refus de la réponse se dit comme tout refus
+  Scénario: sans liste de valeurs lisible, ni celle du Data Service Directory ni celle du Semantic Repository, la question est posée en texte, et un refus de la réponse se dit comme tout refus
     Étant donné la Grèce posant une question sur le fournisseur de "Projectathon test evidence"
-    Et la liste des valeurs de la question injoignable
+    Et la liste des valeurs de la question injoignable, au Data Service Directory comme au Semantic Repository
     Et le Data Service Directory refusant la réponse "TC02" en "DSD:ERR:0001"
     Et le Data Service Directory refusant la réponse "TC04" en "DSD:ERR:0006"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
