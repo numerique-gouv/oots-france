@@ -96,17 +96,20 @@ class CommonServicesQuery
   # the same valid signature as an answer, and cached it would keep serving a
   # directory's passing failure for the whole freshness window, long after the
   # directory recovered.
+  #
+  # What is written is the parser, so that an answer read back is not parsed
+  # again. An entry of any other class is asked again and overwritten.
   def ask(parameters, parser:, instance:, specification:)
     endpoint = url(instance)
     key = cache_key(endpoint, parameters, parser, specification)
     @asked[instance_key(parameters)] = specification
     cached = Rails.cache.read(key) unless @fresh
-    return parser.new(cached, specification:) if cached
+    return cached if cached.instance_of?(parser)
 
     body = read(parameters, instance:, specification:)
     @recorder&.call(parameters, body, specification)
     parsed = parser.new(body, specification:)
-    remember(endpoint, key, body)
+    remember(endpoint, key, parsed)
 
     parsed
   end
@@ -165,8 +168,8 @@ class CommonServicesQuery
 
   # A cache is an optimisation: one that cannot be written must not cost the
   # answer that was already obtained.
-  def remember(url, key, body)
-    Rails.cache.write(key, body, expires_in: CACHE_DURATION)
+  def remember(url, key, parsed)
+    Rails.cache.write(key, parsed, expires_in: CACHE_DURATION)
   rescue StandardError => e
     Rails.logger.warn(LogLine.t('clients.common_services_query.not_cached', url:, error: e.message))
   end
@@ -178,10 +181,11 @@ class CommonServicesQuery
   # this guards a shape rather than a live collision. The specification is
   # there for two reasons: a file store, which is what Rails falls back to,
   # outlives a deployment, and answers of a version no longer asked for must
-  # not; and one instance answers in two versions, whose bodies differ in
-  # shape.
+  # not; and one instance answers in two versions, whose answers differ in
+  # shape. The reading format is there for the first of these reasons: an
+  # entry is the parser as it read the answer.
   def cache_key(url, parameters, parser, specification)
-    seed = [url, parameters.sort, parser.name, specification]
+    seed = [url, parameters.sort, parser.name, specification, parser::READING_FORMAT]
 
     "common_services/#{Digest::SHA256.hexdigest(seed.to_json)}"
   end

@@ -4,8 +4,18 @@
 # specification requires the body to be read whatever the code. What decides is
 # `query:QueryResponse/@status`, and a refusal names itself in the `code` of
 # its `rs:Exception` — `EB:ERR:0001`, `DSD:ERR:0005`…
+#
+# `CommonServicesQuery` caches the parser itself, which the Rails stores
+# serialise with `Marshal`. The document is dropped once read: `Marshal`
+# refuses a Nokogiri node, and everything a caller reads is read at
+# construction.
 class CommonServicesResponseParser
   include SlotReading
+
+  # Part of the cache key. Raise it when a parser, or a model it builds,
+  # changes what it holds, so that an entry of the previous shape, which a file
+  # store keeps across a deployment, is not read back for up to an hour.
+  READING_FORMAT = 1
 
   SUCCESS = 'urn:oasis:names:tc:ebxml-regrep:ResponseStatusType:Success'.freeze
 
@@ -32,6 +42,7 @@ class CommonServicesResponseParser
     reject_unless_successful
     @read = read
     reject_unless_read_something
+    remove_instance_variable(:@response)
   end
 
   private
@@ -39,7 +50,7 @@ class CommonServicesResponseParser
   # What each subclass makes of the records. Read at construction, and not when
   # the caller first asks: an answer whose envelope is sound but whose records
   # are not is then rejected by the constructor like any other, which is what
-  # lets a caller cache a body on the strength of having built one.
+  # lets a caller cache what it read on the strength of having built it.
   #
   # A subclass needing state of its own must set it *before* `super`, this
   # running from the parent constructor — the natural order, `super` first,

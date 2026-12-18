@@ -29,4 +29,18 @@ RSpec.describe 'Reading what the directories publish for France' do
     expect(reading.evidence_provider.key).to eq(['urn:oasis:names:tc:ebcore:partyid-type:unregistered:FR', '00000000-0000-0000-0000-000000000000'])
     expect(reading.access_service.conforms_to).to eq(%w[oots-edm:v1.2 oots-edm:v2.0])
   end
+
+  # `CommonServicesQuery` caches each of these through `Marshal`.
+  {
+    Declaration::RequirementsParser => ['eb_requirements_two_fr', :requirements],
+    Declaration::CatalogueParser => ['eb_requirements_two_fr', :requirements],
+    Declaration::EvidenceTypesParser => ['eb_evidence_types_fr', :evidence_type_lists],
+    Declaration::DataServicesParser => ['dsd_data_services_fr_1e4a95b7', :data_services],
+  }.each do |parser, (fixture, reader)|
+    it "lets #{parser} survive serialisation" do
+      read = parser.new(common_services_answer(fixture).first)
+
+      expect(Marshal.load(Marshal.dump(read)).public_send(reader)).to eq(read.public_send(reader))
+    end
+  end
 end

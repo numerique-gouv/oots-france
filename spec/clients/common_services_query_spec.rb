@@ -545,6 +545,117 @@ RSpec.describe CommonServicesQuery do
       expect(stubbed).to have_been_requested.twice
     end
 
+    it 'parses a cached answer only once' do
+      stub_directory
+      allow(Nokogiri).to receive(:XML).and_call_original
+
+      read = Array.new(2) { search.requirements.map(&:id) }
+
+      expect(Nokogiri).to have_received(:XML).once
+      expect(read.last).to eq(read.first).and(be_present)
+    end
+
+    # Each parser read back from the cache answers what it read, without the
+    # document it read it from.
+    it 'serves each parser as it read the answer' do
+      types, types_headers = common_services_answer('eb_evidence_types_fi')
+      stubbed = stub_directory(answer: types, sent: types_headers)
+      first = query.search({ queryId: 'une-requête' }, parser: EvidenceTypesResponseParser)
+      allow(Nokogiri).to receive(:XML).and_call_original
+
+      again = query.search({ queryId: 'une-requête' }, parser: EvidenceTypesResponseParser)
+
+      expect(stubbed).to have_been_requested.once
+      expect(Nokogiri).not_to have_received(:XML)
+      expect(again.evidence_types.map(&:id)).to eq(first.evidence_types.map(&:id))
+      expect(again.evidence_type_lists.map(&:id)).to eq(first.evidence_type_lists.map(&:id))
+      expect(again.requirement.id).to eq(first.requirement.id)
+    end
+
+    it 'serves the providers a Data Service Directory answer named' do
+      services, services_headers = common_services_answer('dsd_data_services_fi')
+      stubbed = stub_directory(answer: services, sent: services_headers)
+      first = query.search({ queryId: 'une-requête' }, parser: DataServicesResponseParser).providers
+
+      again = query.search({ queryId: 'une-requête' }, parser: DataServicesResponseParser).providers
+
+      expect(stubbed).to have_been_requested.once
+      expect(again.map(&:identifier)).to eq(first.map(&:identifier)).and(be_present)
+    end
+
+    # The store of production keeps its entries on disk, read back by another
+    # process than the one that wrote them.
+    it 'reads back from a file store what an earlier query wrote' do
+      Dir.mktmpdir do |directory|
+        allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::FileStore.new(directory))
+        stubbed = stub_directory
+        first = search.requirements.map(&:id)
+        allow(Nokogiri).to receive(:XML).and_call_original
+
+        again = described_class.new(CommonServicesInstance::EVIDENCE_BROKER, instance:, signature:)
+          .search({ queryId: 'une-requête' }, parser:).requirements.map(&:id)
+
+        expect(stubbed).to have_been_requested.once
+        expect(Nokogiri).not_to have_received(:XML)
+        expect(again).to eq(first)
+      end
+    end
+
+    # What a deployment leaves on disk may no longer load: a class renamed
+    # since, or a file cut short. The store reads it as a miss.
+    it 'asks again over an entry it cannot load' do
+      Dir.mktmpdir do |directory|
+        allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::FileStore.new(directory))
+        stubbed = stub_directory
+        search
+        entry = Dir.glob("#{directory}/**/*").select { |path| File.file?(path) }.sole
+
+        ["\x04\bo:\x0EGoneClass\x00", "\x04\b"].each do |unloadable|
+          File.binwrite(entry, unloadable)
+
+          expect(search.requirements).to be_present
+        end
+        expect(stubbed).to have_been_requested.times(3)
+      end
+    end
+
+    it 'asks every time under the store of the tests, which keeps nothing' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::NullStore.new)
+      stubbed = stub_directory
+
+      2.times { described_class.new(CommonServicesInstance::EVIDENCE_BROKER, instance:, signature:).search({ queryId: 'une-requête' }, parser:) }
+
+      expect(stubbed).to have_been_requested.twice
+    end
+
+    # The key says what an entry should be, not what it is: one that is not the
+    # parser asked for is not trusted, and is written over once answered.
+    it 'asks again over an entry it did not write, and writes over it' do
+      stubbed = stub_directory
+      keys = []
+      allow(Rails.cache).to receive(:write).and_wrap_original { |write, key, *rest, **options| write.call(key, *rest, **options).tap { keys << key } }
+      search
+      key = keys.first
+
+      [body, Object.new, DataServicesResponseParser.allocate].each do |foreign|
+        Rails.cache.write(key, foreign)
+
+        expect(search.requirements).to be_present
+        expect(Rails.cache.read(key)).to be_a(parser)
+      end
+      expect(stubbed).to have_been_requested.times(4)
+    end
+
+    it 'keeps entries apart by the format of what it reads' do
+      stubbed = stub_directory
+      search
+
+      stub_const('RequirementsResponseParser::READING_FORMAT', CommonServicesResponseParser::READING_FORMAT + 1)
+      search
+
+      expect(stubbed).to have_been_requested.twice
+    end
+
     # Observing call counts within one example says nothing about how long the
     # entry lives: a freshness of zero would pass every other example here.
     it 'writes the answer with the freshness the deployment configured' do
@@ -567,6 +678,7 @@ RSpec.describe CommonServicesQuery do
       types, types_headers = common_services_answer('eb_evidence_types_fr')
       stub_directory(answer: types, sent: types_headers)
       query.search({ queryId: 'une-requête' }, parser: EvidenceTypesResponseParser)
+      search
 
       expect(a_request(:get, 'https://query.example/eb/rest/search')
         .with(query: { queryId: 'une-requête' })).to have_been_made.twice
@@ -582,7 +694,7 @@ RSpec.describe CommonServicesQuery do
     end
 
     # The directory answering differently the second time is what tells a
-    # cached body from a body merely fetched again.
+    # cached answer from one merely fetched again.
     it 'serves what it cached, not what the directory says next' do
       stub_directory
       first = search.requirements.map(&:id)

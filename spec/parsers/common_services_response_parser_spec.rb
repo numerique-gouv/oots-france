@@ -19,6 +19,24 @@ RSpec.describe CommonServicesResponseParser do
     expect(e.code).to eq('DSD:ERR:0001')
   end
 
+  # `CommonServicesQuery` caches the parser through `Marshal`, which refuses a
+  # Nokogiri node.
+  {
+    RequirementsResponseParser => ['eb_requirements_fr', ->(read) { read.requirements.map(&:id) }],
+    EvidenceTypesResponseParser => ['eb_evidence_types_fi',
+                                    ->(read) { [read.evidence_types.map(&:id), read.evidence_type_lists.map(&:id), read.requirement.id] }],
+    DataServicesResponseParser => ['dsd_data_services_fi', ->(read) { read.providers.map(&:identifier) }],
+  }.each do |parser, (fixture, readings)|
+    it "lets #{parser} survive serialisation, its readings kept and its document dropped" do
+      read = parser.new(common_services_answer(fixture).first)
+
+      copy = Marshal.load(Marshal.dump(read))
+
+      expect(readings.call(copy)).to eq(readings.call(read))
+      expect(copy.instance_variable_defined?(:@response)).to be(false)
+    end
+  end
+
   it 'accepts a successful answer' do
     body = common_services_answer('eb_requirements_fr').first
 

@@ -9,9 +9,7 @@ module Directories
   # country's declarations. That answer is what the console lists, from three
   # angles: by procedure code, by requirement, and by country.
   #
-  # It is read once and held for the request being served. `CommonServicesQuery`
-  # caches the body rather than what was read from it, so asking twice costs a
-  # second parse of some six hundred kilobytes.
+  # It is read once and held for the request being served.
   class Catalogue
     include CatalogueReading
 

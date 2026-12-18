@@ -57,6 +57,14 @@ RSpec.describe EvidenceTypesResponseParser do
     )
   end
 
+  # Read at construction, so that a parser read back from the cache answers it.
+  it 'refuses a requirement the directory published without an identifier' do
+    body = common_services_answer('eb_evidence_types_fi').first
+    stripped = body.sub(%r{(<sdg:Requirement>\s*)<sdg:Identifier>.*?</sdg:Identifier>}m, '\\1')
+
+    expect { described_class.new(stripped) }.to raise_error(CommonServicesError, /sans identifiant/)
+  end
+
   it 'refuses a requirement carrying no evidence type' do
     stripped = body.gsub(%r{<sdg:EvidenceTypeList>.*</sdg:EvidenceTypeList>}m, '')
 

@@ -246,8 +246,6 @@ RSpec.describe Directories::Catalogue do
     expect(evidence_broker).to have_received(:evidence_type_lists).twice
   end
 
-  # `CommonServicesQuery` caches the body rather than what was read from it, so
-  # a second ask costs a second parse of some six hundred kilobytes.
   it 'asks the directory once, however many angles the page reads it from' do
     catalogue.procedures
     catalogue.requirements
