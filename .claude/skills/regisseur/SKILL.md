@@ -40,6 +40,8 @@ Les lignes qui précèdent se traitent avant : `réveil à (re)créer` (§ 1), `
 
 **Quand la fenêtre est au plafond, on dort jusqu'à sa remise.** Au-delà du plafond de `prevision.py`, rien ne peut partir avant la remise, et les réveils de la demi-heure retiendraient tous. Le script imprime alors `réveil utile à <heure>` — la remise plus une minute, ou la préparation de la revue suivante si elle vient avant — avec ses trois gestes : `CronDelete` du récurrent, `CronCreate` non récurrent au cron qu'il donne, avec le texte du § 1, puis `reveil.py --reveil-unique <instant>`. D'ici là, il dit `réveil unique à <heure>` et il n'y a rien à refaire ; quand ce réveil tire, `réveil à (re)créer` revient et l'on refait l'étape 2 du § 1. Le hook de démarrage tient la session pour vivante jusqu'à ce réveil.
 
+**Quand rien ne peut partir, on dort aussi jusqu'à la préparation de la revue suivante.** Si `lancer` admet des agents mais qu'aucun agent ne tourne et qu'aucun ticket ne peut partir — tout le `Todo` attend l'utilisateur, est `[Human]` ou est exclu —, les réveils de la demi-heure ne servent à rien : un nouveau ticket n'arrive que par un message de l'utilisateur ou par le rapport d'un agent, qui réveillent la session eux-mêmes. Fais les trois mêmes gestes, le `CronCreate` unique visant une heure avant la revue suivante, puis rétablis le récurrent quand ce réveil tire. Demandé par l'utilisateur le 2026-12-18 : « plus besoin d'autant de réveil si tu sais qu'il y a aucun ticket ».
+
 **Ce que `lancer` et `retenir` appliquent**, et que faire quand le hook de la fenêtre coupe : [`depense.md`](depense.md).
 
 ## 3. Les revues et la file
