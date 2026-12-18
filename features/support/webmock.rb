@@ -1,4 +1,9 @@
 require 'webmock/cucumber'
+# Cucumber loads `env.rb` first, then the other support files in reverse
+# alphabetical order, and runs `After` hooks in reverse order of declaration:
+# left to itself, `rspec_mocks.rb` would declare its teardown after the hook
+# below, and run it first.
+require_relative 'rspec_mocks'
 
 # Nothing leaves the machine in the default profile, and what tries to leave
 # fails the scenario, naming the address — the regime `spec/rails_helper.rb`
@@ -18,8 +23,8 @@ Before('@bout_en_bout') do
 end
 
 # A browser scenario can end while the application still serves one of its
-# requests, which would then fail on doubles already taken off. `After` hooks
-# run in reverse order of declaration: this one, declared after
-# `webmock/cucumber`, runs before `WebMock.reset!`, the teardown of the `allow`
-# doubles and the cleaning of the database.
+# requests — a card reading again an exchange still pending —, which would then
+# fail on doubles already taken off. Declared last, this hook waits for them
+# before the teardown of the `allow` doubles, `WebMock.reset!` and the cleaning
+# of the database.
 After('@javascript') { Capybara.reset_sessions! }
