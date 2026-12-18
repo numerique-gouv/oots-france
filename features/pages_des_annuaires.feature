@@ -3,7 +3,7 @@
 Fonctionnalité: Consulter les pages des annuaires centraux dans un navigateur
 
   Deux pages de la console ne sont pas servies d'un bloc : elles arrivent avec
-  leur titre et une zone d'attente, puis vont chercher leur liste. Et partout où
+  leur titre et une zone de chargement, puis vont chercher leur liste. Et partout où
   une liste est longue, un champ de recherche la restreint dans le navigateur,
   sans repasser par le serveur. Ce que ces scénarios éprouvent est donc ce que
   le navigateur décide, et aucun d'eux ne prouve quoi que ce soit joué sans lui.
@@ -17,35 +17,35 @@ Fonctionnalité: Consulter les pages des annuaires centraux dans un navigateur
     Étant donné un Evidence Broker qui publie le catalogue des exigences
     Et un agent connecté à l'espace d'administration
 
-  Scénario: la liste des exigences arrive après la page, sous une zone d'attente
+  Scénario: la liste des exigences arrive après la page, sous une zone de chargement
     Étant donné que le contenu de la page des exigences est retenu
     Quand l'agent ouvre la page des exigences
-    Alors la zone d'attente annonce "Chargement de toutes les exigences publiées, veuillez patienter."
-    Et son tourniquet est affiché
+    Alors la zone de chargement annonce "Chargement de toutes les exigences publiées, veuillez patienter."
+    Et son indicateur de chargement est affiché
     Quand le contenu est servi
     Alors la page affiche la liste des exigences, son décompte et son champ de recherche
     Et le décompte dit "53 résultats"
-    Et la zone d'attente ne s'affiche plus, et annonce "Contenu chargé."
+    Et la zone de chargement ne s'affiche plus, et annonce "Contenu chargé."
 
   Scénario: un annuaire injoignable s'affiche à la place de la liste
     Étant donné un Evidence Broker qui ne répond pas
     Quand l'agent ouvre la page des exigences
     Alors la page affiche l'alerte "Annuaire injoignable"
-    Et la zone d'attente ne s'affiche plus, et annonce "Contenu chargé."
+    Et la zone de chargement ne s'affiche plus, et annonce "Contenu chargé."
     Et la page n'affiche pas "Le contenu de cette page n'a pas pu être chargé."
 
   Scénario: une réponse que l'application n'a pas écrite n'est pas injectée
     Étant donné qu'une réponse sans l'en-tête "Deferred-Fragment" est fabriquée devant le navigateur
     Quand l'agent ouvre la page des exigences
     Alors la page n'affiche rien de cette réponse
-    Et la zone d'attente annonce "Le contenu de cette page n'a pas pu être chargé. Rechargez la page pour réessayer."
-    Et son tourniquet n'est plus affiché
+    Et la zone de chargement annonce "Le contenu de cette page n'a pas pu être chargé. Rechargez la page pour réessayer."
+    Et son indicateur de chargement n'est plus affiché
 
   Scénario: une requête du contenu qui n'obtient aucune réponse échoue de même
     Étant donné que la connexion est coupée avant que le contenu soit servi
     Quand l'agent ouvre la page des exigences
-    Alors la zone d'attente annonce "Le contenu de cette page n'a pas pu être chargé. Rechargez la page pour réessayer."
-    Et son tourniquet n'est plus affiché
+    Alors la zone de chargement annonce "Le contenu de cette page n'a pas pu être chargé. Rechargez la page pour réessayer."
+    Et son indicateur de chargement n'est plus affiché
 
   Scénario: la recherche restreint la liste, quelles que soient la casse et les accents
     Étant donné la liste des exigences affichée
