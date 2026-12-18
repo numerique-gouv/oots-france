@@ -994,7 +994,7 @@ fr:
       pieces:
         title: Vue d'ensemble
         lead: >-
-          OOTS-France sert la carte dans une iframe, que le chargeur insère dans votre page. Votre
+          OOTS-France sert la carte dans une iframe, que le script de chargement insère dans votre page. Votre
           serveur garde sa clé de signature et l'identité renvoyée par FranceConnect+ : quand la
           carte doit agir pour l'usager, elle demande un jeton à votre serveur. Le justificatif, lui,
           transite de serveur à serveur.
@@ -1074,7 +1074,7 @@ fr:
           l'en-tête <code>Oots-Signature</code>. Un envoi sans réponse est retenté : le même
           justificatif peut donc arriver plusieurs fois.
         token_route_html: >-
-          Vous exposez aussi une route de jeton, que le chargeur appelle depuis votre page avec le
+          Vous exposez aussi une route de jeton, que le script de chargement appelle depuis votre page avec le
           cookie de session. Ce n'est pas un webhook : OOTS-France ne l'appelle jamais. Le %{guide}
           la détaille.
         guide: guide d'intégration
@@ -1146,7 +1146,7 @@ fr:
             Votre page contient la carte, <code>&lt;oots-request-card&gt;</code>, autour de votre
             champ de fichier.
           loader_html: >-
-            Le chargeur la remplace par une iframe servie par OOTS-France, qui affiche la carte, et
+            Le script de chargement la remplace par une iframe servie par OOTS-France, qui affiche la carte, et
             demande les jetons à votre route de jeton avec le cookie de session.
           token_html: >-
             Votre serveur génère le jeton du bénéficiaire : l'identité renvoyée par FranceConnect+,
@@ -1169,13 +1169,13 @@ fr:
             continue comme d'habitude.
         page:
           intro_html: >-
-            <code>&lt;oots-request-card&gt;</code> est un élément HTML défini par le chargeur, servi
+            <code>&lt;oots-request-card&gt;</code> est un élément HTML défini par le script de chargement, servi
             par OOTS-France. Il insère à sa place une iframe qui affiche la carte, et vous transmet
             ses événements. Aucun code de la carte ne s'exécute dans votre page.
           example: Votre page
           no_script: "Votre page n'a besoin de rien d'autre : aucune ligne de JavaScript à écrire."
           loader_html: >-
-            Le chargeur et sa feuille de style sont servis à une adresse fixe, celle de leur version
+            Le script de chargement et sa feuille de style sont servis à une adresse fixe, celle de leur version
             (<code>%{version}</code> aujourd'hui), et chacun est vérifié par son empreinte dans
             <code>integrity</code>. Placez la feuille dans le <code>&lt;head&gt;</code> : elle
             masque votre champ dès le premier affichage. Ce champ ne réapparaît, sous la carte, que
@@ -1195,7 +1195,7 @@ fr:
             "yes": oui
             "no": non
             procedure_html: Le code de la démarche, parmi ceux de votre inscription.
-            token_route_html: L'adresse de votre route de jeton, appelée par le chargeur avec le cookie de session.
+            token_route_html: L'adresse de votre route de jeton, appelée par le script de chargement avec le cookie de session.
             requirement_html: >-
               L'exigence à prouver, telle que publiée par l'Evidence Broker. Par défaut, la première
               de la démarche. Une carte par exigence.
@@ -1254,7 +1254,7 @@ fr:
           token_route:
             title: La route de jeton
             body_html: >-
-              Le chargeur l'appelle avec le cookie de session : <code>{}</code> pour un jeton du
+              Le script de chargement l'appelle avec le cookie de session : <code>{}</code> pour un jeton du
               bénéficiaire, <code>{ "exchange": "…" }</code> pour un jeton d'appel limité à cet
               échange. <strong>Ce jeton d'appel donne accès au document</strong> : la carte l'utilise
               pour l'afficher à l'usager. Votre route ne doit donc le générer que pour un échange du

@@ -91,7 +91,7 @@ RSpec.describe 'declaration:submit' do
     submission.not_sent!('EBMS:0003 Receiver party could not be found')
     allow(DeclarationSubmitting::Await).to receive(:call)
 
-    expect { run }.to raise_error(SystemExit).and output(/non partie, la passerelle a refusé : EBMS:0003/).to_stderr
+    expect { run }.to raise_error(SystemExit).and output(/non envoyée, la passerelle a refusé : EBMS:0003/).to_stderr
     expect(DeclarationSubmitting::Await).not_to have_received(:call)
   end
 
