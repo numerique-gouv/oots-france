@@ -99,7 +99,7 @@ RSpec.describe EvidenceRequest::RecordDeliveryFailure do
 
       expect(exchange.reload).to have_attributes(
         status: 'failed', presumed_at: nil,
-        error_description: 'La passerelle a renoncé à remettre la requête (EBMS:0003 : No matching party found).',
+        error_description: 'La passerelle a renoncé à transmettre la requête (EBMS:0003 : No matching party found).',
       )
     end
 
@@ -110,7 +110,7 @@ RSpec.describe EvidenceRequest::RecordDeliveryFailure do
       record
 
       expect(exchange.reload.error_description).to start_with(
-        'La passerelle a renoncé à remettre la requête (EBMS:0003 : Sender party could not be found',
+        'La passerelle a renoncé à transmettre la requête (EBMS:0003 : Sender party could not be found',
       )
     end
 
@@ -129,7 +129,7 @@ RSpec.describe EvidenceRequest::RecordDeliveryFailure do
         record
 
         expect(exchange.reload).to have_attributes(status: 'failed', edm_error_code: nil,
-          error_description: 'La passerelle a renoncé à remettre la requête (EBMS:0005 : Connection refused).')
+          error_description: 'La passerelle a renoncé à transmettre la requête (EBMS:0005 : Connection refused).')
       end
     end
 
@@ -141,7 +141,7 @@ RSpec.describe EvidenceRequest::RecordDeliveryFailure do
       it 'says the gateway gave up, and nothing more' do
         record
 
-        expect(exchange.reload.error_description).to eq('La passerelle a renoncé à remettre la requête.')
+        expect(exchange.reload.error_description).to eq('La passerelle a renoncé à transmettre la requête.')
       end
     end
   end

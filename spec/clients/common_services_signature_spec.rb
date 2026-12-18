@@ -64,7 +64,7 @@ RSpec.describe CommonServicesSignature do
 
   it 'refuses an answer whose chain is empty' do
     expect { verify(body:, detached: detached_with(x5c: [])) }
-      .to raise_error(CommonServicesError, /ne porte aucun certificat/)
+      .to raise_error(CommonServicesError, /ne contient aucun certificat/)
   end
 
   it 'refuses base64 it cannot decode in the signature itself' do
@@ -322,7 +322,7 @@ RSpec.describe CommonServicesSignature do
     it 'refuses a leaf the same root issued for another use' do
       expect { signed_under_root('/C=BE/O=European Commission/CN=Autre usage') }
         .to raise_error(CommonServicesError,
-          /sujet « C=BE, O=European Commission, CN=Autre usage » ne porte pas l'unité « OOTS »/)
+          /sujet « C=BE, O=European Commission, CN=Autre usage » ne contient pas l'unité « OOTS »/)
     end
 
     it 'accepts a leaf of the same root carrying the unit OOTS' do
@@ -335,7 +335,7 @@ RSpec.describe CommonServicesSignature do
 
     it 'refuses a unit that only contains OOTS' do
       expect { signed_under_root('/C=BE/OU=OOTS-TEST/O=European Commission/CN=EC-OOTS-CS') }
-        .to raise_error(CommonServicesError, /ne porte pas l'unité « OOTS »/)
+        .to raise_error(CommonServicesError, /ne contient pas l'unité « OOTS »/)
     end
 
     context 'when the root itself carries the unit OOTS' do
@@ -343,7 +343,7 @@ RSpec.describe CommonServicesSignature do
 
       it 'still refuses a leaf without it' do
         expect { signed_under_root('/C=BE/O=European Commission/CN=Autre usage') }
-          .to raise_error(CommonServicesError, /ne porte pas l'unité « OOTS »/)
+          .to raise_error(CommonServicesError, /ne contient pas l'unité « OOTS »/)
       end
     end
 

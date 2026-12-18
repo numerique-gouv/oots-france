@@ -147,7 +147,7 @@ fr:
             gender:
               inclusion: "vaut « %{value} », alors que les TDD n'admettent que %{admitted}"
             place_of_birth:
-              too_short: doit porter au moins deux caractères une fois les blancs réduits
+              too_short: doit contenir au moins deux caractères une fois les blancs réduits
         legal_person:
           attributes:
             eidas_identifier:
@@ -210,8 +210,8 @@ fr:
               format: doit être une date ISO 8601 (AAAA-MM-JJ)
           unreadable: est illisible
           # Les deux formulaires de la page rendent le cas impossible à la
-          # souris ; une adresse forgée, elle, peut porter les deux identités,
-          # et en honorer une seule répondrait à une question que personne n'a
+          # souris ; une adresse forgée, elle, peut contenir les deux identités,
+          # et n'en traiter qu'une répondrait à une question qui n'a pas été
           # posée.
           both_identities: >-
             Une recherche porte sur une personne physique ou sur une personne morale,
@@ -220,7 +220,7 @@ fr:
           attributes:
             birthdate:
               format: doit être une date ISO 8601 (AAAA-MM-JJ)
-            # `R-EDM-REQ-C040` (FATAL) : porté tel quel dans la requête, un
+            # `R-EDM-REQ-C040` (FATAL) : recopié tel quel dans la requête, un
             # identifiant hors de cette forme la ferait refuser. Le message
             # nomme la forme plutôt que la règle, l'exploitant n'ayant pas le
             # Schematron sous les yeux.
@@ -335,7 +335,7 @@ fr:
             title: L'organisme belge reçoit les justificatifs de Lucas
             body: Ils arrivent directement de l'administration française et sont réputés authentiques.
         roles:
-          title: Deux rôles, un seul point de raccordement
+          title: Rôles et raccordement
           intro: >-
             Le parcours fonctionne dans les deux sens : votre administration peut demander des
             justificatifs, en fournir, ou les deux. Dans tous les cas, elle ne se raccorde qu'à
@@ -396,7 +396,7 @@ fr:
             title: Le vocabulaire commun
             body: >-
               Le catalogue des descriptions partagées — exigences, types de justificatif, listes de
-              codes —, consulté à la conception des démarches et non pendant un échange.
+              codes —, utilisé pour concevoir les démarches ; aucun échange ne le consulte.
           use: >-
             Pour chaque demande d'une démarche française, OOTS-France lit dans ces annuaires quel
             type de justificatif prouve l'exigence, et qui le délivre.
@@ -580,7 +580,7 @@ fr:
               body: >-
                 Votre démarche appelle l'API d'OOTS-France avec le code de la démarche, le pays et
                 l'identité de l'usager, signée avec les clés de votre démarche et chiffrée pour la
-                clé publique d'OOTS-France. OOTS-France remet ensuite le justificatif à l'adresse
+                clé publique d'OOTS-France. OOTS-France envoie ensuite le justificatif à l'adresse
                 que votre démarche lui a déclarée.
             test:
               title: Tester, puis ouvrir aux usagers
@@ -712,9 +712,9 @@ fr:
       unregistered:
         title: Votre SIRET n'est pas inscrit
         body: >-
-          ProConnect vous rattache au SIRET %{siret}, qu'aucun fournisseur de service inscrit ne
-          porte. C'est l'équipe d'OOTS-France qui inscrit les fournisseurs de service : écrivez-lui à
-          %{address}.
+          ProConnect vous rattache au SIRET %{siret}, qui ne correspond à aucun fournisseur de
+          service inscrit. L'équipe d'OOTS-France inscrit les fournisseurs de service : écrivez-lui
+          à %{address}.
         onboarding: Ce qu'il faut pour se raccorder
       unnamed:
         title: Vous n'êtes pas nommé pour ce fournisseur de service
@@ -742,7 +742,7 @@ fr:
         edit: Modifier
         no_origin: Aucune origine déclarée.
         no_delivery_url: >-
-          Aucune : votre serveur retire chaque justificatif par GET
+          Aucune : votre serveur récupère chaque justificatif par GET
           /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.
         exempted: Dispensée de prévisualisation.
         offered: La prévisualisation est offerte à l'usager.
@@ -762,7 +762,7 @@ fr:
             Le JWKS où OOTS-France lit les clés qui signent vos jetons : le jeton du bénéficiaire et le
             jeton d'appel.
           delivery_url: >-
-            OOTS-France y pousse chaque justificatif, signé. Laissée vide, votre serveur retire chaque
+            OOTS-France y envoie chaque justificatif, signé. Laissée vide, votre serveur récupère chaque
             justificatif par GET /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.
           preview_exemption_basis: Le texte de droit français qui la prévoit.
         exempt: Dispenser cette démarche de prévisualisation
@@ -778,9 +778,9 @@ fr:
             not_admitted: L'adresse de réception doit être une adresse absolue en https://.
             internal_host: "L'adresse de réception doit désigner un hôte public : une adresse interne ou privée est refusée."
           preview_exemption_basis:
-            blank: Une dispense de prévisualisation ne s'enregistre qu'avec sa base légale.
+            blank: Indiquez la base légale pour enregistrer une dispense de prévisualisation.
       update:
-        saved: Raccordement enregistré. Il vaut dès votre prochaine demande.
+        saved: Raccordement enregistré. Il s'applique dès votre prochaine demande.
   # La page publique `/raccorder`, pour le décideur d'un fournisseur de service.
   # Elle ne présente comme disponible que ce qui l'est, et transmet le reste au
   # développeur, sur `/developpeurs`.
@@ -794,7 +794,7 @@ fr:
           Un étudiant allemand qui s'inscrit chez vous, une infirmière portugaise qui fait
           reconnaître son diplôme : avec OOTS, votre démarche fait venir le justificatif directement
           de l'administration qui le détient, avec l'accord de l'usager. Vous ne vous raccordez qu'à
-          OOTS-France, qui parle aux autres pays européens.
+          OOTS-France, qui échange avec les autres pays européens.
         concerned: Ma démarche est-elle concernée ?
         journey: Voir le parcours de raccordement
       # Le `lead` de `home.index.status`, sans ce qu'il dit des fournisseurs
@@ -826,9 +826,8 @@ fr:
           body_html: Un diplôme, un acte de naissance, une attestation d'inscription. %{available}.
           available: Consultez les justificatifs que chaque pays met déjà à disposition
         obligation_html: >-
-          Pour une démarche de l'annexe II, proposer OOTS n'est pas une option : l'%{article}
-          l'impose dès lors que le justificatif est délivré sous forme électronique dans l'autre
-          pays.
+          Pour une démarche de l'annexe II, l'%{article} impose de proposer OOTS dès lors que le
+          justificatif est délivré sous forme électronique dans l'autre pays.
         article: article 14
       roles:
         title: Ce que vous faites, ce que nous faisons
@@ -855,7 +854,7 @@ fr:
               les annuaires européens ;
             - >-
               échanger avec l'autre pays par eDelivery, chiffré et signé, dans la version du
-              protocole qu'il parle ;
+              protocole qu'il utilise ;
             - tenir le journal des échanges que le droit européen impose de conserver au moins douze mois ;
             - >-
               suivre les évolutions de la spécification européenne : votre intégration ne bouge pas
@@ -865,13 +864,13 @@ fr:
         prerequisites:
           title: Ce qu'il vous faut avant de commencer
           items:
-            - le SIRET de l'organisme qui porte la démarche ;
+            - le SIRET de l'organisme responsable de la démarche ;
             - >-
               une habilitation FranceConnect+ avec accès à la passerelle eIDAS — à demander à
               l'équipe FranceConnect, elle n'est pas activée par défaut ;
             - un serveur que vous opérez, joignable en HTTPS depuis OOTS-France ;
             - >-
-              un développeur : l'intégration tient en un composant à poser et deux routes serveur,
+              un développeur : l'intégration se résume à un composant à poser et deux routes serveur,
               quel que soit votre langage ; un kit les écrit pour vous si votre serveur est en
               Node.
       # L'inscription est faite par l'équipe : l'étape 2 dit le courriel, pas un
@@ -890,7 +889,7 @@ fr:
             body_html: >-
               Écrivez à l'équipe, qui inscrit votre démarche et vous répond avec l'adresse de
               l'acceptation. Le justificatif est déposé sur l'adresse de réception (webhook) qu'elle
-              inscrit si vous en déclarez une, facultative : sans elle, votre serveur le retire par
+              inscrit si vous en déclarez une, facultative : sans elle, votre serveur le récupère par
               %{withdrawal} dans les vingt-quatre heures. Vous modifiez ensuite votre raccordement dans votre %{space}.
             space: espace du fournisseur de service
           integrate:
@@ -925,7 +924,7 @@ fr:
           answer: >-
             Le justificatif tel que l'autre pays l'a émis — un PDF le plus souvent, parfois une
             donnée structurée —, déposé sur l'adresse de réception (webhook) que l'équipe inscrit pour votre
-            démarche, ou, sans adresse de réception, retiré par votre serveur dans les
+            démarche, ou, sans adresse de réception, récupéré par votre serveur dans les
             vingt-quatre heures. Vous le rangez dans le dossier comme une pièce téléversée.
             OOTS-France le garde chiffré vingt-quatre heures dans tous les cas, et l'usager peut
             l'ouvrir depuis la carte OOTS.
@@ -952,13 +951,13 @@ fr:
         domestic:
           question: Puis-je utiliser OOTS pour un usager français ?
           answer: >-
-            Non : OOTS est transfrontalier. Pour un justificatif français, l'API Particulier ou
-            l'API Entreprise sont les bons outils.
+            Non : OOTS est transfrontalier. Pour un justificatif français, utilisez l'API
+            Particulier ou l'API Entreprise.
   # Les deux pages publiques du développeur d'un fournisseur de service :
   # `/developpeurs`, un démarrage rapide jusqu'au premier justificatif de test,
   # et `/developpeurs/integration`, le guide. Elles ne redisent pas les champs du
   # contrat, que `docs/openapi.yml` décrit et que `/api/docs` rend, et ne
-  # nomment de refus que ceux que cette description porte. Le vocabulaire est
+  # nomment de refus que ceux de cette description. Le vocabulaire est
   # celui d'un développeur : générer, appeler, récupérer, intégrer.
   developers:
     title: Développeurs
@@ -1066,8 +1065,8 @@ fr:
         body: >-
           La spécification OpenAPI 3.1 fait référence : routes, paramètres, réponses et erreurs. Avec
           la carte, votre serveur n'appelle que deux routes : l'état d'un échange et la récupération
-          du justificatif. Les autres servent à qui construit sa propre interface ; la carte les
-          appelle pour vous.
+          du justificatif. Les autres servent si vous construisez votre propre interface ; la carte
+          les appelle pour vous.
         routes: Les routes d'OOTS-France
         delivery_html: >-
           La réception du justificatif passe par une route que vous exposez, facultative : déclarez
@@ -1075,9 +1074,9 @@ fr:
           l'en-tête <code>Oots-Signature</code>. Un envoi sans réponse est retenté : le même
           justificatif peut donc arriver plusieurs fois.
         token_route_html: >-
-          Votre route de jeton est elle aussi exposée par vous, mais ce n'est pas un webhook : c'est
-          le chargeur qui l'appelle depuis votre page, avec le cookie de session. OOTS-France ne
-          l'appelle jamais. Le %{guide} la détaille.
+          Vous exposez aussi une route de jeton, que le chargeur appelle depuis votre page avec le
+          cookie de session. Ce n'est pas un webhook : OOTS-France ne l'appelle jamais. Le %{guide}
+          la détaille.
         guide: guide d'intégration
         documentation: Ouvrir la référence (Swagger UI)
         description: Télécharger openapi.json
@@ -1121,7 +1120,7 @@ fr:
       languages:
         title: Quel que soit votre langage
         body_html: >-
-          Le kit ne fait rien de plus que ce que montre le %{guide} : une clé publique, deux jetons,
+          Le kit se limite à ce que montre le %{guide} : une clé publique, deux jetons,
           la réception ou la récupération du justificatif. Il suffit d'une bibliothèque JOSE qui gère
           ES256, RSA-OAEP-256 et A256GCM ; il en existe en Java, PHP, Python, .NET, Go et Ruby.
         guide: guide d'intégration sans kit
@@ -1177,12 +1176,12 @@ fr:
           no_script: "Votre page n'a besoin de rien d'autre : aucune ligne de JavaScript à écrire."
           loader_html: >-
             Le chargeur et sa feuille de style sont servis à une adresse fixe, celle de leur version
-            (<code>%{version}</code> aujourd'hui), et chacun est épinglé par son empreinte dans
+            (<code>%{version}</code> aujourd'hui), et chacun est vérifié par son empreinte dans
             <code>integrity</code>. Placez la feuille dans le <code>&lt;head&gt;</code> : elle
             masque votre champ dès le premier affichage. Ce champ ne réapparaît, sous la carte, que
             si aucun document n'arrive, ou si la carte n'est pas prête au bout de dix secondes. Sans
-            JavaScript, l'élément n'est jamais défini : c'est le même champ, placé dans un
-            <code>&lt;noscript&gt;</code> à côté, qui prend le relais.
+            JavaScript, l'élément n'est pas défini, et le même champ, placé dans un
+            <code>&lt;noscript&gt;</code> à côté, prend le relais.
           exchanges_html: >-
             La carte ajoute au formulaire un champ caché <code>oots_exchange</code>, qui contient les
             identifiants des échanges en cours, séparés par une espace. Votre serveur le lit à la
@@ -1320,8 +1319,8 @@ fr:
               imposée par l'administration étrangère si l'identité ne correspond pas à une seule
               personne (%{flow}) : la carte l'affiche alors normalement.
           reauthentication_html: >-
-            <strong>La réauthentification ne se demande pas.</strong> C'est l'administration qui
-            détient le document qui décide si l'usager doit se réidentifier : « <em lang="en">the
+            <strong>Vous ne demandez pas la réauthentification.</strong> L'administration qui
+            détient le document décide si l'usager doit se réidentifier : « <em lang="en">the
             requirement for re-authentication is defined by the Data Service</em> » (%{matching}) ;
             « <em lang="en">This is an implementation and/or policy decision</em> » (%{preview}).
           matching: chapitre 2.1 §3.2
@@ -1397,14 +1396,13 @@ fr:
     logout_callback:
       title: Vous êtes déconnecté
       lead: >-
-        Votre session FranceConnect+ est close, et la démarche de démonstration ne tient plus
-        aucune identité. Recommencer demande de s'identifier à nouveau.
+        Votre session FranceConnect+ est fermée, et la démarche de démonstration ne conserve plus
+        aucune identité. Pour recommencer, identifiez-vous à nouveau.
       # Le `state` ne correspond pas : la page répond quand même, FranceConnect+
       # exigeant qu'une adresse déclarée réponde, mais elle n'atteste rien.
       unexpected: >-
-        Cette page est celle où FranceConnect+ ramène l'usager après une déconnexion, et cette
-        arrivée-ci ne correspond à aucune déconnexion demandée depuis ce navigateur : elle
-        n'atteste donc rien.
+        FranceConnect+ ramène l'usager sur cette page après une déconnexion, mais aucune n'a
+        été demandée depuis ce navigateur : cette page ne confirme donc aucune déconnexion.
       back: Revenir à la démarche de démonstration
   # Le titre d'un lien qui ouvre une nouvelle fenêtre, qui l'annonce comme le
   # composant Lien du DSFR le demande.
@@ -1423,9 +1421,9 @@ fr:
       # de page du DSFR). La page d'accueil, qui n'en pose pas, dit le nom seul.
       page_title_html: "%{page} - %{site}"
       skiplink_content: Contenu
-      # Le bandeau que chaque écran de la démonstration publique porte sous
+      # Le bandeau que chaque écran de la démonstration publique affiche sous
       # l'entête, quel que soit le FranceConnect+ choisi : le justificatif que
-      # la démarche reçoit reste celui que la France engendre pour elle.
+      # la démarche reçoit reste celui que la France génère pour elle.
       demonstration_notice: Démonstration — données fictives
     # Le bloc-marque du DSFR se lit sur deux lignes, la seconde après un saut.
     # L'entête et le pied de page le disent tous les deux.
@@ -1437,7 +1435,7 @@ fr:
       contact: Contact
       # Le menu du site public : les ancres de la page de présentation, la
       # page des justificatifs disponibles, celle du raccordement et celle des
-      # développeurs, qui portent le même entête.
+      # développeurs, qui ont le même entête.
       navigation:
         in_brief: OOTS en bref
         how_it_works: Comment ça marche
@@ -1512,14 +1510,14 @@ fr:
       refused_for_configuration: refusé pour sa configuration
       failed: en échec
       no_verdict: sans verdict
-      not_submitted: non parti
-    # La miette de l'écran du choix de la version, sous laquelle pend chaque
-    # page du parcours : le mot du menu. La miette de la version, elle, est son
+      not_submitted: non envoyé
+    # La miette de l'écran du choix de la version, dont dépend chaque page du
+    # parcours : le mot du menu. La miette de la version, elle, est son
     # numéro, qui ne se traduit pas.
     demo_breadcrumbs:
       demo: Démo
       # Le premier maillon sur la démonstration publique, dont le visiteur n'a
-      # pas d'espace d'administration où remonter.
+      # pas d'espace d'administration vers lequel revenir.
       home: Accueil
       procedure: "Démarche %{code}"
       # Le bouton du fil d'Ariane montre le nom de l'usager que FranceConnect+ a
@@ -1563,10 +1561,10 @@ fr:
       # phrase des annuaires, eux, restent à la console : un portail ne les
       # montre pas à son usager. Le pays est dans la boîte où les pages
       # d'annuaires en mettent un, d'où le balisage dans la traduction.
-      # L'emoji redit l'avertissement que le fond rouge pâle porte, l'RGAA 3.1
-      # interdisant de ne le porter que par la couleur. Il est dans le gabarit
-      # et non dans la traduction : c'est un pictogramme, pas un mot. La graisse,
-      # elle, est dans la traduction : c'est la phrase qui la porte. Le pays est
+      # L'emoji répète l'avertissement du fond rouge pâle, le RGAA 3.1 interdisant
+      # de le signaler par la seule couleur. Il est dans le gabarit, car c'est un
+      # pictogramme et non un mot. La graisse est dans la traduction, car elle
+      # fait partie de la phrase. Le pays est
       # ici son seul nom — la liste des pays, ou la boîte d'une carte qui suit
       # une demande, le montre déjà au-dessus, avec son drapeau et son code.
       no_provider_html: <strong>%{country} ne déclare aucun fournisseur pour ce justificatif</strong>
@@ -1680,11 +1678,11 @@ fr:
       # Request must be made »), que seul l'usager décide.
       deferred_title: Document annoncé pour plus tard
       deferred_body: >-
-        L'administration n'a pas envoyé le document : elle l'a annoncé pour le %{date}. Redemandez à
-        partir de cette date pour lancer une nouvelle demande.
+        L'administration a annoncé le document pour le %{date}. Redemandez à partir de cette date
+        pour lancer une nouvelle demande.
       deferred_undated_body: >-
-        L'administration n'a pas envoyé le document : elle l'a annoncé pour plus tard, sans dire
-        quand. Redemandez plus tard pour lancer une nouvelle demande.
+        L'administration a annoncé le document pour plus tard, sans dire quand. Redemandez plus
+        tard pour lancer une nouvelle demande.
       # Un format que `l` lit, dont `%B` écrit le mois dans la langue de la page, dans le
       # décalage horaire que le contrat publie — celui du déploiement —, sans
       # autre conversion.
@@ -1692,7 +1690,7 @@ fr:
       # Un `PUT`, que le chapitre 4.9 v1.2.3 §5 permet au correspondant et
       # qu'aucun formulaire HTML n'envoie.
       unpresentable_title: Le lien de prévisualisation ne peut pas être présenté
-      unpresentable_body: L'administration demande à être jointe d'une manière que cette page ne peut pas offrir.
+      unpresentable_body: L'administration demande un mode de redirection que cette page ne gère pas.
       # La confirmation elle-même refusée ou sans réponse. Ce que le contrat a
       # répondu, ou l'exception, est écrit pour l'exploitant et en français :
       # il reste au journal applicatif, et l'usager lit une phrase du portail.
@@ -1738,7 +1736,7 @@ fr:
     # requête disant l'en-tête entier.
     interface_badge:
       label: Common Services %{version}
-    # La pastille que porte l'identifiant d'un échange conduit en 1.2 : la
+    # La pastille à côté de l'identifiant d'un échange conduit en 1.2 : la
     # France se l'est attribué à l'ouverture et ne l'a émis dans aucun message.
     # Le sens dit ce que « Factice » seul laisserait croire — l'échange, lui, a
     # bien eu lieu.
@@ -1760,7 +1758,7 @@ fr:
     directory_query:
       section: Requête effectuée
       identifiers_title: Identifiants
-      # L'adresse de l'instance interrogée, quand le bloc en porte une.
+      # L'adresse de l'instance interrogée, quand le bloc en contient une.
       address: Instance
       # Nommés à l'appel par un symbole : quatre gabarits les affichent, et un
       # cinquième ne doit pas pouvoir inventer un cinquième intitulé.
@@ -1770,7 +1768,7 @@ fr:
     edm_error_code:
       chapter: "%{code} (chapitre 4.5.3 des TDD, qui définit les huit codes)"
       # Les huit codes de la liste publiée avec les TDD, glosés pour un
-      # exploitant. Le libellé que porte le message, lui, reste dans
+      # exploitant. Le libellé du message, lui, reste dans
       # `EdmException#message` : c'est celui qui part sur le fil, mot pour mot.
       codes:
         "EDM:ERR:0001": Authentification échouée
@@ -1781,9 +1779,8 @@ fr:
         "EDM:ERR:0006": Objet référencé impossible à résoudre
         "EDM:ERR:0007": Fonction ou capacité facultative non prise en charge
         "EDM:ERR:0008": Requête dont la syntaxe ou la sémantique doit être corrigée
-    # Le Schematron plutôt que le chapitre, qui porte la règle lui aussi : le
-    # premier est épinglé sur une étiquette de version, le second est une page
-    # vivante.
+    # Le Schematron plutôt que le chapitre, qui donne la règle lui aussi : le
+    # premier renvoie à une version figée, le second à une page qui change.
     tdd_rule:
       schematron: "%{rule} (cette règle des TDD, telle que le Schematron l'écrit)"
     pagination:
@@ -1827,15 +1824,15 @@ fr:
         identifiers: Identifiants
   builders:
     # La description de l'espace de prévisualisation que l'exception
-    # EDM:ERR:0002 porte (chapitre 4.9 §4), en anglais, la langue largement
-    # comprise que le chapitre demande au moins, et en français. Des valeurs de
-    # message, que `en.yml` ne porte pas.
+    # EDM:ERR:0002 contient (chapitre 4.9 §4), en anglais, la langue largement
+    # comprise que le chapitre demande au moins, et en français. Ce sont des
+    # valeurs de message, absentes de `en.yml`.
     error_response_builder:
       preview_description:
         en: The French administration holding your document will show it to you before sending it, and let you decide whether to use it.
         fr: L'administration française qui détient votre document vous le montrera avant de l'envoyer, et vous laissera décider de l'utiliser ou non.
     # Le justificatif de démonstration que la France sert. Aucun chapitre ne dit
-    # ce qu'un PDF porte : ces libellés sont à nous, et l'ordre dans lequel le
+    # ce qu'un PDF contient : ces libellés sont à nous, et l'ordre dans lequel le
     # document les pose aussi. Les titres du type demandé, eux, restent dans la
     # langue où la requête les donne, `type_title` nommant cette langue.
     evidence_document_builder:
@@ -1849,7 +1846,7 @@ fr:
       sections:
         evidence_type: Type de justificatif demandé
         subject: Usager concerné
-      # Chaque ligne porte son libellé **et** sa valeur : le deux-points et
+      # Chaque ligne contient son libellé **et** sa valeur : le deux-points et
       # l'espace qui les séparent appartiennent à la phrase, et une langue qui
       # ponctuerait autrement ne pourrait pas le dire si le code les recollait.
       classification: "Identifiant de classification : %{value}"
@@ -1879,14 +1876,14 @@ fr:
       # appel à la passerelle : l'opération est le chemin de l'URL.
       retrying: "Appel à la passerelle %{operation} retenté (tentative %{attempt}) : %{cause}"
     evidence_forwarder:
-      # Ligne de journal applicatif écrite avant chaque nouvelle tentative de
-      # remise au fournisseur de service : la cause est le statut HTTP reçu,
+      # Ligne de journal applicatif écrite avant chaque nouvelle tentative
+      # d'envoi au fournisseur de service : la cause est le statut HTTP reçu,
       # ou le message de l'erreur de transport.
-      retrying: "Remise de l'échange %{exchange_id} au fournisseur de service retentée (tentative %{attempt}) : %{cause}"
+      retrying: "Envoi de l'échange %{exchange_id} au fournisseur de service retenté (tentative %{attempt}) : %{cause}"
       # Motif de l'envoi refusé que le journal applicatif consigne quand
       # l'hôte de l'adresse de réception est interne : l'hôte seul, ni le
       # chemin ni la requête de l'adresse.
-      internal_host: "l'hôte de l'adresse de réception, %{host}, est interne : aucune remise n'est tentée"
+      internal_host: "l'hôte de l'adresse de réception, %{host}, est interne : aucun envoi n'est tenté"
       # Motif de l'envoi refusé que le journal applicatif consigne quand
       # l'adresse de réception répond un statut d'erreur : l'hôte et le statut,
       # ni le chemin ni la requête de l'adresse.
@@ -1898,7 +1895,7 @@ fr:
       internal_host: "l'adresse des clés que l'inscription déclare désigne un hôte interne (%{host})"
     requester_key_set:
       # Le champ `error` d'une demande refusée sous
-      # `requester_keys_unreachable`, selon ce que l'adresse des clés a rendu :
+      # `requester_keys_unreachable`, selon ce que l'adresse des clés a renvoyé :
       # un corps qui n'est pas du JSON, un statut d'erreur (l'hôte et le
       # statut), ou rien (l'hôte et le texte de l'erreur de transport). Jamais
       # le chemin ni la requête de l'adresse.
@@ -1912,10 +1909,10 @@ fr:
       redirected: "l'adresse a répondu %{status}, une redirection qu'OOTS-France ne suit pas"
     domibus_parties_client:
       refused: "La passerelle refuse le Plugin User : %{error}"
-      unreachable: "La passerelle n'a pas rendu la liste de ses parties : %{error}"
+      unreachable: "La passerelle n'a pas renvoyé la liste de ses parties : %{error}"
     domibus_truststore_client:
       refused: "La passerelle refuse le Plugin User : %{error}"
-      unreachable: "La passerelle n'a pas rendu son truststore : %{error}"
+      unreachable: "La passerelle n'a pas renvoyé son truststore : %{error}"
     common_services_instance:
       dns_failure: "Résolution DNS impossible pour « %{name} » : %{error}."
       no_record: "Aucun enregistrement NAPTR pour « %{name} »."
@@ -1930,7 +1927,7 @@ fr:
       nothing_read: "Liste de codes lue sans y rien trouver (%{list}) : structure inattendue ?"
     api_particulier:
       unauthorized: "API Particulier refuse le jeton (%{status}) : expiré, invalide ou sans les scopes mesri_* ; le statut étudiant ne peut être servi à personne"
-      unobtainable: "API Particulier n'a pas rendu le statut étudiant (%{cause}) : la requête reçoit %{code}"
+      unobtainable: "API Particulier n'a pas renvoyé le statut étudiant (%{cause}) : la requête reçoit %{code}"
     # La liste qu'adresse la `sdg:ValueExpression` d'une question du Data
     # Service Directory, et à défaut celle que son `schemeID` désigne au
     # Semantic Repository : sans l'une ni l'autre, la question est posée dans
@@ -1944,15 +1941,15 @@ fr:
       at: "%{address} : %{reason}"
       not_repository: le schemeID n'est pas une liste du Semantic Repository des annuaires lus
       too_many_redirections: "plus de %{limit} redirections : la lecture est abandonnée"
-      read_from_repository: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; lue à la place au Semantic Repository (%{repository})"
-      unreadable_everywhere: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; illisible aussi au Semantic Repository (%{repository}) : %{repository_reason}"
+      read_from_repository: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; lue à la place dans le Semantic Repository (%{repository})"
+      unreadable_everywhere: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; illisible aussi dans le Semantic Repository (%{repository}) : %{repository_reason}"
     common_services_signature:
       invalid: Signature invalide sur la réponse de l'annuaire.
       digest_mismatch: L'empreinte annoncée ne couvre pas la réponse de l'annuaire.
       not_http_headers: Signature de l'annuaire non conforme au mécanisme HttpHeaders.
-      no_certificate: La réponse de l'annuaire ne porte aucun certificat.
+      no_certificate: La réponse de l'annuaire ne contient aucun certificat.
       certificate_rejected: "Certificat de l'annuaire rejeté par le truststore : %{error}."
-      certificate_outside_unit: "Certificat de l'annuaire refusé : son sujet « %{subject} » ne porte pas l'unité « %{unit} »."
+      certificate_outside_unit: "Certificat de l'annuaire refusé : son sujet « %{subject} » ne contient pas l'unité « %{unit} »."
       header_unreadable: En-tête de signature illisible sur la réponse de l'annuaire.
       header_unreadable_detail: "En-tête de signature illisible sur la réponse de l'annuaire : %{error}."
       certificate_unreadable: "Certificat illisible dans la réponse de l'annuaire : %{error}."
@@ -1963,17 +1960,17 @@ fr:
       unexpected_size: Signature de l'annuaire de taille inattendue.
     # Ce que la démarche de démonstration dit d'une frontière qui n'a pas
     # répondu ce qu'il fallait. Les deux premières deviennent le message de
-    # l'erreur levée, que l'échec structuré porte jusque sous l'alerte de
+    # l'erreur levée, que l'échec structuré transmet jusque sous l'alerte de
     # l'usager ; la troisième ne va qu'aux logs, la requête se poursuivant sur
     # un corps vide.
     demo:
       delivery_signature_verifier:
         payload_unreadable: La charge signée n'est pas un objet JSON.
-        mismatched: "La charge signée ne correspond pas à la remise reçue sur : %{claims}."
+        mismatched: "La charge signée ne correspond pas à l'envoi reçu sur : %{claims}."
         unusable: "Le jeu de clés publié en %{url} ne se lit pas : %{error}"
-        no_key: "Le jeu de clés publié en %{url} ne porte aucune clé de signature (use: sig) : aucune remise ne peut y être vérifiée."
+        no_key: "Le jeu de clés publié en %{url} ne contient aucune clé de signature (use: sig) : aucun envoi ne peut y être vérifié."
       beneficiary_token_writer:
-        no_key: "Le jeu de clés publié en %{url} ne porte aucune clé de chiffrement (use: enc) : le jeton du bénéficiaire ne peut être chiffré pour personne."
+        no_key: "Le jeu de clés publié en %{url} ne contient aucune clé de chiffrement (use: enc) : le jeton du bénéficiaire ne peut être chiffré pour aucun destinataire."
         unreadable: "Jeu de clés illisible en %{url} : %{error}"
       # Posée sur la réponse et non sur chaque appel : un corps qui n'est pas un
       # objet JSON est la même non-réponse pour les quatre.
@@ -1983,19 +1980,19 @@ fr:
         # à l'écran comme une annonce sans date, et le signale ici.
         unreadable_date: "Date annoncée illisible pour l'échange %{exchange_id} (%{date}) : %{error}"
     beneficiary_token:
-      claim_missing: "Le jeton ne porte pas de claim %{claim}."
-      jti_unusable: "Le claim jti doit tenir en %{longest} caractères, sans caractère nul."
+      claim_missing: "Le jeton ne contient pas de claim %{claim}."
+      jti_unusable: "Le claim jti ne doit pas dépasser %{longest} caractères, ni contenir de caractère nul."
       reference_unusable: "Le claim reference, facultatif, est une chaîne de 1 à 128 caractères ASCII imprimables."
       compressed: "Jeton bénéficiaire compressé (%{zip}) : la compression n'est pas admise."
       header_unreadable: L'en-tête du jeton n'est pas un objet JSON.
       long_lived: "Le jeton expire à plus de %{minutes} minutes : il est refusé."
-      gender: "Sexe « %{value} » refusé : le jeton du bénéficiaire n'en porte que %{admitted}."
+      gender: "Sexe « %{value} » refusé : le jeton du bénéficiaire n'admet que %{admitted}."
       invalid: "Jeton bénéficiaire invalide : %{error}"
       unexpected_algorithms: Jeton bénéficiaire chiffré en %{announced}, attendu %{expected}.
     # Le jeton d'appel sous lequel un fournisseur de service lit l'état d'une
     # demande : signé, non chiffré, sans bénéficiaire.
     call_token:
-      claim_missing: "Le jeton d'appel ne porte pas de claim %{claim}."
+      claim_missing: "Le jeton d'appel ne contient pas de claim %{claim}."
       exchange_unusable: "Le claim exchange, facultatif, est l'identifiant non vide d'une demande."
       invalid: "Jeton d'appel invalide : %{error}"
       long_lived: "Le jeton d'appel expire à plus de %{minutes} minutes : il est refusé."
@@ -2008,7 +2005,7 @@ fr:
       unreadable_endpoint: "FranceConnect+ publie un %{name} qui n'est pas une adresse : %{error}"
       unreadable_discovery: "Le document de découverte de FranceConnect+ ne se lit pas comme du JSON : %{error}"
       unreadable_grant: "Réponse illisible de /token : %{error}"
-      incomplete_grant: "La réponse de /token ne porte pas %{names}."
+      incomplete_grant: "La réponse de /token ne contient pas %{names}."
     # Le refus que FranceConnect+ motive lui-même, dans ses mots : `error`,
     # `error_description` et `error_uri` tels qu'il les répond, que la
     # documentation partenaires fait de la première pièce à fournir au support.
@@ -2031,10 +2028,10 @@ fr:
         discovery: Document de découverte de FranceConnect+
         grant: Réponse de /token
         claims: Jeton FranceConnect+
-        sealed_header: En-tête du jeton scellé
-    # Ce que FranceConnect+ scelle pour la démarche : l'ID Token et la réponse
-    # UserInfo, signés puis chiffrés. Les trois refus disent lequel des deux
-    # sceaux a cédé.
+        sealed_header: En-tête du jeton chiffré
+    # Ce que FranceConnect+ signe puis chiffre pour la démarche : l'ID Token et
+    # la réponse UserInfo. Les trois refus disent laquelle des deux opérations
+    # a échoué.
     france_connect_token:
       unreadable: "Jeton FranceConnect+ indéchiffrable : %{error}"
       invalid: "Signature FranceConnect+ invalide : %{error}"
@@ -2049,7 +2046,7 @@ fr:
       unreadable_endpoint: "ProConnect publie un %{name} qui n'est pas une adresse : %{error}"
       unreadable_discovery: "Le document de découverte de ProConnect ne se lit pas comme du JSON : %{error}"
       unreadable_grant: "Réponse illisible du /token de ProConnect : %{error}"
-      incomplete_grant: "La réponse du /token de ProConnect ne porte pas %{names}."
+      incomplete_grant: "La réponse du /token de ProConnect ne contient pas %{names}."
     pro_connect_answer:
       not_an_object: "%{subject} : le corps est un %{type}, là où ProConnect publie un objet."
       subjects:
@@ -2067,34 +2064,34 @@ fr:
       unclaimed: "Carte : aucun jeton d'appel du portail ne nomme l'échange %{exchange}, rien n'est lu"
       unresolved: "La carte n'a pas pu lire la résolution dans %{country} (%{status}) : %{error}"
       # Écrit dans le log et nulle part ailleurs. La zone dit déjà la panne à
-      # l'usager dans ses propres mots ; ce que le log garde, c'est qu'elle a eu
-      # lieu, et pourquoi.
+      # l'usager dans ses propres mots ; le log indique qu'elle a eu lieu, et
+      # pourquoi.
       unanswered: "État de la demande de la démarche de démonstration illisible : %{error}"
-      # La raison pour laquelle la requête n'a pas lu un échange : elle avait déjà
+      # Pourquoi la requête a sauté la lecture d'un échange : elle avait déjà
       # passé tout son temps de lecture (`BuildsRequestCards::READING_BUDGET`)
       # sur les autres.
       out_of_time: La requête de la carte a épuisé son temps de lecture des états.
-      unreadable: "Le contrat n'a pas dit l'état de l'échange %{exchange} de la démarche de démonstration (%{status}) : %{error}"
+      unreadable: "Le contrat n'a pas renvoyé l'état de l'échange %{exchange} de la démarche de démonstration (%{status}) : %{error}"
     card:
       base:
         unframed: "Carte refusée sous la démarche %{procedure} depuis %{origin} : %{reason}"
       requests:
-        tokenless: "Carte : la route de jeton du portail n'a rendu aucun jeton, rien n'est demandé"
+        tokenless: "Carte : la route de jeton du portail n'a renvoyé aucun jeton, rien n'est demandé"
         unnamed: "Clic de la carte sur un type qu'elle ne nommait pas : %{type}"
       preview_confirmations:
         unconfirmed: "Carte : prévisualisation de l'échange %{exchange} non confirmée (jeton : %{token}, mémoire : %{memory})"
-        unconfirmable: Aucun jeton du portail, ou rien de gardé des réponses de la demande
+        unconfirmable: Aucun jeton du portail, ou aucune réponse de la demande en mémoire
     fake_portal:
       documents:
         refused: "Faux portail : envoi refusé, signature invalide : %{error}"
     # Les phrases des refus du contrat requêteur que ni un interacteur ni un
-    # contrôle du corps ne dit : chacune voyage dans `error`, sous son `code`.
+    # contrôle du corps ne dit : chacune est envoyée dans `error`, sous son `code`.
     renders_contract_refusals:
       service_closed: Le requêtage n'est pas ouvert sur ce déploiement.
       unreadable_body: Le corps de la demande n'est pas un JSON lisible.
-      unreadable_text: Un texte de la demande porte un caractère nul, ou des octets qui ne sont pas de l'UTF-8.
+      unreadable_text: Un texte de la demande contient un caractère nul, ou des octets qui ne sont pas de l'UTF-8.
       unreadable_parameters: Les paramètres de la demande ne peuvent pas être lus.
-      token_missing: "Le jeton doit être porté dans l'en-tête Authorization: Bearer."
+      token_missing: "Le jeton doit être envoyé dans l'en-tête Authorization: Bearer."
       # Une ligne du journal applicatif, jamais une réponse : le refus d'un
       # appelant que rien n'a encore authentifié, que le journal des échanges
       # ne prend pas.
@@ -2102,19 +2099,20 @@ fr:
     # La lecture des annuaires avant toute demande, `GET /api/v1/resolution`,
     # où les réponses sont nommées par type de justificatif puis par question.
     resolutions:
-      too_many_requests: Trop d'appels à la résolution depuis cette adresse dans la minute ; réessayer après le délai que dit l'en-tête Retry-After
-      provider_classification_invalid: Chaque providerClassification doit être nommée par l'identifiant d'un type de justificatif, puis par l'UUID de sa classification, et porter une valeur
+      too_many_requests: Trop d'appels à la résolution depuis cette adresse dans la minute ; réessayer après le délai indiqué par l'en-tête Retry-After
+      provider_classification_invalid: Chaque providerClassification doit être nommée par l'identifiant d'un type de justificatif, puis par l'UUID de sa classification, et contenir une valeur
     admin:
       demo:
-        # Écrit dans le log : l'écran du choix de la démarche perd les pieds
-        # des démarches que la France déclare, et rien d'autre.
+        # Écrit dans le log : l'écran du choix de la démarche perd le pied
+        # de ligne et le regroupement des démarches que la France déclare, et
+        # rien d'autre.
         procedures:
           undeclared: "Démarches déclarées par la France illisibles pour l'écran du choix de la démarche : %{error}"
         # Écrit dans le log par la page des justificatifs et par l'ajout d'une
         # carte : l'une perd le choix d'une carte à ajouter, l'autre n'ajoute
         # rien, quand le catalogue de l'Evidence Broker ne répond pas.
         catalogue_unreachable: "Catalogue de l'Evidence Broker illisible pour la démarche de démonstration : %{error}"
-        # Écrit dans le log : une carte demandée que le catalogue ne porte plus
+        # Écrit dans le log : une carte demandée que le catalogue ne contient plus
         # n'est pas ajoutée, et la page revient telle quelle.
         cards:
           uncatalogued: "Exigence %{requirement} absente du catalogue de l'Evidence Broker : aucune carte ajoutée"
@@ -2132,7 +2130,7 @@ fr:
         # Écrits dans le log par la route de jeton d'une carte de la démarche :
         # la carte ne dit que « OOTS indisponible », le log dit pourquoi.
         tokens:
-          unavailable: "Jeton de la démarche de démonstration non scellé : %{error}"
+          unavailable: "Jeton de la démarche de démonstration non généré : %{error}"
           foreign: "Jeton d'appel refusé pour l'échange %{exchange}, qui n'est pas de ce parcours ni de cette carte"
       # Écrits dans le log : la page de connexion ne dit qu'une phrase pour
       # toutes les causes d'un retour de ProConnect qui n'aboutit pas, et
@@ -2142,13 +2140,13 @@ fr:
         unexpected_logout_state: Le state du retour de déconnexion de ProConnect n'est pas celui que la session attendait.
         agent_refused: "Agent refusé, ni dans un domaine admis ni invité : %{email}"
     # Écrits dans le log : l'agent que l'espace du fournisseur de service
-    # éconduit lit sa page, l'exploitant y lit ce que ProConnect a rendu.
+    # refuse lit sa page, l'exploitant y lit ce que ProConnect a renvoyé.
     provider_space:
       connections:
-        unregistered: "Espace du fournisseur de service refusé, SIRET inscrit par personne : %{siret}, %{email}"
+        unregistered: "Espace du fournisseur de service refusé, SIRET sans inscription : %{siret}, %{email}"
         unnamed: "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : %{siret}, %{email}"
     # Écrit dans le log, par la déconnexion de la console comme par celle de
-    # FranceConnect+ seule : c'est le seul endroit qui nomme le FranceConnect+
+    # FranceConnect+ seule : aucun autre endroit ne nomme le FranceConnect+
     # dont la session reste ouverte faute de savoir à qui la demander. Même
     # trace que le portail injoignable, que `Demo::EndIdentification` écrit
     # pour lui-même.
@@ -2161,10 +2159,10 @@ fr:
       # Le titre de l'alerte de l'accueil de la démarche, où ramène la
       # déconnexion de FranceConnect+ depuis la carte de l'identité ou le fil
       # d'Ariane.
-      signed_out: Votre session FranceConnect+ est close
+      signed_out: Votre session FranceConnect+ est fermée
       incomplete_departure: >-
-        Le départ vers FranceConnect+ n'a retenu aucune version ou aucune démarche : choisir une version
-        et une démarche, puis s'identifier de nouveau.
+        La version ou la démarche n'a pas été retenue avant le départ vers FranceConnect+ : choisir
+        une version et une démarche, puis s'identifier de nouveau.
     # Un retour de FranceConnect+ vers l'espace de prévisualisation qu'aucun
     # départ de ce navigateur n'explique, ou dont le `state` n'est pas celui
     # du départ : répondu en texte, et écrit au log — l'une ou l'autre cause,
@@ -2179,13 +2177,13 @@ fr:
   gateways:
     directories:
       # Le refus relayé par le balayage du catalogue, qui pose la même question
-      # cinquante-trois fois : sans l'exigence, la page rendrait le refus
-      # d'aucune d'entre elles en particulier.
+      # cinquante-trois fois : sans l'exigence, on ne saurait pas laquelle des
+      # exigences est refusée.
       catalogue:
         swept: "%{error} (exigence %{requirement})"
       production_sweep:
-        no_country_codes: "Liste des codes de pays illisible : la copie ne peut pas savoir quels États membres tiennent leur propre instance."
-      # Ce que la lecture de la déclaration française rend quand un annuaire
+        no_country_codes: "Liste des codes de pays illisible : la copie ne peut pas savoir quels États membres gèrent leur propre instance."
+      # Ce que la lecture de la déclaration française renvoie quand un annuaire
       # refuse autrement que par « rien de publié », ou ne répond pas : la
       # question est nommée par ses paramètres, qu'elle porte sur une exigence
       # ou sur un type de justificatif. `inconsistent` : deux réponses publient
@@ -2207,7 +2205,7 @@ fr:
         unknown_requirement: Exigence « %{requirement} » inconnue de l'Evidence Broker
         no_evidence_for_requirement: Aucun type de justificatif pour l'exigence « %{requirement} » dans le pays « %{country} »
       evidence_requesters:
-        unknown: Le requêteur avec comme identifiant « %{id} » est inexistant.
+        unknown: Aucun requêteur n'a l'identifiant « %{id} ».
   jobs:
     row_sweep:
       rows_failed:
@@ -2261,33 +2259,32 @@ fr:
       # la réponse UserInfo. Le refus nomme ce que la clé déclare : c'est la
       # seule chose que l'exploitant ait à corriger.
       france_connect_algorithm: "La clé de la démarche déclare l'algorithme « %{algorithm} » : FranceConnect+ n'accepte que %{expected}."
-      france_connect_algorithm_absent: "La clé de la démarche ne déclare aucun algorithme : FranceConnect+ n'accepte que %{expected}, et une clé JWK n'en porte un que si on l'y écrit."
+      france_connect_algorithm_absent: "La clé de la démarche ne déclare aucun algorithme : FranceConnect+ n'accepte que %{expected}, et une clé JWK n'en contient un que si on l'y a écrit."
       france_connect_key_unreadable: "FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64 ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
       # Le vrai FranceConnect+ se déclare par ses trois variables, le faux par
       # sa seule adresse, et la démarche en veut au moins un. Les deux refus
-      # nomment toutes les variables en cause d'un coup : en corriger une pour
-      # découvrir la suivante au déploiement d'après est l'aller-retour que ce
-      # contrôle existe pour épargner.
-      france_connect_incomplete: "Déclaration du vrai FranceConnect+ à trous : il manque %{names}. Le vrai FranceConnect+ se déclare par son issuer et ses deux identifiants, ou pas du tout."
-      france_connect_absent: "Aucun FranceConnect+ déclaré : la démarche de démonstration n'aurait aucune manière de s'identifier. Renseigner l'adresse du faux, %{fake}, ou les trois variables du vrai, %{real}."
+      # nomment toutes les variables en cause d'un coup : ce contrôle évite de
+      # corriger une variable pour découvrir la suivante au déploiement d'après.
+      france_connect_incomplete: "Déclaration incomplète du vrai FranceConnect+ : il manque %{names}. Pour déclarer le vrai FranceConnect+, renseigner son issuer et ses deux identifiants, ou aucun des trois."
+      france_connect_absent: "Aucun FranceConnect+ déclaré : la démarche de démonstration ne pourrait pas identifier l'usager. Renseigner l'adresse du faux, %{fake}, ou les trois variables du vrai, %{real}."
       # Le faux laisse saisir à la main n'importe quelle identité : sans
       # conséquence là où tout répond en test, pas là où les annuaires et API
       # Particulier répondent sur des personnes réelles.
       fake_france_connect_in_production: "Le faux FranceConnect+ est déclaré (%{fake}) sur un déploiement de production (%{production}) : il laisserait un visiteur saisir à la main l'identité d'une personne réelle. Vider %{fake} et déclarer le vrai FranceConnect+."
-      proconnect_incomplete: "Déclaration de ProConnect à trous : il manque %{names}. ProConnect se déclare par son issuer et ses deux identifiants, ou pas du tout."
+      proconnect_incomplete: "Déclaration incomplète de ProConnect : il manque %{names}. Pour déclarer ProConnect, renseigner son issuer et ses deux identifiants, ou aucun des trois."
       agent_domains_absent: "%{name} est vide : l'espace d'administration n'admettrait aucun agent. Y lister, séparés par des virgules, les domaines d'adresse admis, ex. numerique.gouv.fr."
       signing_key_unreadable: "%{name} ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
-      # Le jeton du bénéficiaire et la remise du justificatif ne se signent
+      # Le jeton du bénéficiaire et l'envoi du justificatif ne se signent
       # qu'en ES256, et ES256 n'existe que sur P-256 : une clé d'un autre type
       # échouerait à la première signature, loin d'ici.
       signing_curve: "%{name} déclare une clé %{kty} sur %{crv} : elle signe en ES256, qui exige une clé EC sur P-256."
-      signing_key_unusable: "%{name} ne se lit pas en une clé privée EC : une clé de signature porte x, y et d, un point de la courbe et son scalaire privé."
+      signing_key_unusable: "%{name} n'a pas la forme d'une clé privée EC : une clé de signature contient x, y et d, un point de la courbe et son scalaire privé."
       # Les règles qui jugent l'identifiant d'un agent n'admettent qu'un code EAS
       # ou le repli « unregistered » suivi d'un pays OOTS ou de « oots ».
       french_provider_scheme: "%{name} vaut « %{value} » : le schéma de l'identifiant d'un agent est urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS, ou urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays OOTS ou de oots."
       unnamed_member: sans valeur
       missing: "Variables d'environnement obligatoires absentes ou vides : %{names}."
-      not_boolean: "%{name} vaut « %{value} » : cette variable commande un dispositif, elle ne peut valoir que true, false, ou rien du tout."
+      not_boolean: "%{name} vaut « %{value} » : cette variable active ou non un dispositif, mettre true ou false, ou la laisser vide."
       lcm_authority_scheme: "%{name} vaut « %{value} » : le chapitre 3.6.3 §3.6 veut pour originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays, ou urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS."
       required: La variable d'environnement %{name} est obligatoire et ne peut pas être vide.
   middleware:
@@ -2301,7 +2298,7 @@ fr:
       in_received_message: "%{description} dans le message reçu."
       missing: Slot « %{name} » absent du message reçu.
       empty: Le slot « %{name} » est vide
-      without: Le slot « %{name} » ne porte pas %{path}
+      without: Le slot « %{name} » ne contient pas %{path}
     evidence_request:
       # R-EDM-REQ-S001 et S002, dont le contexte commun est l'élément racine.
       # Ce refus ne repart pas : un document qui n'est pas une requête ne nomme
@@ -2318,7 +2315,7 @@ fr:
       # ancrée à aucun bout et s'arrête aux secondes — elle mesure la forme d'un
       # horodatage et non tout xsd:dateTime.
       issue_date_time_malformed: >-
-        La date que porte la requête reçue (%{date}) n'a pas la forme d'un
+        La date de la requête reçue (%{date}) n'a pas la forme d'un
         horodatage xsd:dateTime.
       unnamed_date: vide
       # R-EDM-REQ-C024 et C025 : deux littéraux que le chapitre fixe, lus pour
@@ -2330,39 +2327,39 @@ fr:
         La query:Query de la requête reçue nomme %{declared}, et non %{expected}.
       unnamed_value: une valeur absente
       # R-EDM-REQ-S059 : la 2.0.1 interdit l'attribut que la 1.2.5 fait nommer
-      # par C069. Une seule ligne le publie, et c'est la forme de la ligne du
-      # message qui s'applique.
+      # par C069. Une seule ligne le publie : la forme de cette ligne du message
+      # s'applique.
       request_language_forbidden: >-
-        La requête reçue porte un attribut xml:lang, que sa version interdit.
+        La requête reçue a un attribut xml:lang, que sa version interdit.
       # R-EDM-REQ-S019 et S049 ferment la liste des slots que chaque niveau
-      # admet, S045 celle des éléments qu'un type de justificatif peut porter.
+      # admet, S045 celle des éléments qu'un type de justificatif peut contenir.
       # La 2.0.1 admet ReturnLocation là où la 1.2.5 ne le publie pas : la phrase
       # nomme donc la liste de la ligne du message, et non une liste figée.
       slot_name_unexpected: >-
-        La requête reçue porte un slot « %{name} », qui n'est pas de ceux que sa
+        La requête reçue contient un slot « %{name} », qui n'est pas de ceux que sa
         version admet ici (%{admitted}).
       unnamed_slot: sans nom
       evidence_type_child_unexpected: >-
-        Le type de justificatif demandé porte des éléments (%{children}) au-delà de
+        Le type de justificatif demandé contient des éléments (%{children}) au-delà de
         ceux que la requête admet (%{admitted}).
       # R-EDM-REQ-S050 et S051, dont les contextes sont un rim:Slot et un
       # rim:SlotValue sans ancêtre : tout slot du document est compté, toute
       # valeur de slot est pesée, où qu'ils se trouvent.
       slot_value_not_alone: >-
-        Le slot « %{name} » de la requête reçue doit porter exactement un
+        Le slot « %{name} » de la requête reçue doit contenir exactement un
         rim:SlotValue (%{count} déclaré(s)).
       slot_value_empty: >-
-        Le rim:SlotValue du slot « %{name} » de la requête reçue ne porte aucun élément.
+        Le rim:SlotValue du slot « %{name} » de la requête reçue ne contient aucun élément.
       # R-EDM-REQ-S044, S046, S047, S048 et S056 : l'élément sdg: que chaque slot
       # de query:Query met sous sa valeur. C'est ici que l'absence est refusée
       # en nommant sa règle.
       slot_value_without_element: >-
-        Le rim:SlotValue du slot « %{name} » de la requête reçue ne porte pas de %{element}.
+        Le rim:SlotValue du slot « %{name} » de la requête reçue ne contient pas de %{element}.
       # R-EDM-REQ-C106 : le sdg:Identifier du type de justificatif, que l'XSD
       # laisse facultatif et que la règle exige non blanc. Ce n'est pas la
       # sdg:EvidenceTypeClassification, qui est celui que la France lit.
       evidence_type_without_identifier: >-
-        Le type de justificatif demandé ne porte pas de sdg:Identifier.
+        Le type de justificatif demandé ne contient pas de sdg:Identifier.
       # R-EDM-REQ-C033 : la liste OOTSMediaTypes, distincte de ce que la France
       # sert — un format publié qu'elle ne sert pas repart en EDM:ERR:0007.
       evidence_type_format_unpublished: >-
@@ -2373,7 +2370,7 @@ fr:
       # langue. Le contexte est *[@lang], donc l'attribut sans espace de noms —
       # jamais xml:lang — et la comparaison des noms est locale elle aussi.
       wordings_share_a_language: >-
-        La requête reçue porte %{count} éléments « %{name} » de langue « %{language} »
+        La requête reçue contient %{count} éléments « %{name} » de langue « %{language} »
         au même endroit, là où un seul est admis.
       unnamed_language: sans langue
       # R-EDM-REQ-C031 et C030, sur la sdg:Description du type de justificatif :
@@ -2387,8 +2384,8 @@ fr:
       # Les quatre personnes qu'une requête décrit — le sujet et son
       # représentant, physiques ou moraux — sont jugées par une même batterie de
       # règles, publiée quatre fois sous quatre jeux d'identifiants. Les phrases
-      # ne nomment donc pas la personne : c'est la règle, dans le detail, qui dit
-      # laquelle, et la France ne lit aucune de ces valeurs pour autre chose.
+      # ne nomment donc pas la personne : c'est la règle, nommée dans le
+      # `detail` de l'échec, qui la désigne, et la France ne lit aucune de ces valeurs pour autre chose.
       person_identifier_without_scheme: >-
         Un identifiant que la requête reçue décrit ne nomme pas son schéma.
       person_scheme_unexpected: >-
@@ -2398,15 +2395,15 @@ fr:
         XX/YY/Z…Z sur des codes pays de la liste OOTS_Country.
       unnamed_person_identifier: vide
       person_without_level_of_assurance: >-
-        Une personne que la requête reçue décrit ne porte pas de niveau de garantie.
+        Une personne que la requête reçue décrit n'a pas de niveau de garantie.
       person_level_of_assurance_unknown: >-
-        Une personne que la requête reçue décrit porte un niveau de garantie (%{level})
+        Une personne que la requête reçue décrit a un niveau de garantie (%{level})
         qui n'est pas de la liste LoA (%{admitted}).
       person_country_unknown: >-
         Une personne que la requête reçue décrit nomme un pays (%{country}) qui n'est pas
         de la liste CountryIdentificationCode.
       unnamed_country: vide
-      # Les règles que seul le représentant porte : sa date de naissance, son
+      # Les règles propres au représentant : sa date de naissance, son
       # sexe, les démarches que son mandat couvre, et les identifiants de
       # l'organisation qui le représente.
       representative_date_of_birth_malformed: >-
@@ -2418,7 +2415,7 @@ fr:
         Le représentant est identifié sous eidas : son sexe doit être présent et valoir
         l'une des trois valeurs du profil eIDAS (%{admitted}).
       representative_without_identifier: >-
-        L'organisation qui représente le sujet ne porte pas de sdg:LegalPersonIdentifier.
+        L'organisation qui représente le sujet ne contient pas de sdg:LegalPersonIdentifier.
       representative_identifier_without_scheme: >-
         Un identifiant de l'organisation qui représente le sujet ne nomme pas son schéma.
       representative_scheme_unpublished: >-
@@ -2427,12 +2424,12 @@ fr:
       representative_procedure_unpublished: >-
         Le mandat du représentant nomme des démarches (%{procedures}) qui ne sont pas de la
         liste Procedures.
-      slot_required: La requête reçue doit porter exactement un slot « %{name} ».
+      slot_required: La requête reçue doit contenir exactement un slot « %{name} ».
       # Chapitre 4.9 : le drapeau de prévisualisation et les deux adresses du
       # second échange.
       possibility_for_preview_not_boolean: Le slot « PossibilityForPreview » doit valoir un booléen XML (true, false, 1 ou 0), et non « %{value} ».
-      preview_locations_unpaired: La requête doit porter les slots « PreviewLocation » et « ReturnLocation » ensemble, ou aucun des deux.
-      location_not_secure: Le slot « %{name} » doit porter une adresse en https://, et non « %{location} ».
+      preview_locations_unpaired: La requête doit contenir les slots « PreviewLocation » et « ReturnLocation » ensemble, ou aucun des deux.
+      location_not_secure: Le slot « %{name} » doit contenir une adresse en https://, et non « %{location} ».
       unexpected_specification: La requête reçue annonce %{announced}, et non %{expected}.
       unnamed_specification: une version sans nom
       evidence_subject_not_alone: >-
@@ -2446,22 +2443,22 @@ fr:
         « urn:uuid: ».
       unnamed_request_id: absent
       no_query: Pas de query:Query dans le message reçu.
-      # R-EDM-REQ-S039 : la collection EvidenceRequester porte au moins un
-      # rim:Element qui porte un sdg:Agent. C'est l'assertion —
+      # R-EDM-REQ-S039 : la collection EvidenceRequester contient au moins un
+      # rim:Element qui contient un sdg:Agent. C'est l'assertion —
       # « rim:Element/sdg:Agent » sur le rim:SlotValue — et non son message, qui
       # dit que chaque rim:Element « MUST use » un agent : un élément sans agent
-      # à côté d'un élément qui en porte un satisfait la règle. Ce refus-là ne
+      # à côté d'un élément qui en contient un satisfait la règle. Ce refus-là ne
       # repart pas — sans agent, pas de valeur à recopier —, et il précède C074, qui compterait sinon les classifications
       # d'agents qui n'existent pas.
       collection_without_agent: >-
-        La collection « EvidenceRequester » de la requête reçue ne porte aucun agent.
+        La collection « EvidenceRequester » de la requête reçue ne contient aucun agent.
       # R-EDM-REQ-C074 : la collection EvidenceRequester compte exactement un
       # agent classé ER. La phrase compte, elle ne constate pas une absence :
       # zéro et deux enfreignent la même règle. Comparé brut, comme
       # l'assertion — un agent classé « ER » entouré de blancs ne compte pas
       # ici, et c'est C014 qui le refuse, avec réponse.
       requester_agent_not_alone: >-
-        La requête reçue doit porter exactement un agent classé ER (%{count} déclaré(s)).
+        La requête reçue doit contenir exactement un agent classé ER (%{count} déclaré(s)).
       # Le chapitre 4.5.1 §3.2, qu'aucune assertion ne double : le contexte de
       # C011 est l'identifiant lui-même, donc l'élément absent n'enfreint rien.
       agent_without_identifier: L'agent classé ER est sans identifiant.
@@ -2473,8 +2470,8 @@ fr:
       # c'est R-EDM-REQ-C032, qui compte « > 0 » ; en 1.2.5 la même règle compte
       # « = 1 or = 0 », donc zéro la satisfait, et ce sont l'XSD 1.2.0
       # (minOccurs="1") et le chapitre 4.5.1 §3.5 qui exigent la distribution.
-      # Une requête qui n'en demande aucune est invalide, et non pas exigeante —
-      # d'où EDM:ERR:0003 et non EDM:ERR:0007.
+      # Une requête qui n'en demande aucune est invalide, d'où EDM:ERR:0003 et
+      # non EDM:ERR:0007.
       evidence_type_without_distribution: >-
         La requête reçue doit demander au moins une distribution du type de
         justificatif.
@@ -2493,7 +2490,7 @@ fr:
       # correspondant — l'exception enfreindrait R-EDM-ERR-C009, C010, C027,
       # C028 ou C029 —, et le journal est le seul endroit où ils se relisent.
       agent_without_scheme: >-
-        L'identifiant de l'agent classé ER ne porte pas d'attribut « schemeID ».
+        L'identifiant de l'agent classé ER n'a pas d'attribut « schemeID ».
       agent_scheme_unknown: >-
         Le schéma d'identifiant de l'agent classé ER (« %{scheme} ») n'est ni un code de la liste
         EAS, ni un code pays d'OOTS.
@@ -2501,12 +2498,12 @@ fr:
         L'identifiant de l'agent classé ER fait %{length} caractères, au-delà des %{maximum} admis.
       agent_without_name: L'agent classé ER est sans nom
       agent_name_too_short: Le nom de l'agent classé ER (« %{name} ») fait moins de deux caractères
-      agent_without_language: Le nom de l'agent classé ER ne porte pas d'attribut « lang »
+      agent_without_language: Le nom de l'agent classé ER n'a pas d'attribut « lang »
       agent_language_unknown: >-
         La langue du nom de l'agent classé ER (« %{language} ») n'est pas un code de la liste
         LanguageCode.
       # R-EDM-REQ-C073 et C015 : le pays de l'agent requêteur. Repartent, eux, en
-      # EDM:ERR:0003 — la réponse d'erreur ne porte aucune adresse du requêteur.
+      # EDM:ERR:0003 — la réponse d'erreur ne contient aucune adresse du requêteur.
       agent_without_country: >-
         L'agent classé ER doit déclarer exactement un pays dans sdg:Address/sdg:AdminUnitLevel1.
       agent_country_unknown: >-
@@ -2525,12 +2522,12 @@ fr:
       # le refuse. Le français dit « l'agent qui accompagne le requêteur » tant
       # que C014 n'a pas tranché, « la plateforme intermédiaire » ensuite.
       platform_without_classification: >-
-        L'agent qui accompagne le requêteur ne porte pas de classification.
+        L'agent qui accompagne le requêteur n'a pas de classification.
       platform_classification_unexpected: >-
         L'agent qui accompagne le requêteur est classé « %{classification} », et non ER ou IP.
       platform_without_identifier: La plateforme intermédiaire est sans identifiant.
       platform_without_scheme: >-
-        L'identifiant de la plateforme intermédiaire ne porte pas d'attribut « schemeID ».
+        L'identifiant de la plateforme intermédiaire n'a pas d'attribut « schemeID ».
       platform_scheme_unknown: >-
         Le schéma d'identifiant de la plateforme intermédiaire (« %{scheme} ») n'est ni un code de
         la liste EAS, ni un code pays d'OOTS.
@@ -2541,7 +2538,7 @@ fr:
       platform_name_too_short: >-
         Le nom de la plateforme intermédiaire (« %{name} ») fait moins de deux caractères.
       platform_without_language: >-
-        Un nom de la plateforme intermédiaire ne porte pas d'attribut « lang ».
+        Un nom de la plateforme intermédiaire n'a pas d'attribut « lang ».
       platform_language_unknown: >-
         La langue d'un nom de la plateforme intermédiaire (« %{language} ») n'est pas un code de la
         liste LanguageCode.
@@ -2553,7 +2550,7 @@ fr:
         liste NUTS.
       # R-EDM-REQ-S040 : la liste fermée des enfants de chaque agent de la
       # collection EvidenceRequester, le requêteur compris — son contexte ne
-      # porte aucune condition de classification. L'assertion laisse libre le
+      # pose aucune condition de classification. L'assertion laisse libre le
       # nombre de chacun des quatre et refuse tout autre élément, un
       # sdg:ReferenceFramework ou un sdg:EvidenceTypeList compris ; l'espace de
       # noms est décidé par son URI et jamais par le préfixe. Une phrase pour les
@@ -2561,27 +2558,27 @@ fr:
       # EDM:ERR:0003 : une réponse d'erreur ne recopie du requêteur que son
       # identifiant, son schéma et ses noms.
       collection_agent_unexpected_children: >-
-        Un agent de la collection « EvidenceRequester » ne peut porter que sdg:Identifier,
+        Un agent de la collection « EvidenceRequester » ne peut contenir que sdg:Identifier,
         sdg:Name, sdg:Address et sdg:Classification (reçu en plus : %{children}).
-      # R-EDM-REQ-S042, C017, C018, C110 et C111 sur les agents que porte le slot
+      # R-EDM-REQ-S042, C017, C018, C110 et C111 sur les agents que contient le slot
       # EvidenceProvider — le premier étant le fournisseur que la requête
       # désigne. Les quatre dernières sont, mot pour mot, les assertions C011,
       # C012, C109 et C108 de la collection EvidenceRequester, publiées sous
       # d'autres identifiants parce que c'est le slot qui les fixe, et non la
-      # classification ; S042, elle, est propre à ce slot, qui porte l'agent
+      # classification ; S042, elle, est propre à ce slot, qui contient l'agent
       # directement là où la collection l'enveloppe d'un rim:Element. Ceux-là
       # repartent tous en EDM:ERR:0003 : la réponse d'erreur nomme la France
       # comme fournisseur, jamais celui qui a été reçu, donc rien de ce qui est
       # refusé ici ne voyagerait dans le message qui le refuse.
       provider_without_agent: >-
-        Le slot « EvidenceProvider » de la requête reçue ne porte pas d'agent.
+        Le slot « EvidenceProvider » de la requête reçue ne contient pas d'agent.
       # Aucune assertion ne couvre ces deux absences : C017 a pour contexte
       # sdg:Identifier, C111 sdg:Name, et C110 l'attribut lang de ce nom — aucune
       # ne se déclenche sur l'élément qui manque. C'est le chapitre 4.5.1 §3.3,
       # et AgentType avec lui, qui les impose.
       provider_without_identifier: Le fournisseur désigné est sans identifiant.
       provider_without_scheme: >-
-        L'identifiant du fournisseur désigné ne porte pas d'attribut « schemeID ».
+        L'identifiant du fournisseur désigné n'a pas d'attribut « schemeID ».
       provider_scheme_unknown: >-
         Le schéma d'identifiant du fournisseur désigné (« %{scheme} ») n'est ni un code de la
         liste EAS, ni un code pays d'OOTS.
@@ -2589,7 +2586,7 @@ fr:
         L'identifiant du fournisseur désigné fait %{length} caractères, au-delà des
         %{maximum} admis.
       provider_without_name: Le fournisseur désigné est sans nom.
-      # R-EDM-REQ-C092 sur ce nom-là : son contexte ne porte aucun ancêtre, donc
+      # R-EDM-REQ-C092 sur ce nom-là : son contexte ne contient aucun ancêtre, donc
       # la règle l'atteint comme elle atteint les noms de la collection
       # EvidenceRequester. La phrase lui est propre plutôt que celle de la marche
       # transverse, pour qu'un opérateur qui lit le journal sache de quel agent
@@ -2597,20 +2594,20 @@ fr:
       provider_name_too_short: >-
         Le nom du fournisseur désigné (« %{name} ») fait moins de deux caractères.
       provider_without_language: >-
-        Un nom du fournisseur désigné ne porte pas d'attribut « lang ».
+        Un nom du fournisseur désigné n'a pas d'attribut « lang ».
       provider_language_unknown: >-
         La langue d'un nom du fournisseur désigné (« %{language} ») n'est pas un code de la
         liste LanguageCode.
-      # R-EDM-REQ-S043 : la liste fermée des enfants de l'agent que porte le slot
+      # R-EDM-REQ-S043 : la liste fermée des enfants de l'agent que contient le slot
       # EvidenceProvider. L'assertion laisse libre le nombre de chacun — deux
       # noms la satisfont — et refuse tout autre élément, une adresse ou une
       # classification comprises. Chaque agent du rim:SlotValue est jugé, la
       # règle n'en comptant aucun.
       provider_unexpected_children: >-
-        Le fournisseur désigné ne peut porter que sdg:Identifier et sdg:Name (reçu en plus :
+        Le fournisseur désigné ne peut contenir que sdg:Identifier et sdg:Name (reçu en plus :
         %{children}).
       # Les mêmes C017, C018, C111 et C110 sur les agents du slot que la requête
-      # ne désigne pas : aucun de leurs contextes ne porte de prédicat de
+      # ne désigne pas : aucun de leurs contextes n'a de prédicat de
       # position, donc chaque agent du rim:SlotValue les enfreint comme le
       # premier. Une phrase à eux, parce qu'un second agent n'est pas « le
       # fournisseur désigné » et qu'un refus qui le dirait nommerait le mauvais.
@@ -2618,7 +2615,7 @@ fr:
       # qui décrit l'agent que le slot désigne, ne parle d'un second agent sans
       # identifiant ni sans nom.
       accompanying_provider_without_scheme: >-
-        L'identifiant d'un fournisseur que la requête ne désigne pas ne porte pas d'attribut
+        L'identifiant d'un fournisseur que la requête ne désigne pas n'a pas d'attribut
         « schemeID ».
       accompanying_provider_scheme_unknown: >-
         Le schéma d'identifiant d'un fournisseur que la requête ne désigne pas (« %{scheme} »)
@@ -2627,12 +2624,12 @@ fr:
         L'identifiant d'un fournisseur que la requête ne désigne pas fait %{length} caractères,
         au-delà des %{maximum} admis.
       accompanying_provider_without_language: >-
-        Un nom d'un fournisseur que la requête ne désigne pas ne porte pas d'attribut « lang ».
+        Un nom d'un fournisseur que la requête ne désigne pas n'a pas d'attribut « lang ».
       accompanying_provider_language_unknown: >-
         La langue d'un nom d'un fournisseur que la requête ne désigne pas (« %{language} ») n'est
         pas un code de la liste LanguageCode.
       # R-EDM-REQ-C041 et C042 : l'identifiant du bénéficiaire, quand la requête
-      # en porte un.
+      # en contient un.
       beneficiary_identifier_without_scheme: >-
         L'identifiant du bénéficiaire est sans attribut « schemeID ».
       beneficiary_scheme_unexpected: >-
@@ -2656,9 +2653,9 @@ fr:
       # dit ce titre « optional » contre sa propre table, qui le donne en 1..n —
       # écart consigné dans docs/carte_des_tdd.md.
       evidence_type_without_title: >-
-        Le type de justificatif demandé ne porte aucun titre.
+        Le type de justificatif demandé n'a aucun titre.
       evidence_type_title_without_language: >-
-        Un titre du type de justificatif demandé ne porte pas d'attribut « lang ».
+        Un titre du type de justificatif demandé n'a pas d'attribut « lang ».
       evidence_type_title_language_unknown: >-
         La langue d'un titre du type de justificatif demandé (« %{language} ») n'est pas un code de
         la liste LanguageCode.
@@ -2676,18 +2673,18 @@ fr:
       # ne déclenchent aucune assertion. Ces refus-là repartent en
       # EDM:ERR:0003 : une réponse d'erreur ne recopie aucune exigence.
       element_without_requirement: >-
-        Un élément du slot « Requirements » de la requête reçue ne porte pas de sdg:Requirement.
+        Un élément du slot « Requirements » de la requête reçue ne contient pas de sdg:Requirement.
       requirement_id_unexpected: >-
         L'identifiant d'une exigence de la requête reçue (« %{id} ») n'est pas une URL du dépôt
         sémantique terminée par un UUID.
       unnamed_requirement_id: vide
       requirement_name_without_language: >-
-        Le nom d'une exigence de la requête reçue ne porte pas d'attribut « lang ».
+        Le nom d'une exigence de la requête reçue n'a pas d'attribut « lang ».
       requirement_name_language_unknown: >-
         La langue du nom d'une exigence de la requête reçue (« %{language} ») n'est pas un code de
         la liste LanguageCode.
       requirement_description_without_language: >-
-        La description d'une exigence de la requête reçue ne porte pas d'attribut « lang ».
+        La description d'une exigence de la requête reçue n'a pas d'attribut « lang ».
       requirement_description_language_unknown: >-
         La langue de la description d'une exigence de la requête reçue (« %{language} ») n'est pas
         un code de la liste LanguageCode.
@@ -2695,13 +2692,13 @@ fr:
       # test qui fait foi, et non son message : celui-ci dit que l'exigence
       # « MUST contain » les trois éléments, là où l'assertion n'en exige aucun
       # — une exigence à identifiant et nom, sans description, la satisfait, et
-      # c'est ce que portent les deux requêtes réelles de la suite.
+      # c'est ce que contiennent les deux requêtes réelles de la suite.
       requirement_unexpected_children: >-
-        Une exigence de la requête reçue ne peut porter que sdg:Identifier, sdg:Name et
+        Une exigence de la requête reçue ne peut contenir que sdg:Identifier, sdg:Name et
         sdg:Description (reçu en plus : %{children}).
       # Les dix-sept règles FATAL du slot EvidenceProviderClassification : S041
       # sur chaque rim:Element de la collection, et seize sur chaque
-      # classification qu'il porte — son identifiant (C019) et le schéma que
+      # classification qu'il contient — son identifiant (C019) et le schéma que
       # celui-ci nomme (C097, C098, C099), son type (C020, C095), la valeur
       # retenue (C023, C105, C103, C104), ce que le type « codelist » ajoute
       # (C096, C100, C101) et la langue de chaque description (C022, C021). Le
@@ -2712,7 +2709,7 @@ fr:
       # C102 n'est jamais nommée : son assertion est mot pour mot celle de C023,
       # sous un contexte plus étroit, donc ce qu'elle refuse C023 le refuse déjà.
       element_without_classification: >-
-        Un élément du slot « EvidenceProviderClassification » de la requête reçue ne porte pas de
+        Un élément du slot « EvidenceProviderClassification » de la requête reçue ne contient pas de
         sdg:EvidenceProviderClassification.
       classification_id_not_a_uuid: >-
         L'identifiant d'une classification de fournisseur (« %{id} ») n'est pas un UUID.
@@ -2725,17 +2722,17 @@ fr:
         pays participant à OOTS.
       classification_scheme_name_unexpected: >-
         Le nom court du schéma d'identifiant d'une classification de fournisseur (« %{scheme} »)
-        porte autre chose que des lettres et des chiffres.
+        contient autre chose que des lettres et des chiffres.
       classification_without_type: Une classification de fournisseur ne déclare pas son type.
       classification_type_unexpected: >-
         Le type d'une classification de fournisseur (« %{type} ») n'est ni « string », ni
         « boolean », ni « codelist ».
       classification_without_supported_value: >-
-        Une classification de fournisseur ne porte pas de sdg:SupportedValue.
+        Une classification de fournisseur ne contient pas de sdg:SupportedValue.
       classification_supported_value_empty: >-
         Une valeur retenue d'une classification de fournisseur est vide.
       classification_values_counted: >-
-        Une classification de fournisseur doit porter exactement une valeur retenue (%{count}
+        Une classification de fournisseur doit contenir exactement une valeur retenue (%{count}
         déclarée(s)).
       classification_value_without_string_value: >-
         La valeur retenue d'une classification de fournisseur de type « string » ou « codelist »
@@ -2744,16 +2741,16 @@ fr:
         La valeur retenue d'une classification de fournisseur de type « boolean » doit être une
         sdg:BooleanValue.
       classification_without_scheme: >-
-        L'identifiant d'une classification de fournisseur de type « codelist » ne porte pas
+        L'identifiant d'une classification de fournisseur de type « codelist » n'a pas
         d'attribut « schemeID ».
       classification_without_value_expression: >-
-        Une classification de fournisseur de type « codelist » ne porte pas de
+        Une classification de fournisseur de type « codelist » ne contient pas de
         sdg:ValueExpression.
       classification_expression_not_https: >-
         L'expression de valeurs d'une classification de fournisseur (« %{expression} ») ne commence
         pas par « https:// ».
       classification_description_without_language: >-
-        La description d'une classification de fournisseur ne porte pas d'attribut « lang ».
+        La description d'une classification de fournisseur n'a pas d'attribut « lang ».
       classification_description_language_unknown: >-
         La langue de la description d'une classification de fournisseur (« %{language} ») n'est pas
         un code de la liste LanguageCode.
@@ -2767,24 +2764,24 @@ fr:
       # des trois collections, un niveau plus bas. Ces refus repartent en
       # EDM:ERR:0003 : une réponse d'erreur ne recopie aucun xsi:type reçu.
       slot_type_unexpected: >-
-        Le slot « %{name} » de la requête reçue doit porter un rim:SlotValue de type %{expected}
+        Le slot « %{name} » de la requête reçue doit contenir un rim:SlotValue de type %{expected}
         (reçu : %{declared}).
       element_type_unexpected: >-
         Un rim:Element du slot « %{name} » de la requête reçue doit être de type %{expected}
         (reçu : %{declared}).
       unnamed_slot_type: attribut absent
-      # R-EDM-REQ-S052 et S053 : ce qu'une collection RegRep doit porter. Leur
+      # R-EDM-REQ-S052 et S053 : ce qu'une collection RegRep doit contenir. Leur
       # contexte compare l'attribut xsi:type entier, préfixe compris, là où les
       # règles ci-dessus n'en lisent que la partie locale — les deux lectures
       # sont différentes à dessein. Aucun ancêtre ne les restreint : elles
       # atteignent tout rim:SlotValue de la requête.
-      collection_without_element: Une collection RegRep de la requête reçue ne porte aucun rim:Element.
+      collection_without_element: Une collection RegRep de la requête reçue ne contient aucun rim:Element.
       collection_type_unexpected: >-
-        Une collection RegRep de la requête reçue doit porter collectionType="%{expected}"
+        Une collection RegRep de la requête reçue doit contenir collectionType="%{expected}"
         (reçu : %{declared}).
       # R-EDM-REQ-C092 : tout libellé fait au moins deux caractères, mesurés
       # après normalize-space — un seul pour sdg:LocatorDesignator et
-      # sdg:StringValue, que le test excepte nommément. Le contexte ne porte
+      # sdg:StringValue, que le test excepte nommément. Le contexte n'a
       # aucun ancêtre : la règle atteint les vingt-et-un éléments qu'elle nomme
       # où qu'ils soient, d'où le chemin dans la phrase. Les noms de l'agent
       # classé ER en sont exceptés — R-EDM-ERR-C027 les mesure à son tour dans la
@@ -2795,10 +2792,10 @@ fr:
       wording_empty: >-
         Le libellé %{path} de la requête reçue est vide, là où la règle exige un caractère.
       # R-EDM-REQ-C004 et C069, publiées par la seule 1.2.5 : la langue du
-      # rim:LocalizedString que le slot Procedure porte sur cette ligne, et celle
+      # rim:LocalizedString que le slot Procedure contient sur cette ligne, et celle
       # de la query:QueryRequest elle-même. Le contexte de chacune est
       # l'attribut, donc ni l'une ni l'autre n'exige qu'il soit là. Comparaison
-      # exacte, les assertions ne portant pas de drapeau « i » — « FR » satisfait
+      # exacte, les assertions n'ayant pas de drapeau « i » : « FR » satisfait
       # la règle, « fr » non, comme pour C108 et C009.
       procedure_language_unknown: >-
         La langue du code de démarche de la requête reçue (« %{language} ») n'est pas un code de la
@@ -2807,10 +2804,10 @@ fr:
         La langue de la requête reçue (« %{language} ») n'est pas un code de la liste LanguageCode.
       # R-EDM-REQ-C035 et C072, publiées par la seule 1.2.5, où sdg:Transformation
       # est un élément de EvidenceTypeDistributionType : la valeur est une URL du
-      # dépôt sémantique, et la distribution qui la porte nomme exactement un
+      # dépôt sémantique, et la distribution qui la contient nomme exactement un
       # modèle de données, faute de quoi la transformation désigne le
       # sous-ensemble de rien. L'expression est recopiée de l'assertion et non
-      # resserrée : son alternance étant au premier niveau, une valeur qui porte
+      # resserrée : son alternance étant au premier niveau, une valeur qui contient
       # « distributions/ » n'importe où la satisfait.
       transformation_unexpected: >-
         La transformation demandée par la requête reçue (« %{transformation} ») n'est pas une URL du
@@ -2825,13 +2822,13 @@ fr:
       # refuse quoi que ce soit : elles sont composées dans le `detail` de la
       # ligne `response_received` du journal, et l'échange se règle comme si de
       # rien n'était — voir docs/journal_des_echanges.md.
-      slot_required: La réponse reçue doit porter exactement un slot « %{name} ».
+      slot_required: La réponse reçue doit contenir exactement un slot « %{name} ».
       unexpected_specification: La réponse reçue annonce %{announced}, et non %{expected}.
       absent_status: La réponse reçue ne déclare aucun statut.
       unexpected_status: >-
         Le statut de la réponse reçue (%{announced}) n'est ni Success ni Unavailable.
       deferral_without_date: >-
-        Une réponse au statut Unavailable doit porter exactement un slot « %{name} ».
+        Une réponse au statut Unavailable doit contenir exactement un slot « %{name} ».
       date_without_deferral: Le slot « %{name} » n'a de place que dans une réponse au statut Unavailable.
       absent_request_id: La réponse reçue ne déclare l'identifiant d'aucune requête.
       request_id_not_a_uuid: >-
@@ -2843,9 +2840,9 @@ fr:
         La date de mise à disposition (%{value}) n'est pas une date-heure.
       provider_identifier_without_scheme: >-
         L'identifiant « %{id} » du fournisseur ne nomme pas son schéma.
-      no_object_list: La réponse reçue ne porte pas de rim:RegistryObjectList.
-      no_single_ep_agent: Le slot « EvidenceProvider » doit porter exactement un agent classé EP.
-      exception_in_a_success: Une réponse en succès ne peut pas porter de rs:Exception.
+      no_object_list: La réponse reçue ne contient pas de rim:RegistryObjectList.
+      no_single_ep_agent: Le slot « EvidenceProvider » doit contenir exactement un agent classé EP.
+      exception_in_a_success: Une réponse en succès ne peut pas contenir de rs:Exception.
       unexpected_child: L'élément « %{name} » n'a pas sa place dans une réponse.
       # Les vingt-cinq règles de l'empaquetage que la 2.0 a introduit, et du
       # couple identifiant/référence : chacune nomme l'objet en cause par son
@@ -2854,11 +2851,11 @@ fr:
       object_not_a_package: >-
         L'objet de premier niveau (%{id}) n'est pas de type rim:RegistryPackageType.
       package_without_one_list: >-
-        Le paquet (%{id}) doit porter exactement une rim:RegistryObjectList.
+        Le paquet (%{id}) doit contenir exactement une rim:RegistryObjectList.
       list_without_main_evidence: >-
-        La liste du paquet (%{id}) ne porte aucun objet classé MainEvidence.
+        La liste du paquet (%{id}) ne contient aucun objet classé MainEvidence.
       object_without_classification: >-
-        L'objet (%{id}) doit porter exactement une rim:Classification sous le
+        L'objet (%{id}) doit contenir exactement une rim:Classification sous le
         schéma urn:fdc:oots:classification:edm.
       unknown_classification_node: >-
         La classification %{node} de l'objet (%{id}) n'est ni MainEvidence, ni
@@ -2866,36 +2863,36 @@ fr:
       classification_id_not_a_uuid: >-
         L'identifiant « %{id} » d'une rim:Classification n'est pas un UUID
         préfixé « urn:uuid: ».
-      object_without_reference: L'objet (%{id}) ne porte pas de rim:RepositoryItemRef.
+      object_without_reference: L'objet (%{id}) ne contient pas de rim:RepositoryItemRef.
       reference_without_href: >-
         Le rim:RepositoryItemRef de l'objet (%{id}) ne désigne aucune charge
         (xlink:href).
       reference_without_title: >-
-        Le rim:RepositoryItemRef de l'objet (%{id}) ne porte pas d'attribut
+        Le rim:RepositoryItemRef de l'objet (%{id}) n'a pas d'attribut
         xlink:title.
-      object_without_id: Un rim:RegistryObject (%{type}) ne porte pas d'attribut id.
+      object_without_id: Un rim:RegistryObject (%{type}) n'a pas d'attribut id.
       object_id_not_a_uuid: >-
         L'identifiant « %{id} » d'un rim:RegistryObject n'est pas un UUID
         préfixé « urn:uuid: ».
       main_evidence_incomplete: >-
-        L'objet classé MainEvidence (%{id}) ne porte pas les six éléments
+        L'objet classé MainEvidence (%{id}) ne contient pas les six éléments
         Identifier, IssuingDate, IsAbout, IssuingAuthority, IsConformantTo et
         Distribution.
       supplementary_with_main_elements: >-
-        L'objet complémentaire (%{id}) porte des éléments que les TDD réservent
+        L'objet complémentaire (%{id}) contient des éléments que les TDD réservent
         au MainEvidence : %{elements}.
       # R-EDM-RESP-S041 et S042, la liste fermée de ce que le sujet confirmé par
-      # le fournisseur peut porter. Jugée sur tout objet de la liste qui porte un
+      # le fournisseur peut contenir. Jugée sur tout objet de la liste qui contient un
       # sujet, MainEvidence ou non : leurs contextes ne filtrent aucune
       # classification.
       subject_unexpected_children: >-
-        Le sujet du justificatif (%{person}) porte des éléments que les TDD n'y
+        Le sujet du justificatif (%{person}) contient des éléments que les TDD n'y
         admettent pas : %{elements}.
       supplementary_without_association: >-
         L'objet classé %{node} (%{id}) n'est la source d'aucune association de
         sa liste.
-      association_without_source: L'association (%{id}) ne porte pas d'attribut sourceObject.
-      association_without_target: L'association (%{id}) ne porte pas d'attribut targetObject.
+      association_without_source: L'association (%{id}) n'a pas d'attribut sourceObject.
+      association_without_target: L'association (%{id}) n'a pas d'attribut targetObject.
       association_source_misclassified: >-
         Le sourceObject de l'association (%{id}) ne désigne aucun objet classé
         %{node} sous le schéma urn:fdc:oots:classification:edm.
@@ -2930,21 +2927,21 @@ fr:
         et non %{expected}.
       unnamed_root: un élément sans nom
       unnamed_namespace: aucun espace de noms
-      slot_required: La réponse d'erreur reçue doit porter exactement un slot « %{name} ».
-      slot_doubled: La réponse d'erreur reçue porte plusieurs slots « %{name} », là où un seul est admis.
+      slot_required: La réponse d'erreur reçue doit contenir exactement un slot « %{name} ».
+      slot_doubled: La réponse d'erreur reçue contient plusieurs slots « %{name} », là où un seul est admis.
       unexpected_specification: La réponse d'erreur reçue annonce %{announced}, et non %{expected}.
       absent_specification: une version sans nom
       unexpected_status: Le statut de la réponse d'erreur reçue (%{announced}) n'est pas Failure.
-      object_list_in_a_failure: Une réponse d'erreur ne peut pas porter de rim:RegistryObjectList.
-      response_without_exception: La réponse d'erreur reçue ne porte aucune rs:Exception.
+      object_list_in_a_failure: Une réponse d'erreur ne peut pas contenir de rim:RegistryObjectList.
+      response_without_exception: La réponse d'erreur reçue ne contient aucune rs:Exception.
       failure_without_exception: >-
-        Une réponse au statut Failure doit porter au moins une rs:Exception.
+        Une réponse au statut Failure doit contenir au moins une rs:Exception.
       unexpected_slot: Le slot « %{name} » n'a pas sa place dans une réponse d'erreur.
       request_id_not_a_uuid: >-
         L'identifiant de la requête répondue (%{id}) n'est pas un UUID préfixé « urn:uuid: ».
       response_id_not_a_uuid: L'identifiant de la réponse d'erreur (%{id}) n'est pas un UUID.
       uncorrelated_without_invalid_request: >-
-        Une réponse d'erreur sans requestId doit porter une exception de type %{type}.
+        Une réponse d'erreur sans requestId doit contenir une exception de type %{type}.
       requester_slot_missing: >-
         Le slot « EvidenceRequester » manque, là où l'exception n'est pas une
         rs:InvalidRequestExceptionType.
@@ -2956,11 +2953,11 @@ fr:
         Le code de l'exception (« %{code} ») n'est pas de la liste EDMErrorCodes.
       exception_severity_unexpected: >-
         La sévérité de l'exception (« %{severity} ») n'est pas une sévérité qu'une
-        réponse d'erreur puisse porter.
+        réponse d'erreur puisse avoir.
       exception_severity_not_ordinary: >-
         La sévérité de l'exception (%{severity}) n'est pas %{expected}, là où son
         code n'est pas EDM:ERR:0002.
-      slot_required_in_exception: La rs:Exception doit porter exactement un slot « %{name} ».
+      slot_required_in_exception: La rs:Exception doit contenir exactement un slot « %{name} ».
       timestamp_not_a_date_time: L'horodatage de l'exception (%{value}) n'est pas une date-heure.
       absent_date: absent
       unexpected_exception_slot: Le slot « %{name} » n'a pas sa place dans une rs:Exception.
@@ -2970,7 +2967,7 @@ fr:
       # phrase publiée : le chantier applique la phrase là où l'assertion la
       # sous-exécute, et la règle est nommée pour l'une comme pour l'autre.
       preview_without_authorisation: >-
-        Une exception qui porte un slot « PreviewLocation » doit être de sévérité
+        Une exception qui contient un slot « PreviewLocation » doit être de sévérité
         %{severity} et de type %{type}.
       preview_language_unknown: >-
         La langue d'une description de prévisualisation (« %{language} ») n'est pas un
@@ -2979,12 +2976,12 @@ fr:
         La méthode de prévisualisation (%{method}) n'est pas l'un des verbes HTTP que les
         TDD admettent (%{expected}).
       preview_location_without_method: >-
-        Une exception qui porte un slot « PreviewLocation » doit porter un slot
+        Une exception qui contient un slot « PreviewLocation » doit contenir un slot
         « PreviewMethod » à ses côtés.
       # Les deux agents. Une phrase par règle et non par slot : les deux agents
       # sont « l'agent du slot X », et le slot est tout ce qui les distingue.
-      slot_without_one_agent: Le slot « %{slot} » doit porter exactement un sdg:Agent.
-      agent_without_identifier: L'agent du slot « %{slot} » ne porte pas de sdg:Identifier.
+      slot_without_one_agent: Le slot « %{slot} » doit contenir exactement un sdg:Agent.
+      agent_without_identifier: L'agent du slot « %{slot} » ne contient pas de sdg:Identifier.
       agent_identifier_without_scheme: >-
         L'identifiant de l'agent du slot « %{slot} » ne nomme pas son schéma.
       agent_scheme_unknown: >-
@@ -2993,7 +2990,7 @@ fr:
       agent_id_too_long: >-
         L'identifiant de l'agent du slot « %{slot} » fait %{length} caractères, là où
         les TDD en admettent moins de %{maximum}.
-      agent_without_name: L'agent du slot « %{slot} » ne porte pas de sdg:Name.
+      agent_without_name: L'agent du slot « %{slot} » ne contient pas de sdg:Name.
       agent_name_without_language: >-
         Un nom de l'agent du slot « %{slot} » ne déclare pas sa langue.
       agent_language_unknown: >-
@@ -3004,9 +3001,9 @@ fr:
         La classification de l'agent du slot « ErrorProvider » (%{classification}) n'est
         pas de celles qu'une réponse d'erreur admet (%{expected}).
       provider_without_one_address: >-
-        L'agent du slot « ErrorProvider » doit porter exactement une sdg:Address.
+        L'agent du slot « ErrorProvider » doit contenir exactement une sdg:Address.
       address_without_one_country: >-
-        L'sdg:Address de l'agent du slot « ErrorProvider » doit porter exactement un
+        L'sdg:Address de l'agent du slot « ErrorProvider » doit contenir exactement un
         sdg:AdminUnitLevel1.
       provider_country_unknown: >-
         Le pays de l'agent du slot « ErrorProvider » (« %{country} ») n'est pas un code de
@@ -3018,8 +3015,8 @@ fr:
       # l'xsi:type, comme les assertions le font.
       slot_value_mistyped: >-
         Le rim:SlotValue du slot « %{name} » est de type %{declared}, et non %{expected}.
-      slot_without_one_value: Le slot « %{name} » doit porter exactement un rim:SlotValue.
-      slot_value_without_content: Le rim:SlotValue du slot « %{name} » ne porte aucun élément.
+      slot_without_one_value: Le slot « %{name} » doit contenir exactement un rim:SlotValue.
+      slot_value_without_content: Le rim:SlotValue du slot « %{name} » ne contient aucun élément.
       unnamed_slot: sans nom
       # R-EDM-ERR-C027 et S030, les deux seules règles qui n'ont pas d'ancêtre
       # dans leur contexte : elles marchent sur le document entier.
@@ -3030,7 +3027,7 @@ fr:
         Le libellé %{path} de la réponse d'erreur reçue est vide, là où la règle exige un
         caractère.
       wordings_share_a_language: >-
-        La réponse d'erreur reçue porte %{count} éléments « %{name} » de langue
+        La réponse d'erreur reçue contient %{count} éléments « %{name} » de langue
         « %{language} » au même endroit, là où un seul est admis.
       unnamed_language: sans langue
       # Ce que la phrase met à la place d'une valeur absente, accordé avec ce
@@ -3082,7 +3079,7 @@ fr:
   # Ce qu'un écran dit d'un objet, quand l'objet ne peut pas le dire lui-même.
   presenters:
     # L'intitulé d'une démarche que rien ne nomme : `00`, qu'aucune liste ne
-    # porte, ou une démarche dont ni l'annuaire ni la liste n'ont répondu.
+    # contient, ou une démarche dont ni l'annuaire ni la liste n'ont répondu.
     demo_procedure_wording:
       untitled: Sans intitulé
     # Le nom d'une combinaison de plusieurs types que l'Evidence Broker ne
@@ -3099,8 +3096,8 @@ fr:
       of: "%{of}%{country}"
       quoted: "« %{label} »"
       by: par %{country}
-      # Chaque morceau porte son espace ou sa virgule d'attache : la phrase
-      # entière se relit ici, jamais dans le code qui l'assemble.
+      # Chaque morceau contient son espace ou sa virgule d'attache : on relit
+      # la phrase entière ici, pas dans le code qui l'assemble.
       declaration: Démarche déclarée%{under} %{by}%{requiring}
       # Un pays déclare volontiers plusieurs fois la même exigence, sous des
       # intitulés différents.
@@ -3122,14 +3119,14 @@ fr:
     # Où en est la dernière publication aux annuaires : sur la liste des
     # exigences, et à la sortie de la page d'une publication en cours. Sous le
     # titre se lisent la réponse des Common Services, ce que la passerelle a dit
-    # ou ce qui a empêché le message de partir, chaque ligne coupée à 400
+    # ou ce qui a empêché l'envoi du message, chaque ligne coupée à 400
     # caractères.
     lcm_submission_status:
       preparing: "Une publication aux annuaires se prépare : les annuaires sont relus avant l'envoi."
       pending: Une publication aux annuaires attend la réponse des Common Services.
       succeeded: La publication aux annuaires a réussi.
       # `%{delay}` est le terme de `LcmSubmission::RESPONSE_TIMEOUT`, dit par `delay`.
-      # Chacun renvoie à la liste d'où la publication est partie.
+      # Chacun renvoie à la liste depuis laquelle la publication a été lancée.
       unanswered:
         requirements: >-
           Aucune réponse des Common Services %{delay} après l'enregistrement : on ne sait pas si la publication a été
@@ -3140,7 +3137,7 @@ fr:
           acceptée. La liste des démarches montre ce que les annuaires publient vraiment : vérifiez-y si votre
           changement apparaît.
       # Restée en préparation jusqu'au terme : la tâche n'est pas allée jusqu'à l'envoi.
-      unprepared: "La publication ne s'est pas préparée en %{delay} : rien n'est parti."
+      unprepared: "La publication ne s'est pas préparée en %{delay} : rien n'a été envoyé."
       delay:
         one: une heure
         other: "%{count} heures"
@@ -3155,7 +3152,7 @@ fr:
           vérifiez-y si votre changement apparaît.
       failed: Les Common Services ont refusé la publication.
       unreadable: La réponse des Common Services à la publication est illisible.
-      not_sent: La passerelle a refusé la publication, rien n'est parti.
+      not_sent: La passerelle a refusé la publication, rien n'a été envoyé.
       received_under: "Reçue sous l'action %{action} :"
   models:
     # La règle `R-EDM-*` enfreinte et ce qu'elle dit, composées en une phrase :
@@ -3173,7 +3170,7 @@ fr:
       revision:
         services: "%{classification} : %{count} services de données publiés"
         parties: "%{providers} fournisseur(s), %{access_services} point(s) d'accès publiés pour la France"
-    # Le code ebMS d'une tentative de remise et ce que la passerelle en a dit,
+    # Le code ebMS d'une tentative d'envoi et ce que la passerelle en a dit,
     # tels que la raison d'un échec les cite.
     delivery_error:
       summary: "%{code} : %{detail}"
@@ -3183,25 +3180,25 @@ fr:
       # récrive pas l'une sans voir l'autre : `EDM:ERR:0005` couvre les deux.
       #
       # L'entrante nomme la cause et non l'acteur : la France n'a pas décidé de
-      # se taire, l'échange est mort en chemin faute de worker, et « n'a pas
-      # répondu » prêterait une décision à une panne devant l'exploitant qui la
-      # diagnostique.
+      # se taire, l'échange n'a jamais été traité faute de worker, et « n'a pas
+      # répondu » ferait croire à une décision plutôt qu'à une panne devant
+      # l'exploitant qui la diagnostique.
       expired:
         incoming: L'échange n'a pas été traité dans le délai imparti.
         outgoing: Le correspondant n'a pas répondu dans le délai imparti.
         unconfirmed: Le portail n'a pas confirmé la prévisualisation dans le délai imparti.
       # La requête qui n'a pas atteint le correspondant : son point d'accès l'a
-      # refusée, ou la passerelle a renoncé à la remettre. Aucune ne prête au
-      # correspondant une réponse ou un silence — il n'a rien reçu. Le code ebMS
+      # refusée, ou la passerelle a renoncé à la transmettre. Aucune n'attribue
+      # au correspondant une réponse ou un silence : il n'a rien reçu. Le code ebMS
       # et le détail sont ceux de la dernière tentative, que l'exploitant lirait
       # sinon dans l'Error Log de la passerelle.
       undelivered:
         refused: Le point d'accès du correspondant a refusé la requête (%{error}).
-        gave_up: La passerelle a renoncé à remettre la requête (%{error}).
-        gave_up_without_detail: La passerelle a renoncé à remettre la requête.
+        gave_up: La passerelle a renoncé à transmettre la requête (%{error}).
+        gave_up_without_detail: La passerelle a renoncé à transmettre la requête.
     strict_validation:
       invalid: "%{subject} : %{errors}."
-      # Le porteur, que l'objet de valeur ne peut pas connaître : une
+      # Ce que l'identité représente, que l'objet de valeur ne peut pas connaître : une
       # `EbmsIdentity` ne sait pas si elle décrit un requêteur, un fournisseur
       # ou un point d'accès.
       subjects:
@@ -3226,7 +3223,7 @@ fr:
     unknown: Cette demande est inconnue.
     flag_invalid: "Doit valoir true ou false, en booléen JSON : %{names}"
     conversation_invalid: L'identifiant de conversation doit être un UUID
-    provider_classification_invalid: Chaque providerClassification doit être nommée par l'UUID de sa classification et porter une valeur
+    provider_classification_invalid: Chaque providerClassification doit être nommée par l'UUID de sa classification et contenir une valeur
     format_invalid: "Le format demandé doit être l'un de %{spoken}"
   # Contrôles d'entrée communs à la résolution et à la demande de justificatif du
   # contrat du requêteur.
@@ -3266,7 +3263,7 @@ fr:
       refused:
         title: Requête refusée
         lead: Votre demande n'a pas pu être traitée.
-        body_html: "Si vous avez envoyé un formulaire, il a peut-être expiré : rechargez la page qui le porte et recommencez. Sinon, vérifiez l'adresse saisie dans le navigateur."
+        body_html: "Si vous avez envoyé un formulaire, il a peut-être expiré : rechargez la page du formulaire et recommencez. Sinon, vérifiez l'adresse saisie dans le navigateur."
   # Ce que l'adresse de retour répond quand elle ne ramène personne : du texte
   # brut, aucune page n'étant rendue à l'usager.
   returns:
@@ -3289,7 +3286,7 @@ fr:
         refused: Ne pas l'utiliser
         choice_missing: Choisissez d'utiliser ce document ou non.
         submit: Valider mon choix
-        # Ce que dit le bouton une fois le formulaire parti, le temps que la
+        # Ce que dit le bouton une fois le formulaire envoyé, le temps que la
         # démarche réponde.
         sending: Envoi de votre choix…
         # Le temps qui reste pour choisir, compté au rendu de la page : T2 depuis
@@ -3308,14 +3305,14 @@ fr:
       # encore là, ou le retour se fait par un formulaire.
       recorded:
         title: Retour à votre démarche
-        # Le rappel du choix, tant que la session le garde : il part avec la
-        # réponse.
+        # Le rappel du choix, tant qu'il est dans la session : il disparaît avec
+        # l'envoi de la réponse.
         accepted: Vous avez choisi d'utiliser ce document dans votre démarche.
         refused: Vous avez choisi de ne pas utiliser ce document.
       # Aucun document ne correspond à l'usager (chapitre 4.9 §1) : le message
       # automatique du chapitre 2.1 §3.3, sans rien à choisir. Le requêteur et
       # le type sont nommés tant que la requête est gardée ; une fois la
-      # réponse partie, seule l'issue reste.
+      # réponse envoyée, seule l'issue reste.
       unmatched:
         title: Aucun document ne vous correspond
         lead_html: "%{requester} a demandé à l'administration française ce document : %{evidence}. Elle n'en détient aucun qui vous corresponde."
@@ -3348,7 +3345,7 @@ fr:
     document:
       filename: justificatif.pdf
     return:
-      awaiting: Votre démarche va reprendre la main, et vous y serez ramené dans un instant.
+      awaiting: Vous allez être redirigé vers votre démarche dans un instant.
       refresh: Actualiser la page
       none: Vous pouvez fermer cette page et revenir à votre démarche.
       back: Revenir à ma démarche
@@ -3374,7 +3371,7 @@ fr:
     connectivity_testing:
       submit_test:
         no_identifier: La passerelle a accepté le message de test sans lui donner d'identifiant.
-        refused: "Test de connectivité vers %{party} non parti : %{error}"
+        refused: "Test de connectivité vers %{party} non envoyé : %{error}"
       read_verdict:
         unreadable: "Verdict du test de connectivité vers %{party} illisible (message %{id}) : %{error}"
         not_found: "Test de connectivité vers %{party} sans verdict : la passerelle ne connaît plus le message %{id}"
@@ -3396,7 +3393,7 @@ fr:
       # littéralement, sur des pages où aucun interacteur ne tourne — sa note
       # dit ce que les récrire séparément coûterait.
       common_services_refused: L'annuaire a refusé
-      declaration_incomplete: Les annuaires ne publient pas ce que la soumission combinée exige, rien n'est parti
+      declaration_incomplete: Les annuaires ne publient pas ce que la soumission combinée exige, rien n'a été envoyé
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
       # d'administration : l'agent identifié ni dans un domaine admis ni
       # invité, et le retour qui ne vérifie pas. La page de connexion dit les
@@ -3406,22 +3403,22 @@ fr:
       # Les quatre refus que la démarche de démonstration reçoit du contrat, et
       # qu'elle rend tels quels à l'usager : ce sont ceux qu'un fournisseur de
       # service reçoit, et la démonstration les montre comme elle montre le
-      # reste. Aucun échange n'est ouvert dans les quatre cas — c'est ce que la
-      # page dit sous l'alerte, et non ici. `demo_not_forwarded` est le `502` :
-      # un annuaire ou la passerelle, en amont, n'a pas laissé partir la
-      # demande, et le contrat, lui, a répondu ; `demo_unreachable` est le
-      # contrat qui n'a pas répondu du tout.
+      # reste. Aucun échange n'est ouvert dans les quatre cas : la page le dit
+      # sous l'alerte, pas ici. `demo_not_forwarded` est le `502` : un annuaire
+      # ou la passerelle, en amont, a empêché l'envoi de la demande, et le
+      # contrat, lui, a répondu ; `demo_unreachable` est le contrat qui n'a pas
+      # répondu du tout.
       #
-      # Le message rendu par le contrat voyage sous le titre, jamais dedans :
-      # c'est là que se lit `EB:ERR:0001`. Seul `demo_unexpected` ne peut pas
-      # nommer ce qui s'est passé, et porte donc le statut dans son corps.
-      # Les refus que la démarche oppose à une remise de justificatif, et
-      # que personne ne lit à l'écran : c'est `EvidenceForwarder` qui les reçoit,
-      # en statut. Écrits ici parce qu'un `fail_with_error` sur une clé absente
+      # Le message renvoyé par le contrat s'affiche sous le titre, pas dedans :
+      # `EB:ERR:0001` se lit dans ce message. Seul `demo_unexpected` ne peut pas
+      # nommer ce qui s'est passé, et affiche donc le statut dans son corps.
+      # Les refus que la démarche oppose à l'envoi d'un justificatif, et
+      # qu'aucun écran n'affiche : `EvidenceForwarder` les reçoit, en statut.
+      # Écrits ici parce qu'un `fail_with_error` sur une clé absente
       # de `FAILURES` n'a pas de libellé, et qu'une clé sans libellé est une
       # alerte vide le jour où une page la rend.
-      demo_delivery_keys_unreachable: Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier la remise
-      demo_delivery_unauthenticated: La remise du justificatif ne porte pas de signature d'OOTS-France qui la vérifie
+      demo_delivery_keys_unreachable: Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier l'envoi
+      demo_delivery_unauthenticated: Le justificatif reçu ne contient aucune signature d'OOTS-France que la démarche puisse vérifier
       demo_locked: Le requêtage est verrouillé sur ce déploiement
       demo_not_forwarded: Le service de requête n'a pas pu transmettre la demande
       demo_preview_unconfirmed: La prévisualisation n'a pas pu être confirmée
@@ -3432,35 +3429,35 @@ fr:
       # que l'usager n'en a choisi aucun : rien n'est refusé, rien n'est encore
       # demandé au Data Service Directory.
       evidence_type_unchosen: Aucun type de justificatif choisi parmi ceux que le pays publie
-      # Les trois refus du retrait d'un justificatif gardé, rendus au
+      # Les trois refus de la récupération d'un justificatif gardé, renvoyés au
       # fournisseur de service dans le champ `error`.
       evidence_erased: >-
         Le justificatif est effacé : vingt-quatre heures ont passé depuis son arrivée, ou il ne se
         déchiffrait plus.
       evidence_not_arrived: Le justificatif de cet échange n'est pas encore arrivé.
-      evidence_not_held: Aucun justificatif n'est gardé pour cet échange — il s'est réglé sans justificatif.
+      evidence_not_held: Aucun justificatif n'est gardé pour cet échange, qui s'est terminé sans justificatif.
       # Refus que l'inscription du requêteur oppose, avant tout annuaire.
       exemption_not_declared: Dispense de prévisualisation non déclarée
       format_not_published: Format non publié pour ce justificatif
       gateway_refused: La passerelle a refusé le message
       identification_refused: L'identification par FranceConnect+ n'a pas abouti
       invalid_configuration: Cette installation ne peut pas construire le message
-      invalid_directory_entry: L'annuaire a publié une entrée qu'un message ne peut pas porter
+      invalid_directory_entry: L'annuaire a publié une entrée qu'un message ne peut pas contenir
       invalid_token: Jeton bénéficiaire invalide
-      lcm_submission_expired: La publication n'a pas pu être préparée avant son terme, rien n'est parti
-      lcm_submission_interrupted: La préparation de la publication s'est interrompue sur une erreur imprévue, rien n'est parti
-      lcm_submission_waiting: Une publication aux annuaires est en cours, aucune autre ne part avant son issue ou son terme
+      lcm_submission_expired: La publication n'a pas pu être préparée avant son terme, rien n'a été envoyé
+      lcm_submission_interrupted: La préparation de la publication s'est interrompue sur une erreur imprévue, rien n'a été envoyé
+      lcm_submission_waiting: Une publication aux annuaires est en cours, aucune autre n'est envoyée avant son issue ou son terme
       # Les refus de la console avant toute soumission d'un justificatif ou d'une
       # démarche : les annuaires, relus, ne publient plus ce que le formulaire
       # modifiait, ne disent pas à qui rattacher un justificatif nouveau,
       # déclarent `NoMatch` pour l'exigence, ou publient un format avec un
       # modèle de données que le formulaire retirerait.
-      evidence_type_unpublished: Les annuaires ne publient plus ce type de justificatif pour la France, rien n'est parti
-      procedure_unpublished: Les annuaires ne publient plus cette démarche pour la France, rien n'est parti
-      evidence_type_services: Ce type de justificatif n'est pas publié sous un seul service de données, rien n'est parti
-      french_parties: Les annuaires ne publient pas pour la France un seul fournisseur et un seul point d'accès, rien n'est parti
-      modelled_format_withdrawn: Les annuaires publient ce format avec un modèle de données, qui ne se retire pas d'ici, rien n'est parti
-      requirement_no_match: La France déclare ne délivrer aucun justificatif pour cette exigence (NoMatch), rien n'est parti
+      evidence_type_unpublished: Les annuaires ne publient plus ce type de justificatif pour la France, rien n'a été envoyé
+      procedure_unpublished: Les annuaires ne publient plus cette démarche pour la France, rien n'a été envoyé
+      evidence_type_services: Ce type de justificatif n'est pas publié sous un seul service de données, rien n'a été envoyé
+      french_parties: Les annuaires ne publient pas pour la France un seul fournisseur et un seul point d'accès, rien n'a été envoyé
+      modelled_format_withdrawn: Les annuaires publient ce format avec un modèle de données, que cette console ne peut pas retirer, rien n'a été envoyé
+      requirement_no_match: La France déclare ne délivrer aucun justificatif pour cette exigence (NoMatch), rien n'a été envoyé
       no_evidence_type: Aucun type de justificatif dans ce pays
       no_provider: Aucun fournisseur dans ce pays
       preview_not_awaited: Aucune prévisualisation n'attend de confirmation
@@ -3474,7 +3471,7 @@ fr:
       unknown_requester: Requêteur inconnu
       unknown_requirement: Exigence inconnue de la démarche
       unannounced_specification: Le point d'accès n'annonce pas la version demandée
-      unsupported_specification: Le point d'accès ne parle pas notre version du modèle
+      unsupported_specification: Le point d'accès n'utilise pas notre version du modèle
     # La connexion à l'espace d'administration par ProConnect. Écrits dans le
     # journal applicatif seulement : la page de connexion ne dit qu'une phrase
     # pour toutes ces causes.
@@ -3489,12 +3486,12 @@ fr:
       refused_by_provider: "ProConnect a refusé la connexion : %{error} %{description}"
       unexpected_state: Le state du retour de ProConnect n'est pas celui que la session attendait.
       subjects_differ: L'ID Token et la réponse UserInfo de ProConnect ne désignent pas le même agent.
-      no_email: La réponse UserInfo de ProConnect ne porte aucune adresse.
+      no_email: La réponse UserInfo de ProConnect ne contient aucune adresse.
     # La connexion à l'espace du fournisseur de service, au-delà de ce que la
     # console vérifie aussi. Écrit dans le journal applicatif seulement.
     provider_space:
       complete_pro_connect_sign_in:
-        no_siret: La réponse UserInfo de ProConnect ne porte aucun SIRET de quatorze chiffres.
+        no_siret: La réponse UserInfo de ProConnect ne contient aucun SIRET de quatorze chiffres.
     card:
       request_evidence:
         refused: "Le contrat a refusé la demande de la carte (%{status}) : %{error}"
@@ -3503,7 +3500,7 @@ fr:
         unconfirmed: "La carte n'a pas pu confirmer la prévisualisation de l'échange %{exchange} : %{error}"
     # Les deux moitiés de la cinématique européenne. Chaque phrase est un refus
     # que l'exploitant lit sous le titre ci-dessus, et qui doit lui dire ce qui
-    # a cédé sans qu'il ait à ouvrir les logs.
+    # a échoué sans qu'il ait à ouvrir les logs.
     demo:
       unnamed: non fourni
       # Écrit dans les logs : l'identité est oubliée quoi qu'il arrive, et
@@ -3515,19 +3512,19 @@ fr:
       place_exchange:
         unreadable: "L'état de l'échange %{exchange} ne se lit pas sous le jeton d'appel de la démarche (%{status}) : %{error}"
       authenticate_delivery:
-        unsigned: "Justificatif remis sans en-tête Oots-Signature pour l'échange %{exchange} : envoi refusé."
-        unverified: "Justificatif remis pour l'échange %{exchange} sous une signature qui ne se vérifie pas (%{error}) : envoi refusé."
-        keys_unreachable: "Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier une remise (%{error}) : envoi refusé."
+        unsigned: "Justificatif reçu sans en-tête Oots-Signature pour l'échange %{exchange} : envoi refusé."
+        unverified: "Justificatif reçu pour l'échange %{exchange} sous une signature qui ne se vérifie pas (%{error}) : envoi refusé."
+        keys_unreachable: "Le jeu de clés d'OOTS-France n'a pas pu être lu pour vérifier un envoi (%{error}) : envoi refusé."
       complete_identification:
         refused_by_portal: "FranceConnect+ a refusé l'identification (%{error}) : %{description}"
-        # Porte son point : c'est elle qui clôt la phrase quand le portail ne
-        # motive rien, là où une description reçue de FranceConnect+ finit la
-        # phrase telle quelle, sans qu'on lui ajoute quoi que ce soit.
+        # Se termine par un point, car elle clôt la phrase quand le portail ne
+        # donne aucune explication ; une description reçue de FranceConnect+
+        # finit la phrase telle quelle, sans rien y ajouter.
         no_description: sans autre explication.
         unexpected_state: >-
           Ce retour ne correspond à aucune identification demandée depuis ce navigateur.
-        # Écrit au log, en erreur : une panne de FranceConnect+, que personne
-        # n'a échoué à franchir.
+        # Écrit au log, en erreur : une panne de FranceConnect+, et non un
+        # échec de l'usager à s'identifier.
         unreachable: "FranceConnect+ injoignable ou en panne au retour de l'identification : %{reason}"
         # Le départ nommait un FranceConnect+ que le déploiement ne déclare
         # plus : une session écrite quand il l'était encore, ou un départ forgé.
@@ -3537,7 +3534,7 @@ fr:
           Ce retour vient d'un FranceConnect+ que ce déploiement ne déclare pas (%{name}).
         unnamed_france_connect: non nommé
         unexpected_nonce: >-
-          L'ID Token ne porte pas le nonce de l'appel : il ne répond pas à cette identification.
+          L'ID Token ne contient pas le nonce de l'appel, il n'appartient donc pas à cette identification.
         level_too_low: "Le niveau de garantie obtenu (%{reached}) est inférieur à celui demandé (%{requested})."
         no_level: aucun
         subjects_differ: >-
@@ -3583,7 +3580,7 @@ fr:
           les règles de la réponse d'erreur.
         unnamed_rule: sans règle nommée
       reject_unidentified_request:
-        unidentified: L'entête ne porte pas les deux identifiants de corrélation exigés.
+        unidentified: L'entête ne contient pas les deux identifiants de corrélation exigés.
     evidence_request:
       erase_held:
         erased: "Justificatif gardé effacé au terme de sa garde, échange %{id}"
@@ -3597,14 +3594,14 @@ fr:
       confirm_exchange:
         not_awaited: "L'échange n'attend plus la confirmation d'une prévisualisation : elle a déjà été donnée, ou le délai T2 est écoulé."
       # Le point d'accès retenu n'annonce aucune des deux versions que la France
-      # parle. Rien n'est émis, et la description est le seul endroit qui le dit
-      # — l'échange ne porte aucun code EDM.
+      # utilise. Rien n'est émis, et seule la description le dit : l'échange
+      # n'a aucun code EDM.
       choose_specification:
         unsupported: >-
-          Le point d'accès %{access_point} annonce %{announced} ; la France parle %{spoken} : la
+          Le point d'accès %{access_point} annonce %{announced} ; la France utilise %{spoken} : la
           requête n'est pas émise.
-        # L'appelant a demandé une version que la France parle, mais que le point
-        # d'accès retenu n'annonce pas : c'est sa demande qui est en cause.
+        # L'appelant a demandé une version que la France utilise, mais que le
+        # point d'accès retenu n'annonce pas : sa demande est en cause.
         unannounced: >-
           Le point d'accès %{access_point} annonce %{announced} ; la version demandée, %{requested},
           n'en est pas : la requête n'est pas émise.
@@ -3617,7 +3614,7 @@ fr:
       #
       # Le refus redit l'exigence : c'est la seule valeur que l'appelant puisse
       # corriger, et le contrat ne valide pas sa forme — une valeur qui ne
-      # nomme aucune exigence est refusée quelle que soit sa tête.
+      # nomme aucune exigence est refusée quelle que soit sa forme.
       resolve_evidence_type:
         unknown_requirement: >-
           L'exigence « %{requirement} » n'est pas une exigence de la démarche « %{procedure} »
@@ -3629,42 +3626,41 @@ fr:
       resolve_provider:
         format_not_published: >-
           Le format « %{media_type} » n'est pas publié pour le type de justificatif « %{evidence_type} » dans le pays « %{country} »
-      # Ce que la France ne fait pas d'une notification de la passerelle sur une
+      # Pourquoi la France laisse sans suite une notification de la passerelle sur une
       # requête qui n'a pas atteint le correspondant, consigné au journal
       # applicatif avec l'identifiant que la passerelle donne au message.
       record_delivery_failure:
-        unknown: "Notification %{status} ignorée : aucune requête émise ne porte l'identifiant de message %{id}"
-        ignored: "Notification %{status} ignorée pour le message %{id} : l'échange %{exchange} est déjà réglé"
-        unreadable: "Erreurs de remise du message %{id} illisibles auprès de la passerelle : %{error}"
+        unknown: "Notification %{status} ignorée : aucune requête émise n'a l'identifiant de message %{id}"
+        ignored: "Notification %{status} ignorée pour le message %{id} : l'échange %{exchange} est déjà terminé"
+        unreadable: "Erreurs d'envoi du message %{id} illisibles auprès de la passerelle : %{error}"
       send_to_gateway:
         # La panne est nommée comme locale : aucune des huit exceptions du
         # chapitre 4.5.3 ne décrit un émetteur incapable de construire son
-        # propre message, et l'échange ne porte donc aucun code EDM. La
-        # description est le seul endroit qui dit à qui la panne appartient.
+        # propre message, et l'échange n'a donc aucun code EDM. Seule la
+        # description dit de quel côté est la panne.
         invalid_configuration: "La configuration de cette installation ne permet pas de construire la requête : %{error}"
     abandons_exchange:
       exchange_failed: L'échange a échoué
       exchange_impossible: Échange impossible à mener à son terme
-      # Soldé sans code EDM, mais pas pour la raison écrite sur
+      # Terminé sans code EDM, pour une autre raison que celle écrite sur
       # `send_to_gateway` ci-dessus : là, la France est le client, et les huit
       # exceptions du chapitre 4.5.3 sont toutes « generated by server ». Ici
       # elle est ce server, et `EDM:ERR:0008` couvre littéralement « a problem
-      # […] during the processing of a QueryRequest ». Ce qui l'écarte est
-      # ailleurs — un code ne vit que dans une réponse d'erreur transmise, et
-      # aucune ne part : construire la réponse lirait les variables mêmes qui
-      # manquent. L'écrire ferait lire à la console une exception que le
-      # correspondant n'a jamais reçue.
+      # […] during the processing of a QueryRequest ». Un code n'existe que
+      # dans une réponse d'erreur transmise, et aucune n'est envoyée : la
+      # construire exigerait les variables qui manquent. Ce code n'est donc pas
+      # écrit : il ferait lire à la console une exception que le correspondant n'a jamais reçue.
       invalid_configuration: La configuration de cette installation ne permet pas de traiter ce message
       unreadable: Message illisible
       abandoned: "%{reason} : %{error}"
     incoming_message:
       settle_exchange:
         unknown: "Échange inconnu : %{id}"
-        already_settled: "Réponse ignorée, l'échange %{id} est déjà réglé"
-        already_delivering: "Réponse ignorée, un autre traitement remet déjà le justificatif de l'échange %{id}"
-        foreign_request: "Réponse ignorée, elle ne porte pas l'identifiant de requête de l'échange %{id}"
-        settled_meanwhile: "Justificatif écarté, l'échange %{id} s'est réglé autrement avant qu'il soit gardé"
-        delivery_failed: "Remise du justificatif de l'échange %{id} refusée, justificatif gardé pour être retiré : %{error}"
+        already_settled: "Réponse ignorée, l'échange %{id} est déjà terminé"
+        already_delivering: "Réponse ignorée, un autre traitement envoie déjà le justificatif de l'échange %{id}"
+        foreign_request: "Réponse ignorée, elle n'a pas l'identifiant de requête de l'échange %{id}"
+        settled_meanwhile: "Justificatif écarté, l'échange %{id} s'est terminé autrement avant qu'il soit gardé"
+        delivery_failed: "Envoi du justificatif de l'échange %{id} refusé, justificatif gardé pour être récupéré : %{error}"
       process:
         unreadable_logged: "Message illisible (%{id}) : %{error}"
         unknown_action: "Action ebMS inconnue : « %{action} »."
@@ -3706,9 +3702,9 @@ fr:
     snapshot:
       taken_at: Données des annuaires de production au %{date}
       never_taken: Aucune mise à jour n'a encore réussi.
-      refused_html: "Dernière tentative échouée le %{date} : un annuaire l'a refusée, code %{code}."
+      refused_html: "La dernière tentative a échoué le %{date} : un annuaire l'a refusée, code %{code}."
       failed: >-
-        Dernière tentative échouée le %{date}, sans code de refus d'un annuaire : injoignable,
+        La dernière tentative a échoué le %{date}, sans code de refus d'un annuaire : injoignable,
         réponse illisible ou mal signée, ou truststore illisible.
       refresh: Mettre à jour
       # Une alerte par État membre dont l'instance des annuaires n'a pas pu
@@ -3809,7 +3805,7 @@ fr:
         evidence_digest: Empreinte du justificatif
         evidence_mime_type: Type MIME du justificatif
         # Les mots du chapitre, et non « identifiant du justificatif », qui est
-        # la ligne du dessus : celui-ci désigne la pièce jointe qui l'a porté,
+        # la ligne du dessus : celui-ci désigne la pièce jointe qui l'a contenu,
         # et c'est ce qui la relie à son `rim:RepositoryItemRef`. Le suffixe
         # départage les quatre lignes voisines, qui parlent tour à tour du
         # justificatif et du corps RegRep.
@@ -3832,8 +3828,8 @@ fr:
         request_refused: Requête refusée
         response_received: Réponse reçue
         error_received: Erreur reçue
-        evidence_delivered: Justificatif remis
-        evidence_erased: Justificatif gardé effacé sans retrait
+        evidence_delivered: Justificatif transmis
+        evidence_erased: Justificatif gardé effacé sans avoir été récupéré
         request_received: Requête reçue
         response_sent: Réponse émise
         error_sent: Erreur émise
@@ -3845,7 +3841,7 @@ fr:
         # lisible ne revienne.
         message_unreadable: Message illisible
         message_unhandled: Message non traité
-        answer_not_sent: Réponse non remise
+        answer_not_sent: Réponse non envoyée
         answer_outcome_unknown: Réponse à l'issue inconnue
         # Les trois pas de l'usager dans l'espace de prévisualisation de la
         # France (chapitre 4.8 §3.2, article 17 du règlement 2022/1463) : la
@@ -3858,7 +3854,7 @@ fr:
         # l'adresse de retour de la France (chapitre 4.9 §5).
         return_to_procedure: Retour à la démarche
       filter:
-        # Le format attendu se dit dans l'étiquette, où il fait partie du nom
+        # Le format attendu est écrit dans l'étiquette, où il fait partie du nom
         # accessible du champ : un `placeholder` disparaît à la première frappe et
         # n'est pas restitué de façon fiable.
         country_hint: Code à deux lettres, par exemple FI
@@ -3901,9 +3897,9 @@ fr:
           person_legend: La personne physique recherchée
           organisation_legend: La personne morale recherchée
           exact_only: >-
-            Chaque formulaire se remplit en entier et se compare à l'exact. La clé du sujet
-            est chiffrée en mode déterministe : cela rend l'égalité interrogeable, et rien
-            d'autre — ni fragment de nom, ni recherche approchante.
+            Remplissez chaque formulaire en entier : la comparaison est exacte. La clé du
+            sujet est chiffrée de façon déterministe, ce qui permet de chercher par égalité,
+            mais pas par fragment de nom ni par recherche approchante.
           person_submit: Rechercher une personne physique
           organisation_submit: Rechercher une personne morale
           refused: La recherche n'a pas été faite
@@ -3927,12 +3923,12 @@ fr:
           zero: Aucun échange
           one: Un échange
           other: "%{count} échanges"
-        # Le sens que porte `Exchange#incoming?` : la France demande, ou on lui
+        # Le sens que donne `Exchange#incoming?` : la France demande, ou on lui
         # demande.
         directions:
           incoming: Reçu
           outgoing: Émis
-        # Les états que porte `Exchange::STATUSES`, dits à un exploitant.
+        # Les états de `Exchange::STATUSES`, dits à un exploitant.
         statuses:
           pending: En attente
           sent: Envoyé
@@ -3952,7 +3948,7 @@ fr:
         attributes:
           direction: Sens
           # La version elle-même ne se traduit pas : `oots-edm:v1.2` est ce que
-          # le message porte, comme les versions qu'un fournisseur déclare au
+          # le message contient, comme les versions qu'un fournisseur déclare au
           # DSD.
           specification: Version
           procedure: Démarche
@@ -3963,7 +3959,7 @@ fr:
           title: Échange %{id}
           caption: Détail de l'échange
           rows:
-            settled_at: Réglé le
+            settled_at: Dernier changement d'état le
             response_available_at: Réponse annoncée pour le
             edm_error_code: Code d'erreur EDM
             preview_location: Espace de prévisualisation
@@ -3973,7 +3969,7 @@ fr:
           simulate: Simuler cette chaîne de requêtes
           journal:
             caption: Journal de cet échange
-            empty: Aucun événement ne porte cet échange.
+            empty: Aucun événement pour cet échange.
           failure_reason: Raison de l'échec
       # Une conversation n'a pas d'enregistrement : la page est bâtie des
       # échanges qui la nomment, un tableau d'événements par échange.
@@ -3982,17 +3978,16 @@ fr:
         show:
           title: Conversation %{id}
           lede: >-
-            Tout ce qu'a laissé la session d'un usager : chaque échange qu'elle couvre, et
-            sous chacun les événements qu'il a laissés au journal.
+            Les échanges de la session d'un usager, chacun avec ses événements au journal.
           journal: "Le journal de l'échange %{id}"
-          empty: Aucun événement ne porte cet échange.
+          empty: Aucun événement pour cet échange.
           test_files:
             legend: Fichiers pour un test de la Commission
             test_case: Cas de test
             run: Exécution
             submit: Télécharger les messages XML
     sessions:
-      # Le flash porte ces clés plutôt que leur texte : `layouts/_messages` les
+      # Le flash contient ces clés plutôt que leur texte : `layouts/_messages` les
       # traduit, dans une requête servie par le backend I18n de l'application.
       pro_connect_failed: La connexion par ProConnect n'a pas abouti. Réessayez.
       signed_out: Vous êtes déconnecté.
@@ -4118,10 +4113,10 @@ fr:
         show:
           title: Publication aux annuaires en cours
           preparing: >-
-            Les annuaires sont relus pour composer la publication, qui partira ensuite vers les Common Services de la
+            Les annuaires sont relus pour composer la publication, qui sera ensuite envoyée aux Common Services de la
             Commission européenne.
           waiting: >-
-            La publication est partie vers les Common Services de la Commission européenne. Cette page attend leur
+            La publication a été envoyée aux Common Services de la Commission européenne. Cette page attend leur
             réponse.
           back: Retour à la liste des exigences
           back_to_procedures: Retour à la liste des démarches
@@ -4133,7 +4128,7 @@ fr:
             Ce que la France déclare aux annuaires centraux : les justificatifs qu'elle délivre pour chaque
             exigence européenne.
           journal: >-
-            La trace de chaque requête, réponse et refus, conservée douze mois. Porte des
+            La trace de chaque requête, réponse et refus, conservée douze mois. Contient des
             données personnelles.
           common_services: >-
             Ce que l'Evidence Broker et le Data Service Directory publient : démarches, exigences,
@@ -4187,9 +4182,9 @@ fr:
           # bas et l'intitulé de la démarche : elle s'adresse à un usager d'un
           # autre État membre.
           #
-          # Ce que la phrase promet est exactement ce que le parcours tient :
-          # le chapitre 1 §3.3 veut que l'usager demande explicitement l'usage
-          # du système, et c'est le bouton de la confirmation qui le porte.
+          # Le parcours respecte ce que la phrase promet : le chapitre 1 §3.3
+          # veut que l'usager demande explicitement l'usage du système, et il
+          # le demande par le bouton de la confirmation.
           lead: >-
             Cette démarche peut obtenir les justificatifs dont elle a besoin directement auprès de
             l'administration d'un autre pays de l'UE qui les détient, sans que vous ayez à les
@@ -4242,7 +4237,7 @@ fr:
           # Le nom du bouton de la carte de l'identité, qui ferme la seule
           # session FranceConnect+ : distinct du « Se déconnecter » de l'en-tête,
           # qui ferme la console, deux boutons menant à deux endroits ne
-          # pouvant porter le même intitulé (critère 11.9 du RGAA,
+          # pouvant avoir le même intitulé (critère 11.9 du RGAA,
           # https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9).
           sign_out: Se déconnecter de FranceConnect+
           # Ce qui offre d'ajouter, sous les cartes de la démarche, la carte de
@@ -4271,9 +4266,9 @@ fr:
           title: Points d'accès
           lede: >-
             Chaque partie du PMode chargé dans la passerelle, et l'issue du dernier test de connectivité
-            que la France a lancé d'ici vers elle : un message AS4 de test, parti d'AP_FR_01, que le point
-            d'accès acquitte si son PMode connaît celui de la France et que son truststore porte son
-            certificat.
+            que la France a lancé d'ici vers elle : un message AS4 de test, envoyé depuis AP_FR_01, que le
+            point d'accès acquitte si son PMode connaît celui de la France et si son truststore contient
+            son certificat.
           test_all: Tester tous les points d'accès
           test: Tester
           test_title: Tester %{party}
@@ -4284,8 +4279,8 @@ fr:
               Le truststore de la passerelle n'a pas pu être lu : les parties déclarées sous un schéma EAS
               s'affichent sans pays
             refused: >-
-              La passerelle a refusé le Plugin User de la France : c'est la configuration de la France
-              qui est à corriger.
+              La passerelle a refusé le Plugin User de la France : corrigez la configuration de la
+              France.
         outcome:
           requested_at: Demandé le %{at}
         gateway_error:
@@ -4299,27 +4294,26 @@ fr:
           one: Un résultat
           other: "%{count} résultats"
       # Le titre des deux alertes de refus qu'un contrôleur rattrape lui-même,
-      # `refusal.html.erb` et `providers/index.html.erb` — d'où sa place un cran
-      # au-dessus des deux gabarits qui la partagent. La page des résolutions,
-      # elle, nomme l'échec de l'interacteur qui l'a prononcé, et porte donc la
-      # même phrase sous `interactors.failures.common_services_refused` :
+      # dans `refusal.html.erb` et `providers/index.html.erb`, d'où sa place un
+      # cran au-dessus des deux gabarits qui la partagent. La page des
+      # résolutions, elle, nomme l'échec de l'interacteur qui l'a prononcé, et
+      # a donc la même phrase sous `interactors.failures.common_services_refused` :
       # récrire l'une sans l'autre fait diverger le libellé de trois pages
-      # voisines. Ce que le corps porte déjà — le code que l'annuaire a nommé,
-      # puis son message — n'a pas à être reposé au-dessus : le titre dit ce qui
-      # s'est passé.
+      # voisines. Le corps contient déjà le code et le message de l'annuaire :
+      # le titre n'a pas à les répéter, il dit ce qui s'est passé.
       refused: L'annuaire a refusé
       refusal:
         unreachable: Annuaire injoignable
       # Le titre de l'alerte d'une page qui réunit les pays, quand l'instance
-      # qu'un État membre tient lui-même n'a pas rendu de réponse lisible ; le
-      # corps porte l'erreur. `country` est « de l'Italie », « du Portugal ».
+      # qu'un État membre gère lui-même n'a pas renvoyé de réponse lisible ; le
+      # corps contient l'erreur. `country` est « de l'Italie », « du Portugal ».
       instance_failures:
         title: L'instance des Common Services %{country} n'a pas répondu
       catalogue:
         show:
           lead: >-
             Ce que l'Evidence Broker et le Data Service Directory publient, tel qu'ils le
-            répondent à cette application.
+            renvoient à cette application.
           tiles:
             countries:
               zero: Aucun pays n'a publié de déclaration.
@@ -4335,7 +4329,7 @@ fr:
               one: Une exigence, et les types de justificatif qui la satisfont.
               other: "%{count} exigences, et les types de justificatif qui les satisfont."
           providers:
-            title: Et les fournisseurs ?
+            title: Les fournisseurs
             body: >-
               Le Data Service Directory ne répond que sur un couple type de justificatif et
               pays : il n'existe aucune liste de ses fournisseurs. On y arrive depuis une
@@ -4358,7 +4352,7 @@ fr:
               Evidence Broker, dans le pays <strong>requêteur</strong> — le nôtre, %{country},
               puisque la démarche %{procedure} est la nôtre.
             # Une exigence, d'où l'accord ; l'étape suivante parle d'un type de
-            # justificatif et porte donc ses propres clés.
+            # justificatif et a donc ses propres clés.
             chosen: Retenue
             choose: Poursuivre avec celle-ci
           evidence_types:
@@ -4372,7 +4366,7 @@ fr:
             title: 3. Qui le délivre, et par où
             lead_html: >-
               Data Service Directory, dans le pays <strong>fournisseur</strong> — %{country}.
-              C'est le point d'accès de cette réponse que la requête réelle adresse.
+              La requête réelle s'adresse au point d'accès de cette réponse.
             detail: point d'accès %{access_point} · destinataire final %{recipient}
       procedures:
         # La démarche d'essai « 00 » ne figure dans aucune liste de codes, et un
@@ -4418,7 +4412,7 @@ fr:
           # exigence part d'ici, et le lecteur n'aurait sinon rien à lire. La
           # phrase est entière, l'accord ne survivant pas à un nom interpolé.
           loading: Chargement de toutes les exigences publiées, veuillez patienter.
-        # La page de l'exigence et celle d'un de ses pays fournisseurs portent le
+        # La page de l'exigence et celle d'un de ses pays fournisseurs ont le
         # même bouton, vers la même page, et la même phrase sur leurs cartes.
         see_procedures: Voir les démarches qui l’exigent
         # Le titre de la page est loin au-dessus quand on est descendu de vingt
@@ -4477,16 +4471,16 @@ fr:
           title: Pays
           lead: >-
             Les États membres qui ont publié au moins une déclaration à l'Evidence
-            Broker. Un pays absent d'ici n'a rien déclaré, ce qui n'est pas la même chose
-            que ne pas être inscrit au Data Service Directory.
+            Broker. Un pays absent de cette liste n'a rien déclaré à l'Evidence Broker ; il
+            peut pourtant figurer au Data Service Directory.
           roles:
             title: Requêteur ou fournisseur ?
             body_html: >-
-              Un pays tient deux rôles, et l'annuaire ne répond pas la même chose selon
-              celui qu'on lui demande. <strong>Requêteur</strong>, il déclare ses démarches
+              Un pays a deux rôles, et l'annuaire répond différemment selon le rôle
+              demandé. <strong>Requêteur</strong>, il déclare ses démarches
               et ce qu'elles exigent de prouver : c'est ce que ces pages montrent.
               <strong>Fournisseur</strong>, il délivre les justificatifs qui satisfont une
-              exigence — la sienne ou celle d'un autre —, et cela se lit sous l'exigence.
+              exigence, la sienne ou celle d'un autre. Vous le lisez sous l'exigence.
             requester_html: En <strong>requêteur</strong> — %{procedures}
             provider_html: En <strong>fournisseur</strong>
           search: Rechercher un pays, son code
@@ -4509,7 +4503,7 @@ fr:
           crumb: Justificatifs
           lead_html: >-
             Ce pays en <strong>fournisseur</strong> : les exigences pour lesquelles il publie un type de justificatif, quel que
-            soit le pays qui les impose. C'est ce qu'un correspondant obtient en lui adressant une requête.
+            soit le pays qui les impose. Un correspondant obtient ces justificatifs en lui adressant une requête.
           search: Rechercher une exigence, un type de justificatif
           # Comme celle de la liste des exigences, et pour la même raison : la
           # page balaye le catalogue avant de pouvoir écrire une seule ligne.
@@ -4518,7 +4512,7 @@ fr:
         role_html: "%{country}, en <strong>requêteur</strong>"
         lead_html: >-
           Ce que ce pays exige de prouver pour cette démarche. Chaque exigence mène à ce qui la satisfait, dans
-          <strong>tous</strong> les pays fournisseurs : l'usager qui accomplit cette démarche peut tenir son justificatif
+          <strong>tous</strong> les pays fournisseurs : l'usager qui accomplit cette démarche peut obtenir son justificatif
           de n'importe lequel d'entre eux.
         no_requirement: Déclaration sans exigence publiée
         no_detail: Sans description publiée.

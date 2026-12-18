@@ -229,7 +229,7 @@ RSpec.describe 'Admin::Sessions' do
 
         get '/demo/franceconnect/retour_deconnexion', params: { state: location_parameters.fetch('state') }
 
-        expect(response.parsed_body.css('main').text).to include('session FranceConnect+ est close')
+        expect(response.parsed_body.css('main').text).to include('session FranceConnect+ est fermée')
       end
 
       # A deployment that no longer declares it has no session of its own to

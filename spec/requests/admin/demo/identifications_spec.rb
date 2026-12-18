@@ -200,7 +200,7 @@ RSpec.describe 'Admin::Demo::Identifications' do
         get '/demo/franceconnect/retour_deconnexion', params: { state: location_parameters.fetch('state') }
 
         expect(response).to redirect_to(admin_demo_home_path(version: 'v2.0', procedure: 'T1'))
-        expect(home_text).to include('Votre session FranceConnect+ est close')
+        expect(home_text).to include('Votre session FranceConnect+ est fermée')
       end
 
       it 'renders the page of the return, attesting nothing, when the state is not the one drawn' do
@@ -209,7 +209,7 @@ RSpec.describe 'Admin::Demo::Identifications' do
         get '/demo/franceconnect/retour_deconnexion', params: { state: 'un-autre' }
 
         expect(response).to have_http_status(:ok)
-        expect(response.parsed_body.css('main').text).not_to include('session FranceConnect+ est close')
+        expect(response.parsed_body.css('main').text).not_to include('session FranceConnect+ est fermée')
         expect(session[:france_connect_logout_home]).to be_nil
       end
 

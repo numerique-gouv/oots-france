@@ -200,7 +200,7 @@ make console
 ```sh
 $ curl -s https://<domaine>/up                                                     # 200
 $ curl -s -X POST https://<domaine>/api/v1/evidence_requests -H 'Content-Type: application/json' -d '{}'
-{"code":"invalid_token","error":"Le jeton doit être porté dans l'en-tête Authorization: Bearer."}
+{"code":"invalid_token","error":"Le jeton doit être envoyé dans l'en-tête Authorization: Bearer."}
 ```
 
 Le `401` montre que le serveur écoute, mais rien sur la passerelle. Dans la console Domibus, « Connection Monitoring » doit afficher `AP_FR_01` en vert, et `https://<domaine>/admin` doit s'ouvrir par ProConnect pour une adresse d'un domaine admis, ou indiquer qu'aucun ProConnect n'est déclaré. Les pages « Common Services » de l'espace confirment que les annuaires répondent depuis ce réseau.

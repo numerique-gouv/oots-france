@@ -122,8 +122,8 @@ RSpec.describe 'ProviderSpace' do
             'La carte de demande ne s\'affiche que dans les pages de ces origines',
           )
           expect(page.at_css('label[for=provider-space-delivery-url]').text.squish).to eq(
-            'Adresse de réception (facultatif) OOTS-France y pousse chaque justificatif, signé. Laissée vide, ' \
-            'votre serveur retire chaque justificatif par GET /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.',
+            'Adresse de réception (facultatif) OOTS-France y envoie chaque justificatif, signé. Laissée vide, ' \
+            'votre serveur récupère chaque justificatif par GET /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.',
           )
         end
       end
@@ -351,7 +351,7 @@ RSpec.describe 'ProviderSpace' do
 
       expect(response).to redirect_to(provider_space_root_path)
       follow_redirect!
-      expect(text).to include('Raccordement enregistré. Il vaut dès votre prochaine demande.')
+      expect(text).to include("Raccordement enregistré. Il s'applique dès votre prochaine demande.")
       expect(registration.reload.origins.last).to eq('https://demo.bourses-exemple.gouv.fr')
       expect(registration.to_evidence_requester.preview_exemptions).to contain_exactly('T1', 'T2')
     end
@@ -439,7 +439,7 @@ RSpec.describe 'ProviderSpace' do
       expect(response).to redirect_to(provider_space_root_path)
       expect(registration.reload.delivery_url).to be_nil
       follow_redirect!
-      expect(text).to include('Aucune : votre serveur retire chaque justificatif par GET ' \
+      expect(text).to include('Aucune : votre serveur récupère chaque justificatif par GET ' \
                               '/api/v1/evidence_requests/{exchange}/document, dans les 24 heures.')
     end
 
@@ -469,7 +469,7 @@ RSpec.describe 'ProviderSpace' do
           'https://www.bourses-exemple.gouv.fr/demande',
         )
         expect(page.at_css('#provider-space-exemption-t1-basis-refusal').text)
-          .to eq("Une dispense de prévisualisation ne s'enregistre qu'avec sa base légale.")
+          .to eq('Indiquez la base légale pour enregistrer une dispense de prévisualisation.')
         expect(page.at_css('textarea[name=origins]').text).to include('https://www.bourses-exemple.gouv.fr/demande')
         expect(page.at_css('input[name="exemptions[T1][exempted]"]')['checked']).to be_present
         expect(registration.reload.origins).not_to include('https://www.bourses-exemple.gouv.fr/demande')
@@ -484,7 +484,7 @@ RSpec.describe 'ProviderSpace' do
         expect(page.css('.fr-error-text').map(&:text)).to contain_exactly(
           'Origins must name a scheme, a host and at most a port, without a path: ' \
           'https://www.bourses-exemple.gouv.fr/demande',
-          'An exemption from the preview is saved only with its legal basis.',
+          'Give the legal basis to save an exemption from the preview.',
         )
         expect(page.at_css('.fr-alert--error').text.squish).to eq('Nothing was saved: 2 fields need correcting.')
       end

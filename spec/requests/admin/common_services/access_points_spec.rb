@@ -164,7 +164,7 @@ RSpec.describe 'Admin::CommonServices::AccessPoints' do
 
       expect(row('AP_EL_01').text).to include('en échec', 'EBMS:0005', 'Connection refused')
       expect(row('AP_FI_01').text).to include('sans verdict')
-      expect(row('AP_DE_01').text).to include('non parti', 'Connection refused')
+      expect(row('AP_DE_01').text).to include('non envoyé', 'Connection refused')
     end
 
     it 'offers no test towards a party it cannot address' do
@@ -292,7 +292,7 @@ RSpec.describe 'Admin::CommonServices::AccessPoints' do
 
       expect(response).to have_http_status(:ok)
       alert = page.at_css('.fr-alert')
-      expect(alert.text).to include("La passerelle n'a pas rendu son truststore : the server responded with status 500")
+      expect(alert.text).to include("La passerelle n'a pas renvoyé son truststore : the server responded with status 500")
       expect(alert.text).not_to include('Plugin User')
     end
 

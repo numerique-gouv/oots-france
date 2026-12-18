@@ -4,30 +4,30 @@ info:
   version: v1
   summary: Demander un justificatif à un autre État membre de l'Union, par le système technique « Once-Only ».
   description: |
-    Cette description est **la seule description du contrat** qu'un fournisseur de service français programme contre OOTS-France : ses routes, ses paramètres, ses réponses, ses refus, ses deux jetons et l'envoi du justificatif. La suite de tests d'OOTS-France confronte à ce qui est écrit ici chaque réponse que ses tests obtiennent de ces routes. Deux paramètres propres aux écrans de la démarche de démonstration d'OOTS-France n'y sont pas décrits, ni la mention `fakeFranceConnect` que contient son jeton du bénéficiaire et que le contrat ignore sous toute autre inscription : un portail n'a pas à les poser.
+    Cette description est la seule référence du contrat qu'un fournisseur de service français programme contre OOTS-France : ses routes, ses paramètres, ses réponses, ses refus, ses deux jetons et l'envoi du justificatif. La suite de tests d'OOTS-France compare à ce qui est écrit ici chaque réponse que ses tests obtiennent de ces routes. Deux paramètres réservés aux écrans de la démarche de démonstration d'OOTS-France n'y figurent pas, ni la mention `fakeFranceConnect` que contient son jeton du bénéficiaire et que le contrat ignore sous toute autre inscription : un portail n'a pas à les envoyer.
 
-    ## Le déroulé
+    ## Déroulement
 
-    1. **Avant toute demande**, le portail lit ce que les annuaires de la Commission publient pour sa démarche dans un pays : `GET /api/v1/resolution`. Il y apprend les exigences de la démarche, les types de justificatif qui les prouvent, leur fournisseur, leurs formats, et les questions que l'annuaire pose avant de pouvoir désigner un fournisseur. Rien n'est ouvert, rien n'est inscrit au journal des échanges.
-    2. **L'usager demande explicitement** le justificatif, et le portail appelle `POST /api/v1/evidence_requests` sous le **jeton du bénéficiaire**. La requête part vers l'État membre qui détient le justificatif, et la réponse `202` rend aussitôt l'identifiant de l'échange (`exchange`) et celui de la conversation (`conversation`).
-    3. **La réponse ne revient pas sur cette connexion** : elle arrive plus tard, de l'autre État membre. Quand elle porte le justificatif, OOTS-France l'**envoie** au fournisseur de service à l'adresse de réception que son inscription déclare (voir `webhooks`, `delivery`). Dans tous les cas, envoyé ou non, OOTS-France le **garde**, chiffré, vingt-quatre heures depuis son arrivée, et il se **récupère** à `GET /api/v1/evidence_requests/{exchange}/document` : sans adresse déclarée, ou quand l'envoi échoue, c'est ainsi que le fournisseur de service l'obtient. L'état de l'échange se relit entre-temps à `GET /api/v1/evidence_requests/{exchange}`, sous un **jeton d'appel** ; il porte `heldUntil`, l'instant jusqu'auquel OOTS-France garde le justificatif, déjà envoyé ou non.
-    4. **Quand l'État membre demande que l'usager voie d'abord le justificatif**, l'état passe à `preview_required` et porte l'adresse de son espace de prévisualisation. Le portail confirme par `POST /api/v1/evidence_requests/{exchange}/preview`, et reçoit le lien à présenter à l'usager ; l'échange se règle ensuite comme le premier.
+    1. **Avant toute demande**, le portail lit ce que les annuaires de la Commission publient pour sa démarche dans un pays : `GET /api/v1/resolution`. Il y apprend les exigences de la démarche, les types de justificatif qui les prouvent, leur fournisseur, leurs formats, et les questions que l'annuaire pose avant de pouvoir désigner un fournisseur. Cette lecture n'ouvre aucun échange et n'écrit rien au journal des échanges.
+    2. **L'usager demande explicitement** le justificatif, et le portail appelle `POST /api/v1/evidence_requests` sous le **jeton du bénéficiaire**. La requête part vers l'État membre qui détient le justificatif, et la réponse `202` renvoie aussitôt l'identifiant de l'échange (`exchange`) et celui de la conversation (`conversation`).
+    3. **La réponse arrive plus tard**, de l'autre État membre, sur une autre connexion. Quand elle contient le justificatif, OOTS-France l'**envoie** au fournisseur de service à l'adresse de réception que son inscription déclare (voir `webhooks`, `delivery`). Dans tous les cas, envoyé ou non, OOTS-France le **garde**, chiffré, vingt-quatre heures depuis son arrivée, et le fournisseur de service le **récupère** à `GET /api/v1/evidence_requests/{exchange}/document`, sans adresse déclarée ou quand l'envoi échoue. Entre-temps, le portail relit l'état de l'échange à `GET /api/v1/evidence_requests/{exchange}`, sous un **jeton d'appel** ; cet état contient `heldUntil`, l'instant jusqu'auquel OOTS-France garde le justificatif, déjà envoyé ou non.
+    4. **Quand l'État membre demande que l'usager voie d'abord le justificatif**, l'état passe à `preview_required` et contient l'adresse de son espace de prévisualisation. Le portail confirme par `POST /api/v1/evidence_requests/{exchange}/preview`, et reçoit le lien à présenter à l'usager ; l'échange se termine ensuite comme le premier.
 
     ## Les refus
 
-    Chaque refus est un JSON `{ "code": …, "error": … }` : `code`, un nom stable en minuscules et tirets bas contre lequel l'intégration se programme, et `error`, une phrase en français qu'une personne lit. Un motif, un code, le même sur toutes les routes. Sous chaque route, chaque statut nomme les codes qu'il peut porter.
+    Chaque refus est un JSON `{ "code": …, "error": … }` : `code`, un nom stable en minuscules et tirets bas contre lequel l'intégration se programme, et `error`, une phrase en français destinée à une personne. Chaque motif a un seul code, le même sur toutes les routes. Sous chaque route, chaque statut nomme les codes qu'il peut renvoyer.
 
-    L'interrupteur `EVIDENCE_REQUEST_ENABLED` coupé, les cinq routes de `/api/v1` répondent `501 service_closed` — sauf `GET /api/v1/resolution` au-delà de son seuil, qui répond d'abord `429 too_many_requests` : c'est le cas partout où le requêtage n'est pas ouvert, et l'essai de cette page y reçoit cette réponse.
+    L'interrupteur `EVIDENCE_REQUEST_ENABLED` coupé, les cinq routes de `/api/v1` répondent `501 service_closed` — sauf `GET /api/v1/resolution` au-delà de son seuil, qui répond d'abord `429 too_many_requests` : c'est le cas sur tout déploiement où le requêtage n'est pas ouvert, y compris pour l'essai depuis cette page.
 
     ## Les clés
 
-    `GET /auth/public_keys` publie deux clés : celle sous `use: enc`, pour laquelle le portail chiffre le jeton du bénéficiaire, et celle sous `use: sig`, contre laquelle il vérifie la signature d'un envoi. Chaque clé se choisit par son `use`, jamais par sa place dans le jeu.
+    `GET /auth/public_keys` publie deux clés : celle sous `use: enc`, pour laquelle le portail chiffre le jeton du bénéficiaire, et celle sous `use: sig`, contre laquelle il vérifie la signature d'un envoi. Choisissez chaque clé par son `use`, pas par sa position dans le jeu.
 
-    Les jetons du portail sont signés de la clé dont son inscription déclare l'adresse du jeu public : OOTS-France y lit les clés de vérification, et les garde cinq minutes.
+    Les jetons du portail sont signés de la clé dont son inscription déclare l'adresse du jeu public : OOTS-France y lit les clés de vérification, et les met en cache cinq minutes.
 
     ## La carte de demande et la route de jeton
 
-    Un portail qui pose la carte de demande d'OOTS-France (`<oots-request-card procedure="…" token-route="…">`, chargée par `/card/v1.0.8/loader.js`, avec sa feuille `/card/v1.0.8/loader.css` liée dans le `<head>`) n'appelle pas ces routes lui-même : la carte les appelle, sous des jetons que le portail génère à la **route de jeton** que nomme l'attribut `token-route`. Ce n'est pas un webhook : c'est le chargeur, dans la page du portail, qui l'appelle en `POST`, avec les cookies de la page et un corps JSON — `{}` pour un jeton du bénéficiaire, généré pour le geste qui suit (une demande, une confirmation de prévisualisation), et `{ "exchange": "<identifiant>" }` pour un jeton d'appel dont le claim `exchange` est cet identifiant — sous lequel la carte lit l'état de l'échange, et ouvre à l'usager le justificatif qu'OOTS-France garde ; le portail ne le génère que pour un échange de l'usager de sa session. Elle répond `200` et `{ "token": "<jeton>" }` ; toute autre réponse — la session du portail expirée, un refus — est l'absence de jeton, et la carte dit alors qu'OOTS n'est pas disponible sans rien demander à ces routes ; hormis au clic sur l'un des liens du justificatif reçu, où elle dit seulement que le document n'a pas pu être chargé, comme pour tout échec de sa récupération hormis `410 evidence_erased`, qui retire les liens sans rien dire, et laisse les liens pour réessayer.
+    Un portail qui pose la carte de demande d'OOTS-France (`<oots-request-card procedure="…" token-route="…">`, chargée par `/card/v1.0.8/loader.js`, avec sa feuille `/card/v1.0.8/loader.css` liée dans le `<head>`) n'appelle pas ces routes lui-même : la carte les appelle à sa place, sous des jetons que le portail génère à la **route de jeton** que nomme l'attribut `token-route`. Ce n'est pas un webhook : le chargeur, dans la page du portail, l'appelle en `POST`, avec les cookies de la page et un corps JSON. Le corps `{}` demande un jeton du bénéficiaire, généré pour l'action suivante (une demande, une confirmation de prévisualisation). Le corps `{ "exchange": "<identifiant>" }` demande un jeton d'appel dont le claim `exchange` est cet identifiant, sous lequel la carte lit l'état de l'échange et ouvre à l'usager le justificatif qu'OOTS-France garde ; le portail ne le génère que pour un échange de l'usager de sa session. La route répond `200` et `{ "token": "<jeton>" }`. Toute autre réponse, comme une session du portail expirée ou un refus, vaut absence de jeton : la carte dit alors qu'OOTS n'est pas disponible, sans rien demander à ces routes. Seule exception : au clic sur l'un des liens du justificatif reçu, elle dit seulement que le document n'a pas pu être chargé et laisse les liens en place pour réessayer, comme pour tout échec de sa récupération, sauf `410 evidence_erased`, qui enlève les liens sans rien dire.
 servers:
   - url: /
     description: Le déploiement qui sert cette description.
@@ -47,9 +47,9 @@ paths:
       description: |
         Rend chaque exigence de la démarche, et pour chacune les combinaisons de types de justificatif que le pays publie — chacune avec tous ses types, le [chapitre 3.2.2 §2.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932944) les voulant tous fournis. Le fournisseur rendu pour un type est celui qu'une demande faite avec les mêmes paramètres adresserait.
 
-        De quoi tenir les exigences 24, 26 et 27 du [chapitre 1 §2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) : faire choisir à l'usager le type de justificatif, et lui nommer le fournisseur « *before any request is made* ».
+        Cette route sert à satisfaire les exigences 24, 26 et 27 du [chapitre 1 §2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) : faire choisir à l'usager le type de justificatif, et lui nommer le fournisseur « *before any request is made* ».
 
-        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges. Faute de jeton, ses appels sont bornés par adresse cliente : au-delà de soixante appels dans la minute, la route répond `429 too_many_requests` avant tout autre refus, sans lire ses paramètres ni interroger aucun annuaire. Les appels de la carte de demande d'OOTS-France, que son serveur fait pour tous ses usagers depuis une seule adresse, ne sont pas comptés ici : la carte compte ceux de chaque navigateur.
+        Sans jeton : la lecture n'ouvre aucun échange, et rien n'est inscrit au journal des échanges. Comme elle n'exige pas de jeton, ses appels sont limités par adresse cliente : au-delà de soixante appels dans la minute, la route répond `429 too_many_requests` avant tout autre refus, sans lire ses paramètres ni interroger aucun annuaire. Les appels de la carte de demande d'OOTS-France, que son serveur fait pour tous ses usagers depuis une seule adresse, ne sont pas comptés ici : la carte compte ceux de chaque navigateur.
       security: []
       parameters:
         - $ref: '#/components/parameters/procedureCodeQuery'
@@ -57,7 +57,7 @@ paths:
         - name: requirementId
           in: query
           required: false
-          description: Restreint la réponse à cette exigence — l'URL entière du dépôt sémantique, telle que l'Evidence Broker la publie.
+          description: Restreint la réponse à cette exigence, désignée par l'URL entière du dépôt sémantique, telle que l'Evidence Broker la publie.
           schema:
             type: string
         - name: providerClassification
@@ -81,7 +81,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Resolution'
         '400':
-          description: '`unreadable_body` — la requête porte un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
+          description: '`unreadable_body` — la requête contient un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
           content:
             application/json:
               schema:
@@ -106,7 +106,7 @@ paths:
           description: '`too_many_requests` — cette adresse a passé les soixante appels admis dans la minute ([RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585#section-4)).'
           headers:
             Retry-After:
-              description: Les secondes à attendre avant de rappeler — la fenêtre entière.
+              description: Les secondes à attendre avant de rappeler, soit la durée complète de la fenêtre.
               schema:
                 type: integer
           content:
@@ -137,9 +137,9 @@ paths:
       operationId: requestEvidence
       summary: Demander un justificatif
       description: |
-        Émet la requête vers l'État membre qui détient le justificatif, et rend aussitôt l'état de l'échange ouvert : la réponse revient sur une autre connexion, et la corrélation passe par l'identifiant de l'échange que décrit le [chapitre 4.10](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932922). Une requête porte une exigence : le [chapitre 4.5.1 §3.1](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932961) n'en laisse voyager plusieurs ensemble que si un seul type de justificatif les prouve toutes.
+        Émet la requête vers l'État membre qui détient le justificatif, et renvoie aussitôt l'état de l'échange ouvert : la réponse revient sur une autre connexion, et la corrélation passe par l'identifiant de l'échange que décrit le [chapitre 4.10](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932922). Une requête vise une exigence : le [chapitre 4.5.1 §3.1](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932961) ne permet d'en grouper plusieurs que si un seul type de justificatif les prouve toutes.
 
-        Le jeton et l'interrupteur sont vérifiés avant tout paramètre : seuls `501 service_closed` et `400 unreadable_body` répondent avant `401 invalid_token` et `403 unknown_requester`, et un appelant non inscrit n'apprend rien de ce que ses paramètres auraient valu.
+        Le jeton et l'interrupteur sont vérifiés avant tout paramètre : seuls `501 service_closed` et `400 unreadable_body` répondent avant `401 invalid_token` et `403 unknown_requester`, et un appelant non inscrit ne saura pas si ses paramètres étaient valides.
       security:
         - beneficiaryToken: []
       requestBody:
@@ -156,7 +156,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ExchangeState'
         '400':
-          description: '`unreadable_body` — le corps n''est pas du JSON, ou porte un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
+          description: '`unreadable_body` — le corps n''est pas du JSON, ou contient un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
           content:
             application/json:
               schema:
@@ -166,7 +166,7 @@ paths:
         '403':
           description: |
             - `unknown_requester` — l'`iss` du jeton n'est le SIRET d'aucun fournisseur de service inscrit ;
-            - `procedure_not_registered` — l'inscription ne porte pas `procedureCode`, et rien n'est émis : le [chapitre 1 §7.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) veut que les portails ne demandent que « *pieces of evidence that are lawful in the context of the electronic procedure that the user is executing* ».
+            - `procedure_not_registered` — l'inscription ne contient pas `procedureCode`, et rien n'est émis : le [chapitre 1 §7.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) veut que les portails ne demandent que « *pieces of evidence that are lawful in the context of the electronic procedure that the user is executing* ».
           content:
             application/json:
               schema:
@@ -207,13 +207,13 @@ paths:
           $ref: '#/components/responses/ServiceClosed'
         '502':
           description: |
-            Rien de la requête n'est à corriger : la panne est en amont.
+            Inutile de corriger la requête : la panne vient d'un service en amont.
 
-            - `requester_keys_unreachable` — le jeu de clés publiques que l'inscription déclare ne se lit pas : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
+            - `requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l'inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
             - `common_services_refused` — un annuaire de la Commission n'a pas répondu, ou a refusé ;
             - `invalid_directory_entry` — un annuaire a répondu une entrée qu'OOTS-France ne peut pas lire ;
-            - `provider_classification_required` — le Data Service Directory attend, pour désigner le fournisseur, des réponses que la demande ne porte pas ou qu'il n'accepte pas : la résolution rend ses questions, et `providerClassification` porte les réponses ;
-            - `unsupported_specification` — le point d'accès du fournisseur n'annonce aucune version des TDD que la France parle ;
+            - `provider_classification_required` — le Data Service Directory attend, pour désigner le fournisseur, des réponses que la demande ne contient pas ou qu'il n'accepte pas : la résolution renvoie ses questions, et `providerClassification` contient les réponses ;
+            - `unsupported_specification` — le point d'accès du fournisseur n'annonce aucune version des TDD que la France utilise ;
             - `gateway_refused` — la passerelle eDelivery n'a pas accepté la requête.
           content:
             application/json:
@@ -231,7 +231,7 @@ paths:
       description: |
         L'état n'est rendu qu'au fournisseur de service qui a ouvert l'échange. Une lecture ne change rien, et les refus du jeton d'appel et de l'échange ne vont pas au journal des échanges : une lecture n'est ni un échange ni une demande refusée.
 
-        Un échange dont la réponse ne porte aucun justificatif — aucun ne correspond, [chapitre 4.9 §2, étape 4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932935) — est `unmatched`, sans `edmErrorCode`, et rien n'est envoyé : c'est au portail d'en informer l'usager ([chapitre 4.10 §2.1](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932922)).
+        Un échange dont la réponse ne contient aucun justificatif — aucun ne correspond, [chapitre 4.9 §2, étape 4](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932935) — est `unmatched`, sans `edmErrorCode`, et rien n'est envoyé : il revient au portail d'en informer l'usager ([chapitre 4.10 §2.1](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932922)).
       security:
         - callToken: []
       parameters:
@@ -244,7 +244,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ExchangeState'
         '400':
-          description: '`unreadable_body` — la requête porte un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
+          description: '`unreadable_body` — la requête contient un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
           content:
             application/json:
               schema:
@@ -280,11 +280,11 @@ paths:
       operationId: retrieveEvidence
       summary: Récupérer le justificatif qu'OOTS-France garde
       description: |
-        OOTS-France **garde chaque justificatif reçu**, chiffré, vingt-quatre heures depuis son arrivée, qu'il l'ait envoyé à l'adresse de réception ou non, et l'échange est `delivered`. L'état porte alors `heldUntil` jusqu'au terme. Sans adresse de réception, ou quand l'envoi à cette adresse a échoué, c'est ici que le fournisseur de service récupère le justificatif ; celui à qui il a été envoyé n'a pas à le récupérer.
+        OOTS-France **garde chaque justificatif reçu**, chiffré, vingt-quatre heures depuis son arrivée, qu'il l'ait envoyé à l'adresse de réception ou non, et l'échange est `delivered`. L'état contient alors `heldUntil` jusqu'au terme. Sans adresse de réception, ou quand l'envoi à cette adresse a échoué, c'est ici que le fournisseur de service récupère le justificatif ; un fournisseur de service qui a reçu l'envoi n'a pas à le récupérer.
 
-        Le justificatif se récupère **autant de fois qu'il est demandé** jusqu'au terme, sous l'un ou l'autre jeton d'appel : celui **sans claim `exchange`** que le serveur du fournisseur de service garde pour ses propres lectures, ou celui dont le claim `exchange` nomme cet échange, que la route de jeton du portail génère pour la carte de demande, qui l'ouvre à l'usager. Un jeton dont le claim nomme un autre échange reçoit `404 unknown_exchange`. Passé `heldUntil`, le justificatif est effacé, et toute récupération reçoit `410 evidence_erased`.
+        Le justificatif peut être récupéré **autant de fois que nécessaire** jusqu'au terme, avec l'un ou l'autre jeton d'appel : celui **sans claim `exchange`**, que le serveur du fournisseur de service conserve pour ses propres lectures, ou celui dont le claim `exchange` nomme cet échange, que la route de jeton du portail génère pour la carte de demande, qui l'ouvre à l'usager. Un jeton dont le claim nomme un autre échange reçoit `404 unknown_exchange`. Passé `heldUntil`, le justificatif est effacé, et toute récupération reçoit `410 evidence_erased`.
 
-        La première récupération sous un jeton sans claim `exchange` s'inscrit au journal des échanges comme un envoi, quand le justificatif n'a pas été envoyé à l'adresse de réception ; ni les récupérations suivantes, ni l'ouverture par la carte n'y vont — hors l'effacement d'un justificatif qui ne se déchiffre plus, inscrit quel que soit le jeton —, et les refus du jeton d'appel et de l'échange non plus, comme ceux de la lecture de l'état. Le corps n'est pas signé : il se tire de l'adresse d'OOTS-France, sous TLS et sous un jeton du fournisseur de service.
+        Quand le justificatif n'a pas été envoyé à l'adresse de réception, OOTS-France inscrit au journal des échanges, comme un envoi, la première récupération sous un jeton sans claim `exchange`. Il n'y inscrit ni les récupérations suivantes, ni l'ouverture par la carte, ni les refus du jeton d'appel et de l'échange, comme pour la lecture de l'état. Seule exception : l'effacement d'un justificatif qui ne se déchiffre plus est inscrit quel que soit le jeton. Le corps n'est pas signé : le fournisseur de service le télécharge à une adresse d'OOTS-France, en TLS et avec son jeton.
       security:
         - callToken: []
       parameters:
@@ -294,7 +294,7 @@ paths:
           description: Le justificatif, dans le format que l'échange a demandé — celui que l'état rend dans son champ `format` —, les octets tels qu'ils sont arrivés, sous ce type en `Content-Type`. OOTS-France le garde jusqu'au terme.
           headers:
             Cache-Control:
-              description: '`no-store` : la réponse porte des données personnelles, qu''aucun cache ne garde.'
+              description: '`no-store` : la réponse contient des données personnelles, qu''aucun cache ne doit conserver.'
               schema:
                 type: string
           content:
@@ -305,7 +305,7 @@ paths:
             image/png: {}
             image/svg+xml: {}
         '400':
-          description: '`unreadable_body` — la requête porte un caractère nul ou des octets qui ne sont pas de l''UTF-8.'
+          description: '`unreadable_body` — la requête contient un caractère nul ou des octets qui ne sont pas de l''UTF-8.'
           content:
             application/json:
               schema:
@@ -329,7 +329,7 @@ paths:
           description: |
             - `unknown_exchange` — l'identifiant n'est celui d'aucun échange que ce fournisseur de service a ouvert, ou le claim `exchange` du jeton nomme un autre échange ;
             - `evidence_not_arrived` — la réponse de l'État membre n'est pas encore arrivée : l'échange est `pending`, `sent`, `preview_required` ou `deferred` ;
-            - `evidence_not_held` — l'échange n'a jamais gardé de justificatif : il s'est réglé sans justificatif.
+            - `evidence_not_held` — l'échange s'est terminé sans justificatif.
           content:
             application/json:
               schema:
@@ -339,7 +339,7 @@ paths:
                       code:
                         enum: [unknown_exchange, evidence_not_arrived, evidence_not_held]
         '410':
-          description: '`evidence_erased` — vingt-quatre heures ont passé depuis l''arrivée du justificatif, ou il ne se déchiffrait plus : il est effacé, et ne se récupère plus.'
+          description: '`evidence_erased` — vingt-quatre heures ont passé depuis l''arrivée du justificatif, ou il ne se déchiffrait plus : il est effacé et n''est plus récupérable.'
           content:
             application/json:
               schema:
@@ -358,9 +358,9 @@ paths:
       operationId: confirmPreview
       summary: Confirmer la prévisualisation qu'un État membre demande
       description: |
-        Quand l'État membre qui détient le justificatif demande que l'usager le voie d'abord — l'erreur `EDM:ERR:0002` du [chapitre 4.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932935) —, l'échange passe en `preview_required`. Le portail confirme ici, sous un jeton du bénéficiaire neuf dont l'`iss` est le SIRET qui a ouvert l'échange : l'échange n'a pas gardé le bénéficiaire. OOTS-France émet alors la seconde requête du chapitre 4.9 §2, étape 12, et rend de quoi présenter le lien à l'usager.
+        Quand l'État membre qui détient le justificatif demande que l'usager le voie d'abord — l'erreur `EDM:ERR:0002` du [chapitre 4.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932935) —, l'échange passe en `preview_required`. Le portail confirme ici, sous un jeton du bénéficiaire neuf dont l'`iss` est le SIRET qui a ouvert l'échange : l'échange ne conserve pas le bénéficiaire. OOTS-France émet alors la seconde requête du chapitre 4.9 §2, étape 12, et renvoie le lien à présenter à l'usager.
 
-        L'usager revient de l'espace de prévisualisation par un relais de la France, ouvert pendant la prévisualisation, qui le redirige vers `returnUrl` augmentée des paramètres `exchange` et `conversation` ; vérifier que c'est bien lui est le devoir du portail, qui a la session. L'échange se règle ensuite comme le premier — `delivered`, `failed`, ou `declined` quand la seconde réponse ne porte aucun justificatif.
+        L'usager revient de l'espace de prévisualisation par un relais de la France, ouvert pendant la prévisualisation, qui le redirige vers `returnUrl` augmentée des paramètres `exchange` et `conversation` ; le portail doit vérifier que c'est bien lui, puisqu'il a la session. L'échange se termine ensuite comme le premier — `delivered`, `failed`, ou `declined` quand la seconde réponse ne contient aucun justificatif.
       security:
         - beneficiaryToken: []
       parameters:
@@ -373,13 +373,13 @@ paths:
               $ref: '#/components/schemas/PreviewConfirmation'
       responses:
         '202':
-          description: La seconde requête est émise ; la réponse porte le lien à présenter à l'usager.
+          description: La seconde requête est émise ; la réponse contient le lien à présenter à l'usager.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExchangeState'
         '400':
-          description: '`unreadable_body` — le corps n''est pas du JSON, ou porte un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
+          description: '`unreadable_body` — le corps n''est pas du JSON, ou contient un caractère nul ou des octets qui ne sont pas de l''UTF-8, ou des paramètres qu''OOTS-France ne sait pas lire — un même nom donné en texte et en objet.'
           content:
             application/json:
               schema:
@@ -410,7 +410,7 @@ paths:
 
             - `return_url_invalid` — `returnUrl` n'est pas une adresse qu'un navigateur peut ouvrir ;
             - `provider_classification_invalid` — `providerClassification` n'est pas un objet de textes ;
-            - `provider_classifications_incomplete` — il manque la réponse à une question que la première requête portait.
+            - `provider_classifications_incomplete` — il manque la réponse à une question que la première requête contenait.
           content:
             application/json:
               schema:
@@ -425,7 +425,7 @@ paths:
           $ref: '#/components/responses/ServiceClosed'
         '502':
           description: |
-            - `requester_keys_unreachable` — le jeu de clés publiques que l'inscription déclare ne se lit pas : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
+            - `requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l'inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
             - `gateway_refused` — la passerelle eDelivery n'a pas accepté la seconde requête.
           content:
             application/json:
@@ -441,7 +441,7 @@ paths:
       operationId: readPublicKeys
       summary: Lire les clés publiques d'OOTS-France
       description: |
-        Un jeu de clés JWK ([RFC 7517](https://datatracker.ietf.org/doc/html/rfc7517)) qui porte deux clés, chacune sous son `use` ([RFC 7517 §4.2](https://datatracker.ietf.org/doc/html/rfc7517#section-4.2)) et son `kid`, l'empreinte de la [RFC 7638](https://datatracker.ietf.org/doc/html/rfc7638) :
+        Un jeu de clés JWK ([RFC 7517](https://datatracker.ietf.org/doc/html/rfc7517)) qui contient deux clés, chacune sous son `use` ([RFC 7517 §4.2](https://datatracker.ietf.org/doc/html/rfc7517#section-4.2)) et son `kid`, l'empreinte de la [RFC 7638](https://datatracker.ietf.org/doc/html/rfc7638) :
 
         - `use: enc`, la clé pour laquelle le portail chiffre le jeton du bénéficiaire ;
         - `use: sig`, la clé dont OOTS-France signe l'en-tête `Oots-Signature` de chaque envoi.
@@ -461,11 +461,11 @@ webhooks:
       description: |
         Quand la réponse de l'État membre arrive, OOTS-France envoie le justificatif à l'**adresse de réception que l'inscription du fournisseur de service déclare**, quand elle en déclare une : un `POST` à cette adresse, les deux identifiants en paramètres. Sans elle, le fournisseur de service récupère le justificatif (`retrieveEvidence`).
 
-        Le corps est le justificatif dans le format que l'échange a demandé — celui que `format` a nommé, ou celui retenu par défaut, et que l'état de l'échange rend dans son champ `format` : les octets tels qu'ils sont arrivés, sous ce type en `Content-Type`. La transformation de format revient au portail ([chapitre 1 §4.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933)). Une réponse qui ne porte pas de justificatif de ce format n'est pas envoyée, et l'échange se règle en échec.
+        Le corps est le justificatif dans le format que l'échange a demandé — celui que `format` a nommé, ou celui retenu par défaut, et que l'état de l'échange renvoie dans son champ `format` : les octets tels qu'ils sont arrivés, sous ce type en `Content-Type`. La transformation de format revient au portail ([chapitre 1 §4.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933)). Une réponse qui ne contient pas de justificatif de ce format n'est pas envoyée, et l'échange se termine en échec.
 
-        Le fournisseur de service vérifie l'en-tête `Oots-Signature` contre la clé `use: sig` de `GET /auth/public_keys`, le `digest` signé contre le corps reçu, et l'`exchange` et la `conversation` signés contre ceux de l'adresse — faute de quoi un envoi signé pour un échange se rejouerait sous un autre. Le [chapitre 1 §7.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) exige l'authenticité du maillon national et en laisse la forme à l'État membre.
+        Le fournisseur de service vérifie l'en-tête `Oots-Signature` contre la clé `use: sig` de `GET /auth/public_keys`, le `digest` signé contre le corps reçu, et l'`exchange` et la `conversation` signés contre ceux de l'adresse, sinon un envoi signé pour un échange pourrait être rejoué sous un autre. Le [chapitre 1 §7.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) exige l'authenticité du maillon national et en laisse la forme à l'État membre.
 
-        **Un même envoi peut arriver plus d'une fois pour un échange**, sous la même signature, et le fournisseur de service doit l'accepter chaque fois. Une tentative restée sans réponse — connexion refusée ou coupée, dix secondes passées sans que la connexion s'établisse ou que rien de la réponse n'arrive — ou répondue `502`, `503` ou `504` est retentée deux fois, après 0,5 s puis 1 s, quoi que demande `Retry-After` ; celle dont la réponse s'est perdue a pu aboutir.
+        **Un même envoi peut arriver plusieurs fois pour un échange**, avec la même signature ; le fournisseur de service doit l'accepter chaque fois. Une tentative restée sans réponse — connexion refusée ou coupée, dix secondes passées sans que la connexion s'établisse ou que rien de la réponse n'arrive — ou répondue `502`, `503` ou `504` est retentée deux fois, après 0,5 s puis 1 s, quel que soit le délai que demande `Retry-After` ; celle dont la réponse s'est perdue a pu aboutir.
       parameters:
         - name: exchange
           in: query
@@ -503,7 +503,7 @@ webhooks:
           description: L'envoi est accepté, et l'échange est `delivered`.
         default:
           description: >-
-            Une réponse `3XX`, `4XX` ou `5XX` autre que `502`, `503` et `504` vaut refus ; une adresse injoignable ou l'un de ces trois statuts aussi, à la troisième tentative. Un refus n'est pas repris plus tard : OOTS-France garde le justificatif, comme il le garde après un envoi réussi, l'échange est `delivered`, et le fournisseur de service le récupère à `GET /api/v1/evidence_requests/{exchange}/document` dans les vingt-quatre heures. Un fournisseur de service qui ne reconnaît pas l'échange refuse l'envoi. Une redirection n'est ni suivie ni retentée. Une adresse de réception dont l'hôte est interne — une adresse IP que les registres des adresses à usage spécial de l'IANA disent non joignable globalement (privée, de boucle locale, de lien local, d'espace partagé…) ou de multidiffusion, ou un nom qui résout vers au moins l'une d'elles — n'est pas appelée : l'envoi vaut refusé, sans tentative.
+            Une réponse `3XX`, `4XX` ou `5XX` autre que `502`, `503` et `504` est considérée comme un refus ; une adresse injoignable ou l'un de ces trois statuts aussi, à la troisième tentative. Un refus n'est pas repris plus tard : OOTS-France garde le justificatif, comme il le garde après un envoi réussi, l'échange est `delivered`, et le fournisseur de service le récupère à `GET /api/v1/evidence_requests/{exchange}/document` dans les vingt-quatre heures. Un fournisseur de service qui ne reconnaît pas l'échange refuse l'envoi. Une redirection n'est ni suivie ni retentée. OOTS-France n'appelle pas une adresse de réception dont l'hôte est interne, et considère l'envoi comme refusé, sans tentative. Un hôte est interne quand c'est une adresse IP que les registres des adresses à usage spécial de l'IANA disent non joignable globalement (privée, de boucle locale, de lien local, d'espace partagé…) ou de multidiffusion, ou un nom qui résout vers au moins l'une d'elles.
 components:
   securitySchemes:
     beneficiaryToken:
@@ -513,7 +513,7 @@ components:
       description: |
         Le **jeton du bénéficiaire**, dans l'en-tête `Authorization: Bearer` et nulle part ailleurs : un JWS ([RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515)) signé en `ES256` d'une clé du fournisseur de service, enveloppé dans un JWE ([RFC 7516](https://datatracker.ietf.org/doc/html/rfc7516)) chiffré en `RSA-OAEP-256` et `A256GCM` pour la clé `use: enc` de `GET /auth/public_keys`, sans compression. Ses claims sont décrits par le schéma `BeneficiaryToken`.
 
-        Il sert une fois : son `aud` est l'adresse publique du déploiement, son `exp` est à cinq minutes au plus de sa réception, et son `jti` n'a jamais été présenté par le même fournisseur de service, que l'appel qu'il portait ait abouti ou non. Sa signature n'atteste que l'émetteur, jamais sa légitimité à agir pour le bénéficiaire déclaré.
+        Il sert une fois : son `aud` est l'adresse publique du déploiement, son `exp` est à cinq minutes au plus de sa réception, et son `jti` n'a jamais été présenté par le même fournisseur de service, que l'appel qui l'a présenté ait abouti ou non. Sa signature atteste l'émetteur, pas son droit d'agir pour le bénéficiaire déclaré.
     callToken:
       type: http
       scheme: bearer
@@ -521,7 +521,7 @@ components:
       description: |
         Le **jeton d'appel**, dans l'en-tête `Authorization: Bearer` : un JWS ([RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515)) signé en `ES256` de la même clé que le jeton du bénéficiaire, non chiffré puisqu'il ne nomme personne. Ses claims sont décrits par le schéma `CallToken`.
 
-        Sans `jti` : il sert autant de lectures qu'il veut avant d'expirer, une lecture ne changeant rien.
+        Sans `jti`, il sert à autant de lectures que nécessaire avant d'expirer, une lecture ne changeant rien.
   parameters:
     procedureCodeQuery:
       name: procedureCode
@@ -563,7 +563,7 @@ components:
                   code:
                     const: service_closed
     InvalidConfiguration:
-      description: '`invalid_configuration` — la configuration de ce déploiement ne permet pas de construire le message. Rien de la requête n''est à corriger.'
+      description: '`invalid_configuration` — la configuration de ce déploiement ne permet pas de construire le message. Inutile de corriger la requête.'
       content:
         application/json:
           schema:
@@ -596,7 +596,7 @@ components:
                   code:
                     const: unknown_requester
     RequesterKeysUnreachable:
-      description: '`requester_keys_unreachable` — le jeu de clés publiques que l''inscription déclare ne se lit pas : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d''erreur, par une redirection qu''OOTS-France ne suit pas ou par un corps qui n''est pas du JSON, ou désigne un hôte interne qu''OOTS-France n''appelle pas.'
+      description: '`requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l''inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d''erreur, par une redirection qu''OOTS-France ne suit pas ou par un corps qui n''est pas du JSON, ou désigne un hôte interne qu''OOTS-France n''appelle pas.'
       content:
         application/json:
           schema:
@@ -608,7 +608,7 @@ components:
   schemas:
     Refusal:
       type: object
-      description: Un refus. `code` est stable, et l'intégration se programme contre lui ; `error` est une phrase en français, qui peut changer.
+      description: 'Un refus. `code` est stable : programmez votre intégration contre lui ; `error` est une phrase en français, qui peut changer.'
       required: [code, error]
       additionalProperties: false
       properties:
@@ -634,7 +634,7 @@ components:
     ProviderClassificationAnswers:
       type: object
       description: |
-        Les réponses de l'usager aux questions qu'un `DSD:ERR:0005` pose avant que le Data Service Directory puisse désigner le fournisseur ([chapitre 3.1.4 §4.4.3.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932957)) : une entrée par question, nommée de l'UUID de sa classification de fournisseur — [`R-EDM-REQ-C019`](https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/sch/EDM-REQ-C.sch) —, la valeur jamais vide — `R-EDM-REQ-C023`.
+        Les réponses de l'usager aux questions qu'un `DSD:ERR:0005` pose avant que le Data Service Directory puisse désigner le fournisseur ([chapitre 3.1.4 §4.4.3.3](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932957)) : une entrée par question, identifiée par l'UUID de sa classification de fournisseur ([`R-EDM-REQ-C019`](https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/sch/EDM-REQ-C.sch)), la valeur jamais vide (`R-EDM-REQ-C023`).
       propertyNames:
         format: uuid
       additionalProperties:
@@ -647,7 +647,7 @@ components:
         procedureCode:
           type: string
           minLength: 1
-          description: Le code de la démarche, l'un de ceux que l'inscription porte.
+          description: Le code de la démarche, l'un de ceux que l'inscription contient.
         countryCode:
           type: string
           minLength: 1
@@ -655,17 +655,17 @@ components:
         conversationId:
           type: string
           format: uuid
-          description: L'identifiant de conversation, si le portail mène le même usager à travers plusieurs demandes ; OOTS-France en tire un sinon. Un UUID — [`R-EDM-ebMS-017`](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932919), la valeur voyageant dans l'en-tête de chaque message de l'échange.
+          description: L'identifiant de conversation, si le portail mène le même usager à travers plusieurs demandes ; sinon OOTS-France en génère un. Un UUID — [`R-EDM-ebMS-017`](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932919), la valeur figurant dans l'en-tête de chaque message de l'échange.
         requirementId:
           type: string
-          description: L'exigence de la démarche que le portail demande — l'URL entière du dépôt sémantique, telle que l'Evidence Broker la publie. Sans elle, la requête porte la première exigence pour laquelle l'Evidence Broker publie un type dans le pays ; avec elle, cette exigence-là, et un refus plutôt qu'un repli sur une autre.
+          description: L'exigence de la démarche que le portail demande — l'URL entière du dépôt sémantique, telle que l'Evidence Broker la publie. Sans ce paramètre, la requête vise la première exigence pour laquelle l'Evidence Broker publie un type dans le pays ; avec lui, elle vise cette exigence, et un refus est renvoyé plutôt qu'un repli sur une autre.
         evidenceTypeId:
           type: string
-          description: Le type de justificatif que l'usager a choisi, son identifiant entier tel que l'Evidence Broker le publie — `sdg:EvidenceTypeClassification`. Sans lui, la requête porte le premier type publié ; avec lui, ce type-là, et un refus plutôt qu'un repli. L'[exigence 26 du chapitre 1 §2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) laisse ce choix à l'usager.
+          description: Le type de justificatif que l'usager a choisi, son identifiant entier tel que l'Evidence Broker le publie — `sdg:EvidenceTypeClassification`. Sans ce paramètre, la requête vise le premier type publié ; avec lui, elle vise ce type, et un refus est renvoyé plutôt qu'un repli. L'[exigence 26 du chapitre 1 §2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) laisse ce choix à l'usager.
         format:
           type: string
           enum: [application/pdf, application/json, application/xml, image/jpeg, image/png, image/svg+xml]
-          description: La distribution dans laquelle le portail veut le justificatif, un code de la liste [`OOTSMediaTypes`](https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/codelists/OOTS/OOTSMediaTypes-CodeList.gc) — [`R-EDM-REQ-C033`](https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/sch/EDM-REQ-C.sch). Posé, la requête demande la première distribution de ce format que le Data Service Directory publie pour le service retenu ; sans lui, le PDF d'abord.
+          description: La distribution dans laquelle le portail veut le justificatif, un code de la liste [`OOTSMediaTypes`](https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/codelists/OOTS/OOTSMediaTypes-CodeList.gc) — [`R-EDM-REQ-C033`](https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/sch/EDM-REQ-C.sch). Si ce paramètre est présent, la requête demande la première distribution de ce format que le Data Service Directory publie pour le service retenu ; sinon, le PDF est demandé en premier.
         preview:
           type: boolean
           default: true
@@ -685,7 +685,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/ProviderClassificationAnswers'
           description: >-
-            Les réponses aux questions que la première requête portait, données à nouveau : l'échange n'en a gardé que les questions, une réponse pouvant décrire l'usager. Obligatoire quand la première requête en portait.
+            Les réponses aux questions de la première requête, données à nouveau : l'échange n'en a gardé que les questions, une réponse pouvant décrire l'usager. Obligatoire quand la première requête en contenait.
     ExchangeState:
       type: object
       description: L'état d'un échange.
@@ -695,7 +695,7 @@ components:
         exchange:
           type: string
           format: uuid
-          description: L'identifiant de l'échange, que l'envoi et chaque message de l'échange portent.
+          description: L'identifiant de l'échange, que l'envoi et chaque message de l'échange contiennent.
         conversation:
           type: string
           format: uuid
@@ -712,15 +712,15 @@ components:
             - `preview_required` — l'État membre demande que l'usager voie d'abord le justificatif : à confirmer par `POST /api/v1/evidence_requests/{exchange}/preview` ;
             - `deferred` — le justificatif est annoncé pour plus tard, à `responseAvailableAt` ([chapitre 4.5.2](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932951)) ;
             - `delivered` — le justificatif est arrivé : envoyé à l'adresse de réception ou non, OOTS-France le garde, et il se récupère, tant que `heldUntil` est présent ;
-            - `declined` — la seconde réponse, après la prévisualisation, ne porte aucun justificatif ;
-            - `unmatched` — la première réponse ne porte aucun justificatif, aucun ne correspondant à l'usager ;
+            - `declined` — la seconde réponse, après la prévisualisation, ne contient aucun justificatif ;
+            - `unmatched` — la première réponse ne contient aucun justificatif, aucun ne correspondant à l'usager ;
             - `failed` — l'échange a échoué, `edmErrorCode` dit pourquoi quand l'État membre l'a dit.
         format:
           type: string
           description: Le format dans lequel le justificatif sera envoyé, pour que le portail sache ce qu'il recevra — celui que `format` a nommé, sinon celui que le Data Service Directory publie pour le service retenu, le PDF d'abord.
         edmErrorCode:
           type: string
-          description: Le code de l'erreur EDM qu'un État membre a répondue, ou celui qu'OOTS-France a constatée — la seule chose sur laquelle le portail peut agir.
+          description: Le code de l'erreur EDM renvoyée par un État membre ou constatée par OOTS-France, seule information sur laquelle le portail peut agir.
         previewLocation:
           type: string
           format: uri
@@ -751,7 +751,7 @@ components:
         heldUntil:
           type: string
           format: date-time
-          description: En `delivered`, l'instant jusqu'auquel OOTS-France garde le justificatif, déjà envoyé ou non, et le rend à `GET /api/v1/evidence_requests/{exchange}/document` — vingt-quatre heures après son arrivée. Le nom dit la récupération par un fournisseur de service sans adresse de réception ; à celui à qui le justificatif a été envoyé, il ne demande rien. Absent une fois le terme passé, ou le justificatif effacé.
+          description: En `delivered`, l'instant jusqu'auquel OOTS-France garde le justificatif, déjà envoyé ou non, et le met à disposition à `GET /api/v1/evidence_requests/{exchange}/document`, soit vingt-quatre heures après son arrivée. Ce nom correspond à la récupération par un fournisseur de service sans adresse de réception ; un fournisseur de service qui a reçu l'envoi n'a rien à faire. Absent une fois le terme passé, ou le justificatif effacé.
     Resolution:
       type: object
       required: [procedureCode, countryCode, requirements]
@@ -811,7 +811,7 @@ components:
           enum: [requestable, line_not_spoken, classification_required, no_provider, directory_unanswered]
           description: |
             - `requestable` — avec le `provider` et les `formats` que son service publie, ceux que `format` admet ;
-            - `line_not_spoken` — le même fournisseur, dont le point d'accès n'annonce aucune version des TDD que la France parle, avec `announcedLines` ;
+            - `line_not_spoken` — le même fournisseur, dont le point d'accès n'annonce aucune version des TDD que la France utilise, avec `announcedLines` ;
             - `classification_required` — avec les `questions` que le Data Service Directory pose avant de désigner le fournisseur ; les réponses reviennent en `providerClassification` ;
             - `no_provider` — le Data Service Directory n'en publie aucun ;
             - `directory_unanswered` — le Data Service Directory a failli pour ce type seul.
@@ -903,7 +903,7 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: L'identifiant du jeton, que le même fournisseur de service ne présente jamais deux fois.
+          description: L'identifiant du jeton, qu'un même fournisseur de service ne présente qu'une fois.
         levelOfAssurance:
           type: string
           enum: [Low, Substantial, High]
@@ -931,7 +931,7 @@ components:
         reference:
           type: string
           pattern: '^[\x20-\x7E]{1,128}$'
-          description: La référence du dossier chez le fournisseur de service, de 1 à 128 caractères ASCII imprimables, gardée avec l'échange que le jeton ouvre et rendue avec l'envoi et dans l'état de l'échange. Le jeton d'une confirmation de prévisualisation ne la change pas.
+          description: La référence du dossier chez le fournisseur de service, de 1 à 128 caractères ASCII imprimables, conservée avec l'échange que le jeton ouvre et renvoyée avec l'envoi et dans l'état de l'échange. Le jeton d'une confirmation de prévisualisation ne la change pas.
     CallToken:
       type: object
       description: Les claims du jeton d'appel. Il n'a pas de `jti`.
@@ -949,7 +949,7 @@ components:
         exchange:
           type: string
           minLength: 1
-          description: Restreint le jeton à cet échange ; sans lui, il lit tous les échanges du fournisseur de service. Un jeton qui le porte récupère le justificatif de cet échange seul, comme la carte de demande l'ouvre à l'usager.
+          description: Restreint le jeton à cet échange ; sans lui, il lit tous les échanges du fournisseur de service. Un jeton qui contient ce claim ne permet de récupérer que le justificatif de cet échange, comme la carte de demande l'ouvre à l'usager.
     OotsSignaturePayload:
       type: object
       description: La charge du JWS de l'en-tête `Oots-Signature` d'un envoi.

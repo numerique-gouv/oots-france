@@ -712,7 +712,7 @@ RSpec.describe IncomingMessage::SettleExchange do
         expect(a_request(:any, /ailleurs\.example/)).not_to have_been_made
         expect(AuditEvent.where(event_type: 'evidence_delivered')).not_to exist
         expect(Rails.logger).to have_received(:error)
-          .with(start_with("Remise du justificatif de l'échange").and(include(exchange.exchange_id, '302')))
+          .with(start_with("Envoi du justificatif de l'échange").and(include(exchange.exchange_id, '302')))
       end
 
       # CA3.
@@ -760,7 +760,7 @@ RSpec.describe IncomingMessage::SettleExchange do
             settle
 
             expect(Rails.logger).to have_received(:error).with(
-              start_with("Remise du justificatif de l'échange")
+              start_with("Envoi du justificatif de l'échange")
                 .and(include(exchange.exchange_id, "l'adresse de réception, sur mairie.example, a répondu #{status}"))
                 .and(satisfy { |line| line.exclude?('/oots/depot') && line.exclude?('s3cr3t') }),
             )
