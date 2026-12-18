@@ -1932,14 +1932,20 @@ fr:
       unauthorized: "API Particulier refuse le jeton (%{status}) : expiré, invalide ou sans les scopes mesri_* ; le statut étudiant ne peut être servi à personne"
       unobtainable: "API Particulier n'a pas rendu le statut étudiant (%{cause}) : la requête reçoit %{code}"
     # La liste qu'adresse la `sdg:ValueExpression` d'une question du Data
-    # Service Directory : sans elle, la question se pose dans un champ texte.
+    # Service Directory, et à défaut celle que son `schemeID` désigne au
+    # Semantic Repository : sans l'une ni l'autre, la question est posée dans
+    # un champ texte.
     classification_values:
       insecure: l'adresse n'est pas en https
       empty: aucune valeur active n'y est lisible
       internal_host: "l'hôte de l'adresse, %{host}, est interne : la liste n'est pas lue"
       too_large: "le corps dépasse %{limit} octets : la lecture est abandonnée"
       too_long: "la lecture dure plus de %{limit} s : elle est abandonnée"
-      unreadable: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason}"
+      at: "%{address} : %{reason}"
+      not_repository: le schemeID n'est pas une liste du Semantic Repository des annuaires lus
+      too_many_redirections: "plus de %{limit} redirections : la lecture est abandonnée"
+      read_from_repository: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; lue à la place au Semantic Repository (%{repository})"
+      unreadable_everywhere: "Liste de valeurs d'une classification de fournisseur illisible (%{address}) : %{reason} ; illisible aussi au Semantic Repository (%{repository}) : %{repository_reason}"
     common_services_signature:
       invalid: Signature invalide sur la réponse de l'annuaire.
       digest_mismatch: L'empreinte annoncée ne couvre pas la réponse de l'annuaire.

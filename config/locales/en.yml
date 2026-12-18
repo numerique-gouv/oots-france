@@ -1572,7 +1572,11 @@ en:
       internal_host: "the host of the address, %{host}, is internal: the list is not read"
       too_large: "the body exceeds %{limit} bytes: the reading is abandoned"
       too_long: "the reading lasts more than %{limit} s: it is abandoned"
-      unreadable: "Provider classification value list unreadable (%{address}): %{reason}"
+      at: "%{address}: %{reason}"
+      not_repository: the schemeID is not a list of the Semantic Repository of the directories read
+      too_many_redirections: "more than %{limit} redirections: the reading is abandoned"
+      read_from_repository: "Provider classification value list unreadable (%{address}): %{reason}; read from the Semantic Repository instead (%{repository})"
+      unreadable_everywhere: "Provider classification value list unreadable (%{address}): %{reason}; also unreadable at the Semantic Repository (%{repository}): %{repository_reason}"
     common_services_signature:
       invalid: Invalid signature on the directory response.
       digest_mismatch: The announced digest does not cover the directory response.

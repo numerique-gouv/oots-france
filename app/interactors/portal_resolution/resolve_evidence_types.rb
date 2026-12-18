@@ -64,7 +64,8 @@ module PortalResolution
     # request » (chapter 3.1.4 §4.4.3.3).
     def code_list_values(questions)
       questions.select(&:code_list?).to_h do |question|
-        [question.id, classification_values.values(question.value_expression, language: question.question_language)]
+        [question.id, classification_values.values(question.value_expression, scheme: question.scheme_id,
+          language: question.question_language)]
       end
     end
 
