@@ -135,15 +135,15 @@ Quand('il efface sa recherche') do
   filter_field.send_keys([:control, 'a'], :backspace)
 end
 
-Alors("la zone d'attente annonce {string}") do |sentence|
+Alors('la zone de chargement annonce {string}') do |sentence|
   expect(page).to have_css('.deferred-content [role="status"]', text: sentence)
 end
 
-Alors('son tourniquet est affiché') do
+Alors('son indicateur de chargement est affiché') do
   expect(page).to have_css('.deferred-content__spinner')
 end
 
-Alors("son tourniquet n'est plus affiché") do
+Alors("son indicateur de chargement n'est plus affiché") do
   expect(page).to have_no_css('.deferred-content__spinner')
 end
 
@@ -154,7 +154,7 @@ Alors('la page affiche la liste des exigences, son décompte et son champ de rec
 end
 
 # Out of sight and still read out: `fr-sr-only` is how the DSFR says so.
-Alors("la zone d'attente ne s'affiche plus, et annonce {string}") do |sentence|
+Alors("la zone de chargement ne s'affiche plus, et annonce {string}") do |sentence|
   expect(page).to have_css('.deferred-content.fr-sr-only [role="status"]', text: sentence, visible: :all)
   expect(page).to have_no_css('.deferred-content__spinner')
 end
