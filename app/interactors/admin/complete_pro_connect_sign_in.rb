@@ -27,7 +27,8 @@ module Admin
       context.agent = agent
       return if agent.admitted?
 
-      fail_with_error(:agent_refused, errors: [agent.email], email: agent.email, id_token: context.id_token)
+      fail_with_error(:agent_refused, errors: [agent.email], email: agent.email, domain: agent.domain,
+        id_token: context.id_token)
     end
   end
 end

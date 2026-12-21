@@ -18,12 +18,12 @@ RSpec.describe Admin::CompleteProConnectSignIn do
     expect(result.id_token.split('.').size).to eq(3)
   end
 
-  it 'refuses an agent outside the admitted domains, with the address and the ID Token' do
+  it 'refuses an agent outside the admitted domains, with the address, its domain and the ID Token' do
     stub_pro_connect_userinfo({ 'sub' => ProConnectStubs::AGENT_SUB, 'email' => 'agent@exemple.fr' })
 
     result = complete
 
-    expect(result.error).to include(key: :agent_refused, email: 'agent@exemple.fr')
+    expect(result.error).to include(key: :agent_refused, email: 'agent@exemple.fr', domain: 'exemple.fr')
     expect(result.error[:id_token].split('.').size).to eq(3)
   end
 

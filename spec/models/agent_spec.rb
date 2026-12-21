@@ -9,6 +9,14 @@ RSpec.describe Agent do
     expect(agent('"a@b"@numerique.gouv.fr').domain).to eq('numerique.gouv.fr')
   end
 
+  it 'takes its domain in lower case' do
+    expect(agent('Agent@Exemple.FR').domain).to eq('exemple.fr')
+  end
+
+  it 'has no domain without an @, or with nothing after it' do
+    expect([agent('sans-arobase'), agent('agent@'), agent(nil)].map(&:domain)).to all(be_nil)
+  end
+
   it 'admits an address of an admitted domain whatever its case' do
     expect(agent('Agent@NUMERIQUE.gouv.fr')).to be_admitted_by(%w[numerique.gouv.fr])
   end

@@ -2137,19 +2137,24 @@ fr:
         tokens:
           unavailable: "Jeton de la démarche de démonstration non généré : %{error}"
           foreign: "Jeton d'appel refusé pour l'échange %{exchange}, qui n'est pas de ce parcours ni de cette carte"
-      # Écrits dans le log : la page de connexion ne dit qu'une phrase pour
-      # toutes les causes d'un retour de ProConnect qui n'aboutit pas, et
-      # nomme l'agent refusé sans que l'exploitant le lise ailleurs.
+      # Écrits dans le log. La page de connexion donne la même phrase pour
+      # toutes les causes d'un retour de ProConnect qui n'aboutit pas ; le log
+      # est le seul endroit où l'exploitant lit la cause et, pour un agent
+      # refusé, le domaine de son adresse.
       pro_connect:
         undeclared: Retour de ProConnect sur un déploiement qui n'en déclare aucun.
         unexpected_logout_state: Le state du retour de déconnexion de ProConnect n'est pas celui que la session attendait.
-        agent_refused: "Agent refusé, ni dans un domaine admis ni invité : %{email}"
-    # Écrits dans le log : l'agent que l'espace du fournisseur de service
-    # refuse lit sa page, l'exploitant y lit ce que ProConnect a renvoyé.
+        agent_refused: "Agent refusé, ni dans un domaine admis ni invité, domaine de l'adresse : %{domain}"
+    # Écrits dans le log. L'agent refusé voit son adresse sur sa page ; le log
+    # donne à l'exploitant le SIRET que ProConnect a renvoyé et le domaine de
+    # l'adresse.
     provider_space:
       connections:
-        unregistered: "Espace du fournisseur de service refusé, SIRET sans inscription : %{siret}, %{email}"
-        unnamed: "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : %{siret}, %{email}"
+        unregistered: "Espace du fournisseur de service refusé, SIRET sans inscription : %{siret}, domaine de l'adresse : %{domain}"
+        unnamed: "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : %{siret}, domaine de l'adresse : %{domain}"
+    # Écrit dans le log à la place du domaine quand l'adresse d'un agent refusé
+    # n'en a pas : une ligne de refus n'écrit jamais l'adresse elle-même.
+    absent_domain: absent
     # Écrit dans le log, par la déconnexion de la console comme par celle de
     # FranceConnect+ seule : aucun autre endroit ne nomme le FranceConnect+
     # dont la session reste ouverte faute de savoir à qui la demander. Même

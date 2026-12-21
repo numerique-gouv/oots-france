@@ -317,15 +317,51 @@ RSpec.describe 'ProviderSpace' do
       expect(response.parsed_body.css('form textarea')).to be_empty
     end
 
-    it 'tells the operator, in the log, what ProConnect returned for an agent turned away' do
-      allow(Rails.logger).to receive(:warn).and_call_original
+    # CA2, CA3: the SIRET and the domain of the address, never the address.
+    describe 'the log line of an agent turned away' do
+      def logged_lines
+        lines = []
+        allow(Rails.logger).to receive(:warn) { lines << it }
+        yield
 
-      sign_in(email: 'j.petit@bourses-exemple.gouv.fr')
+        lines
+      end
 
-      expect(Rails.logger).to have_received(:warn).with(
-        "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : #{siret}, " \
-        'j.petit@bourses-exemple.gouv.fr',
-      )
+      it 'gives the SIRET and the domain of an agent not named' do
+        lines = logged_lines { sign_in(email: 'j.petit@mairie-exemple.fr') }
+
+        expect(lines).to include(
+          "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : #{siret}, " \
+          "domaine de l'adresse : mairie-exemple.fr",
+        )
+        expect(lines.join).not_to include('j.petit@')
+      end
+
+      it 'gives the SIRET and the domain of an agent whose SIRET nobody registered' do
+        lines = logged_lines { sign_in(email: 'agent@mairie-exemple.fr', siret: '00000000000042') }
+
+        expect(lines).to include(
+          'Espace du fournisseur de service refusé, SIRET sans inscription : 00000000000042, ' \
+          "domaine de l'adresse : mairie-exemple.fr",
+        )
+        expect(lines.join).not_to include('agent@mairie-exemple.fr')
+      end
+
+      it 'says the domain is absent rather than write what has none' do
+        lines = logged_lines { sign_in(email: 'sans-arobase', siret: '00000000000042') }
+
+        expect(lines).to include(
+          "Espace du fournisseur de service refusé, SIRET sans inscription : 00000000000042, domaine de l'adresse : absent",
+        )
+        expect(lines.join).not_to include('sans-arobase')
+      end
+    end
+
+    # CA5: the page still shows the refused agent their address.
+    it 'leaves the address in the header of the page a refused agent reads' do
+      sign_in(email: 'agent@mairie-exemple.fr', siret: '00000000000042')
+
+      expect(header_text).to include('agent@mairie-exemple.fr')
     end
 
     it 'saves nothing under a SIRET nobody registered' do

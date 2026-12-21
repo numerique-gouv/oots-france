@@ -8,16 +8,17 @@ Agent = Data.define(:email) do
   def self.demonstration = new(email: "administrateur.demonstration@#{Settings.proconnect_agent_domains.first}")
 
   # What follows the **last** `@`: an address may quote one in its local part,
-  # never in its domain.
-  def domain = email.to_s.rpartition('@').last.downcase
+  # never in its domain. Nil for what has no `@`, or nothing after it.
+  def domain
+    _, at, after = email.to_s.rpartition('@')
+    after.downcase.presence if at == '@'
+  end
 
   # Equal to one of the admitted domains, to the character and regardless of
   # case — « 3.1. Restreindre au domaine email ». `numerique.gouv.fr` admits no
   # `sous.numerique.gouv.fr`: a subdomain is listed or refused.
   # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/restriction_acces
-  def admitted_by?(domains)
-    email.to_s.include?('@') && domains.map(&:downcase).include?(domain)
-  end
+  def admitted_by?(domains) = domains.map(&:downcase).include?(domain)
 
   def admitted? = admitted_by?(Settings.proconnect_agent_domains) || Guest.invited?(email)
 end

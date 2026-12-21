@@ -147,12 +147,42 @@ RSpec.describe 'Admin::ProConnect' do
       end
     end
 
-    it 'refuses a subdomain the list does not name, and logs the address' do
+    it 'refuses a subdomain the list does not name, and logs its domain' do
       allow(Rails.logger).to receive(:warn)
       return_from_pro_connect(email: 'agent@sous.numerique.gouv.fr')
 
       expect(response.headers['Location']).to start_with(ProConnectStubs::END_SESSION_ENDPOINT)
-      expect(Rails.logger).to have_received(:warn).with(/agent@sous\.numerique\.gouv\.fr/)
+      expect(Rails.logger).to have_received(:warn).with(/domaine de l'adresse : sous\.numerique\.gouv\.fr/)
+    end
+
+    # The application log keeps the domain of a refused address, never the
+    # address.
+    describe 'the log line of a refusal' do
+      def refusal_lines(email)
+        lines = []
+        allow(Rails.logger).to receive(:warn) { lines << it }
+        return_from_pro_connect(email:)
+
+        lines
+      end
+
+      # CA1
+      it 'gives the domain in lower case, and the address nowhere' do
+        lines = refusal_lines('Agent@Exemple.FR')
+
+        expect(lines).to include("Agent refusé, ni dans un domaine admis ni invité, domaine de l'adresse : exemple.fr")
+        expect(lines.join).not_to match(/agent@exemple\.fr/i)
+      end
+
+      # CA4
+      it 'says the domain is absent rather than write what has none' do
+        %w[sans-arobase agent@].each do |email|
+          lines = refusal_lines(email)
+
+          expect(lines).to include("Agent refusé, ni dans un domaine admis ni invité, domaine de l'adresse : absent")
+          expect(lines.join).not_to include(email)
+        end
+      end
     end
 
     # CA6: every return that does not verify opens nothing, says one sentence,
