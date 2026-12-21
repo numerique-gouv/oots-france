@@ -1893,6 +1893,11 @@ fr:
       # `requester_keys_unreachable` quand l'hôte de l'adresse des clés est
       # interne.
       internal_host: "l'adresse des clés que l'inscription déclare désigne un hôte interne (%{host})"
+      # Le motif d'une lecture de jeu de clés abandonnée, qui ne nomme pas
+      # l'adresse des clés : entre autres le champ `error` d'une demande
+      # refusée sous `requester_keys_unreachable`.
+      too_large: "le jeu de clés dépasse %{limit} octets, la lecture est interrompue"
+      too_long: "la lecture du jeu de clés dépasse %{limit} s, elle est interrompue"
     requester_key_set:
       # Le champ `error` d'une demande refusée sous
       # `requester_keys_unreachable`, selon ce que l'adresse des clés a renvoyé :

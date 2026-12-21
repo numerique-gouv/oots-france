@@ -45,4 +45,13 @@ RSpec.describe Admin::CompleteProConnectSignIn do
 
     expect(complete.error[:key]).to eq(:sign_in_failed)
   end
+
+  # OOTS-466 CA3: an abandoned reading of the keys is refused like keys that
+  # cannot be read.
+  it 'refuses a return when the key set of ProConnect is larger than the ceiling' do
+    stub_request(:get, "#{ProConnectStubs::ISSUER}/jwks")
+      .to_return(status: 200, body: 'a' * (JwksFetcher::MAX_KEY_SET_SIZE + 1))
+
+    expect(complete.error).to include(key: :sign_in_failed, errors: [/dépasse 1000000 octets/])
+  end
 end

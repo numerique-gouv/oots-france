@@ -1537,6 +1537,8 @@ en:
       refused: "the delivery address, on %{host}, answered %{status}"
     jwks_fetcher:
       internal_host: "the key set address the registration declares names an internal host (%{host})"
+      too_large: "the key set is larger than %{limit} bytes, so its reading was stopped"
+      too_long: "reading the key set took more than %{limit} s, so it was stopped"
     requester_key_set:
       unreadable: "the key set the registration declares is not a JSON document"
       refused: "the key set address the registration declares, on %{host}, answered %{status}"

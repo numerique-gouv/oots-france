@@ -11,12 +11,12 @@ module RequesterKeySet
     raise UnusableKeySetError, reason(e, URI.parse(url).hostname), cause: nil
   end
 
-  # A redirection and an internal host already say themselves without the
-  # address; a transport error names the host and the port alone.
+  # A redirection, an internal host and an abandoned reading already say
+  # themselves without the address; a transport error names the host and the port alone.
   def self.reason(error, host)
     case error
     when JSON::ParserError then I18n.t('clients.requester_key_set.unreadable')
-    when RedirectionError, InternalHostError then error.message
+    when RedirectionError, InternalHostError, AbandonedReadingError then error.message
     else
       status = error.response_status
       return I18n.t('clients.requester_key_set.refused', host:, status:) if status

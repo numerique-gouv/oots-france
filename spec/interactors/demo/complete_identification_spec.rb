@@ -209,5 +209,15 @@ RSpec.describe Demo::CompleteIdentification do
 
       expect(result).to be_a_failure
     end
+
+    # OOTS-466 RG3: an abandoned reading of the keys is an outage, as an address
+    # that does not answer is, and not a refusal of the identification.
+    it 'says FranceConnect+ unreachable when the reading of its key set is abandoned' do
+      stub_request(:get, FranceConnectStubs::JWKS_URL)
+        .to_return(status: 200, body: 'a' * (JwksFetcher::MAX_KEY_SET_SIZE + 1))
+
+      expect(result).to be_a_failure
+      expect(result.unreachable).to be(true)
+    end
   end
 end
