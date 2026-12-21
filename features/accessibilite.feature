@@ -66,8 +66,8 @@ Fonctionnalité: Contrôler l'accessibilité des pages du site dans un navigateu
     Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
 
   Scénario: l'accueil de l'espace d'administration ne présente aucune violation
-    Étant donné un agent connecté à l'espace d'administration
-    Quand l'agent ouvre l'accueil de l'espace d'administration
+    Étant donné un utilisateur ProConnect connecté à l'espace d'administration
+    Quand l'utilisateur ProConnect ouvre l'accueil de l'espace d'administration
     Alors l'accueil de l'espace d'administration s'affiche
     Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
 
