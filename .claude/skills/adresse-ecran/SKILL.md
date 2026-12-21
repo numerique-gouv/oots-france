@@ -33,24 +33,26 @@ Chaque worktree décale ses ports, donc `3000` est presque toujours faux — c'e
 
 ## 3. Une URL par page où le travail se constate, avec la route
 
-**Autant d'URL que de pages où le travail se constate**, et pas une de plus : la liste et la fiche, l'état vide et l'état peuplé, la page qu'un paramètre place dans le cas qu'on vient d'ajouter. Fabrique le lien qui mène **directement** à ce qu'il faut regarder — `http://localhost:3002/admin/journal`, pas `http://localhost:3002` ; un écran qu'on n'atteint qu'en trois clics et un filtre à régler soi-même n'est pas vérifié, il est cherché — et accompagne chacun de trois mots disant ce qu'on y voit, sans quoi la liste ne dit pas pourquoi elle a plusieurs lignes :
+**Autant d'URL que de pages où le travail se constate**, et pas une de plus : la liste et la fiche, l'état vide et l'état peuplé, la page qu'un paramètre place dans le cas qu'on vient d'ajouter. Fabrique le lien qui mène **directement** à ce qu'il faut regarder — `http://localhost:3002/admin/journal`, pas `http://localhost:3002` ; un écran qu'on n'atteint qu'en trois clics et un filtre à régler soi-même n'est pas vérifié, il est cherché — et accompagne chacun de trois mots disant ce qu'on y voit, sans quoi la liste ne dit pas pourquoi elle a plusieurs lignes.
+
+**Une page de la console ou de l'espace du fournisseur se donne par son lien déjà connecté** : `<espace>/session/developpement?to=<chemin>` ouvre la session de développement et mène à la page, le `?` et les `&` du chemin encodés (`%3F`, `%26`). Jamais une page de connexion à ouvrir d'abord : chaque écran soumis coûtait un clic à l'utilisateur (« des liens déjà connectés en dev pour m'éviter un clic à chaque fois », 2026-12-21). La règle et ses bornes sont dans [`docs/espace_administration.md`](../../../docs/espace_administration.md).
 
 ```
-http://localhost:3002/admin/journal?event_type=answer_not_sent
+http://localhost:3002/admin/session/developpement?to=/admin/journal%3Fevent_type%3Danswer_not_sent
   → le nouveau type, isolé par le filtre
-http://localhost:3002/admin/journal/events/19
-  → la fiche, avec le corps RegRep qu'elle est seule à conserver
+http://localhost:3002/espace-fournisseur/session/developpement?to=/espace-fournisseur/modifier
+  → le formulaire, avec le nouveau champ
 ```
 
-Ce qui rend ces URL regardables, ce sont les **seeds** : une page qui n'a rien à montrer sans données est un `db/seeds.rb` à étendre — `CLAUDE.md` le demande déjà comme partie du changement — jamais une URL à omettre. Donner du même coup ce qu'il faut pour entrer (le compte du seed), et **sur quoi la pile est branchée** quand ça change ce qui s'affiche : annuaires réels ou doublures du bout-en-bout, passerelle allumée ou non. Une capture d'écran d'un doublage lue comme une réponse de la Commission, c'est une revue faussée.
+Ce qui rend ces URL regardables, ce sont les **seeds** : une page qui n'a rien à montrer sans données est un `db/seeds.rb` à étendre — `CLAUDE.md` le demande déjà comme partie du changement — jamais une URL à omettre. Donne aussi **sur quoi la pile est branchée** quand ça change ce qui s'affiche : annuaires réels ou doublures du bout-en-bout, passerelle allumée ou non. Une capture d'écran d'un doublage lue comme une réponse de la Commission, c'est une revue faussée.
 
 ## 4. Vérifier que chacune répond avant de la donner
 
 ```sh
-curl -so /dev/null -w '%{http_code}\n' <url>
+curl -sL -b '' -o /dev/null -w '%{http_code} %{url_effective}\n' '<url>'
 ```
 
-Un 404 sur une fiche dont l'`id` n'existe pas se voit là, pas chez l'utilisateur, à qui une adresse morte coûte le temps de comprendre que la panne n'est pas de son côté. Celle que tu ne peux pas faire répondre, dis pourquoi et donne la commande qui la ramène, plutôt que de la passer sous silence.
+`200` et l'adresse de la page, jamais celle de la connexion ; sans `-b ''`, curl perd la session à la redirection et finit toujours sur la connexion. Un 404 sur une fiche dont l'`id` n'existe pas se voit là, pas chez l'utilisateur, à qui une adresse morte coûte le temps de comprendre que la panne n'est pas de son côté. Celle que tu ne peux pas faire répondre, dis pourquoi et donne la commande qui la ramène, plutôt que de la passer sous silence.
 
 ## 5. Capturer chaque page et la relire toi-même
 
@@ -62,8 +64,8 @@ docker compose exec -T web bundle exec ruby - tmp/captures <url>… < <principal
 mkdir -p <principal>/.claude/captures/OOTS-<n> && mv tmp/captures/*.png <principal>/.claude/captures/OOTS-<n>/
 ```
 
-Le script tourne dans `web`, qui a Chromium et Ferrum, passe par le bouton de connexion de développement quand une page y mène, et imprime l'adresse où chaque capture a fini : une capture de la page de connexion est un échec. Un état que l'URL seule n'atteint pas (une erreur de formulaire, un message après envoi) se met en place par les seeds ou par un paramètre, comme au § 3. Une fois par état final : un écran validé que la revue n'a pas changé garde ses captures.
+Le script tourne dans `web`, qui a Chromium et Ferrum, prend les liens déjà connectés du § 3 tels quels, et imprime l'adresse où chaque capture a fini : une capture de la page de connexion est un échec. Un état que l'URL seule n'atteint pas (une erreur de formulaire, un message après envoi) se met en place par les seeds ou par un paramètre, comme au § 3. Une fois par état final : un écran validé que la revue n'a pas changé garde ses captures.
 
 ## Ce que tu rends
 
-La liste des URL, une par ligne, chacune avec ses trois mots et vérifiée joignable ; le dossier des captures relues ; le compte du seed ; sur quoi la pile est branchée. L'appelant la met aux trois endroits où elle doit figurer : le message qui annonce l'écran, le corps de la PR, et la ligne `Écran` de son verdict.
+La liste des URL, une par ligne, chacune avec ses trois mots et vérifiée joignable ; le dossier des captures relues ; sur quoi la pile est branchée. L'appelant la met aux trois endroits où elle doit figurer : le message qui annonce l'écran, le corps de la PR, et la ligne `Écran` de son verdict.
