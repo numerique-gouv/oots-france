@@ -12,15 +12,6 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "^mcp__linear__(save_issue|save_comment)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/linear_write_summary.sh"
-          }
-        ]
-      },
-      {
         "matcher": "^Agent$",
         "hooks": [
           {
