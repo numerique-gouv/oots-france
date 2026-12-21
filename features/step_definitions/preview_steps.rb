@@ -81,22 +81,32 @@ Quand('le requêteur étranger envoie une requête qui exige la prévisualisatio
   @exchange_id = @correspondent.submit(previewed_request { |xml| preview_flag(xml) })
 end
 
-Quand('le requêteur étranger envoie une requête qui exige la prévisualisation pour le type {string}') do |title|
-  @evidence_type = FakeCorrespondent::EVIDENCE_TYPES.fetch(title)
-  @exchange_id = @correspondent.submit(previewed_request { |xml| preview_flag(xml) })
+# A correspondent of the line it names: on 1.2 the journal is read by the
+# identifier of the request, France minting the exchange (`R-EDM-ebMS-018`).
+def submit_in(version, &)
+  specification = EdmSpecification.find(version)
+  body = previewed_request(specification:, &)
+  return @exchange_id = @correspondent.submit(body) if specification == EdmSpecification.preferred
+
+  @request_id = @correspondent.submit_on_the_earlier_line(body)
+end
+
+# Chapter 4.7 §2.5.2: on 2.0 the second request reuses the exchange of the first.
+def submit_second_in(version, slots)
+  specification = EdmSpecification.find(version)
+  @second = previewed_request(specification:) { |xml| with_slots(xml, slots) }
+  return @correspondent.submit(@second, exchange_id: @exchange_id) if specification == EdmSpecification.preferred
+
+  @correspondent.submit_on_the_earlier_line(@second)
 end
 
 Quand('le requêteur étranger envoie en {string} une requête qui exige la prévisualisation') do |version|
-  body = previewed_request(specification: EdmSpecification.find(version)) { |xml| preview_flag(xml) }
-
-  @request_id = @correspondent.submit_on_the_earlier_line(body)
+  submit_in(version) { |xml| preview_flag(xml) }
 end
 
 Quand('le requêteur étranger envoie en {string} une requête qui exige la prévisualisation pour le type {string}') do |version, title|
   @evidence_type = FakeCorrespondent::EVIDENCE_TYPES.fetch(title)
-  body = previewed_request(specification: EdmSpecification.find(version)) { |xml| preview_flag(xml) }
-
-  @request_id = @correspondent.submit_on_the_earlier_line(body)
+  submit_in(version) { |xml| preview_flag(xml) }
 end
 
 Alors('la France répond {string} avec l\'adresse de son espace de prévisualisation') do |code|
@@ -109,6 +119,10 @@ Alors('la France répond {string} avec l\'adresse de son espace et la méthode {
 end
 
 Quand('l\'usager (r)ouvre l\'espace de prévisualisation') do
+  space_browser.follow_address(issued_error.preview_location)
+end
+
+Quand('l\'usager ouvre l\'espace de prévisualisation sans adresse de retour') do
   space_browser.follow_address(issued_error.preview_location)
 end
 
@@ -167,10 +181,14 @@ Quand('le requêteur étranger envoie la seconde requête avec l\'adresse de l\'
 end
 
 Quand('le requêteur étranger envoie en {string} la seconde requête avec l\'adresse de l\'espace') do |version|
-  slots = string_slot('PreviewLocation', issued_error.preview_location)
-  @second = previewed_request(specification: EdmSpecification.find(version)) { |xml| with_slots(xml, slots) }
+  submit_second_in(version, string_slot('PreviewLocation', issued_error.preview_location))
+end
 
-  @correspondent.submit_on_the_earlier_line(@second)
+Quand(
+  'le requêteur étranger envoie en {string} la seconde requête avec l\'adresse de l\'espace et une adresse de retour',
+) do |version|
+  submit_second_in(version,
+    string_slot('PreviewLocation', issued_error.preview_location) + string_slot('ReturnLocation', RETURN_ADDRESS))
 end
 
 def second_answer
@@ -189,13 +207,25 @@ end
 
 # The way back is known with the choice on 1.2, and once the second request
 # has arrived on 2.0: the space is asked again until it sends the user there.
-Alors('l\'espace ramène l\'usager à l\'adresse de retour') do
+def await_the_return_address
   poll_until('l\'espace ramène l\'usager à l\'adresse de retour') do
     next true if space_browser.current_url == RETURN_ADDRESS
 
     space_browser.follow_address(issued_error.preview_location)
     space_browser.current_url == RETURN_ADDRESS
   end
+end
+
+Alors('l\'espace ramène l\'usager à l\'adresse de retour') { await_the_return_address }
+
+Alors('l\'espace a ramené l\'usager à l\'adresse de retour') { await_the_return_address }
+
+# Chapter 4.9 §2, step 26: on 2.0 the choice is recorded before the second
+# request brings the way back, and the page says the procedure will take over.
+Alors('l\'espace attend la seconde requête pour ramener l\'usager') do
+  expect(space_browser.current_url).not_to eq(RETURN_ADDRESS)
+  expect(space_browser.title).to eq(I18n.t('preview_sessions.show.recorded.title'))
+  expect(space_browser.body).to include(I18n.t('preview_sessions.return.awaiting'))
 end
 
 Alors('la page ne propose plus de choisir') do

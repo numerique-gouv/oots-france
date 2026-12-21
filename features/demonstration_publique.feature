@@ -10,10 +10,10 @@ Fonctionnalité: Jouer la démarche de démonstration depuis le site public, san
     Étant donné un faux FranceConnect+ lancé à côté du scénario
     Et un visiteur sans session de l'espace d'administration
 
-  Scénario: le visiteur demande son justificatif en version 2.0 et le reçoit
+  Plan du scénario: le visiteur demande son justificatif en version <version> et le reçoit
     Quand le visiteur ouvre la démarche de démonstration depuis la page d'accueil du site
     Alors le visiteur arrive sur l'écran du choix de la version, sous le bandeau de démonstration
-    Quand le visiteur choisit la version "OOTS 2.0"
+    Quand le visiteur choisit la version "<version>"
     Et que le visiteur choisit la démarche "00"
     Et que le visiteur s'identifie avec l'identité de test "dk-substantial"
     Alors le visiteur arrive sur la page des justificatifs
@@ -28,18 +28,10 @@ Fonctionnalité: Jouer la démarche de démonstration depuis le site public, san
     Alors l'usager arrive sur la page des justificatifs, qui reçoit l'échange et la conversation
     Et la page des justificatifs affiche "Document récupéré avec succès"
 
-  Scénario: le visiteur demande son justificatif en version 1.2 et le reçoit
-    Quand le visiteur choisit la version "OOTS 1.2"
-    Et que le visiteur choisit la démarche "00"
-    Et que le visiteur s'identifie avec l'identité de test "dk-substantial"
-    Alors le visiteur arrive sur la page des justificatifs
-    Quand l'usager confirme la demande de la carte "(TEST) Test Requirement 2"
-    Alors le journal des échanges contient le départ de la requête, envoyée par la démarche de démonstration publique
-    Quand l'usager suit le lien que la page des justificatifs lui présente vers l'espace de prévisualisation
-    Et que l'usager s'identifie sur l'espace de prévisualisation avec l'identité de test "dk-substantial"
-    Et que l'usager choisit "Utiliser ce document dans ma démarche" et valide son choix
-    Et que l'usager est ramené à sa démarche
-    Alors la page des justificatifs affiche "Document récupéré avec succès"
+    Exemples:
+      | version  |
+      | OOTS 2.0 |
+      | OOTS 1.2 |
 
   Scénario: le visiteur saisit une identité à la main et la retrouve sur la page des justificatifs
     Quand le visiteur choisit la version "OOTS 2.0"

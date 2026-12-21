@@ -404,6 +404,14 @@ Alors('ce lien contient l\'adresse de retour dans {string} et sa méthode dans {
   expect(query[method_parameter]).to eq('GET')
 end
 
+# Chapter 4.9 §2: on 2.0 the way back travels in the second request, and the
+# address France issued is followed as it is.
+Alors('ce lien ne contient pas d\'adresse de retour') do
+  query = Rack::Utils.parse_query(URI.parse(@start_link).query)
+
+  expect(query.keys).not_to include('returnurl', 'returnmethod')
+end
+
 # The way back is known once the second request has reached the space, which
 # runs in parallel with the visit (chapter 4.9 §2 step 12): the space is asked
 # again until it sends the user back to the procedure.

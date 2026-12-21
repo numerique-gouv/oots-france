@@ -303,6 +303,21 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
       end
     end
 
+    # RFC 6749 §5.2 makes only `error` mandatory: the fields not answered leave
+    # no label behind, and no full stop is added behind the code.
+    it 'shows a refusal on /token that answers only an error code, with no empty label nor doubled full stop' do
+      departure = departure_of_a_real_identification
+
+      stub_request(:post, FranceConnectStubs::TOKEN_ENDPOINT)
+        .to_return(status: 400, body: { error: 'invalid_grant' }.to_json)
+
+      get '/demo/franceconnect/retour_connexion', params: { code: 'un-code', state: departure.fetch('state') }
+      follow_redirect!
+
+      expect(alert).to end_with('invalid_grant')
+      expect(alert).not_to include('—', 'voir')
+    end
+
     # `/userinfo` refuses a token it does not know the same way, and the fake
     # FranceConnect+ of the end-to-end suite answers exactly this.
     it 'relays a refusal motivated on /userinfo' do
@@ -384,8 +399,13 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
       def expect_still_walking(journey)
         expect(held_demo_identity).to include(family_name: FranceConnectStubs::LONG_USERINFO.fetch('family_name'))
         expect(session[:demo_journey]).to eq(journey)
+        expect_documents_naming_the_user
+      end
+
+      def expect_documents_naming_the_user
         get documents_path
         expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.text).to include(FranceConnectStubs::LONG_USERINFO.fetch('family_name'))
       end
 
       def expect_refused_on(landing)
@@ -393,6 +413,7 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
         follow_redirect!
         expect(alert).to include("L'identification par FranceConnect+ n'a pas abouti",
           'Ce retour ne correspond à aucune identification demandée depuis ce navigateur.')
+        expect(alert).not_to include('—', 'voir', '..')
       end
 
       it 'refuses it on the home page of the demonstration when no departure is left' do
