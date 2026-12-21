@@ -132,7 +132,7 @@ class Exchange < ApplicationRecord
   # `R-EDM-ebMS-017` and `-037`: both identifiers travel in the ebMS header and
   # must be expressed as UUIDs. Public because the requester interface refuses a
   # conversation identifier of another shape before doing any work with it.
-  UUID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i
+  UUID = Uuid::PATTERN
 
   # Chapter 4.4 requires every message of one exchange to reuse its
   # `ExchangeId`, which makes it — and not the conversation, that may cover

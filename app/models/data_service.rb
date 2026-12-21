@@ -16,9 +16,9 @@ class DataService
   include Described
 
   # R-EDM-REQ-C026: the identifier the directory assigns to the pairing is a
-  # bare UUID, where the classification below is a Semantic Repository URL. `\h`
-  # rather than `[a-f0-9]` because this rule alone carries the `i` flag.
-  IDENTIFIER = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
+  # bare UUID, of either case since this rule carries the `i` flag, where the
+  # classification below is a Semantic Repository URL.
+  IDENTIFIER = Uuid::PATTERN
 
   # R-EDM-REQ-C027. Its country segment is either an upper-case code of the
   # `OOTS_Country-CodeList`, or the lower-case `oots` the rule allows « for

@@ -441,7 +441,7 @@ RSpec.describe 'The student status France serves from API Particulier' do
 
       it 'asks API Particulier with the sex FranceConnect+ returned, and serves it dated the day of the call' do
         stub_student_status
-        identify(clock: Oots::FrozenClock.new(Time.zone.parse('2026-08-12T10:00:00Z')))
+        identify(clock: FrozenClock.new(Time.zone.parse('2026-08-12T10:00:00Z')))
         accept
         second_exchange
 

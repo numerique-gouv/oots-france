@@ -11,7 +11,7 @@ module SemanticRepositoryAsset
 
   # What that last segment looks like, which the pages taking one from a
   # parameter check before asking any directory about it.
-  UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
+  UUID = Uuid::PATTERN
 
   # The Semantic Repository of one environment of the Common Services, `acc` or
   # `prod`: the midfix `R-EB-SUB-C001` admits names the environment, and
