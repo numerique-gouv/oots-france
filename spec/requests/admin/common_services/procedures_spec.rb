@@ -103,8 +103,11 @@ RSpec.describe 'Admin::CommonServices::Procedures' do
       expect(response.parsed_body.css("a[href*='/admin/common_services/procedures/R1/countries/']")).to be_present
     end
 
-    # One country deeper: this is the only level that shows requirements, a
-    # procedure demanding the same nowhere.
+    it 'answers 404 for a code no member state declared' do
+      get admin_common_services_procedure_path('ZZ99')
+
+      expect(response).to have_http_status(:not_found)
+    end
   end
 
   describe 'GET /admin/common_services/procedures/:code/country/:country_code' do
@@ -141,12 +144,6 @@ RSpec.describe 'Admin::CommonServices::Procedures' do
 
     it 'answers 404 for a code no member state declared' do
       get admin_common_services_procedure_country_path('ZZ99', 'FR')
-
-      expect(response).to have_http_status(:not_found)
-    end
-
-    it 'answers 404 for a code no member state declared' do
-      get admin_common_services_procedure_path('ZZ99')
 
       expect(response).to have_http_status(:not_found)
     end

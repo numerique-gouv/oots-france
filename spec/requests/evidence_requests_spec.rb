@@ -109,17 +109,6 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
   end
 
   describe 'what it refuses' do
-    # Refused by a `before_action` rather than by a failed interactor, which is
-    # exactly how a refusal escapes being journalled if nobody looks.
-    it 'journals a refusal pronounced before any interactor runs' do
-      demand(parameters.merge(conversationId: 'pas-un-uuid'))
-
-      expect(AuditEvent.last).to have_attributes(
-        event_type: 'request_refused', evidence_requester_id: requester.id,
-        country_code: parameters[:countryCode], detail: I18n.t('evidence_requests.conversation_invalid'),
-      )
-    end
-
     # The gateway refusing is a failure upstream of the caller: blaming them
     # with a 422 would send them looking in the wrong place.
     it 'reports a gateway refusal as 502, not as the caller fault' do
@@ -307,9 +296,11 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
     it 'refuses a blank answer, or one that is no value, before calling anything' do
       demand(parameters.merge(providerClassification: { answer.keys.first => ' ' }))
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('provider_classification_invalid')
 
       demand(parameters.merge(providerClassification: 'TC03'))
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('provider_classification_invalid')
 
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
@@ -319,6 +310,7 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       demand(parameters.merge(providerClassification: { 'test-case' => 'TC03' }))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('provider_classification_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
@@ -411,14 +403,19 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       demand(parameters.merge(conversationId: 'pas-un-uuid'))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('conversation_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
+    # Refused by a `before_action` rather than by a failed interactor, which is
+    # exactly how a refusal escapes being journalled if nobody looks.
     it 'journals that refusal, which no gateway log would hold' do
       demand(parameters.merge(conversationId: 'pas-un-uuid'))
 
-      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused',
-        detail: I18n.t('evidence_requests.conversation_invalid'))
+      expect(AuditEvent.sole).to have_attributes(
+        event_type: 'request_refused', evidence_requester_id: requester.id,
+        country_code: parameters[:countryCode], detail: I18n.t('evidence_requests.conversation_invalid'),
+      )
     end
   end
 
@@ -790,6 +787,15 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body['code']).to eq('gateway_refused')
+    end
+
+    it 'answers a request it cannot honour as bad_request, 422' do
+      allow(EvidenceRequest::Fetch).to receive(:call).and_raise(EbmsError, 'motif')
+
+      demand(parameters)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body).to eq('code' => 'bad_request', 'error' => 'motif')
     end
 
     it 'answers a body that is no JSON under a code of its own, outside the exchange log' do

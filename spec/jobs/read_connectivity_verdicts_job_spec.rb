@@ -79,11 +79,14 @@ RSpec.describe ReadConnectivityVerdictsJob do
   end
 
   # A gateway out of reach is the reading's own business: nothing fails.
-  it 'succeeds when the gateway cannot be read' do
-    create(:connectivity_test, :submitted)
+  it 'succeeds when the gateway cannot be read, leaving the test awaiting its verdict' do
+    test = create(:connectivity_test, :submitted)
     allow(gateway).to receive(:message_status).and_raise(Faraday::ConnectionFailed, 'refused')
 
     expect { described_class.perform_now }.not_to raise_error
+
+    expect(test.reload.outcome).to eq(ConnectivityTest::PENDING)
+    expect(ConnectivityTest.awaiting_verdict).to include(test)
   end
 
   # RG7 of OOTS-252: a connectivity test is not an exchange.

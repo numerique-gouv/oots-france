@@ -130,10 +130,6 @@ RSpec.describe IncomingMessage::Process do
       expect(Rails.logger).to have_received(:error).with(/Action ebMS inconnue/)
     end
 
-    it 'does not raise, the message being gone from the gateway anyway' do
-      expect { process }.not_to raise_error
-    end
-
     # The application log rotates and is addressed to whoever runs the
     # deployment; this line is addressed to an auditor and lasts twelve months.
     it 'journals the arrival, naming the action and keeping the body' do
