@@ -88,7 +88,7 @@ Dans ton worktree, sur ta branche, selon `CLAUDE.md` — commits, specs, `make l
 
 **Pars des écrans existants** : lis [`.claude/rules/ecrans.md`](../rules/ecrans.md) dès le plan, avant de choisir la forme d'une page — Claude Code ne le charge seul qu'à l'ouverture d'un gabarit —, et quand le plan du chantier lie des maquettes de `designer-ux` (`.claude/captures/`), c'est d'elles que l'écran part.
 
-**Ce qui compte comme « touche à l'UI »** : tout ce qui change ce qu'un navigateur affiche — la console d'exploitation, la démarche de démonstration, les pages du faux FranceConnect+ — : un gabarit, un composant, une feuille de style, un libellé qu'on lit à l'écran. Pas un parseur, pas un constructeur de message, pas une migration. Une page qui n'existe que pile montée se regarde pile montée : c'est à toi de la monter (OOTS-261 rendu sans écran le 2026-10-13, renvoyé : « monte la pile dans ce cas, c'est quoi le problème ? »).
+**Ce qui compte comme « touche à l'UI »** : tout ce qui change ce qu'un navigateur affiche — la console d'exploitation, la démarche de démonstration, les pages du faux FranceConnect+ — : un gabarit, un composant, une feuille de style, un libellé qu'on lit à l'écran. Pas un parseur, pas un constructeur de message, pas une migration.
 
 ### 5. Livrer et faire converger
 
