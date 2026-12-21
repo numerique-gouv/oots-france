@@ -40,7 +40,7 @@ printf 'opening\n' > <principal>/.claude/etapes/OOTS-<n>
 
 ### 1. Ouvrir — lire le ticket, passer en cours, se créer un worktree
 
-Lis la description et les commentaires du ticket en entier (`get_issue`, `list_comments`). **Demande-toi d'abord si quelqu'un est déjà passé sur ce ticket**, avant d'écrire quoi que ce soit :
+Lis la description et les commentaires du ticket en entier (`RetrieveEntities` avec `description` et `comments`, aux formes de [`linear.md`](spec-nerd/linear.md)). **Demande-toi d'abord si quelqu'un est déjà passé sur ce ticket**, avant d'écrire quoi que ce soit :
 
 ```sh
 find <principal>/.claude/plans <principal>/.claude/reprises -name '*-oots-<n>-*.md' -o -name '*-oots-<n>.md'
@@ -50,7 +50,7 @@ git worktree list | grep -i oots-<n>
 
 Jamais de motif glob nu ici : sous zsh, un motif sans correspondance fait échouer la commande entière avant `ls`, et le plan qui existe n'est pas listé — 75 ouvriers sur 194 du 2026-11-08 au 2026-12-08, quatre plans approuvés refaits. Aucune trace : tu es la première invocation. N'importe laquelle : tu reprends, par [`reprise.md`](ouvrier/reprise.md) — ne recrée jamais un worktree pour un ticket qui en a déjà un, et ne replanifie jamais un ticket qui a déjà son plan.
 
-`save_issue(id: …, state: "In Progress")` **avant** de planifier ; un statut ne recule jamais. Puis fabrique-toi ton arbre, depuis le checkout principal — ta **première écriture**, et rien d'autre ne s'écrit avant :
+`UpdateIssue` vers `In Progress` **avant** de planifier ; un statut ne recule jamais. Puis fabrique-toi ton arbre, depuis le checkout principal — ta **première écriture**, et rien d'autre ne s'écrit avant :
 
 ```sh
 git fetch origin main
@@ -120,8 +120,7 @@ Chaque appel d'outil fait repayer tout le contexte accumulé depuis ton premier 
 
 ## Garde-fous
 
-- **Ne termine jamais ton tour sur « j'attends ».** « La CI tourne », « un relecteur n'a pas fini » ne sont pas des verdicts : un tour qui se conclut là-dessus réveille la session pour rien. Tant qu'il te reste du travail qui ne dépend pas du résultat, fais-le ; quand il ne t'en reste plus, attends en bloquant dans ton propre tour, comme `ci-en-fond` le fait : bloque sur la condition, pas dans une boucle de `sleep`. Relevé au 2026-09-10 : 56 boucles de sommeil dans 12 ouvriers, dont une restée bloquée **6 h 33**, la nuit entière du mandat.
-- **N'attends jamais une commande en la cherchant par `pgrep -f`.** Le motif est écrit dans la ligne de commande de la boucle qui le cherche, si bien que `until ! pgrep -f 'make test'` se trouve lui-même et ne finit jamais : l'agent garde une tâche de fond vivante et paraît « running » des heures après son verdict. Lance la commande attendue en tâche de fond toi-même et attends sa notification de fin, ou bloque sur ce qu'elle produit (le fichier de sortie, le code de retour). Relevé le 2026-12-18 : douze transcripts d'agents contiennent cette boucle, et celle d'OOTS-464 a tourné 9 h 24 après la fusion de sa PR.
+- **Ne termine jamais ton tour sur « j'attends ».** « La CI tourne », « un relecteur n'a pas fini » ne sont pas des verdicts : un tour qui se conclut là-dessus réveille la session pour rien. Tant qu'il te reste du travail qui ne dépend pas du résultat, fais-le ; quand il ne t'en reste plus, attends en bloquant dans ton propre tour, comme `ci-en-fond` le fait : bloque sur la condition, pas dans une boucle de `sleep`. Relevé au 2026-09-10 : 56 boucles de sommeil dans 12 ouvriers, dont une restée bloquée **6 h 33**, la nuit entière du mandat. **N'attends jamais une commande en la cherchant par `pgrep -f`** : le motif est écrit dans la ligne de commande de la boucle qui le cherche, si bien que `until ! pgrep -f 'make test'` se trouve lui-même et ne finit jamais : l'agent garde une tâche de fond vivante et paraît « running » des heures après son verdict. Lance la commande attendue en tâche de fond toi-même et attends sa notification de fin, ou bloque sur ce qu'elle produit (le fichier de sortie, le code de retour). Relevé le 2026-12-18 : douze transcripts d'agents contiennent cette boucle, et celle d'OOTS-464 a tourné 9 h 24 après la fusion de sa PR.
 - **N'implémente rien tant qu'un plan soumis attend sa réponse**, et n'implémente jamais d'après le seul ticket : un plan muet sur les chapitres — ceux qui fondent le changement, ou ceux lus pour conclure qu'aucun ne porte sur lui — est un plan que tu n'as pas fini.
 - **Ne merge jamais**, ne passe jamais le ticket `Done`, ne supprime pas ton worktree : le merge est le geste de l'orchestrateur ou de l'utilisateur.
 - **Ne touche pas au checkout principal** (ni `git checkout`, ni `pull`, ni stack Docker), ni au worktree d'un agent **vivant**. Trois gestes font exception : le `fetch` et le `scripts/worktree.sh` du § 1, et l'écriture sous son `.claude/`.

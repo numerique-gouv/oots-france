@@ -13,6 +13,6 @@ Lu au début de chaque run, après `.claude/local_tasks/`. Une PR à la fois, pe
          prompt: "Passe rétrospective. Revue périodique : <n> PR fusionnées depuis <audit>.")
    ```
 
-3. **Ce qu'elles rendent suit le circuit habituel.** Les trouvailles confirmées de `revue-architecture` sont des reliquats : elles rejoignent ceux du lot au § 5 bis, avec la recommandation qu'il donne, et ses *choix de l'utilisateur* se posent avec les autres décisions. La PR de `harness-engineer` attend l'utilisateur pour sa fusion : son contrat le dit, et ton message qui la lui rend commence par 🔔.
+3. **Ce qu'elles rendent suit le circuit habituel.** Les trouvailles confirmées de `revue-architecture` sont des reliquats : elles se trient avec ceux du lot au § 5 bis, et ses *choix de l'utilisateur* se posent avec les autres décisions. La PR de `harness-engineer` attend l'utilisateur pour sa fusion : son contrat le dit, et ton message qui la lui rend commence par 🔔.
 
 Une passe qui s'arrête avant d'avoir écrit son audit ne remet rien à zéro : le run suivant la retrouve due.

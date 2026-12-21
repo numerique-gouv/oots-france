@@ -28,11 +28,11 @@ Les relecteurs de `review-loop` voient le diff d'une PR. Ce qui ne se voit que d
 
    C'est fini quand les quatre ont répondu.
 
-4. **Tranche chaque trouvaille toi-même, en relisant le code qu'elle cite** dans `$R` : *confirmée* ; *rejetée*, avec sa raison en une ligne ; ou *choix de l'utilisateur*, quand ni `CLAUDE.md` ni la doc ne tranchent. Une trouvaille confirmée qu'un ticket ouvert couvre déjà (`list_issues` sur l'équipe `OOTS`, avec ses mots-clés) le cite. C'est fini quand chaque trouvaille a l'un des trois sorts.
+4. **Tranche chaque trouvaille toi-même, en relisant le code qu'elle cite** dans `$R` : *confirmée* ; *rejetée*, avec sa raison en une ligne ; ou *choix de l'utilisateur*, quand ni `CLAUDE.md` ni la doc ne tranchent. Une trouvaille confirmée qu'un ticket ouvert couvre déjà (`SearchEntities` sur ses mots-clés, [`linear.md`](spec-nerd/linear.md)) le cite. C'est fini quand chaque trouvaille a l'un des trois sorts.
 
 5. **Écris l'audit** dans `.claude/audits/AAAA-MM-JJ-revue-architecture.md` du checkout principal. En tête, `Commit : <le commit de l'étape 1>` : c'est l'ancre à partir de laquelle `orchestrateur/revue-periodique.sh` recompte, et sans elle la revue reste due. Puis trois sections, *Confirmées*, *Choix de l'utilisateur* et *Rejetées*. Chaque trouvaille a un titre qui dit en mots simples ce qui ne va pas, `fichier:ligne`, le cas où elle mord, le remède et sa taille. Les règles de [`.claude/rules/textes.md`](../rules/textes.md) s'appliquent : un humain lit cet audit. C'est fini quand le fichier existe, avec sa ligne `Commit :`.
 
-6. **Termine** par `rm -rf "$R"`, puis rends ton rapport à l'orchestrateur : le chemin de l'audit, puis une ligne par trouvaille confirmée et par choix (le titre, sa taille, et ta recommandation au sens du § 5 bis : *à laisser* par défaut, *ticket* si un chapitre la nomme ou si elle évite une panne ou du travail à l'utilisateur ou à l'exploitant, en disant lequel), et le nombre de trouvailles rejetées.
+6. **Termine** par `rm -rf "$R"`, puis rends ton rapport à l'orchestrateur : le chemin de l'audit, puis une ligne par trouvaille confirmée et par choix (le titre, sa taille, et pour un choix ta recommandation ; une trouvaille confirmée se trie comme un reliquat, au sens d'[`orchestrateur` § 5 bis](../skills/orchestrateur/SKILL.md#5-bis-trier-les-reliquats-dun-lot)), et le nombre de trouvailles rejetées.
 
 ## Garde-fous
 
