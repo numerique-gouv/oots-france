@@ -31,11 +31,18 @@ module FakeFranceConnect
     # The secret is drawn at boot, and so is the same for every authentication
     # of one run: that is what makes a `sub` stable across two authentications
     # and different across two deployments.
-    def initialize(procedure_key_set_url:, secret: SecureRandom.hex(32))
+    def initialize(procedure_key_set_url:, secret: SecureRandom.hex(32),
+                   signing_key: OpenSSL::PKey::EC.generate(SIGNING_CURVE))
       @procedure_key_set_url = procedure_key_set_url
       @secret = secret
-      @signing_keys = [OpenSSL::PKey::EC.generate(SIGNING_CURVE)]
+      @signing_keys = [signing_key]
       @mutex = Mutex.new
+    end
+
+    def self.signing_key_kept_in(file)
+      return OpenSSL::PKey::EC.new(File.read(file)) if File.exist?(file)
+
+      OpenSSL::PKey::EC.generate(SIGNING_CURVE).tap { |key| File.write(file, key.to_pem) }
     end
 
     def key_set = { keys: exported_keys }
