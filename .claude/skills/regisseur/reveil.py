@@ -146,6 +146,7 @@ def main():
         due = upcoming
     elif latest_slot and prepared < latest_slot:
         due = latest_slot
+    to_publish = upcoming if prepared < upcoming else next(slots(upcoming, upcoming + 86400))
 
     if a.demarrer:
         if not a.session:
@@ -184,7 +185,8 @@ def main():
         commented = list(slots(comment - 2 * 86400, comment)) if comment else []
         read = max(state.get("revue_lue", 0), commented[-1] if commented else 0)
         since = max(read or state.get("demarree", now), now - 2 * 86400)
-        print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message ou commentaire de l'utilisateur {hhmm(human)} ; prochaine {hhmm(upcoming)}")
+        print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message ou commentaire de l'utilisateur {hhmm(human)} ; "
+              f"prochaine à publier {hhmm(to_publish)}, due dès {hhmm(to_publish - PREPARE_AHEAD_S)}")
         if state.get("reveil_unique", 0) > now:
             print(f"réveil   unique à {hhmm(state['reveil_unique'])}, qui recrée le récurrent : rien à faire d'ici là (regisseur § 2)")
         elif not state.get("cron") or now - state.get("cron_cree", 0) > CRON_RENEW_AFTER_S:
@@ -225,7 +227,7 @@ def main():
         # Nothing can be launched before the last half-hour, where prevision.py lifts the ceiling, nor in it once it
         # holds back: the recurring wake-ups would all hold back. Sleep until then, or until the next review must be
         # prepared, if it comes first.
-        nxt = upcoming if due != upcoming and prepared < upcoming else next(slots(upcoming, upcoming + 86400))
+        nxt = to_publish if due != upcoming else next(slots(upcoming, upcoming + 86400))
         until = window["resets_at"] - FIN_DE_FENETRE_S if window["resets_at"] - now > FIN_DE_FENETRE_S + 60 else window["resets_at"]
         wake = int(min(math.ceil((until + 60) / 60) * 60, nxt - 30 * 60))
         w = dt.datetime.fromtimestamp(wake)
