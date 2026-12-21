@@ -22,6 +22,37 @@ RSpec.describe 'ProviderSpace::DevelopmentSessions' do
       .to eq('Se connecter sans ProConnect (Dev)')
   end
 
+  # OOTS-482: the link, drawn in development alone.
+  context 'when the application runs in development' do
+    before do
+      allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new('development'))
+      Rails.application.reload_routes!
+    end
+
+    after do
+      allow(Rails).to receive(:env).and_call_original
+      Rails.application.reload_routes!
+    end
+
+    it 'opens the space by a link, on the page it names' do
+      get '/espace-fournisseur/session/developpement', params: { to: '/espace-fournisseur/modifier' }
+
+      expect(response).to redirect_to('/espace-fournisseur/modifier')
+      expect(session[:provider_agent]).to eq('email' => ProviderAgent.demonstration.email, 'siret' => ProviderAgent.demonstration.siret)
+    end
+
+    it 'leads to the root of the space rather than to another site' do
+      get '/espace-fournisseur/session/developpement', params: { to: '//ailleurs.example/espace-fournisseur' }
+
+      expect(response).to redirect_to(provider_space_root_path)
+    end
+  end
+
+  it 'draws no link in test, which needs none' do
+    expect { Rails.application.routes.recognize_path('/espace-fournisseur/session/developpement', method: :get) }
+      .to raise_error(ActionController::RoutingError)
+  end
+
   context 'when the application runs in production' do
     before do
       allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new('production'))
@@ -48,8 +79,11 @@ RSpec.describe 'ProviderSpace::DevelopmentSessions' do
       expect(response.body).not_to include('Se connecter sans ProConnect (Dev)')
     end
 
-    it 'refuses in the action itself' do
-      expect { ProviderSpace::DevelopmentSessionsController.new.create }.to raise_error(ActionController::RoutingError)
+    it 'refuses in the actions themselves' do
+      controller = ProviderSpace::DevelopmentSessionsController.new
+
+      expect { controller.create }.to raise_error(ActionController::RoutingError)
+      expect { controller.show }.to raise_error(ActionController::RoutingError)
     end
   end
 end

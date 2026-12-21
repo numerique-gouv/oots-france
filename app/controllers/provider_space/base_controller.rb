@@ -26,11 +26,11 @@ module ProviderSpace
 
     # A new session identifier, so that one planted before the sign-in does not
     # become an authenticated one.
-    def open_space(agent)
+    def open_space(agent, destination = provider_space_root_path)
       reset_session
       session[:provider_agent] = { 'email' => agent.email, 'siret' => agent.siret }
 
-      redirect_to provider_space_root_path
+      redirect_to destination
     end
 
     def pro_connect_entrance = ProConnectEntrance::PROVIDER_SPACE
