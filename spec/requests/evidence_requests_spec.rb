@@ -109,17 +109,6 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
   end
 
   describe 'what it refuses' do
-    # Refused by a `before_action` rather than by a failed interactor, which is
-    # exactly how a refusal escapes being journalled if nobody looks.
-    it 'journals a refusal pronounced before any interactor runs' do
-      demand(parameters.merge(conversationId: 'pas-un-uuid'))
-
-      expect(AuditEvent.last).to have_attributes(
-        event_type: 'request_refused', evidence_requester_id: requester.id,
-        country_code: parameters[:countryCode], detail: I18n.t('evidence_requests.conversation_invalid'),
-      )
-    end
-
     # The gateway refusing is a failure upstream of the caller: blaming them
     # with a 422 would send them looking in the wrong place.
     it 'reports a gateway refusal as 502, not as the caller fault' do
@@ -418,11 +407,15 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
+    # Refused by a `before_action` rather than by a failed interactor, which is
+    # exactly how a refusal escapes being journalled if nobody looks.
     it 'journals that refusal, which no gateway log would hold' do
       demand(parameters.merge(conversationId: 'pas-un-uuid'))
 
-      expect(AuditEvent.sole).to have_attributes(event_type: 'request_refused',
-        detail: I18n.t('evidence_requests.conversation_invalid'))
+      expect(AuditEvent.sole).to have_attributes(
+        event_type: 'request_refused', evidence_requester_id: requester.id,
+        country_code: parameters[:countryCode], detail: I18n.t('evidence_requests.conversation_invalid'),
+      )
     end
   end
 
