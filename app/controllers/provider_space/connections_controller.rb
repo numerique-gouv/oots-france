@@ -32,19 +32,24 @@ module ProviderSpace
     end
 
     def turn_away_unregistered
-      turn_away(:unregistered, LogLine.t('controllers.provider_space.connections.unregistered', **provider_agent.to_h))
+      turn_away(:unregistered, LogLine.t('controllers.provider_space.connections.unregistered', **logged_agent))
     end
 
     def turn_away_unnamed
-      turn_away(:unnamed, LogLine.t('controllers.provider_space.connections.unnamed', **provider_agent.to_h))
+      turn_away(:unnamed, LogLine.t('controllers.provider_space.connections.unnamed', **logged_agent))
     end
 
-    # The agent reads their page; the operator reads in the log what ProConnect
-    # returned for them.
+    # The agent reads their page; the operator reads in the log the SIRET
+    # ProConnect returned for them and the domain of their address, never the
+    # address itself.
     def turn_away(standing, reason)
       Rails.logger.warn(reason)
 
       render standing, status: :forbidden
+    end
+
+    def logged_agent
+      { siret: provider_agent.siret, domain: provider_agent.domain || LogLine.t('controllers.absent_domain') }
     end
 
     def render_sign_in

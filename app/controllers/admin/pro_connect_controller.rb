@@ -53,7 +53,8 @@ module Admin
     # An address neither in an admitted domain nor invited opens nothing, and
     # its ProConnect session is ended so that the agent can come back with another one.
     def turn_away(error)
-      Rails.logger.warn(LogLine.t('controllers.admin.pro_connect.agent_refused', email: error[:email]))
+      domain = error[:domain] || LogLine.t('controllers.absent_domain')
+      Rails.logger.warn(LogLine.t('controllers.admin.pro_connect.agent_refused', domain:))
       reset_session
 
       pro_connect = end_of_pro_connect_session(error[:id_token], refused_email: error[:email])

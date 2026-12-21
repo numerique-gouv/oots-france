@@ -1709,11 +1709,12 @@ en:
       pro_connect:
         undeclared: ProConnect return on a deployment that declares none.
         unexpected_logout_state: The state of the ProConnect logout return is not the one the session expected.
-        agent_refused: "Agent refused, neither in an admitted domain nor invited: %{email}"
+        agent_refused: "Agent refused, neither in an admitted domain nor invited, domain of the address: %{domain}"
     provider_space:
       connections:
-        unregistered: "Service provider space refused, SIRET not registered: %{siret}, %{email}"
-        unnamed: "Service provider space refused, agent not named on the registration: %{siret}, %{email}"
+        unregistered: "Service provider space refused, SIRET not registered: %{siret}, domain of the address: %{domain}"
+        unnamed: "Service provider space refused, agent not named on the registration: %{siret}, domain of the address: %{domain}"
+    absent_domain: absent
     ends_france_connect_session:
       undeclared: "FranceConnect+ session not closed: the identity had been attested by \"%{name}\", which this deployment no longer declares."
     france_connect:
