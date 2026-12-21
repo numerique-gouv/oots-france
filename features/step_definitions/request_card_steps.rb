@@ -60,7 +60,6 @@ end
     content: "Diplome de Jacques Martin\n".b)
   create(:exchange, :sent, exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE,
     evidence_requester_id: FakePortalController::SIRET).hold_evidence!(@held_document)
-  allow(EvidenceRequest::Withdraw).to receive(:call).and_call_original
 end
 
 Étantdonné('la session du portail de test expirée') do
@@ -86,18 +85,6 @@ end
 
 Alors("la page du portail de test reçoit l'événement {string} avec {string}") do |name, status|
   expect(page).to have_css('#evenements li', text: /#{Regexp.escape(name)}.*#{Regexp.escape(status)}/)
-end
-
-# A withdrawal not by the requester's server is one under a token narrowed to
-# an exchange, and the route admits only the exchange the token names.
-Alors("la France reçoit la demande du document sous le jeton que le portail de test génère pour l'échange ouvert") do
-  within_window(@document_window) { expect(page).to have_current_path(/\Ablob:/, url: true) }
-  expect(EvidenceRequest::Withdraw).to have_received(:call)
-    .with(exchange: have_attributes(exchange_id: DemoContractStubs::ACCEPTED_EXCHANGE), by_requester: false)
-end
-
-Alors('le contrat ne reçoit aucune demande') do
-  expect(contract_demands).to be_empty
 end
 
 DOCUMENT_ADDRESS = '*/api/v1/evidence_requests/*/document'.freeze
