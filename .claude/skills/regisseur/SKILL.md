@@ -46,7 +46,7 @@ Les lignes qui précèdent se traitent avant : `réveil à (re)créer` (§ 1), `
 
 ## 3. Les revues et la file
 
-Trois revues par jour, à 10 h, 14 h et 19 h, publiées par toi en artefact ; entre elles, tout ce qui attend l'utilisateur s'écrit dans la file qu'elles montrent, jamais dans une question : [`revues.md`](revues.md).
+Trois revues par jour, à 10 h, 14 h et 19 h, publiées par toi en artefact ; entre elles, tout ce qui attend l'utilisateur s'écrit dans la file qu'elles montrent, jamais dans une question : [`revues.md`](revues.md). Un réglage à changer — un seuil de `reveil.py` ou de `prevision.py`, l'heure d'une revue, un hook — devient une issue du harnais, que la revue cite ([`orchestrateur/local-tasks.md`](../orchestrateur/local-tasks.md)).
 
 ## L'état sur disque
 
