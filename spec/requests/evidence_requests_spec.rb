@@ -307,9 +307,11 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
     it 'refuses a blank answer, or one that is no value, before calling anything' do
       demand(parameters.merge(providerClassification: { answer.keys.first => ' ' }))
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('provider_classification_invalid')
 
       demand(parameters.merge(providerClassification: 'TC03'))
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('provider_classification_invalid')
 
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
@@ -319,6 +321,7 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       demand(parameters.merge(providerClassification: { 'test-case' => 'TC03' }))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('provider_classification_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
@@ -411,6 +414,7 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       demand(parameters.merge(conversationId: 'pas-un-uuid'))
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['code']).to eq('conversation_invalid')
       expect(EvidenceRequest::Fetch).not_to have_received(:call)
     end
 
@@ -790,6 +794,15 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body['code']).to eq('gateway_refused')
+    end
+
+    it 'answers a request it cannot honour as bad_request, 422' do
+      allow(EvidenceRequest::Fetch).to receive(:call).and_raise(EbmsError, 'motif')
+
+      demand(parameters)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body).to eq('code' => 'bad_request', 'error' => 'motif')
     end
 
     it 'answers a body that is no JSON under a code of its own, outside the exchange log' do
