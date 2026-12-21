@@ -42,7 +42,7 @@ Les lignes qui précèdent se traitent avant : `réveil à (re)créer` (§ 1), `
 
 **Quand rien ne peut partir, on dort aussi jusqu'à la préparation de la revue suivante.** Si `lancer` admet des agents mais qu'aucun agent ne tourne et qu'aucun ticket ne peut partir — tout le `Todo` attend l'utilisateur, est `[Human]` ou est exclu —, les réveils de la demi-heure ne servent à rien : un nouveau ticket n'arrive que par un message de l'utilisateur ou par le rapport d'un agent, qui réveillent la session eux-mêmes. Fais les trois mêmes gestes, le `CronCreate` unique visant une heure avant la revue suivante, puis rétablis le récurrent quand ce réveil tire. Demandé par l'utilisateur le 2026-12-18 : « plus besoin d'autant de réveil si tu sais qu'il y a aucun ticket ». **Et prépare tout de suite la revue suivante** ([`revues.md`](revues.md)), dans `.claude/captures/`, sans la publier : rien ne changera d'ici là, et au réveil il ne reste qu'à vérifier, publier et sonner. Demandé le même matin : « quand t'as plus rien à faire tu peux aussi te mettre à faire le rapport de la prochaine review ».
 
-**Ce que `lancer` et `retenir` appliquent**, et que faire quand le hook de la fenêtre coupe : [`depense.md`](depense.md).
+**Ce que `lancer` et `retenir` appliquent**, et que faire quand la fenêtre sera à sec avant sa remise : [`depense.md`](depense.md).
 
 ## 3. Les revues et la file
 

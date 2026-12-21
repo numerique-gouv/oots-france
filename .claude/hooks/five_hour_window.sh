@@ -1,42 +1,46 @@
 #!/bin/sh
 # Hook on the main session's agent launches (PostToolUse on Agent) and on what wakes it while a batch
-# runs (UserPromptSubmit, which a background subagent's report also fires). It reads the five-hour
-# window from the payload the status line leaves on disk, and says nothing unless the window is in
-# danger; then one line goes into the model's context, pointing at `regisseur/depense.md` for what to do.
-# The spending happens in the subagents, outside the orchestrator's transcript: on 2026-12-15 it had
-# launched fourteen agents and reached 63 % at 10:35, four hours before the reset, without one look.
+# runs (UserPromptSubmit, which a background subagent's report also fires). It repeats, in one line of
+# the model's context, the forecast of `mesurer-les-jetons/prevision.py` when that forecast admits no
+# launch, and says nothing otherwise: the spending rule is the script's alone, which `reveil.py` applies
+# too, and a threshold of the hook's own would contradict it.
 # Subagents (agent_id set) are left alone: the decision to launch belongs to the main session.
 #
-# Danger, the only place these numbers live:
-#   - FLOOR % used or more, and more used than elapsed: at this pace the window runs dry before its reset;
-#   - CEILING % used or more, whatever the pace.
-FLOOR=50
-CEILING=85
-PAYLOAD="${STATUSLINE_PAYLOAD:-$HOME/.claude/.statusline-derniere-entree.json}"
-STALE_AFTER_S=600
+# The forecast reads every transcript of the window, eight seconds on 2026-12-21: too long to block a
+# prompt. The hook answers from the last forecast if it is fresh enough, and refreshes it in the
+# background when it is not, so the line may come one wake late, never a stale one.
+FORECAST="${FIVE_HOUR_FORECAST:-${TMPDIR:-/tmp}/five-hour-forecast-$(id -u).txt}"
+FRESH_S=300
+PREVISION="$(dirname "$0")/../skills/mesurer-les-jetons/prevision.py"
 
 INPUT=$(cat)
 [ -n "$(printf '%s' "$INPUT" | jq -r '.agent_id // empty' 2>/dev/null)" ] && exit 0
 EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // "PostToolUse"' 2>/dev/null)
-if [ ! -r "$PAYLOAD" ]; then
-  jq -nc --arg event "$EVENT" '{hookSpecificOutput: {hookEventName: $event, additionalContext:
-    "Fenêtre de cinq heures illisible : la statusline ne dépose pas son payload. `touch ~/.claude/.statusline-debug`, puis `mesurer-les-jetons` § 2 avant de lancer."}}'
+
+NOW=${HOOK_NOW:-$(date +%s)}
+AGE=$(( NOW - $(stat -c %Y "$FORECAST" 2>/dev/null || echo 0) ))
+if [ "$AGE" -gt "$FRESH_S" ]; then
+  # One refresh at a time; a lock older than two minutes belongs to a refresh that died.
+  find "$FORECAST.lock" -maxdepth 0 -mmin +2 -exec rmdir {} \; 2>/dev/null
+  if [ -z "$HOOK_NO_REFRESH" ] && mkdir "$FORECAST.lock" 2>/dev/null; then
+    $(command -v setsid) sh -c 'python3 "$1" > "$2.$$" 2>&1; mv "$2.$$" "$2"; rmdir "$2.lock"' _ "$PREVISION" "$FORECAST" \
+      </dev/null >/dev/null 2>&1 &
+  fi
   exit 0
 fi
 
-NOW=${HOOK_NOW:-$(date +%s)}
-AGE=$(( NOW - $(stat -c %Y "$PAYLOAD") ))
-
-jq -c --arg event "$EVENT" --argjson now "$NOW" --argjson age "$AGE" --argjson stale "$STALE_AFTER_S" \
-   --argjson floor "$FLOOR" --argjson ceiling "$CEILING" '
-  .rate_limits.five_hour // empty
-  | (.used_percentage | floor) as $used
-  | ((18000 - (.resets_at - $now)) * 100 / 18000 | floor | if . < 0 then 0 else . end) as $elapsed
-  | select($used >= $ceiling or ($used >= $floor and $used > $elapsed))
-  | (.resets_at | localtime | strftime("%H:%M")) as $reset
-  | "Fenêtre de cinq heures : \($used) % dépensés pour \($elapsed) % du temps écoulé, remise à \($reset)."
-    + " Ne lance plus d’agent : conduite à tenir dans `regisseur/depense.md`."
-    + (if $age > $stale then " Lecture vieille de \($age / 60 | floor) min : la statusline ne dépose plus le payload, relis-le avant de décider." else "" end)
-  | {hookSpecificOutput: {hookEventName: $event, additionalContext: .}}
-' "$PAYLOAD" 2>/dev/null
+if grep -q '^payload illisible' "$FORECAST"; then
+  jq -nc --arg event "$EVENT" --arg line "Fenêtre de cinq heures illisible : $(head -n 1 "$FORECAST"). Lis-la par \`mesurer-les-jetons\` § 2 avant de lancer." \
+    '{hookSpecificOutput: {hookEventName: $event, additionalContext: $line}}'
+  exit 0
+fi
+LAUNCH=$(grep -m 1 '^lancer   aucun' "$FORECAST") || exit 0
+VERDICT=$(grep -m 1 '^verdict' "$FORECAST" | sed 's/^verdict *//')
+STALE=$(grep -m 1 '^! payload vieux' "$FORECAST" | sed 's/^! //')
+case "$VERDICT" in
+  "À SEC"*) DO="ne lance plus d’agent et arrête ceux qui tournent à la fin de leur étape" ;;
+  *) DO="ne lance plus d’agent avant la remise ; ce qui tourne continue" ;;
+esac
+LINE="Fenêtre de cinq heures, prévue il y a $(( AGE / 60 )) min : ${VERDICT:+$VERDICT ; }aucun lancement, $(printf '%s' "$LAUNCH" | sed 's/^lancer *aucun *[;:] *//'). Donc $DO, comme le dit \`regisseur/depense.md\`.${STALE:+ $STALE.}"
+jq -nc --arg event "$EVENT" --arg line "$LINE" '{hookSpecificOutput: {hookEventName: $event, additionalContext: $line}}'
 exit 0
