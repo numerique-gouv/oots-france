@@ -55,5 +55,4 @@ Trois revues par jour, à 10 h, 14 h et 19 h, publiées par toi en artefact ; en
 ## Garde-fous
 
 - **Ne termine jamais un tour en service sur une attente de l'utilisateur** — ni `AskUserQuestion`, ni attente au premier plan.
-- **Aucune seconde prévision** : le nombre d'agents vient de `reveil.py`, qui lit `prevision.py`.
 - **Les règles de fusion ne changent pas la nuit** : un écran attend la validation de l'utilisateur, `--admin` ne sert qu'à une PR qui ne touche que `.claude/`, `docs/` ou le `README.md`, et un ticket `[Human]` ne se lance pas.
