@@ -92,7 +92,7 @@ Cucumber scenarios stay in French (`# language: fr`), like those of `data_pass`:
 
 ### A scenario is read by someone who will not read the code
 
-**Before writing or reviewing a scenario or a step, read [`.claude/rules/scenarios.md`](.claude/rules/scenarios.md).** Claude Code loads both rules on its own only when a file they cover is opened, never through `sed -i` nor a diff; a PR, an issue or a report opens none.
+**Before writing or reviewing a scenario or a step, read [`.claude/rules/scenarios.md`](.claude/rules/scenarios.md).** Claude Code loads both rules on its own only when a file they cover is opened by Read, Write or Edit, never through a shell command nor a diff; a PR, an issue or a report opens none.
 
 ### Every word a human reads lives in `config/locales/fr.yml` and `config/locales/en.yml`
 
