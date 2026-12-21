@@ -26,7 +26,7 @@ class RetrievedMessageParser
     @header = EbmsHeaderParser.new(@document)
   end
 
-  delegate :action, :service, :conversation_id, :exchange_id, :final_recipient, :original_sender, :sender, :sent_at,
+  delegate :action, :service, :conversation_id, :exchange_id, :final_recipient, :original_sender, :sender, :sender_party_id, :sent_at,
     :specification_id, to: :header
 
   # The EDM version this message is read in, which chapter 4.7 §2.6.2 has a
