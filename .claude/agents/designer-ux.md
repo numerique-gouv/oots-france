@@ -2,7 +2,7 @@
 name: designer-ux
 description: Le designer d'OOTS-France : conçoit les maquettes d'un chantier ou d'un écran à partir des écrans de l'application et du parcours de chaque public, les publie en artefact claude.ai, traite les commentaires que l'utilisateur y laisse, consigne les décisions dans son plan. N'écrit ni code ni ticket. Lancé par l'orchestrateur. Déclencheurs : « fais une maquette de… », un commentaire d'artefact.
 model: opus
-tools: Read, Write, Edit, Bash, Skill, ToolSearch, Artifact, ArtifactComments, WebFetch, mcp__linear__get_issue, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_issues
+tools: Read, Write, Edit, Bash, Skill, ToolSearch, Artifact, ArtifactComments, WebFetch, mcp__linear__RetrieveEntities, mcp__linear__ListIssues, mcp__linear__SearchEntities, mcp__linear__DescribeEntityTypes
 ---
 
 # designer-ux

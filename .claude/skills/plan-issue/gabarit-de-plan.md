@@ -26,4 +26,4 @@ Et ces cinq-là, qu'un plan oublie régulièrement et qui reviennent en revue :
 - **La documentation propriétaire** du sujet — un seul document, les autres lient. Et `docs/reste_à_faire.md` si le plan pose un bouchon, qui vient avec son commentaire nommant l'issue Linear.
 - **La migration**, s'il y a schéma : **en un temps**, sans compatibilité ascendante ni backfill, rien n'étant en service. Le dire plutôt que le laisser deviner.
 
-Si le plan s'écarte de ce que la description du ticket annonçait, **resynchronise-la** (`save_issue`, par `patch`) : le ticket est la trace durable, le plan le détail.
+Si le plan s'écarte de ce que la description du ticket annonçait, **resynchronise-la** (`UpdateIssue`, par une opération `patch`) : le ticket est la trace durable, le plan le détail.

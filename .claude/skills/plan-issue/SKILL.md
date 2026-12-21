@@ -17,14 +17,14 @@ Le mode plan du harnais produit de bons plans parce qu'il impose un ordre — co
 
 - **Un ticket Linear** (`OOTS-<n>`). Sans ticket, en créer un : un plan sans ticket ne se suit nulle part. Son projet est celui du chantier en cours, s'il en sort ; sinon le chantier vivant — ni `Completed` ni `Canceled` — dont la description revendique le sujet ; sinon **aucun projet**, et le plan le dit. « Reboot OOTS-France » ne prend que l'infrastructure et l'exploitation, jamais ce qu'on n'a pas su classer.
 - **Un arbre où travailler**, sur une branche partant d'un `main` à jour — un worktree, selon `CLAUDE.md` § Working in parallel with worktrees. Planifier contre un `main` d'il y a une semaine, c'est planifier contre un code qui a bougé.
-- **Le ticket passe `In Progress`** (`save_issue`) **avant** de planifier : un ticket resté sur `Backlog` laisse croire que personne n'y touche. Un statut ne recule jamais ([`spec-nerd/statuts.md`](../../agents/spec-nerd/statuts.md)).
+- **Le ticket passe `In Progress`** (`UpdateIssue`) **avant** de planifier : un ticket resté sur `Backlog` laisse croire que personne n'y touche. Un statut ne recule jamais ([`spec-nerd/statuts.md`](../../agents/spec-nerd/statuts.md)).
 - **Le fichier de plan existe dès la phase 1**, à `.claude/plans/AAAA-MM-JJ-oots-<n>-<sujet>.md` du checkout principal — en chemin absolu depuis un worktree, `dirname "$(git rev-parse --git-common-dir)"` le donne, `.claude/plans/` étant git-ignored et donc absent des worktrees —, et se remplit à mesure. Écris-le au fil des lectures : rédigé d'un bloc à la fin, il justifie après coup, alors qu'écrit en chemin il garde la trace de ce qui a tranché quoi.
 
 ## Phase 1 — Comprendre
 
 Objectif : comprendre ce qui est demandé, et ce que la spécification en dit. Dans cet ordre, en s'arrêtant dès qu'une lecture répond :
 
-1. **Le ticket en entier** : `get_issue` et `list_comments`. La décision qu'on s'apprête à reprendre a souvent été prise en commentaire, des semaines plus tôt.
+1. **Le ticket en entier** : `RetrieveEntities` avec `description` et `comments`, aux formes de [`linear.md`](../../agents/spec-nerd/linear.md). La décision qu'on s'apprête à reprendre a souvent été prise en commentaire, des semaines plus tôt.
 2. **Les chapitres des TDD que le sujet touche, lus en ligne, puis les artefacts publiés avec** — [`tdd-nerd/lire-les-tdd.md`](../../agents/tdd-nerd/lire-les-tdd.md) dit où ils sont et comment on les lit. Pas ta mémoire, pas un résumé, pas ce que le dépôt en a compris : une fetch tranche ce qu'une heure de raisonnement ne tranche pas.
 3. **La documentation du dépôt** : `CLAUDE.md`, `docs/glossaire.md` pour un terme, et le document propriétaire du sujet d'après le tableau « Documentation: one fact, one place » de `CLAUDE.md`. Pour une dépendance (Domibus, eDelivery, un annuaire de la Commission), sa doc publiée, puis sa source.
 4. **Le code et ses specs.** Cherche **activement ce qui se réutilise** — un interactor, un parser, un value object, une fabrique de specs, un composant — plutôt que de proposer du neuf là où il y a déjà de quoi faire. Note le chemin de chaque chose retenue : le plan les citera. Quand l'exploration est large, [`exploration.md`](exploration.md) dit comment la déléguer.
@@ -50,7 +50,7 @@ Ne saute pas cette phase : c'est elle qui attrape les erreurs de conception.
 
 ## Phase 4 — Écrire le plan final
 
-Le fichier se complète selon [`gabarit-de-plan.md`](gabarit-de-plan.md) — un document de décision, pas un tutoriel, où seule l'approche retenue figure, chaque chapitre cité et lié plutôt que recopié, et les cinq rubriques qu'un plan oublie régulièrement. Si le plan s'écarte de ce que la description du ticket annonçait, **resynchronise-la** (`save_issue`, par `patch`) : le ticket est la trace durable, le plan le détail.
+Le fichier se complète selon [`gabarit-de-plan.md`](gabarit-de-plan.md) — un document de décision, pas un tutoriel, où seule l'approche retenue figure, chaque chapitre cité et lié plutôt que recopié, et les cinq rubriques qu'un plan oublie régulièrement. Si le plan s'écarte de ce que la description du ticket annonçait, **resynchronise-la** (`UpdateIssue`, par une opération `patch`) : le ticket est la trace durable, le plan le détail.
 
 ## Phase 5 — Faire approuver, s'il y a lieu
 

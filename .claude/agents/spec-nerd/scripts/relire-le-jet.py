@@ -14,7 +14,7 @@ spec-nerd decides what each item is worth.
              from .schematron/<version>/sch/ — an id that resolves nowhere is flagged
     DÉPÔT    every repository path the draft cites, with whether it exists and, when a
              line is given, whether the file is that long
-    VOISINS  every ticket the draft cites — to reopen with get_issue in the pass
+    VOISINS  every ticket the draft cites — to reopen with RetrieveEntities in the pass
     BASE     what moved on main since the base commit, on the cited paths and overall
     LANGUE   every word or turn of phrase that .claude/rules/textes.md lists as not what a
              colleague would write, with the line it sits on; then the turns of its section
@@ -269,7 +269,7 @@ def main():
     section("FORME — ce qui s'écarte du gabarit", f, "rien : le jet a la forme du gabarit")
     section("RÈGLES — ce que chaque règle citée dit vraiment", resolues + absentes, "aucune règle Schematron citée")
     section("DÉPÔT — chemins cités", d + [f"`{c}` existe — ce que le jet en dit se relit dedans" for c in ouverts], "aucun chemin du dépôt cité")
-    section("VOISINS — tickets cités, à rouvrir par get_issue dans la passe", voisins, "aucun ticket cité")
+    section("VOISINS — tickets cités, à rouvrir par RetrieveEntities dans la passe", voisins, "aucun ticket cité")
     section("BASE — ce qui a bougé sous le jet", base_bougee(base, ouverts), "")
     section("LANGUE — mots et tournures que .claude/rules/textes.md refuse : prends le mot courant, dis la chose", langue(texte), "rien de relevé")
 
