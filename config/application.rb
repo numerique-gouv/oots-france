@@ -53,6 +53,7 @@ module OotsFrance
     # separate process, never the web one.
     config.active_job.queue_adapter = :good_job
     config.good_job.execution_mode = :external
+    config.good_job.dequeue_query_sort = :scheduled_at
     config.good_job.enable_cron = true
     config.good_job.cron = config_for(:schedule)
 
