@@ -192,7 +192,7 @@ RSpec.describe ApiParticulierClient do
     it 'answers EDM:ERR:0005 on an attestation still arriving after fifteen seconds' do
       stub_attested_student_status
       client = described_class.new
-      allow(client).to receive(:monotonic).and_return(0.0, 16.0)
+      allow(client).to receive(:monotonic).and_return(0.0, 0.0, 16.0)
 
       expect(client.student_status(identity, attestation: true).exception).to eq(EdmException::TIMEOUT)
     end
