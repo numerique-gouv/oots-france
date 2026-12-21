@@ -3,7 +3,7 @@
 Fonctionnalité: Demander un justificatif depuis la carte de demande posée dans un portail
 
   Un portail de démarche pose la carte de demande dans sa page, autour de son
-  propre champ de fichier, par le chargeur qu'OOTS-France sert : la carte,
+  propre champ de fichier, par le script de chargement qu'OOTS-France sert : la carte,
   servie d'une autre origine que le portail, prend la place du champ, nomme le
   justificatif et son fournisseur, demande le document sous le jeton que la
   route de jeton du portail lui donne, et dit ce qu'il en advient. Le portail
