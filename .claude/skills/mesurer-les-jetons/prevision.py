@@ -38,6 +38,12 @@ MESURABLE_S = 5 * 60
 COUT_REPLI_MH = 1.91
 # Au-delà, rien ne part, quoi que dise la marge : ce qui tourne finit la fenêtre.
 PLAFOND_PCT = 85
+# Sauf dans la dernière demi-heure : ce qu'un agent y dépense avant la remise ne peut plus vider la fenêtre, et le reste
+# compte sur la suivante. Jusqu'à LANCEMENTS_EN_FIN partent alors, plafond et cible levés, tant que la fenêtre tient
+# jusqu'à la remise avec eux. Le 2026-12-21 à 15:27, à 85 % et 23 min de la remise, l'utilisateur : « il va pas prendre
+# 15 % à lui tout seul en 23 min non ? ».
+FIN_DE_FENETRE_S = 30 * 60
+LANCEMENTS_EN_FIN = 2
 # Ce que `lancer` vise à la remise. Les dix points au-dessus couvrent l'écart d'un agent cher : rejouée sur 150 fenêtres
 # (2026-11-16 au 2026-12-17), la règle finit à 84 % en moyenne et en coupe 0,4 % (audit 2026-12-17-harnais-fenetre-90).
 CIBLE_PCT = 90
@@ -217,7 +223,15 @@ def main():
     lancement = min(COUT_LANCEMENT_M, unitaire * max(reste_s, RECENT_S) / 3600)
     marge = (CIBLE_PCT - prevu) / 100 * taille
     print(f"marge    {marge:+.1f} M avant {CIBLE_PCT} % à la remise ; un agent lancé y dépensera {lancement:.1f} M ; {cout}")
-    if pct >= PLAFOND_PCT:
+    place_fin = (100 - prevu) / 100 * taille
+    fin = unitaire * reste_s / 3600
+    if reste_s <= FIN_DE_FENETRE_S and a_sec >= remise:
+        n = min(LANCEMENTS_EN_FIN, math.floor(place_fin / fin)) if fin > 0 else LANCEMENTS_EN_FIN
+        if n > 0:
+            print(f"lancer   {n} agent(s) de plus : la remise est dans {duree(reste_s)}, et la fenêtre tient jusqu'à elle avec {'eux' if n > 1 else 'lui'}")
+        else:
+            print(f"lancer   aucun : un agent de plus viderait la fenêtre dans les {duree(reste_s)} qui restent avant la remise")
+    elif pct >= PLAFOND_PCT:
         print(f"lancer   aucun : {pct:.0f} % dépensés, au plafond de {PLAFOND_PCT} % ; ce qui tourne finit la fenêtre")
     elif marge >= 0:
         print(f"lancer   {math.floor(marge / lancement)} agent(s) de plus, pour finir sous {CIBLE_PCT} % à la remise")
