@@ -7,6 +7,7 @@
 class PreviewIdentificationsController < ApplicationController
   include PreviewSpaceLanguage
   include RecognisesPreviewIdentity
+  include TiesReturnToDeparture
 
   def login_callback
     departure = preview_departure
@@ -30,14 +31,6 @@ class PreviewIdentificationsController < ApplicationController
 
   def back_to_the_space(preview)
     redirect_to preview_session_path(version: preview.specification.segment, token: preview.token), status: :see_other
-  end
-
-  # The `state` FranceConnect+ sends back with a code as with an error: a
-  # return carrying another — a forged link, a second tab's departure — is
-  # not this departure's, and must neither consume it nor conclude its
-  # address.
-  def tied_to?(departure)
-    departure[:state].present? && ActiveSupport::SecurityUtils.secure_compare(departure[:state].to_s, params[:state].to_s)
   end
 
   def completed_identification(departure)
