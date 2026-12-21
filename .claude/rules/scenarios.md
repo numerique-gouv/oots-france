@@ -15,10 +15,10 @@ paths:
   | The French procedure portal that calls it, in every role (requester, OpenID client) | *le portail*, introduced as *un portail de démarche français* or *un portail de test* |
   | A procedure code | *la démarche "00"* |
   | The one portal the console plays | *la démarche de démonstration* |
-  | An agent named administrator, who alone reads the journal, the jobs and the access points | *l'administrateur* — *l'administrateur de démonstration* when it enters without ProConnect, through the button development and test alone offer, named by the seed on a development machine and under `make e2e`, and by the step that signs it in under `make cucumber`; *un visiteur* when nobody is signed in |
-  | Whoever identifies themself through ProConnect, admitted or not — and the actor of the pages open to every admitted agent, the directories and the demonstration procedure | *l'agent*, introduced as *un agent* |
+  | A ProConnect user named administrator (*utilisateur ProConnect nommé*), who alone reads the journal, the jobs and the access points | *l'administrateur* — *l'administrateur de démonstration* when it enters without ProConnect, through the button development and test alone offer, named by the seed on a development machine and under `make e2e`, and by the step that signs it in under `make cucumber`; *un visiteur* when nobody is signed in |
+  | Whoever identifies themself through ProConnect, admitted or not — and the actor of the pages open to every admitted ProConnect user, the directories and the demonstration procedure | *l'utilisateur ProConnect*, introduced as *un utilisateur ProConnect* |
   | Whoever walks the public demonstration procedure under `/demonstration`, signed in nowhere | *un visiteur*, then *le visiteur* in the steps of the walk; *l'usager* in the steps it shares with the console's walk once identified — the request, the preview |
-  | An agent admitted by invitation, outside the admitted domains, in the steps that invite, withdraw or refuse them; once in, *l'agent* like anyone on the pages open to every admitted agent | *l'invité* |
+  | A ProConnect user admitted by invitation, outside the admitted domains, in the steps that invite, withdraw or refuse them; once in, *l'utilisateur ProConnect* like anyone on the pages open to every admitted ProConnect user | *l'invité* |
   | The person whose evidence is exchanged, or who identifies themself | *l'usager* |
   | The Evidence Provider, the Evidence Requester of another Member State | *le fournisseur*, *un requêteur étranger* |
   | The FranceConnect+ the suite runs itself | *le faux FranceConnect+*, in full, every time |
