@@ -6,6 +6,7 @@ class FranceConnectController < ApplicationController
   include DemoIdentityCookie
   include RecognisesAdministrator
   include RefusesIdentification
+  include TiesReturnToDeparture
 
   # The « Client keys url » of the demonstration procedure. Distinct from the
   # key of `/auth/public_keys`, which opens the beneficiary token of a French
@@ -29,7 +30,7 @@ class FranceConnectController < ApplicationController
   # these addresses are declared to FranceConnect+ once and for all, and name
   # none of the three.
   def login_callback
-    expected = session.delete(:france_connect)
+    expected = held_departure
     specification, procedure, entrance = departed_walk(expected)
     result = completed_identification(expected)
 
@@ -67,6 +68,13 @@ class FranceConnectController < ApplicationController
     reason = t('controllers.france_connect.incomplete_departure')
 
     redirect_to demo_path(:root, entrance:), flash: { alert: :'interactors.failures.identification_refused', details: [reason] }
+  end
+
+  # Spent by the return its `state` ties it to, and by that one alone.
+  def held_departure
+    departure = session[:france_connect]
+    session.delete(:france_connect) if tied_to?(departure)
+    departure
   end
 
   def departed_walk(expected)

@@ -167,6 +167,32 @@ RSpec.describe Demo::CompleteIdentification do
       expect(a_request(:post, FranceConnectStubs::TOKEN_ENDPOINT)).not_to have_been_made
     end
 
+    it 'refuses a refusal announced with another state for the state, without relaying it' do
+      refused = described_class.call(state: 'un-autre-etat', expected:,
+        announced_error: 'x', error_description: 'Texte forgé')
+
+      expect(refused.error[:errors]).to eq([I18n.t('interactors.demo.complete_identification.unexpected_state')])
+    end
+
+    it 'writes the refusal on one line of the log, whatever the portal put in it' do
+      allow(Rails.logger).to receive(:warn)
+
+      described_class.call(state: 'l-etat-de-depart', expected:,
+        announced_error: 'access_denied', error_description: "User\ncancelled\u2028")
+
+      expect(Rails.logger).to have_received(:warn).with(satisfy { |line| line.include?('User\\ncancelled\\u2028') && line.exclude?("\n") })
+    end
+
+    it 'writes on one line of the log why FranceConnect+ could not be reached' do
+      client = instance_double(FranceConnectClient)
+      allow(client).to receive(:exchange).and_raise(Faraday::ConnectionFailed, "boom\nfausse ligne")
+      allow(Rails.logger).to receive(:error)
+
+      described_class.call(code: 'un-code', state: 'l-etat-de-depart', expected:, client:)
+
+      expect(Rails.logger).to have_received(:error).with(satisfy { |line| line.include?('boom\\nfausse ligne') && line.exclude?("\n") })
+    end
+
     # What the procedure checks the ID Token against is the issuer it was
     # configured with, never the one the document claims of itself.
     it 'refuses a discovery document announcing an issuer other than the configured one' do
