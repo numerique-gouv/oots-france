@@ -164,7 +164,8 @@ def main():
         state.update(reveil_unique=a.reveil_unique)
         state.pop("cron", None)
     if a.revue_publiee:
-        state.update(revue_preparee=due or latest_slot, artefact=a.revue_publiee)
+        # Published while no review is due, it was published ahead: it counts for the next one.
+        state.update(revue_preparee=due or upcoming, artefact=a.revue_publiee)
     if a.revue_lue:
         state.update(revue_lue=min(state.get("revue_preparee", 0), now))
     if a.demarrer or a.arreter or a.cron or a.revue_publiee or a.revue_lue or a.reveil_unique:
