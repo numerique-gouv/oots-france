@@ -14,7 +14,7 @@ COUNTRIES = {
   sign_in_without_pro_connect
 end
 
-Étantdonné("un agent connecté à l'espace d'administration") do
+Étantdonné("un utilisateur ProConnect connecté à l'espace d'administration") do
   sign_in_without_pro_connect
 end
 
@@ -31,18 +31,18 @@ Quand("l'invitation de l'adresse {string} est retirée") do |email|
   Guest.withdraw(email)
 end
 
-Quand("l'agent ouvre l'accueil de l'espace d'administration") do
+Quand("l'utilisateur ProConnect ouvre l'accueil de l'espace d'administration") do
   visit admin_root_path
 end
 
-Quand("l'agent ouvre l'accueil des annuaires") do
+Quand("l'utilisateur ProConnect ouvre l'accueil des annuaires") do
   stub_code_list
   stub_directory_resolution
   stub_directory('eb', 'requirements-by-procedure', 'eb_requirements_catalogue')
   visit admin_common_services_root_path
 end
 
-Quand("l'agent ouvre l'écran du choix de la version de la démarche") do
+Quand("l'utilisateur ProConnect ouvre l'écran du choix de la version de la démarche") do
   visit admin_demo_root_path
 end
 
@@ -55,12 +55,12 @@ RESERVED_PAGES = {
   "la page des points d'accès" => -> { admin_common_services_access_points_path },
 }.freeze
 
-Quand("l'agent ouvre {string} par son adresse") do |page_name|
+Quand("l'utilisateur ProConnect ouvre {string} par son adresse") do |page_name|
   visit instance_exec(&RESERVED_PAGES.fetch(page_name))
 end
 
 # No form offers it: the request a crafted page, or a stale tab, would send.
-Quand("l'agent demande un test de connectivité par son adresse") do
+Quand("l'utilisateur ProConnect demande un test de connectivité par son adresse") do
   page.driver.submit :post, admin_common_services_connectivity_tests_path, {}
 end
 
@@ -109,7 +109,7 @@ Quand("l'administrateur s'identifie par ProConnect") do
   sign_in_through_pro_connect
 end
 
-Quand(/^(?:un agent|l'invité) s'identifie par ProConnect avec l'adresse "([^"]*)"$/) do |email|
+Quand(/^(?:un utilisateur ProConnect|l'invité) s'identifie par ProConnect avec l'adresse "([^"]*)"$/) do |email|
   sign_in_through_pro_connect(email:)
 end
 
@@ -291,7 +291,7 @@ end
   create(:audit_event, :about_sophie, exchange_id: @exchange)
 end
 
-Quand(/^(?:un visiteur|l'administrateur|l'agent|il) ouvre le journal des événements$/) do
+Quand(/^(?:un visiteur|l'administrateur|l'utilisateur ProConnect|il) ouvre le journal des événements$/) do
   visit admin_journal_root_path
 end
 

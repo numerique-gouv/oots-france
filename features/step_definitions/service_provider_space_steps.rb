@@ -1,7 +1,7 @@
 # Written in the base, as the team registers a service provider in a console on
 # the server.
 Étantdonné(
-  'un fournisseur de service inscrit pour les démarches {string} et {string}, qui nomme l\'agent nommé de démonstration',
+  'un fournisseur de service inscrit pour les démarches {string} et {string}, qui nomme l\'utilisateur ProConnect nommé de démonstration',
 ) do |first, second|
   stub_code_list
   agent = ProviderAgent.demonstration
@@ -13,7 +13,7 @@
   )
 end
 
-Quand("l'agent nommé de démonstration ouvre l'espace du fournisseur de service") do
+Quand("l'utilisateur ProConnect nommé de démonstration ouvre l'espace du fournisseur de service") do
   visit provider_space_root_path
   click_button I18n.t('provider_space.connections.sign_in.development.button')
 end

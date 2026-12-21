@@ -35,7 +35,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
 
   Contexte:
     Étant donné les annuaires et le contrat de la démarche doublés
-    Et un agent connecté à l'espace d'administration
+    Et un utilisateur ProConnect connecté à l'espace d'administration
     Et l'usager identifié sur la page des justificatifs
 
   Scénario: l'attente prend la place du bouton avant qu'aucune réponse ne soit revenue

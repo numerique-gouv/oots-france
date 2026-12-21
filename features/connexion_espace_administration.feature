@@ -1,7 +1,7 @@
 # language: fr
 Fonctionnalité: Se connecter à l'espace d'administration
 
-  L'espace d'administration est réservé aux agents qui s'identifient par ProConnect avec une adresse d'un domaine admis, ou une adresse que l'équipe qui exploite le service a invitée. Chacune de ses pages demande à l'agent de se connecter, y compris le tableau de bord des jobs. Tout agent connecté lit la déclaration française et les annuaires, et joue la démarche de démonstration ; le journal des événements, le tableau de bord des jobs et les points d'accès sont réservés aux administrateurs que l'équipe qui exploite le service a nommés. Les scénarios jouent ProConnect eux-mêmes et ne sortent pas vers le réseau : docs/test_e2e.md dit comment.
+  L'espace d'administration est réservé aux utilisateurs ProConnect dont l'adresse est dans un domaine admis, ou que l'équipe OOTS-France a invitée. Chacune de ses pages demande de se connecter, y compris le tableau de bord des jobs. Tout utilisateur ProConnect connecté lit la déclaration française et les annuaires, et joue la démarche de démonstration ; le journal des événements, le tableau de bord des jobs et les points d'accès sont réservés aux administrateurs que l'équipe OOTS-France a nommés. Les scénarios jouent ProConnect eux-mêmes et ne sortent pas vers le réseau : docs/test_e2e.md dit comment.
 
   Scénario: sans connexion, le journal des événements n'est pas lisible
     Étant donné un échange en échec avec l'Allemagne
@@ -14,7 +14,7 @@ Fonctionnalité: Se connecter à l'espace d'administration
     Alors la page de connexion propose de s'identifier avec ProConnect
 
   Scénario: une adresse hors des domaines admis n'ouvre pas l'espace d'administration
-    Quand un agent s'identifie par ProConnect avec l'adresse "agent@exemple.fr"
+    Quand un utilisateur ProConnect s'identifie par ProConnect avec l'adresse "agent@exemple.fr"
     Alors la page de connexion dit que l'adresse "agent@exemple.fr" n'est pas admise
     Quand il ouvre le journal des événements
     Alors la page de connexion s'affiche
@@ -23,9 +23,9 @@ Fonctionnalité: Se connecter à l'espace d'administration
     Étant donné l'adresse "partenaire@exemple.fr" invitée
     Quand l'invité s'identifie par ProConnect avec l'adresse "partenaire@exemple.fr"
     Alors la page offre les tuiles "Déclaration française et Annuaires centraux et Démarche de démonstration"
-    Quand l'agent ouvre l'accueil des annuaires
+    Quand l'utilisateur ProConnect ouvre l'accueil des annuaires
     Alors la page n'offre pas la carte des points d'accès
-    Quand l'agent ouvre "le journal des événements" par son adresse
+    Quand l'utilisateur ProConnect ouvre "le journal des événements" par son adresse
     Alors la page dit qu'elle est réservée aux administrateurs nommés
 
   Scénario: une adresse invitée deux fois, dans deux casses, n'est invitée qu'une fois
@@ -39,7 +39,7 @@ Fonctionnalité: Se connecter à l'espace d'administration
     Étant donné l'adresse "partenaire@exemple.fr" invitée
     Et que l'invité s'identifie par ProConnect avec l'adresse "partenaire@exemple.fr"
     Quand l'invitation de l'adresse "partenaire@exemple.fr" est retirée
-    Et que l'agent ouvre l'accueil de l'espace d'administration
+    Et que l'utilisateur ProConnect ouvre l'accueil de l'espace d'administration
     Alors la page de connexion dit "Cette page demande une connexion."
     Et le navigateur n'est pas passé par la fin de session de ProConnect
     Quand l'invité s'identifie par ProConnect avec l'adresse "partenaire@exemple.fr"
@@ -58,20 +58,20 @@ Fonctionnalité: Se connecter à l'espace d'administration
     Quand il ouvre le journal des événements
     Alors la page de connexion s'affiche
 
-  Scénario: un agent que personne n'a nommé administrateur ne se voit offrir que la déclaration française, les annuaires et la démarche
-    Étant donné un agent connecté à l'espace d'administration
-    Quand l'agent ouvre l'accueil de l'espace d'administration
+  Scénario: un utilisateur ProConnect que personne n'a nommé administrateur ne se voit offrir que la déclaration française, les annuaires et la démarche
+    Étant donné un utilisateur ProConnect connecté à l'espace d'administration
+    Quand l'utilisateur ProConnect ouvre l'accueil de l'espace d'administration
     Alors la page offre les tuiles "Déclaration française et Annuaires centraux et Démarche de démonstration"
     Et l'en-tête offre les liens "Annuaires et Démo" seulement
-    Quand l'agent ouvre l'accueil des annuaires
+    Quand l'utilisateur ProConnect ouvre l'accueil des annuaires
     Alors la page n'offre pas la carte des points d'accès
-    Quand l'agent ouvre l'écran du choix de la version de la démarche
+    Quand l'utilisateur ProConnect ouvre l'écran du choix de la version de la démarche
     Alors l'écran du choix de la version affiche les cartes "OOTS 2.0" puis "OOTS 1.2"
 
-  Plan du scénario: un agent que personne n'a nommé administrateur est refusé sur <page>
+  Plan du scénario: un utilisateur ProConnect que personne n'a nommé administrateur est refusé sur <page>
     Étant donné un échange en échec avec l'Allemagne
-    Et un agent connecté à l'espace d'administration
-    Quand l'agent ouvre "<page>" par son adresse
+    Et un utilisateur ProConnect connecté à l'espace d'administration
+    Quand l'utilisateur ProConnect ouvre "<page>" par son adresse
     Alors la page dit qu'elle est réservée aux administrateurs nommés
     Et la page n'affiche pas l'échange allemand
 
@@ -83,17 +83,17 @@ Fonctionnalité: Se connecter à l'espace d'administration
       | le tableau de bord des jobs    |
       | la page des points d'accès     |
 
-  Scénario: un agent que personne n'a nommé administrateur ne lance pas de test de connectivité
-    Étant donné un agent connecté à l'espace d'administration
-    Quand l'agent demande un test de connectivité par son adresse
+  Scénario: un utilisateur ProConnect que personne n'a nommé administrateur ne lance pas de test de connectivité
+    Étant donné un utilisateur ProConnect connecté à l'espace d'administration
+    Quand l'utilisateur ProConnect demande un test de connectivité par son adresse
     Alors la page dit qu'elle est réservée aux administrateurs nommés
     Et aucun test de connectivité n'est enregistré
 
-  Scénario: un agent nommé administrateur en cours de session lit le journal sans se reconnecter
-    Étant donné un agent connecté à l'espace d'administration
+  Scénario: un utilisateur ProConnect nommé administrateur en cours de session lit le journal sans se reconnecter
+    Étant donné un utilisateur ProConnect connecté à l'espace d'administration
     Quand son adresse est nommée administrateur
-    Et que l'agent ouvre le journal des événements
+    Et que l'utilisateur ProConnect ouvre le journal des événements
     Alors le journal des événements s'affiche
     Et l'en-tête offre les liens "Annuaires, Journal, Jobs et Démo" seulement
-    Quand l'agent ouvre l'accueil des annuaires
+    Quand l'utilisateur ProConnect ouvre l'accueil des annuaires
     Alors la page offre la carte des points d'accès

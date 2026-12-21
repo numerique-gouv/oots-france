@@ -647,8 +647,8 @@ en:
       unnamed:
         title: You are not named for this service provider
         body: >-
-          Your SIRET is that of the service provider “%{name}”, but only the agents the OOTS-France
-          team named on its registration amend its connection. To be named, write to it at
+          Your SIRET is that of the service provider “%{name}”, but only the ProConnect users the
+          OOTS-France team named on its registration amend its connection. To be named, write to it at
           %{address}.
       siret: SIRET
       portal: Your portal
@@ -914,7 +914,7 @@ en:
             the address of acceptance. The test procedure <code>00</code> is registered for every
             service provider by default. Without a registration, your requests are refused with
             <code>403 unknown_requester</code>. You can then change your settings, such as the
-            reception address (optional), in the %{space}, open to the agents the team appoints.
+            reception address (optional), in the %{space}, open to the ProConnect users the team appoints.
           team: Write to the OOTS-France team
           space: service provider space
         key:
@@ -1428,8 +1428,8 @@ en:
         The preview of your document could not be started. You can try to request the document again.
       unreadable_title: The state of the request could not be read
       unreadable_body: >-
-        Reload the page to read it again. If it happens again, the operator will find the reason in
-        the console.
+        Reload the page to read it again. If it happens again, the OOTS-France team will find the
+        reason in the console.
       disconnected_html: This page could not reach the service. %{reload} to see where your request stands.
       reload: Reload the page
     identity_card:
@@ -1709,11 +1709,11 @@ en:
       pro_connect:
         undeclared: ProConnect return on a deployment that declares none.
         unexpected_logout_state: The state of the ProConnect logout return is not the one the session expected.
-        agent_refused: "Agent refused, neither in an admitted domain nor invited, domain of the address: %{domain}"
+        agent_refused: "ProConnect user refused, neither in an admitted domain nor invited, domain of the address: %{domain}"
     provider_space:
       connections:
         unregistered: "Service provider space refused, SIRET not registered: %{siret}, domain of the address: %{domain}"
-        unnamed: "Service provider space refused, agent not named on the registration: %{siret}, domain of the address: %{domain}"
+        unnamed: "Service provider space refused, ProConnect user not named on the registration: %{siret}, domain of the address: %{domain}"
     absent_domain: absent
     ends_france_connect_session:
       undeclared: "FranceConnect+ session not closed: the identity had been attested by \"%{name}\", which this deployment no longer declares."
@@ -1800,7 +1800,7 @@ en:
       france_connect_absent: "No FranceConnect+ declared: the demonstration procedure could not identify the user. Fill in the address of the fake, %{fake}, or the three variables of the real one, %{real}."
       fake_france_connect_in_production: "The fake FranceConnect+ is declared (%{fake}) on a production deployment (%{production}): it would let a visitor type in the identity of a real person by hand. Empty %{fake} and declare the real FranceConnect+."
       proconnect_incomplete: "Incomplete ProConnect declaration: %{names} missing. To declare ProConnect, fill in its issuer and its two identifiers, or none of the three."
-      agent_domains_absent: "%{name} is empty: Administration would admit no agent. List the admitted address domains in it, separated by commas, e.g. numerique.gouv.fr."
+      agent_domains_absent: "%{name} is empty: Administration would admit no ProConnect user. List the admitted address domains in it, separated by commas, e.g. numerique.gouv.fr."
       signing_key_unreadable: "%{name} does not decode to a JWK key: the expected value is a JSON object encoded in base64."
       signing_curve: "%{name} declares a %{kty} key on %{crv}: it signs with ES256, which requires an EC key on P-256."
       signing_key_unusable: "%{name} is not shaped like a private EC key: a signing key contains x, y and d, a point of the curve and its private scalar."
@@ -2567,7 +2567,7 @@ en:
     failures:
       common_services_refused: The directory refused
       declaration_incomplete: The directories do not publish what the combined submission demands, nothing was sent
-      agent_refused: The agent's address is neither in an admitted domain nor invited
+      agent_refused: The ProConnect user's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_delivery_keys_unreachable: The key set of OOTS-France could not be read to verify the delivery
       demo_delivery_unauthenticated: The evidence received contains no OOTS-France signature that the procedure can verify
@@ -2614,11 +2614,11 @@ en:
       start_pro_connect_sign_in:
         undiscoverable: "ProConnect did not answer the discovery of its configuration: %{error}"
       end_pro_connect_session:
-        unreachable: "Ending the ProConnect session was impossible, the agent is signed out anyway: %{error}"
+        unreachable: "Ending the ProConnect session was impossible, the ProConnect user is signed out anyway: %{error}"
     verifies_pro_connect_return:
       refused_by_provider: "ProConnect refused the sign-in: %{error} %{description}"
       unexpected_state: The state of the ProConnect return is not the one the session expected.
-      subjects_differ: The ID Token and the ProConnect UserInfo response do not designate the same agent.
+      subjects_differ: The ID Token and the ProConnect UserInfo response do not designate the same ProConnect user.
       no_email: The ProConnect UserInfo response contains no address.
     provider_space:
       complete_pro_connect_sign_in:
@@ -2981,12 +2981,12 @@ en:
         development:
           lead: "In development: sign in without ProConnect, as %{email}."
           button: Sign in without ProConnect (Dev)
-        refused: "Administration is reserved for addresses ending in %{domains} and for addresses the team running the service has invited: you identified yourself with “%{email}”. Identify yourself again with an admitted address, or ask the team to invite you."
+        refused: "Administration is reserved for addresses ending in %{domains} and for addresses the OOTS-France team has invited: you identified yourself with “%{email}”. Identify yourself again with an admitted address, or ask the team to invite you."
     restricted_access:
       show:
         title: Restricted access
         body: >-
-          This page is reserved for administrators appointed by the team that runs the service.
+          This page is reserved for administrators appointed by the OOTS-France team.
           Ask it to appoint you as an administrator.
     declaration:
       home:
@@ -3097,8 +3097,8 @@ en:
           jobs: "Background jobs: what remains queued, what has failed, and the trace of each error."
           demo_title: Demonstration procedure
           demo: >-
-            A fictional university's scholarship application, where the operator plays the user
-            of an Online Procedure Portal and triggers an exchange themselves.
+            A fictional university's scholarship application, where a member of the OOTS-France
+            team plays the user of an Online Procedure Portal and triggers an exchange themselves.
     demo:
       versions:
         index:

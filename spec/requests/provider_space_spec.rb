@@ -331,7 +331,7 @@ RSpec.describe 'ProviderSpace' do
         lines = logged_lines { sign_in(email: 'j.petit@mairie-exemple.fr') }
 
         expect(lines).to include(
-          "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : #{siret}, " \
+          "Espace du fournisseur de service refusé, utilisateur ProConnect non nommé sur l'inscription : #{siret}, " \
           "domaine de l'adresse : mairie-exemple.fr",
         )
         expect(lines.join).not_to include('j.petit@')

@@ -67,7 +67,7 @@ RSpec.describe 'Admin::RestrictedAccess' do
       expect(response).to have_http_status(:forbidden)
       expect(response.parsed_body.css('h1').text).to eq('Accès réservé')
       expect(response.parsed_body.css('main').text.squish).to include(
-        "Cette page est réservée aux administrateurs nommés par l'équipe qui exploite le service.",
+        "Cette page est réservée aux administrateurs nommés par l'équipe OOTS-France.",
         "Demandez-lui d'être nommé administrateur.",
       )
     end
