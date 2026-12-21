@@ -22,6 +22,7 @@ Précédent : <lien vers l'audit d'avant, ou « premier »>.
 | jetons neufs par ticket (médiane) | | |
 | fichiers du harnais retouchés | | |
 | forme du harnais (`forme.py`) : fichiers au-dessus d'un seuil, descriptions chargées, doublons | | |
+| mots du harnais (`forme.py`, dernière ligne) : début de passe → fin, et ce que la passe a retiré | | |
 | tickets ouverts en fin de fenêtre (Todo + Backlog + À compléter + In Progress) | | |
 | reliquats devenus tickets / tickets fermés | | |
 | jetons neufs par poste : ouvriers / relecteurs / spécification / harnais | | |
@@ -41,5 +42,3 @@ Précédent : <lien vers l'audit d'avant, ou « premier »>.
 ## Ce que je n'ai pas pu vérifier
 <les sources hors d'atteinte, les transcripts trop gros pour être lus en entier, et pourquoi>
 ```
-
-Le compte rendu dans le fil : le lien de la PR, le nombre de constats appliqués et proposés, les deux ou trois qui changent le plus, une ligne d'impact attendu par constat appliqué, la liste des mémoires à supprimer après merge. Pas le détail — il est dans l'audit.

@@ -2,7 +2,7 @@
 
 Lu à la rédaction du jet (CRÉER, étape 3).
 
-**Une seule nature : la `US`**, un sujet qu'on relit comme un tout, pour un acteur nommé — et **pas de hiérarchie** : ni parent, ni sous-issue. Un sujet trop gros se découpe en plusieurs `US` de plain-pied, reliées par `blockedBy` quand l'ordre compte. Il n'y a pas de ticket technique : les questions techniques que soulève une `US` sont levées par l'ouvrier en planifiant, et réglées en implémentant. L'outillage, la dette et l'exploitation s'écrivent aussi en `US`, avec l'exploitant ou le développeur pour acteur — ce qu'ils veulent voir vrai, pas ce qu'il faut coder.
+**Une seule nature : la `US`**, un sujet qu'on relit comme un tout, pour un acteur nommé — et **pas de hiérarchie** : ni parent, ni sous-issue. Un sujet trop gros se découpe en plusieurs `US` de plain-pied, reliées par `blockedBy` quand l'ordre compte. Il n'y a pas de ticket technique : les questions techniques que soulève une `US` sont levées par l'ouvrier en planifiant, et réglées en implémentant. L'outillage, la dette et l'exploitation s'écrivent aussi en `US`, avec l'équipe OOTS-France pour acteur — ce qu'ils veulent voir vrai, pas ce qu'il faut coder.
 
 Titre en français : `US - `, puis une phrase qui dit ce qui sera vrai, verbe à l'infinitif, **le sujet dans ses premiers mots** : `US - Ne plus recopier la version du chargeur dans les vues`. Le panneau des sous-agents et l'aperçu de Linear ne montrent que le début du titre, où « Faire échouer dans GoodJob un job de… » ne dit encore rien (demandé par l'utilisateur le 2026-12-15). Pas de deux-points imposé : entre « Version du chargeur de la carte : la lire à un seul endroit, plus dans les vues » et la phrase ci-dessus, l'utilisateur a choisi la phrase (2026-12-15). Les mots sont ceux de [`.claude/rules/textes.md`](../../rules/textes.md) : `[Human] N'exposer de Domibus que le MSH` est devenu `[Human] Ne publier de Domibus que son point de réception des messages`. Un ticket dont seul l'utilisateur peut faire le livrable — un geste sur le serveur, une saisie dans une console de la Commission — se préfixe `[Human] US - …` **et** a le label `Human` : les deux ensemble, c'est ce qui le sort de la file des ouvriers (nommé ainsi par l'utilisateur le 2026-10-15).
 
@@ -18,7 +18,7 @@ Titre en français : `US - `, puis une phrase qui dit ce qui sera vrai, verbe à
 ```
 
 - **Chapitre** : celui qui fonde le ticket, lié. Sans chapitre — exploitation, outillage, dette — écris `**Aucun** — <à qui il sert, et ce qu'il lui épargne>` : un ticket que les TDD ne fondent pas se justifie par ce qu'il apporte (`CLAUDE.md` § This repository implements the TDD).
-- **Acteur** : un coin du modèle à quatre coins — *Evidence Requester*, *Evidence Provider*, *Data Service*, *Preview Space* — ou l'exploitant, pour la console. Cette application parle à des machines : nommer le coin qui agit rend l'énoncé vrai, là où un usager humain inventé le rendrait faux.
+- **Acteur** : un coin du modèle à quatre coins — *Evidence Requester*, *Evidence Provider*, *Data Service*, *Preview Space* — ou l'équipe OOTS-France, pour la console. Cette application parle à des machines : nommer le coin qui agit rend l'énoncé vrai, là où un usager humain inventé le rendrait faux.
 - **Priorité** : la force normative de ce qu'on implémente — `MUST`, `SHOULD`, `COULD` —, pas la priorité Linear, qui se calcule par `priorite.md`.
 - **Description** : *En tant que / je dois / afin que*, trois segments en gras, une phrase.
 

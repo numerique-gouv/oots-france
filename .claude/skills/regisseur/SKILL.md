@@ -42,7 +42,7 @@ Les lignes qui précèdent se traitent avant : `réveil à (re)créer` (§ 1), `
 
 **Quand rien ne peut partir, on dort aussi jusqu'à la préparation de la revue suivante.** Si `lancer` admet des agents mais qu'aucun agent ne tourne et qu'aucun ticket ne peut partir — tout le `Todo` attend l'utilisateur, est `[Human]` ou est exclu —, les réveils de la demi-heure ne servent à rien : un nouveau ticket n'arrive que par un message de l'utilisateur ou par le rapport d'un agent, qui réveillent la session eux-mêmes. Fais les trois mêmes gestes, le `CronCreate` unique visant une heure avant la revue suivante, puis rétablis le récurrent quand ce réveil tire. Demandé par l'utilisateur le 2026-12-18 : « plus besoin d'autant de réveil si tu sais qu'il y a aucun ticket ». **Et prépare tout de suite la revue suivante** ([`revues.md`](revues.md)), dans `.claude/captures/`, sans la publier : rien ne changera d'ici là, et au réveil il ne reste qu'à vérifier, publier et sonner. Demandé le même matin : « quand t'as plus rien à faire tu peux aussi te mettre à faire le rapport de la prochaine review ».
 
-**Ce que `lancer` et `retenir` appliquent**, et que faire quand le hook de la fenêtre coupe : [`depense.md`](depense.md).
+**Ce que `lancer` et `retenir` appliquent**, et que faire quand la fenêtre sera à sec avant sa remise : [`depense.md`](depense.md).
 
 ## 3. Les revues et la file
 
@@ -50,10 +50,9 @@ Trois revues par jour, à 10 h, 14 h et 19 h, publiées par toi en artefact ; en
 
 ## L'état sur disque
 
-`.claude/regisseur/`, dans l'atelier du checkout principal, git-ignoré : `etat.json`, que seul `reveil.py` écrit (en service ou non, le cron et sa date, la dernière revue publiée, le `slug` de l'artefact), et `file.md`, que tu écris. Le compte des revues manquées ne s'y garde pas : le script le recalcule à chaque appel, depuis le dernier message que l'utilisateur a tapé dans une session de ce dépôt (`origin.kind` à `human` dans les transcripts), ou le dernier commentaire qu'il a envoyé à Claude sur l'artefact de revue (une notification `artifact-auto-react` qui porte le `slug` d'`etat.json`) : il répond aux revues par là aussi (l'utilisateur, le 2026-12-17), si bien qu'une compaction ou une reprise ne perd rien.
+`.claude/regisseur/`, dans l'atelier du checkout principal, git-ignoré : `etat.json`, que seul `reveil.py` écrit (en service ou non, le cron et sa date, la dernière revue publiée et la dernière lue, le `slug` de l'artefact), et `file.md`, que tu écris. Le compte des revues manquées ne s'y garde pas : le script le recalcule à chaque appel, depuis le dernier message que l'utilisateur a tapé dans une session de ce dépôt (`origin.kind` à `human` dans les transcripts), ou le dernier commentaire qu'il a envoyé à Claude sur l'artefact de revue (une notification `artifact-auto-react` qui porte le `slug` d'`etat.json`) : il répond aux revues par là aussi (l'utilisateur, le 2026-12-17), si bien qu'une compaction ou une reprise ne perd rien.
 
 ## Garde-fous
 
 - **Ne termine jamais un tour en service sur une attente de l'utilisateur** — ni `AskUserQuestion`, ni attente au premier plan.
-- **Aucune seconde prévision** : le nombre d'agents vient de `reveil.py`, qui lit `prevision.py`.
 - **Les règles de fusion ne changent pas la nuit** : un écran attend la validation de l'utilisateur, `--admin` ne sert qu'à une PR qui ne touche que `.claude/`, `docs/` ou le `README.md`, et un ticket `[Human]` ne se lance pas.

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Measures the shape of the harness files, and checks a cut kept every paragraph.
 
-    forme.py [--depuis AAAA-MM-JJ]         one row per skill or agent, thresholds marked
+    forme.py [--depuis AAAA-MM-JJ]         one row per skill or agent, thresholds marked, then the harness's total words
     forme.py --doublons                    paragraphs found in two files
     forme.py --registre <ancien> [--arbre <dir>]
                                            paragraphs of <ancien> (a path, or rev:path) missing from the tree
 
 Run it from the repository root. It reads nothing but the files under .claude/skills,
-.claude/agents and CLAUDE.md; git is asked only for the commit count and for a rev:path.
+.claude/agents, .claude/rules and CLAUDE.md; git is asked only for the commit count and for a rev:path.
 """
 import argparse
 import glob
@@ -120,6 +120,10 @@ def tableau(depuis):
     print(f"\nCLAUDE.md : {mots}{'!' if mots > PLAFOND_CLAUDE_MD else ''} mots, plafond {PLAFOND_CLAUDE_MD}")
     print(f"descriptions chargées à chaque tour : {total} caractères "
           f"({mis_de_cote} sur invocation seule, non comptés)")
+    prose = glob.glob(".claude/skills/**/*.md", recursive=True) + glob.glob(".claude/agents/**/*.md", recursive=True) \
+        + glob.glob(".claude/rules/*.md") + ["CLAUDE.md"]
+    print(f"harnais : {sum(len(lire(f).split()) for f in prose)} mots dans {len(prose)} fichiers "
+          "(skills, agents, leurs frères, rules, CLAUDE.md) — à comparer d'une passe à l'autre")
 
 
 def doublons():
