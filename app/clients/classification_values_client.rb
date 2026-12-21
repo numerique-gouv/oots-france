@@ -21,8 +21,7 @@
 # public, at the address verified (`PublicHost`), and abandoned past
 # `MAX_LIST_SIZE`, or once `CommonServicesQuery::TIMEOUT` has elapsed since
 # that list began to be read, all addresses of the host and every redirection
-# together. The deadline is checked before each address and at each chunk: the
-# adapter's timeout bounds a silent wait, not a body sent drop by drop.
+# together (`BoundedReading`).
 class ClassificationValuesClient
   # The columns the template of chapter 3.1.4 §4.4.3.3 gives such a list: the
   # code, its name « in a Latin script, preferably English », whether it « is no
@@ -80,18 +79,18 @@ class ClassificationValuesClient
   def list_values(address, language)
     unreadable!(:insecure) unless secure?(address)
 
-    named_values(read(address, new_deadline).last, language)
+    named_values(read(address, new_reading).last, language)
   end
 
   def repository_values(scheme, repository, language)
     unreadable!(:not_repository) unless repository_list?(scheme)
 
-    named_values(follow(repository, new_deadline), language)
+    named_values(follow(repository, new_reading), language)
   end
 
-  def follow(address, deadline, redirections = 0)
+  def follow(address, reading, redirections = 0)
     address = raw_file(address)
-    response, received = read_naming(address, deadline)
+    response, received = read_naming(address, reading)
     location = response.headers['Location']
     return received unless response.status.between?(300, 399) && location
 
@@ -99,13 +98,13 @@ class ClassificationValuesClient
     following = URI.join(address, location).to_s
     unreadable!(:at, address: following, reason: I18n.t('clients.classification_values.insecure')) unless secure?(following)
 
-    follow(following, deadline, redirections + 1)
+    follow(following, reading, redirections + 1)
   end
 
   # Up to four addresses are read for this list, and its one log line names the
   # first: the reason names the one that failed.
-  def read_naming(address, deadline)
-    read(address, deadline)
+  def read_naming(address, reading)
+    read(address, reading)
   rescue StandardError => e
     unreadable!(:at, address:, reason: reason(e))
   end
@@ -132,7 +131,11 @@ class ClassificationValuesClient
 
   def secure?(address) = address.to_s.match?(EvidenceProviderClassification::SECURE_EXPRESSION)
 
-  def new_deadline = monotonic + CommonServicesQuery::TIMEOUT
+  def new_reading
+    BoundedReading.new(limit: MAX_LIST_SIZE, timeout: CommonServicesQuery::TIMEOUT, clock: -> { monotonic }) do |reason, limit|
+      unreadable!(reason, limit:)
+    end
+  end
 
   def named_values(list, language)
     rows = GenericodeParser.new(list).rows(CODE, NAME, DEPRECATED, language_column(language))
@@ -140,27 +143,11 @@ class ClassificationValuesClient
   end
 
   # Faraday follows no redirection, and `raise_error` lets a 3XX through.
-  def read(address, deadline)
+  def read(address, reading)
     PublicHost.new.connect(address, refusal: 'clients.classification_values.internal_host',
       timeout: CommonServicesQuery::TIMEOUT, middleware: ->(builder) { builder.response :raise_error }) do |connection|
-      ensure_within(deadline)
-      received = +''
-      response = connection.get(address) { |request| request.options.on_data = receiver(received, deadline) }
-      [response, received]
+      reading.read(connection, address)
     end
-  end
-
-  def receiver(received, deadline)
-    proc do |chunk, size|
-      unreadable!(:too_large, limit: MAX_LIST_SIZE) if size > MAX_LIST_SIZE
-
-      ensure_within(deadline)
-      received << chunk
-    end
-  end
-
-  def ensure_within(deadline)
-    unreadable!(:too_long, limit: CommonServicesQuery::TIMEOUT) if monotonic > deadline
   end
 
   def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)

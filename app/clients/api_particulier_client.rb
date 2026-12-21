@@ -116,25 +116,16 @@ class ApiParticulierClient
   end
 
   # Read as it arrives and abandoned beyond the limit, so that an oversized
-  # body is never held whole, nor a slow one received past `TIMEOUT`: the
-  # deadline is checked at each chunk, the adapter's own timeout bounding the
-  # wait for the next one. Only the path and query of the link are taken, on
+  # body is never held whole, nor a slow one received past `TIMEOUT`
+  # (`BoundedReading`). Only the path and query of the link are taken, on
   # the host France is configured to call. No redirection is followed, Faraday
   # following none without a middleware.
   def download(path)
-    received = +''
-    receive = receiver(received, monotonic + TIMEOUT)
-    response = attestation_connection.get(path) { |request| request.options.on_data = receive }
-    attestation_of(response.status, received.b)
-  end
-
-  def receiver(received, deadline)
-    proc do |chunk, size|
-      raise AttestationTooLarge if size > MAX_ATTESTATION_SIZE
-      raise Faraday::TimeoutError if monotonic > deadline
-
-      received << chunk
+    reading = BoundedReading.new(limit: MAX_ATTESTATION_SIZE, timeout: TIMEOUT, clock: -> { monotonic }) do |reason|
+      raise reason == :too_large ? AttestationTooLarge : Faraday::TimeoutError
     end
+    response, received = reading.read(attestation_connection, path)
+    attestation_of(response.status, received.b)
   end
 
   def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
