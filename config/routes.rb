@@ -33,8 +33,10 @@ Rails.application.routes.draw do
     resource :session, only: %i[create destroy]
     get 'proconnect/retour_connexion', to: 'pro_connect#login_callback', as: :pro_connect_login_callback
     get 'proconnect/retour_deconnexion', to: 'pro_connect#logout_callback', as: :pro_connect_logout_callback
-    # As the console's: drawn in development and test alone.
+    # As the console's: the button drawn in development and test, the link in
+    # development alone.
     post 'session/developpement', to: 'development_sessions#create', as: :development_session if Rails.env.local?
+    get 'session/developpement', to: 'development_sessions#show' if Rails.env.development?
   end
 
   # The addresses of the demonstration procedure, outside `/admin` and so
@@ -216,6 +218,10 @@ Rails.application.routes.draw do
     # existing and refusing. Decided by `Rails.env`, never by a variable a
     # deployment could set.
     post 'session/developpement', to: 'development_sessions#create', as: :development_session if Rails.env.local?
+    # The same way in, as a link that names the page it leads to (`?to=`), so
+    # that an address handed out for review opens already signed in. In
+    # development alone: no suite needs it.
+    get 'session/developpement', to: 'development_sessions#show' if Rails.env.development?
 
     # The demonstration procedure: the front half of an Online Procedure Portal,
     # played by the operator. It is the one corner of the console that does not
