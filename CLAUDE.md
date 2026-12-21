@@ -239,7 +239,7 @@ Rules:
 
 ## What lives in `.claude/`
 
-**Five directories are versioned, plus one file: `.claude/skills/`, `.claude/agents/`, `.claude/statusline/`, `.claude/hooks/`, `.claude/rules/` and `.claude/settings.json`.** They describe *how work is done on this repository* — the review loop, the shipping sequence, the control of the backlog against the TDD, what a screen shows of an agent at work, and what the harness trims from a tool's answer before the model reads it — so they belong to the repository for the same reason this file does.
+**Five directories are versioned, plus one file: `.claude/skills/`, `.claude/agents/`, `.claude/statusline/`, `.claude/hooks/`, `.claude/rules/` and `.claude/settings.json`.** They describe *how work is done on this repository* — the review loop, the shipping sequence, the control of the backlog against the TDD, what a screen shows of an agent at work, and what the harness tells a session without being asked — so they belong to the repository for the same reason this file does.
 
 `.claude/statusline/` holds the session's status line. `ouvriers.sh` is the one reading of the stages and the seven verdicts of `.claude/agents/ouvrier.md`: adding or renaming a verdict edits its list in the same commit. `.claude/hooks/` holds the hooks, each saying in its header what it does. `.claude/settings.json` points the harness at them through `${CLAUDE_PROJECT_DIR}`, so that no machine's paths leak in; being project settings, it overrides `~/.claude/settings.json` here and nowhere else.
 
