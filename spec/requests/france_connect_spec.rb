@@ -222,12 +222,10 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
     end
 
     it 'relays the refusal FranceConnect+ came back with, and holds nothing' do
-      stub_code_list
-      stub_demonstration_requirements
-      stub_france_connect
+      departure = departure_of_a_real_identification
 
       get '/demo/franceconnect/retour_connexion',
-        params: { error: 'invalid_acr', error_description: 'acr_value is not valid' }
+        params: { error: 'invalid_acr', error_description: 'acr_value is not valid', state: departure.fetch('state') }
       follow_redirect!
 
       expect(response.parsed_body.css('.fr-alert').text).to include('invalid_acr', 'acr_value is not valid')
@@ -238,14 +236,10 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
     # carries its full stop in its translation and a text the portal sent
     # carries none.
     describe 'the full stop of the reason shown' do
-      before do
-        stub_code_list
-        stub_demonstration_requirements
-        stub_france_connect
-      end
+      let!(:departure) { departure_of_a_real_identification }
 
       it 'ends a refusal the portal did not explain with a single full stop' do
-        get '/demo/franceconnect/retour_connexion', params: { error: 'access_denied' }
+        get '/demo/franceconnect/retour_connexion', params: { error: 'access_denied', state: departure.fetch('state') }
         follow_redirect!
 
         expect(alert).to include("FranceConnect+ a refusé l'identification (access_denied) : sans autre explication.")
@@ -254,7 +248,7 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
 
       it 'adds nothing behind the explanation the portal sent' do
         get '/demo/franceconnect/retour_connexion',
-          params: { error: 'access_denied', error_description: 'User cancelled' }
+          params: { error: 'access_denied', error_description: 'User cancelled', state: departure.fetch('state') }
         follow_redirect!
 
         expect(alert).to end_with('User cancelled')
@@ -413,6 +407,77 @@ RSpec.describe 'The addresses the demonstration procedure declares to FranceConn
         get '/demo/franceconnect/retour_connexion', params: { code: 'un-code', state: 'un-autre-etat' }
 
         expect_refused_and_intact(admin_demo_home_path(version: 'v2.0', procedure: 'T1'))
+        expect(session[:france_connect]).to be_present
+      end
+    end
+
+    # Anyone can write a link to this address carrying an `error`: what it
+    # announces is relayed only once the `state` says the return is the
+    # departure's, and a link that is not leaves the departure to the real
+    # return (RFC 6749 §10.12).
+    describe 'a refusal announced by a link no departure accounts for' do
+      let(:forged) { { error: 'x', error_description: "Texte forgé\nfausse ligne" } }
+
+      def refused_lines
+        lines = []
+        allow(Rails.logger).to receive(:warn).and_wrap_original do |original, line|
+          lines << line
+          original.call(line)
+        end
+        yield
+        lines
+      end
+
+      def expect_refused_for_the_state
+        follow_redirect!
+        expect(alert).to include('Ce retour ne correspond à aucune identification demandée depuis ce navigateur.')
+        expect(alert).not_to include('Texte forgé')
+      end
+
+      it 'is refused for the state alone when this browser kept no departure' do
+        stub_code_list
+        stub_france_connect
+
+        lines = refused_lines { get '/demo/franceconnect/retour_connexion', params: forged }
+
+        expect_refused_for_the_state
+        expect(lines.join).not_to include('Texte forgé')
+      end
+
+      it 'is refused for the state alone when it carries the state of another departure' do
+        departure_of_a_real_identification
+
+        lines = refused_lines { get '/demo/franceconnect/retour_connexion', params: forged.merge(state: 'un-autre-etat') }
+
+        expect_refused_for_the_state
+        expect(lines.join).not_to include('Texte forgé')
+      end
+
+      it 'leaves the departure to the real return that follows it' do
+        stub_code_list
+        stub_demonstration_requirements
+        instance = stub_france_connect
+        departure = depart_from_demo_home(instance)
+        stub_france_connect_tokens(granted_id_token(instance, departure, {}), issuer: instance.issuer)
+
+        get '/demo/franceconnect/retour_connexion', params: forged.merge(state: 'un-autre-etat')
+        get '/demo/franceconnect/retour_connexion', params: { code: 'un-code', state: departure.fetch('state') }
+
+        expect(response).to redirect_to(admin_demo_documents_path(version: 'v2.0', procedure: 'T1'))
+        expect(held_demo_identity).to be_present
+      end
+
+      it 'writes the refusal the real return announces on one line of the log' do
+        departure = departure_of_a_real_identification
+
+        lines = refused_lines do
+          get '/demo/franceconnect/retour_connexion',
+            params: { error: 'access_denied', error_description: "User\ncancelled", state: departure.fetch('state') }
+        end
+
+        expect(lines.sole).to include('access_denied', 'User\\ncancelled').and(satisfy { |line| line.exclude?("\n") })
+        follow_redirect!
+        expect(alert).to include("FranceConnect+ a refusé l'identification (access_denied)")
       end
     end
   end

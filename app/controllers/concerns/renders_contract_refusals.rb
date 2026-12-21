@@ -100,15 +100,11 @@ module RendersContractRefusals
   # the token, nor what a parser quoted of the body.
   def turn_away(key, reason)
     Rails.logger.info(LogLine.t('controllers.renders_contract_refusals.turned_away',
-      code: key, verb: one_line(request.request_method), path: one_line(request.path),
-      reason: one_line(reason)))
+      code: key, verb: LogLine.one_line(request.request_method), path: LogLine.one_line(request.path),
+      reason: LogLine.one_line(reason)))
 
     render_refusal(key, printable(reason))
   end
-
-  # One log line, whatever the caller put in its path or its token header: each
-  # control character is written as its escape rather than as itself.
-  def one_line(text) = printable(text).gsub(/[[:cntrl:]\u2028\u2029]/) { |c| c.dump[1..-2] }
 
   # Rails reads the query string and a form body before any callback, inside
   # the action's instrumentation, and raises out of the controller on whatever

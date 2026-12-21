@@ -12,8 +12,8 @@ module Demo
     UNREACHABLE = [Faraday::ConnectionFailed, Faraday::SSLError, Faraday::TimeoutError, Faraday::ServerError].freeze
 
     def call
-      refuse_announced_refusal
       check_state
+      refuse_announced_refusal
       check_instance
 
       context.identity = identity_behind(client.exchange(context.code))
@@ -47,7 +47,8 @@ module Demo
 
     # FranceConnect+ sends the browser back with `error` in place of `code` when
     # it declines: the reason is the portal's own, and is relayed rather than
-    # replaced.
+    # replaced — once the `state` says the return is this departure's, since
+    # anyone can write a link carrying an `error` (RFC 6749 §4.1.2.1, §10.12).
     def refuse_announced_refusal
       return if context.announced_error.blank?
 
@@ -131,7 +132,7 @@ module Demo
     # speak of the same person — and the operator's flash cannot be read back
     # after the fact.
     def refuse(reason)
-      Rails.logger.warn(LogLine.t('interactors.demo.complete_identification.refused', reason:))
+      Rails.logger.warn(LogLine.t('interactors.demo.complete_identification.refused', reason: LogLine.one_line(reason)))
 
       fail_with_error(:identification_refused, errors: [reason])
     end
@@ -140,7 +141,7 @@ module Demo
     # as a refusal. An answer FranceConnect+ gave — a 4xx, motivated or not — is
     # a refusal.
     def unreachable(reason)
-      Rails.logger.error(LogLine.t('interactors.demo.complete_identification.unreachable', reason:))
+      Rails.logger.error(LogLine.t('interactors.demo.complete_identification.unreachable', reason: LogLine.one_line(reason)))
       context.unreachable = true
 
       fail_with_error(:identification_refused, errors: [reason])

@@ -12,4 +12,18 @@ RSpec.describe LogLine do
   it 'composes in the default locale what a call it wraps translates' do
     expect(I18n.with_locale(:en) { described_class.speaking { I18n.locale } }).to eq(:fr)
   end
+
+  describe '.one_line' do
+    it 'writes each control character and line separator as its escape' do
+      expect(described_class.one_line("a\nb\tc\u2028d")).to eq('a\\nb\\tc\\u2028d')
+    end
+
+    it 'drops the null character and replaces what is not UTF-8' do
+      expect(described_class.one_line("a\0b\xFFc")).to eq("ab\uFFFDc")
+    end
+
+    it 'reads what is not a text as one' do
+      expect(described_class.one_line(nil)).to eq('')
+    end
+  end
 end
