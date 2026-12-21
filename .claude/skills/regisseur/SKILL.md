@@ -50,7 +50,7 @@ Trois revues par jour, à 10 h, 14 h et 19 h, publiées par toi en artefact ; en
 
 ## L'état sur disque
 
-`.claude/regisseur/`, dans l'atelier du checkout principal, git-ignoré : `etat.json`, que seul `reveil.py` écrit (en service ou non, le cron et sa date, la dernière revue publiée, le `slug` de l'artefact), et `file.md`, que tu écris. Le compte des revues manquées ne s'y garde pas : le script le recalcule à chaque appel, depuis le dernier message que l'utilisateur a tapé dans une session de ce dépôt (`origin.kind` à `human` dans les transcripts), ou le dernier commentaire qu'il a envoyé à Claude sur l'artefact de revue (une notification `artifact-auto-react` qui porte le `slug` d'`etat.json`) : il répond aux revues par là aussi (l'utilisateur, le 2026-12-17), si bien qu'une compaction ou une reprise ne perd rien.
+`.claude/regisseur/`, dans l'atelier du checkout principal, git-ignoré : `etat.json`, que seul `reveil.py` écrit (en service ou non, le cron et sa date, la dernière revue publiée et la dernière lue, le `slug` de l'artefact), et `file.md`, que tu écris. Le compte des revues manquées ne s'y garde pas : le script le recalcule à chaque appel, depuis le dernier message que l'utilisateur a tapé dans une session de ce dépôt (`origin.kind` à `human` dans les transcripts), ou le dernier commentaire qu'il a envoyé à Claude sur l'artefact de revue (une notification `artifact-auto-react` qui porte le `slug` d'`etat.json`) : il répond aux revues par là aussi (l'utilisateur, le 2026-12-17), si bien qu'une compaction ou une reprise ne perd rien.
 
 ## Garde-fous
 

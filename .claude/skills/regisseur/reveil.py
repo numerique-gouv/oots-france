@@ -51,10 +51,10 @@ def text_of(content):
     return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
 
 
-def last_human_message(now, review_slug=None):
-    """Newest sign that the user saw a review, in any main session of this repository (subagents excluded): a message
-    they typed, or a comment they sent to Claude on the review artifact."""
-    latest = None
+def last_human_signs(now, review_slug=None):
+    """The user's newest typed message and newest comment sent to Claude on the review artifact, in any main session of
+    this repository (subagents excluded). Either says they are there; only the comment says they read a review."""
+    typed = comment = None
     for f in transcripts_dir().glob("*.jsonl"):
         if f.stat().st_mtime < now - 4 * 86400:
             continue
@@ -68,11 +68,12 @@ def last_human_message(now, review_slug=None):
             if e.get("type") != "user":
                 continue
             text = text_of(e["message"].get("content", ""))
-            if not (is_typed(e, text) or is_review_comment(e, text, review_slug)):
-                continue
             t = dt.datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).timestamp()
-            latest = t if latest is None or t > latest else latest
-    return latest
+            if is_typed(e, text):
+                typed = max(typed or t, t)
+            elif is_review_comment(e, text, review_slug):
+                comment = max(comment or t, t)
+    return typed, comment
 
 
 def is_typed(e, text):
@@ -125,6 +126,7 @@ def main():
     p.add_argument("--arreter", action="store_true", help="rend le service")
     p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
     p.add_argument("--revue-publiee", metavar="SLUG", help="l'artefact de la revue vient d'être publié")
+    p.add_argument("--revue-lue", action="store_true", help="l'utilisateur a répondu à la dernière revue publiée")
     p.add_argument("--reveil-unique", type=int, metavar="INSTANT", help="le cron récurrent est supprimé, un réveil unique est créé à cet instant (epoch)")
     p.add_argument("--session", help="la session qui porte le régisseur, que le hook de démarrage a nommée")
     a = p.parse_args()
@@ -163,7 +165,9 @@ def main():
         state.pop("cron", None)
     if a.revue_publiee:
         state.update(revue_preparee=due or latest_slot, artefact=a.revue_publiee)
-    if a.demarrer or a.arreter or a.cron or a.revue_publiee or a.reveil_unique:
+    if a.revue_lue:
+        state.update(revue_lue=min(state.get("revue_preparee", 0), now))
+    if a.demarrer or a.arreter or a.cron or a.revue_publiee or a.revue_lue or a.reveil_unique:
         state_file.write_text(json.dumps(state, indent=1))
         print(f"état     écrit dans {state_file}")
         return
@@ -171,10 +175,14 @@ def main():
     if not state.get("actif"):
         print("service  rendu : seul le budget suit ; `reveil.py --demarrer` le reprend (regisseur § 1)")
     else:
-        human = last_human_message(now, state.get("artefact")) or state.get("demarree", now)
+        typed, comment = last_human_signs(now, state.get("artefact"))
+        human = max(typed or 0, comment or 0) or state.get("demarree", now)
         missed = max(len(list(slots(human, now))) - 1, 0)
-        seen = list(slots(human - 2 * 86400, human))
-        since = seen[-1] if seen else human
+        # A review counts as read once the user answered it: a comment on its artifact, or a message the session marked
+        # with --revue-lue. A message alone does not: on 2026-12-21 they wrote all afternoon without opening the 14:00 one.
+        commented = list(slots(comment - 2 * 86400, comment)) if comment else []
+        read = max(state.get("revue_lue", 0), commented[-1] if commented else 0)
+        since = max(read or state.get("demarree", now), now - 2 * 86400)
         print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message ou commentaire de l'utilisateur {hhmm(human)} ; prochaine {hhmm(upcoming)}")
         if state.get("reveil_unique", 0) > now:
             print(f"réveil   unique à {hhmm(state['reveil_unique'])}, qui recrée le récurrent : rien à faire d'ici là (regisseur § 2)")
