@@ -20,7 +20,7 @@ fr:
         preview_location: L'adresse de prévisualisation
     errors:
       models:
-        # Ce que l'exploitant lit en console sur le serveur quand une
+        # Ce que l'équipe OOTS-France lit en console sur le serveur quand une
         # inscription est refusée.
         requester_registration:
           attributes:
@@ -222,8 +222,8 @@ fr:
               format: doit être une date ISO 8601 (AAAA-MM-JJ)
             # `R-EDM-REQ-C040` (FATAL) : recopié tel quel dans la requête, un
             # identifiant hors de cette forme la ferait refuser. Le message
-            # nomme la forme plutôt que la règle, l'exploitant n'ayant pas le
-            # Schematron sous les yeux.
+            # nomme la forme plutôt que la règle, l'équipe OOTS-France n'ayant
+            # pas le Schematron sous les yeux.
             eidas_identifier:
               format: doit être de la forme PAYS/PAYS/IDENTIFIANT
             level_of_assurance:
@@ -692,16 +692,17 @@ fr:
           L'équipe OOTS-France, à la DINUM, vous aide à vérifier votre périmètre et à préparer votre
           raccordement.
         write: Écrire à l'équipe OOTS-France
-  # L'espace du fournisseur de service, `/espace-fournisseur` : un agent que
-  # l'équipe a nommé sur une inscription y modifie ce qu'elle déclare, et rien
-  # d'autre — ni le SIRET, ni le nom, ni les démarches, ni les agents.
+  # L'espace du fournisseur de service, `/espace-fournisseur` : un utilisateur
+  # ProConnect que l'équipe OOTS-France a nommé sur une inscription y modifie ce
+  # qu'elle déclare, et rien d'autre — ni le SIRET, ni le nom, ni les
+  # démarches, ni les utilisateurs ProConnect nommés.
   provider_space:
     connections:
       write: Écrire à l'équipe
       sign_in:
         title: Espace du fournisseur de service
         lead: >-
-          Connectez-vous avec le compte ProConnect que l'équipe d'OOTS-France a nommé à
+          Connectez-vous avec le compte ProConnect que l'équipe OOTS-France a nommé à
           l'inscription de votre fournisseur de service.
         undeclared: "Aucun ProConnect n'est déclaré : l'espace ne peut pas s'ouvrir."
         # Rendu en développement et en test seulement, la route n'existant
@@ -713,14 +714,14 @@ fr:
         title: Votre SIRET n'est pas inscrit
         body: >-
           ProConnect vous rattache au SIRET %{siret}, qui ne correspond à aucun fournisseur de
-          service inscrit. L'équipe d'OOTS-France inscrit les fournisseurs de service : écrivez-lui
+          service inscrit. L'équipe OOTS-France inscrit les fournisseurs de service : écrivez-lui
           à %{address}.
         onboarding: Ce qu'il faut pour se raccorder
       unnamed:
         title: Vous n'êtes pas nommé pour ce fournisseur de service
         body: >-
-          Votre SIRET est celui du fournisseur de service « %{name} », mais seuls les agents que
-          l'équipe d'OOTS-France a nommés à son inscription modifient son raccordement. Pour être
+          Votre SIRET est celui du fournisseur de service « %{name} », mais seuls les utilisateurs
+          ProConnect que l'équipe OOTS-France a nommés à son inscription modifient son raccordement. Pour être
           nommé, écrivez-lui à %{address}.
       # Ce que l'affichage et le formulaire partagent.
       siret: SIRET
@@ -766,8 +767,8 @@ fr:
             justificatif par GET /api/v1/evidence_requests/{exchange}/document, dans les 24 heures.
           preview_exemption_basis: Le texte de droit français qui la prévoit.
         exempt: Dispenser cette démarche de prévisualisation
-        # Écrits pour l'agent ; l'exploitant lit en console ceux de
-        # `activerecord.errors.models.requester_registration`.
+        # Écrits pour l'utilisateur ProConnect ; l'équipe OOTS-France lit en
+        # console ceux de `activerecord.errors.models.requester_registration`.
         refusals:
           origins:
             not_bare: "Les origines doivent nommer un schéma, un hôte et au plus un port, sans chemin : %{origins}"
@@ -1022,7 +1023,7 @@ fr:
             d'office pour tous les fournisseurs de service. Sans inscription, vos demandes sont
             refusées avec <code>403 unknown_requester</code>. Vous pourrez ensuite modifier votre
             raccordement, par exemple l'adresse de réception (facultative), dans l'%{space}, ouvert
-            aux agents désignés par l'équipe.
+            aux utilisateurs ProConnect désignés par l'équipe.
           team: Écrivez à l'équipe OOTS-France
           space: espace du fournisseur de service
         key:
@@ -1641,7 +1642,8 @@ fr:
       # Un échec sans code : aucune administration n'a refusé, la requête n'est
       # pas partie, n'a pas atteint le correspondant, ou sa réponse n'a pas pu
       # être lue. Le chapitre 4.10 §4.2, informatif : « In this case the use of
-      # OOTS is impossible ». La cause est pour l'exploitant, dans la console.
+      # OOTS is impossible ». La cause est pour l'équipe OOTS-France, dans la
+      # console.
       unavailable_title: OOTS n'est pas disponible
       unavailable_body: >-
         Le document ne peut pas être demandé pour le moment, pour des raisons techniques. Vous
@@ -1692,8 +1694,9 @@ fr:
       unpresentable_title: Le lien de prévisualisation ne peut pas être présenté
       unpresentable_body: L'administration demande un mode de redirection que cette page ne gère pas.
       # La confirmation elle-même refusée ou sans réponse. Ce que le contrat a
-      # répondu, ou l'exception, est écrit pour l'exploitant et en français :
-      # il reste au journal applicatif, et l'usager lit une phrase du portail.
+      # répondu, ou l'exception, est écrit pour l'équipe OOTS-France et en
+      # français : il reste au journal applicatif, et l'usager lit une phrase du
+      # portail.
       unconfirmed_title: La prévisualisation a échoué
       unconfirmed_body: >-
         La prévisualisation de votre document n'a pas pu démarrer. Vous pouvez essayer de redemander le document.
@@ -1701,7 +1704,7 @@ fr:
       # au journal applicatif, comme pour la confirmation.
       unreadable_title: L'état de la demande n'a pas pu être lu
       unreadable_body: >-
-        Rechargez la page pour la relire. Si cela se reproduit, l'exploitant en trouvera la raison
+        Rechargez la page pour la relire. Si cela se reproduit, l'équipe OOTS-France en trouvera la raison
         dans la console.
       # La seule phrase que le navigateur lève de lui-même : le serveur ne peut
       # pas signaler qu'il est injoignable, et sans elle une panne de réseau
@@ -1767,8 +1770,8 @@ fr:
         evidence_type: Type de justificatif
     edm_error_code:
       chapter: "%{code} (chapitre 4.5.3 des TDD, qui définit les huit codes)"
-      # Les huit codes de la liste publiée avec les TDD, glosés pour un
-      # exploitant. Le libellé du message, lui, reste dans
+      # Les huit codes de la liste publiée avec les TDD, glosés pour l'équipe
+      # OOTS-France. Le libellé du message, lui, reste dans
       # `EdmException#message` : c'est celui qui part sur le fil, mot pour mot.
       codes:
         "EDM:ERR:0001": Authentification échouée
@@ -2042,8 +2045,9 @@ fr:
       invalid: "Signature FranceConnect+ invalide : %{error}"
       unexpected_algorithms: Jeton FranceConnect+ chiffré en %{announced}, attendu %{expected}.
     # ProConnect, que l'espace d'administration appelle pour identifier un
-    # agent. Écrits dans le journal applicatif et jamais à l'écran : l'agent lit
-    # « La connexion par ProConnect n'a pas abouti », l'exploitant lit pourquoi.
+    # utilisateur ProConnect. Écrits dans le journal applicatif et jamais à
+    # l'écran : l'utilisateur ProConnect lit « La connexion par ProConnect n'a
+    # pas abouti », l'équipe OOTS-France lit pourquoi.
     pro_connect_client:
       foreign_issuer: "Le document de découverte de ProConnect annonce l'issuer « %{announced} », et non %{expected}."
       foreign_endpoint: "ProConnect publierait %{name} sur « %{url} », hors de %{expected} : appel refusé."
@@ -2139,21 +2143,22 @@ fr:
           foreign: "Jeton d'appel refusé pour l'échange %{exchange}, qui n'est pas de ce parcours ni de cette carte"
       # Écrits dans le log. La page de connexion donne la même phrase pour
       # toutes les causes d'un retour de ProConnect qui n'aboutit pas ; le log
-      # est le seul endroit où l'exploitant lit la cause et, pour un agent
-      # refusé, le domaine de son adresse.
+      # est le seul endroit où l'équipe OOTS-France lit la cause et, pour un
+      # utilisateur ProConnect refusé, le domaine de son adresse.
       pro_connect:
         undeclared: Retour de ProConnect sur un déploiement qui n'en déclare aucun.
         unexpected_logout_state: Le state du retour de déconnexion de ProConnect n'est pas celui que la session attendait.
-        agent_refused: "Agent refusé, ni dans un domaine admis ni invité, domaine de l'adresse : %{domain}"
-    # Écrits dans le log. L'agent refusé voit son adresse sur sa page ; le log
-    # donne à l'exploitant le SIRET que ProConnect a renvoyé et le domaine de
-    # l'adresse.
+        agent_refused: "Utilisateur ProConnect refusé, ni dans un domaine admis ni invité, domaine de l'adresse : %{domain}"
+    # Écrits dans le log. L'utilisateur ProConnect refusé voit son adresse sur
+    # sa page ; le log donne à l'équipe OOTS-France le SIRET que ProConnect a
+    # renvoyé et le domaine de l'adresse.
     provider_space:
       connections:
         unregistered: "Espace du fournisseur de service refusé, SIRET sans inscription : %{siret}, domaine de l'adresse : %{domain}"
-        unnamed: "Espace du fournisseur de service refusé, agent non nommé sur l'inscription : %{siret}, domaine de l'adresse : %{domain}"
-    # Écrit dans le log à la place du domaine quand l'adresse d'un agent refusé
-    # n'en a pas : une ligne de refus n'écrit jamais l'adresse elle-même.
+        unnamed: "Espace du fournisseur de service refusé, utilisateur ProConnect non nommé sur l'inscription : %{siret}, domaine de l'adresse : %{domain}"
+    # Écrit dans le log à la place du domaine quand l'adresse d'un utilisateur
+    # ProConnect refusé n'en a pas : une ligne de refus n'écrit jamais
+    # l'adresse elle-même.
     absent_domain: absent
     # Écrit dans le log, par la déconnexion de la console comme par celle de
     # FranceConnect+ seule : aucun autre endroit ne nomme le FranceConnect+
@@ -2163,8 +2168,8 @@ fr:
     ends_france_connect_session:
       undeclared: "Session FranceConnect+ non close : l'identité avait été attestée par « %{name} », que ce déploiement ne déclare plus."
     # Une identification réussie dont le départ n'a retenu aucune version ou
-    # aucune démarche : aucun parcours ne s'ouvre, et l'exploitant repart de
-    # l'écran du choix.
+    # aucune démarche : aucun parcours ne s'ouvre, et le membre de l'équipe
+    # OOTS-France repart de l'écran du choix.
     france_connect:
       # Le titre de l'alerte de l'accueil de la démarche, où ramène la
       # déconnexion de FranceConnect+ depuis la carte de l'identité ou le fil
@@ -2267,7 +2272,7 @@ fr:
     settings:
       # Les deux couples que FranceConnect+ accepte pour chiffrer l'ID Token et
       # la réponse UserInfo. Le refus nomme ce que la clé déclare : c'est la
-      # seule chose que l'exploitant ait à corriger.
+      # seule chose que l'équipe OOTS-France ait à corriger.
       france_connect_algorithm: "La clé de la démarche déclare l'algorithme « %{algorithm} » : FranceConnect+ n'accepte que %{expected}."
       france_connect_algorithm_absent: "La clé de la démarche ne déclare aucun algorithme : FranceConnect+ n'accepte que %{expected}, et une clé JWK n'en contient un que si on l'y a écrit."
       france_connect_key_unreadable: "FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64 ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
@@ -2282,7 +2287,7 @@ fr:
       # Particulier répondent sur des personnes réelles.
       fake_france_connect_in_production: "Le faux FranceConnect+ est déclaré (%{fake}) sur un déploiement de production (%{production}) : il laisserait un visiteur saisir à la main l'identité d'une personne réelle. Vider %{fake} et déclarer le vrai FranceConnect+."
       proconnect_incomplete: "Déclaration incomplète de ProConnect : il manque %{names}. Pour déclarer ProConnect, renseigner son issuer et ses deux identifiants, ou aucun des trois."
-      agent_domains_absent: "%{name} est vide : l'espace d'administration n'admettrait aucun agent. Y lister, séparés par des virgules, les domaines d'adresse admis, ex. numerique.gouv.fr."
+      agent_domains_absent: "%{name} est vide : l'espace d'administration n'admettrait aucun utilisateur ProConnect. Y lister, séparés par des virgules, les domaines d'adresse admis, ex. numerique.gouv.fr."
       signing_key_unreadable: "%{name} ne se décode pas en une clé JWK : la valeur attendue est un objet JSON encodé en base64."
       # Le jeton du bénéficiaire et l'envoi du justificatif ne se signent
       # qu'en ES256, et ES256 n'existe que sur P-256 : une clé d'un autre type
@@ -2599,8 +2604,8 @@ fr:
       # R-EDM-REQ-C092 sur ce nom-là : son contexte ne contient aucun ancêtre, donc
       # la règle l'atteint comme elle atteint les noms de la collection
       # EvidenceRequester. La phrase lui est propre plutôt que celle de la marche
-      # transverse, pour qu'un opérateur qui lit le journal sache de quel agent
-      # il s'agit.
+      # transverse, pour qu'un membre de l'équipe OOTS-France qui lit le journal
+      # sache de quel agent il s'agit.
       provider_name_too_short: >-
         Le nom du fournisseur désigné (« %{name} ») fait moins de deux caractères.
       provider_without_language: >-
@@ -3192,16 +3197,16 @@ fr:
       # L'entrante nomme la cause et non l'acteur : la France n'a pas décidé de
       # se taire, l'échange n'a jamais été traité faute de worker, et « n'a pas
       # répondu » ferait croire à une décision plutôt qu'à une panne devant
-      # l'exploitant qui la diagnostique.
+      # l'équipe OOTS-France qui la diagnostique.
       expired:
         incoming: L'échange n'a pas été traité dans le délai imparti.
         outgoing: Le correspondant n'a pas répondu dans le délai imparti.
         unconfirmed: Le portail n'a pas confirmé la prévisualisation dans le délai imparti.
       # La requête qui n'a pas atteint le correspondant : son point d'accès l'a
       # refusée, ou la passerelle a renoncé à la transmettre. Aucune n'attribue
-      # au correspondant une réponse ou un silence : il n'a rien reçu. Le code ebMS
-      # et le détail sont ceux de la dernière tentative, que l'exploitant lirait
-      # sinon dans l'Error Log de la passerelle.
+      # au correspondant une réponse ou un silence : il n'a rien reçu. Le code
+      # ebMS et le détail sont ceux de la dernière tentative, que l'équipe
+      # OOTS-France lirait sinon dans l'Error Log de la passerelle.
       undelivered:
         refused: Le point d'accès du correspondant a refusé la requête (%{error}).
         gave_up: La passerelle a renoncé à transmettre la requête (%{error}).
@@ -3406,10 +3411,10 @@ fr:
       common_services_refused: L'annuaire a refusé
       declaration_incomplete: Les annuaires ne publient pas ce que la soumission combinée exige, rien n'a été envoyé
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
-      # d'administration : l'agent identifié ni dans un domaine admis ni
-      # invité, et le retour qui ne vérifie pas. La page de connexion dit les
-      # siennes, en entier, sous `admin.sessions`.
-      agent_refused: L'adresse de l'agent n'est ni dans un domaine admis ni invitée
+      # d'administration : l'utilisateur ProConnect identifié ni dans un domaine
+      # admis ni invité, et le retour qui ne vérifie pas. La page de connexion
+      # dit les siennes, en entier, sous `admin.sessions`.
+      agent_refused: L'adresse de l'utilisateur ProConnect n'est ni dans un domaine admis ni invitée
       sign_in_failed: La connexion par ProConnect n'a pas abouti
       # Les quatre refus que la démarche de démonstration reçoit du contrat, et
       # qu'elle rend tels quels à l'usager : ce sont ceux qu'un fournisseur de
@@ -3490,13 +3495,13 @@ fr:
       start_pro_connect_sign_in:
         undiscoverable: "ProConnect n'a pas répondu à la découverte de sa configuration : %{error}"
       end_pro_connect_session:
-        unreachable: "Fin de session ProConnect impossible, l'agent est déconnecté malgré tout : %{error}"
+        unreachable: "Fin de session ProConnect impossible, l'utilisateur ProConnect est déconnecté malgré tout : %{error}"
     # Ce qui vérifie un retour de ProConnect, pour la console comme pour l'espace
     # du fournisseur de service. Écrit dans le journal applicatif seulement.
     verifies_pro_connect_return:
       refused_by_provider: "ProConnect a refusé la connexion : %{error} %{description}"
       unexpected_state: Le state du retour de ProConnect n'est pas celui que la session attendait.
-      subjects_differ: L'ID Token et la réponse UserInfo de ProConnect ne désignent pas le même agent.
+      subjects_differ: L'ID Token et la réponse UserInfo de ProConnect ne désignent pas le même utilisateur ProConnect.
       no_email: La réponse UserInfo de ProConnect ne contient aucune adresse.
     # La connexion à l'espace du fournisseur de service, au-delà de ce que la
     # console vérifie aussi. Écrit dans le journal applicatif seulement.
@@ -3510,8 +3515,8 @@ fr:
       confirm_preview:
         unconfirmed: "La carte n'a pas pu confirmer la prévisualisation de l'échange %{exchange} : %{error}"
     # Les deux moitiés de la cinématique européenne. Chaque phrase est un refus
-    # que l'exploitant lit sous le titre ci-dessus, et qui doit lui dire ce qui
-    # a échoué sans qu'il ait à ouvrir les logs.
+    # que l'équipe OOTS-France lit sous le titre ci-dessus, et qui doit lui
+    # dire ce qui a échoué sans qu'elle ait à ouvrir les logs.
     demo:
       unnamed: non fourni
       # Écrit dans les logs : l'identité est oubliée quoi qu'il arrive, et
@@ -3939,7 +3944,7 @@ fr:
         directions:
           incoming: Reçu
           outgoing: Émis
-        # Les états de `Exchange::STATUSES`, dits à un exploitant.
+        # Les états de `Exchange::STATUSES`, dits à l'équipe OOTS-France.
         statuses:
           pending: En attente
           sent: Envoyé
@@ -4012,14 +4017,14 @@ fr:
         development:
           lead: "En développement : entrer sans ProConnect, comme %{email}."
           button: Se connecter sans ProConnect (Dev)
-        refused: "L'administration est réservée aux adresses en %{domains} et aux adresses que l'équipe qui exploite le service a invitées : vous vous êtes identifié avec « %{email} ». Identifiez-vous de nouveau avec une adresse admise, ou demandez à l'équipe d'être invité."
-    # Ce qu'un agent que personne n'a nommé administrateur lit en ouvrant le
-    # journal, les jobs ou les points d'accès.
+        refused: "L'administration est réservée aux adresses en %{domains} et aux adresses que l'équipe OOTS-France a invitées : vous vous êtes identifié avec « %{email} ». Identifiez-vous de nouveau avec une adresse admise, ou demandez à l'équipe d'être invité."
+    # Ce qu'un utilisateur ProConnect que personne n'a nommé administrateur lit
+    # en ouvrant le journal, les jobs ou les points d'accès.
     restricted_access:
       show:
         title: Accès réservé
         body: >-
-          Cette page est réservée aux administrateurs nommés par l'équipe qui exploite le service.
+          Cette page est réservée aux administrateurs nommés par l'équipe OOTS-France.
           Demandez-lui d'être nommé administrateur.
     # Ce que la France déclare aux annuaires, lu dans ce qu'ils publient.
     declaration:
@@ -4149,14 +4154,14 @@ fr:
           # se nomme dans la langue choisie, étant le portail.
           demo_title: Démarche de démonstration
           demo: >-
-            La demande de bourse d'une université fictive, où l'exploitant joue l'usager d'un portail
-            de démarche et déclenche lui-même un échange.
+            La demande de bourse d'une université fictive, où un membre de l'équipe OOTS-France joue
+            l'usager d'un portail de démarche et déclenche lui-même un échange.
     # La seule partie de la console qui ne relise rien : `docs/espace_administration.md`
-    # dit quel rôle l'exploitant y tient, et pourquoi elle est là.
+    # dit quel rôle l'équipe OOTS-France y tient, et pourquoi elle est là.
     demo:
-      # Les deux premiers écrans de la démonstration, où l'exploitant choisit la
-      # ligne des TDD puis la démarche que le parcours joue. Ils se lisent dans
-      # la langue choisie, comme tout l'espace de démonstration.
+      # Les deux premiers écrans de la démonstration, où l'équipe OOTS-France
+      # choisit la ligne des TDD puis la démarche que le parcours joue. Ils se
+      # lisent dans la langue choisie, comme tout l'espace de démonstration.
       versions:
         index:
           title: Choisir la version d'OOTS

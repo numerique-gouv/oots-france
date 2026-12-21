@@ -21,7 +21,7 @@ RSpec.describe 'scripts/backup_server.sh' do
     expect(docker_calls.grep(/pg_dump/)).to contain_exactly(end_with(' oots_france'))
   end
 
-  it 'ne laisse lire la sauvegarde qu’à l’exploitant, elle porte des clés privées' do
+  it 'ne laisse lire la sauvegarde qu’à l’équipe OOTS-France, elle porte des clés privées' do
     run_script('backup_server.sh', '2026-12-04T120000')
 
     entries = [path('sauvegardes', '2026-12-04T120000')] + Dir[path('sauvegardes', '2026-12-04T120000', '*')]

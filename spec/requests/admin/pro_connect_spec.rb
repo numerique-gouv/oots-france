@@ -92,7 +92,7 @@ RSpec.describe 'Admin::ProConnect' do
         expect(response).to redirect_to(new_admin_session_path)
         expect(failed_page).to include(
           "L'administration est réservée aux adresses en @numerique.gouv.fr et aux adresses que l'équipe " \
-          'qui exploite le service a invitées : vous vous êtes identifié avec « agent@exemple.fr ». ' \
+          'OOTS-France a invitées : vous vous êtes identifié avec « agent@exemple.fr ». ' \
           "Identifiez-vous de nouveau avec une adresse admise, ou demandez à l'équipe d'être invité.",
         )
         expect(response.body).not_to include('Vous êtes déconnecté.')
@@ -170,7 +170,9 @@ RSpec.describe 'Admin::ProConnect' do
       it 'gives the domain in lower case, and the address nowhere' do
         lines = refusal_lines('Agent@Exemple.FR')
 
-        expect(lines).to include("Agent refusé, ni dans un domaine admis ni invité, domaine de l'adresse : exemple.fr")
+        expect(lines).to include(
+          "Utilisateur ProConnect refusé, ni dans un domaine admis ni invité, domaine de l'adresse : exemple.fr",
+        )
         expect(lines.join).not_to match(/agent@exemple\.fr/i)
       end
 
@@ -179,7 +181,9 @@ RSpec.describe 'Admin::ProConnect' do
         %w[sans-arobase agent@].each do |email|
           lines = refusal_lines(email)
 
-          expect(lines).to include("Agent refusé, ni dans un domaine admis ni invité, domaine de l'adresse : absent")
+          expect(lines).to include(
+            "Utilisateur ProConnect refusé, ni dans un domaine admis ni invité, domaine de l'adresse : absent",
+          )
           expect(lines.join).not_to include(email)
         end
       end
@@ -269,7 +273,7 @@ RSpec.describe 'Admin::ProConnect' do
 
         get admin_pro_connect_login_callback_path, params: { code: 'un-code', state: departure.fetch('state') }
 
-        expect_refused(/même agent/)
+        expect_refused(/même utilisateur ProConnect/)
       end
 
       it 'refuses a return nothing departed for' do
