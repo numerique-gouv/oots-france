@@ -59,6 +59,11 @@ class EbmsHeaderParser
       .validate!(:message_sender, error: UnreadableMessageError)
   end
 
+  # Not refused as `sender` is: chapter 3.6.3 §3.6 writes the LCM access point
+  # under `unregistered` in the `eb:From` of a response and under
+  # `unregistered:oots` in the `eb:To` of a request, so only the value is read.
+  def sender_party_id = normalised(text_at(user_message, './eb:PartyInfo/eb:From/eb:PartyId'))
+
   # The parts in the order the header declares them, which is what chapter 4.8
   # asks the log for: « full content of first MIME part », the first one and not
   # the one whose type happens to suit.

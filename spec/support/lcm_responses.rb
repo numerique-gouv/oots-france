@@ -22,9 +22,19 @@ module LcmResponses
   def lcm_envelope(body, **) = RetrievedMessageParser.new(lcm_retrieved_message(body, **))
 
   # What `retrieveMessage` answers, as the gateway writes it.
-  def lcm_retrieved_message(body, action: 'SubmitObjectsResponse', service: 'LifecycleManager')
+  # The sender is written as chapter 3.6.3 §3.6 has the LCM access point write
+  # it.
+  def lcm_retrieved_message(body, action: 'SubmitObjectsResponse', service: 'LifecycleManager', sender: 'CS-LCM-AP',
+                            sender_type: 'urn:oasis:names:tc:ebcore:partyid-type:unregistered')
     document = Nokogiri::XML(real_envelope('objectNotFoundError'))
     namespaces = OotsNamespaces::NAMESPACES
+    party = document.at_xpath('//eb:From/eb:PartyId', namespaces)
+    party.content = sender
+    if sender_type
+      party['type'] = sender_type
+    else
+      party.remove_attribute('type')
+    end
     document.at_xpath('//eb:Service', namespaces).content = service
     document.at_xpath('//eb:Action', namespaces).content = action
     document.at_xpath('//payload/value').content = Base64.strict_encode64(body)

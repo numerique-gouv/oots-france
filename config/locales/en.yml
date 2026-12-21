@@ -2560,7 +2560,8 @@ en:
         unsent: "LCM submission %{request_id} not confirmed by the gateway: %{error}"
       settle:
         unreadable: "Unreadable LCM response %{id} (%{action}), kept as received: %{error}"
-        unattributed: "LCM response %{id} (%{action}) kept with no submission it can be attributed to"
+        unattributed: "LCM response %{id} (%{action}) kept with no submission it can be attributed to, sent by %{sender}"
+        no_lcm_party: "LCM response %{id} (%{action}): sender %{sender} not checked, no LCM party being declared (%{error})"
         lost: "LCM response %{id} (%{action}) lost, the database refused it: %{error}. Body received: %{content}"
     failures:
       common_services_refused: The directory refused

@@ -17,6 +17,27 @@ RSpec.describe LcmSubmission do
     end
   end
 
+  describe '#outcome on a response naming no request' do
+    let(:submission) { create(:lcm_submission, sent_at: Time.zone.parse('2026-12-02T10:00:00Z')) }
+
+    def answer(from_lcm_party:)
+      LcmResponse.create!(received_at: submission.sent_at + 1.minute, status: LcmResponseParser::FAILURE, from_lcm_party:)
+    end
+
+    it 'ends the wait when the LCM access point sent it' do
+      answer(from_lcm_party: true)
+
+      expect(submission.outcome(timeout: 60.minutes, now: submission.sent_at + 2.minutes)).to eq(:unattributed)
+    end
+
+    it 'leaves the wait running when another access point sent it, then finds the submission unanswered' do
+      answer(from_lcm_party: false)
+
+      expect(submission.outcome(timeout: 60.minutes, now: submission.sent_at + 2.minutes)).to be_nil
+      expect(submission.outcome(timeout: 60.minutes, now: submission.sent_at + 61.minutes)).to eq(:unanswered)
+    end
+  end
+
   describe '.prepare' do
     let(:now) { Time.zone.parse('2026-12-08T10:00:00Z') }
 
@@ -66,7 +87,7 @@ RSpec.describe LcmSubmission do
     let(:submission) { create(:lcm_submission, :preparing, opened_at:) }
 
     it 'has no outcome until its deadline, a stray answer notwithstanding, then was never prepared' do
-      LcmResponse.create!(received_at: opened_at + 1.minute, status: LcmResponseParser::FAILURE)
+      LcmResponse.create!(received_at: opened_at + 1.minute, status: LcmResponseParser::FAILURE, from_lcm_party: true)
 
       expect(submission.outcome(timeout: 60.minutes, now: opened_at + 59.minutes)).to be_nil
       expect(submission.outcome(timeout: 60.minutes, now: opened_at + 61.minutes)).to eq(:unprepared)

@@ -14,9 +14,12 @@ class LcmResponse < ApplicationRecord
   scope :unattributed, -> { where(lcm_submission_id: nil) }
 
   # Those received since `instant` that settled nothing; `named: false` keeps
-  # those naming no request alone.
+  # those naming no request alone. One naming no request counts only when the
+  # LCM access point sent it (chapter 3.6.3 §3.6): from another party it is not
+  # an answer of the Common Services.
   def self.unattributed_since(instant, named: true)
     found = unattributed.where(received_at: instant..).order(:received_at)
-    named ? found : found.where(request_id: nil)
+    anonymous = found.where(request_id: nil, from_lcm_party: true)
+    named ? found.where.not(request_id: nil).or(anonymous) : anonymous
   end
 end

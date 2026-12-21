@@ -5,6 +5,8 @@ RSpec.describe DeclarationSubmitting::Settle do
 
   let!(:submission) { create(:lcm_submission) }
 
+  before { allow(Settings).to receive(:lcm_party).and_return('CS-LCM-AP') }
+
   context 'when a success names the submission' do
     let(:message) { lcm_envelope(lcm_success(submission.request_id)) }
 
@@ -198,6 +200,100 @@ RSpec.describe DeclarationSubmitting::Settle do
 
       expect(LcmSubmission.pending.count).to eq(2)
       expect(LcmResponse.unattributed.sole.content).to eq('<autre/>')
+    end
+  end
+
+  # Chapter 3.6.3 §3.6 names the sender of a response, `CS-LCM-AP`.
+  context 'when a failure naming no request comes from the LCM access point' do
+    let(:message) { lcm_envelope(lcm_failure(code: 'LCM:ERR:0003'), action: 'ExceptionResponse') }
+
+    it 'settles the one submission pending, and keeps where the response came from' do
+      settle
+
+      expect(submission.reload).to be_failed
+      expect(submission.responses.sole).to be_from_lcm_party
+    end
+  end
+
+  context 'when the LCM access point is written without a type' do
+    let(:message) { lcm_envelope(lcm_failure(code: 'LCM:ERR:0003'), action: 'ExceptionResponse', sender_type: nil) }
+
+    it 'settles the one submission pending all the same' do
+      settle
+
+      expect(submission.reload).to be_failed
+    end
+  end
+
+  context 'when a failure naming no request comes from another access point' do
+    let(:message) { lcm_envelope(lcm_failure(code: 'LCM:ERR:0003'), action: 'ExceptionResponse', sender: 'AP_DE_01') }
+
+    before { allow(Rails.logger).to receive(:warn) }
+
+    it 'settles nothing, and keeps the response unattributed and marked as foreign' do
+      settle
+
+      expect(submission.reload).to be_pending
+      expect(LcmResponse.unattributed.sole).not_to be_from_lcm_party
+    end
+
+    it 'names the sender in the log' do
+      settle
+
+      expect(Rails.logger).to have_received(:warn).with(include('AP_DE_01'))
+    end
+  end
+
+  context 'when an unreadable body comes from another access point' do
+    let(:message) { lcm_envelope('<autre/>', sender: 'AP_DE_01') }
+
+    it 'settles nothing, and keeps the response unattributed' do
+      settle
+
+      expect(submission.reload).to be_pending
+      expect(LcmResponse.unattributed.sole.content).to eq('<autre/>')
+    end
+  end
+
+  context 'when a success naming the submission comes from another access point' do
+    let(:message) { lcm_envelope(lcm_success(submission.request_id), sender: 'AP_DE_01') }
+
+    it 'settles it in success all the same' do
+      settle
+
+      expect(submission.reload).to be_succeeded
+    end
+  end
+
+  context 'when the deployment declares no LCM party' do
+    let(:message) { lcm_envelope(lcm_failure(code: 'LCM:ERR:0003'), action: 'ExceptionResponse') }
+
+    before do
+      allow(Settings).to receive(:lcm_party).and_raise(ConfigurationError, 'LCM_PARTY manquante')
+      allow(Rails.logger).to receive(:warn)
+    end
+
+    it 'takes the response in, unattributed, and leaves the submission pending' do
+      settle
+
+      expect(submission.reload).to be_pending
+      expect(LcmResponse.unattributed.sole).not_to be_from_lcm_party
+    end
+
+    it 'says in the log that the variable is missing' do
+      settle
+
+      expect(Rails.logger).to have_received(:warn).with(include('LCM_PARTY manquante'))
+    end
+
+    context 'with a success naming the submission' do
+      let(:message) { lcm_envelope(lcm_success(submission.request_id)) }
+
+      it 'settles it in success all the same' do
+        settle
+
+        expect(submission.reload).to be_succeeded
+      end
     end
   end
 end
