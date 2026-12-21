@@ -216,6 +216,12 @@ fr:
           both_identities: >-
             Une recherche porte sur une personne physique ou sur une personne morale,
             jamais sur les deux à la fois
+          # Le journal écrit sans clé un sujet dont la clé chiffrée dépasserait
+          # ce que l'index accepte (AuditEvent::LONGEST_INDEXABLE_KEY) : la
+          # recherche ne trouverait rien, et la page affirmerait une absence.
+          unindexable: >-
+            Le journal ne garde pas de clé de recherche pour un sujet aussi long :
+            ses événements, s'il y en a, ne peuvent pas être retrouvés ici
         demo/user_identity:
           attributes:
             birthdate:

@@ -195,6 +195,9 @@ en:
           both_identities: >-
             A search concerns either a natural person or a legal person,
             never both at once
+          unindexable: >-
+            The event log keeps no search key for a subject this long:
+            its events, if any, cannot be found here
         demo/user_identity:
           attributes:
             birthdate:

@@ -174,6 +174,49 @@ RSpec.describe 'Admin::Journal::Subjects' do
     expect(response.body).not_to include('la-sienne')
   end
 
+  # The journal wrote this line without a key, so a search would find nothing:
+  # saying that nothing concerns the subject would be false.
+  describe 'a subject whose key the journal does not index' do
+    let(:long_person) { person.merge(family_name: unindexable_name) }
+    let(:refusal) { I18n.t('activemodel.errors.models.subject_search.unindexable') }
+
+    it 'refuses to search a person of such a name, and says why' do
+      create(:audit_event, exchange_id: 'la-sienne', **AuditEvent.subject(build(:natural_person, **long_person)))
+
+      post admin_journal_subjects_path, params: long_person
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(CGI.escapeHTML(I18n.t('admin.journal.subjects.show.refused')))
+      expect(response.body).to include(CGI.escapeHTML(refusal))
+      expect(response.body).not_to include(I18n.t('admin.journal.subjects.show.empty.person'))
+      expect(response.body).not_to include('la-sienne')
+      expect(response.parsed_body.css('table')).to be_empty
+    end
+
+    it 'refuses to search an organisation of such an identifier' do
+      post admin_journal_subjects_path, params: { legal_person_identifier: unindexable_name }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(CGI.escapeHTML(refusal))
+      expect(response.body).not_to include(I18n.t('admin.journal.subjects.show.empty.organisation'))
+      expect(response.parsed_body.css('table')).to be_empty
+    end
+
+    it 'records no reading of the journal' do
+      expect { post admin_journal_subjects_path, params: long_person }.not_to change(JournalReading, :count)
+    end
+
+    it 'says it in English to whoever chose English' do
+      cookies[:locale] = 'en'
+
+      post admin_journal_subjects_path, params: long_person
+
+      expect(response.body).to include(
+        CGI.escapeHTML(I18n.t('activemodel.errors.models.subject_search.unindexable', locale: :en)),
+      )
+    end
+  end
+
   # The fourth page to render the shared events table, and the one a spec of the
   # listing would not cover: its own controller has to eager-load the exchange
   # for the mark to be asked at all.
