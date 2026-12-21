@@ -209,7 +209,7 @@ paths:
           description: |
             Inutile de corriger la requête : la panne vient d'un service en amont.
 
-            - `requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l'inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
+            - `requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l'inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, sert un jeu de clés de plus de 1 000 000 octets, met plus de 10 secondes à le servir, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
             - `common_services_refused` — un annuaire de la Commission n'a pas répondu, ou a refusé ;
             - `invalid_directory_entry` — un annuaire a répondu une entrée qu'OOTS-France ne peut pas lire ;
             - `provider_classification_required` — le Data Service Directory attend, pour désigner le fournisseur, des réponses que la demande ne contient pas ou qu'il n'accepte pas : la résolution renvoie ses questions, et `providerClassification` contient les réponses ;
@@ -425,7 +425,7 @@ paths:
           $ref: '#/components/responses/ServiceClosed'
         '502':
           description: |
-            - `requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l'inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
+            - `requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l'inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d'erreur, par une redirection qu'OOTS-France ne suit pas ou par un corps qui n'est pas du JSON, sert un jeu de clés de plus de 1 000 000 octets, met plus de 10 secondes à le servir, ou désigne un hôte interne qu'OOTS-France n'appelle pas ;
             - `gateway_refused` — la passerelle eDelivery n'a pas accepté la seconde requête.
           content:
             application/json:
@@ -596,7 +596,7 @@ components:
                   code:
                     const: unknown_requester
     RequesterKeysUnreachable:
-      description: '`requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l''inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d''erreur, par une redirection qu''OOTS-France ne suit pas ou par un corps qui n''est pas du JSON, ou désigne un hôte interne qu''OOTS-France n''appelle pas.'
+      description: '`requester_keys_unreachable` — OOTS-France ne parvient pas à lire le jeu de clés publiques que l''inscription déclare : son adresse est injoignable (hôte introuvable, connexion refusée, certificat TLS refusé, délai dépassé), répond par un statut d''erreur, par une redirection qu''OOTS-France ne suit pas ou par un corps qui n''est pas du JSON, sert un jeu de clés de plus de 1 000 000 octets, met plus de 10 secondes à le servir, ou désigne un hôte interne qu''OOTS-France n''appelle pas.'
       content:
         application/json:
           schema:
