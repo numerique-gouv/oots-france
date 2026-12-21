@@ -78,7 +78,7 @@ En cas de doute, **relis** — les lectures de la phase 1 de `plan-issue` — pu
 
 ### 4. Implémenter
 
-Dans ton worktree, sur ta branche, selon `CLAUDE.md` — commits, specs, `make lint-fix`, schéma jetable. Lance la suite unitaire localement avant de pousser, mais **ne monte pas la pile Domibus et ne joue pas `make e2e`** : le bout-en-bout tourne en CI (`e2e.yml`), et trois agents montant chacun mysql + domibus satureraient la VM. Le bout-en-bout n'est joué qu'en CI : lis-la avant de rendre ton verdict. Une exception, l'écran d'un ticket de la démarche de démonstration, que `adresse-ecran` § 1 monte entier et vérifie par une demande aboutie.
+Dans ton worktree, sur ta branche, selon `CLAUDE.md` — commits, specs, `make lint-fix`, schéma jetable. Lance la suite unitaire localement avant de pousser, mais **ne monte pas la pile Domibus et ne joue pas `make e2e`** : le bout-en-bout tourne en CI (`e2e.yml`), que tu lis avant ton verdict. Une exception, l'écran d'un ticket de la démarche de démonstration, que `adresse-ecran` § 1 monte entier et vérifie par une demande aboutie.
 
 **Le code mort que tu croises se supprime dans ta PR, sans passer par les reliquats** : une étape, une méthode, une clé, une constante qu'un `grep` montre sans lecteur, même antérieure à ta PR, part dans un commit `[NETTOYAGE]` à lui. Ton empreinte reste étroite : une suppression seule — renommer, déplacer, remanier restent des reliquats. L'étape morte d'`evidence_request_steps.rb` renvoyée en reliquat par **OOTS-395 — Joue la démarche de démonstration par la carte de demande** ([#512](https://github.com/numerique-gouv/oots-france/pull/512)) : « c'est évident » (l'utilisateur, 2026-12-14).
 
