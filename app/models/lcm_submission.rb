@@ -111,9 +111,10 @@ class LcmSubmission < ApplicationRecord
 
   # Where the wait for the answer stands: `nil` while it goes on, the state
   # the worker wrote once it settled the submission, `:unattributed` or
-  # `:unanswered` otherwise. A response naming no request ends the wait; one
-  # naming another request is reported only at the deadline, the answer awaited
-  # being able to follow it.
+  # `:unanswered` otherwise. A response naming no request ends the wait when
+  # the LCM access point sent it, and leaves it running otherwise; one naming
+  # another request is reported only at the deadline, the answer awaited being
+  # able to follow it.
   #
   # A submission still preparing at its deadline sent nothing: it is
   # `:unprepared`, never unanswered.

@@ -8,7 +8,8 @@ module DeclarationSubmitting
   # The submission is the one the `requestId` names. A response naming none —
   # a failure without one, which `R-LCM-ERR-003` allows under `LCM:ERR:0003`, or a body that cannot
   # be read — settles the one submission still pending when there is only one,
-  # and is otherwise kept unattributed.
+  # provided its sender is the `LCM_PARTY` of the deployment, the `CS-LCM-AP` of
+  # §3.6; from any other sender it is kept unattributed.
   class Settle < ApplicationInteractor
     SUCCESS_ACTION = 'SubmitObjectsResponse'.freeze
     FAILURE_ACTION = EbmsAction::EXCEPTION_RESPONSE
@@ -36,13 +37,19 @@ module DeclarationSubmitting
     end
 
     def keep(submission)
-      LcmResponse.create!(submission:, received_at: clock.now, action: message.action, content: message.lcm_content, **read)
+      LcmResponse.create!(submission:, received_at: clock.now, action: message.action, content: message.lcm_content,
+        from_lcm_party: from_lcm_party?, **read)
 
       if submission.nil?
-        Rails.logger.warn(LogLine.t('interactors.declaration_submitting.settle.unattributed', **log_context))
+        log_unattributed
       elsif submission.pending?
         submission.settle!(outcome)
       end
+    end
+
+    def log_unattributed
+      Rails.logger.warn(LogLine.t('interactors.declaration_submitting.settle.unattributed', **log_context,
+        sender: LogLine.one_line(message.sender_party_id)))
     end
 
     def read
@@ -55,8 +62,26 @@ module DeclarationSubmitting
       request_id = body&.request_id
       return LcmSubmission.lock.find_by(request_id:) if request_id
 
+      return unless from_lcm_party?
+
       pending = LcmSubmission.lock.pending.to_a
       pending.sole if pending.one?
+    end
+
+    def from_lcm_party?
+      return @from_lcm_party if defined?(@from_lcm_party)
+
+      @from_lcm_party = lcm_party.present? && message.sender_party_id == lcm_party
+    end
+
+    # A deployment that publishes nothing declares no `LCM_PARTY`: the response
+    # is still kept, as sent by another party, rather than lost to the error.
+    def lcm_party
+      Settings.lcm_party
+    rescue ConfigurationError => e
+      Rails.logger.warn(LogLine.t('interactors.declaration_submitting.settle.no_lcm_party', **log_context,
+        sender: LogLine.one_line(message.sender_party_id), error: e.message))
+      nil
     end
 
     def outcome

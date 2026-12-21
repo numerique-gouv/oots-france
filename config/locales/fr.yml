@@ -3386,7 +3386,8 @@ fr:
         unsent: "Soumission LCM %{request_id} sans confirmation de la passerelle : %{error}"
       settle:
         unreadable: "Réponse LCM %{id} (%{action}) illisible, gardée telle que reçue : %{error}"
-        unattributed: "Réponse LCM %{id} (%{action}) gardée sans soumission attribuable"
+        unattributed: "Réponse LCM %{id} (%{action}) gardée sans soumission attribuable, envoyée par %{sender}"
+        no_lcm_party: "Réponse LCM %{id} (%{action}) : expéditeur %{sender} non vérifié, faute de partie LCM déclarée (%{error})"
         lost: "Réponse LCM %{id} (%{action}) perdue, la base l'a refusée : %{error}. Corps reçu : %{content}"
     # Les échecs que `fail_with_error` nomme, et qu'`ApplicationInteractor`
     # énumère. La console les affiche en titre d'alerte ; le contrôleur JSON, lui,

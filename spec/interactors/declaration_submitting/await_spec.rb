@@ -22,13 +22,13 @@ RSpec.describe DeclarationSubmitting::Await do
   end
 
   it 'stops on a response received since the submission left that names no submission' do
-    stray = LcmResponse.create!(received_at: submission.sent_at + 30.seconds, status: LcmResponseParser::FAILURE)
+    stray = LcmResponse.create!(received_at: submission.sent_at + 30.seconds, status: LcmResponseParser::FAILURE, from_lcm_party: true)
 
     expect(awaited).to have_attributes(outcome: :unattributed, response: stray)
   end
 
   it 'ignores a response left unattributed before the submission left' do
-    LcmResponse.create!(received_at: submission.sent_at - 1.minute, status: LcmResponseParser::FAILURE)
+    LcmResponse.create!(received_at: submission.sent_at - 1.minute, status: LcmResponseParser::FAILURE, from_lcm_party: true)
     allow(clock).to receive(:now).and_return(submission.sent_at + 60.minutes)
 
     expect(awaited.outcome).to eq(:unanswered)

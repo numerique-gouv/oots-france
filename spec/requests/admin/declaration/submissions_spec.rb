@@ -123,13 +123,39 @@ RSpec.describe 'Admin::Declaration::Submissions' do
   end
 
   it 'goes back to the list at once on an answer naming no submission' do
-    LcmResponse.create!(received_at: Time.current, status: LcmResponseParser::FAILURE,
+    LcmResponse.create!(received_at: Time.current, status: LcmResponseParser::FAILURE, from_lcm_party: true,
       exceptions: [{ 'code' => 'LCM:ERR:0003', 'message' => 'Refus' }])
 
     get admin_declaration_submission_path(submission)
 
     expect(response).to redirect_to(admin_declaration_requirements_path(relue: 1))
     expect(landed_status.text).to include('sans pouvoir être attribuée', 'LCM:ERR:0003 : Refus', 'La liste des exigences montre')
+  end
+
+  # CA4 and CA5 of OOTS-471: an answer naming no submission that another
+  # access point sent is no answer of the Common Services.
+  context 'with an answer naming no submission from another access point' do
+    before do
+      LcmResponse.create!(received_at: Time.current, status: LcmResponseParser::FAILURE, from_lcm_party: false,
+        exceptions: [{ 'code' => 'LCM:ERR:0003', 'message' => 'Refus de AP_DE_01' }])
+    end
+
+    it 'keeps waiting' do
+      get admin_declaration_submission_path(submission)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.text).not_to include('sans pouvoir être attribuée')
+    end
+
+    it 'says once past the deadline that no answer came, without that one' do
+      submission.update!(opened_at: 61.minutes.ago, sent_at: 61.minutes.ago)
+
+      get admin_declaration_submission_path(submission)
+
+      status = landed_status.text
+      expect(status).to include('Aucune réponse des Common Services')
+      expect(status).not_to include('sans pouvoir être attribuée', 'Refus de AP_DE_01')
+    end
   end
 
   # CA17, CA18 and CA22 of OOTS-440: a procedure saved sends the administrator
@@ -161,7 +187,7 @@ RSpec.describe 'Admin::Declaration::Submissions' do
     end
 
     it 'goes back to the list of procedures at once on an answer naming no submission, and names it' do
-      LcmResponse.create!(received_at: Time.current, status: LcmResponseParser::FAILURE,
+      LcmResponse.create!(received_at: Time.current, status: LcmResponseParser::FAILURE, from_lcm_party: true,
         exceptions: [{ 'code' => 'LCM:ERR:0003', 'message' => 'Refus' }])
 
       get admin_declaration_submission_path(submission)
