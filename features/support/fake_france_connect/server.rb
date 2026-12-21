@@ -26,10 +26,16 @@ module FakeFranceConnect
     # `Runner` builds its calls from this same constant.
     COMMANDS = '/commands'.freeze
 
+    # Kept from one launch to the next: the application forces a reading of a
+    # key set for an unknown `kid` once a minute at most, and a fake relaunched
+    # at the same address with a fresh key would see its tokens refused meanwhile.
+    SIGNING_KEY_FILE = File.expand_path('../../../tmp/fake_france_connect_signing_key.pem', __dir__)
+
     def initialize(issuer:, procedure_url:)
       @configuration = Configuration.new(
         issuer: issuer, clients: Clients.all(procedure_url), store: Store.new,
-        tokens: Tokens.new(procedure_key_set_url: "#{procedure_url}/demo/franceconnect/cles_publiques"),
+        tokens: Tokens.new(procedure_key_set_url: "#{procedure_url}/demo/franceconnect/cles_publiques",
+          signing_key: Tokens.signing_key_kept_in(SIGNING_KEY_FILE)),
       )
       @authentication = Authentication.new(configuration)
       @delivery = Delivery.new(configuration)

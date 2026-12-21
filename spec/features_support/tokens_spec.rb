@@ -1,3 +1,5 @@
+require 'fileutils'
+require 'tmpdir'
 require 'webmock/rspec'
 require File.expand_path('../../features/support/fake_france_connect/identities', __dir__)
 require File.expand_path('../../features/support/fake_france_connect/tokens', __dir__)
@@ -118,6 +120,39 @@ RSpec.describe FakeFranceConnect::Tokens do
       tokens.restore
 
       expect(tokens.kids).to eq(before_restore)
+    end
+  end
+
+  describe '.signing_key_kept_in' do
+    let(:directory) { Dir.mktmpdir }
+    let(:file) { File.join(directory, 'cle.pem') }
+
+    after { FileUtils.remove_entry(directory) }
+
+    def launched
+      described_class.new(procedure_key_set_url: 'http://exemple.invalid/cles',
+        signing_key: described_class.signing_key_kept_in(file))
+    end
+
+    it 'écrit une clé P-256 quand le fichier n\'existe pas' do
+      described_class.signing_key_kept_in(file)
+
+      expect(OpenSSL::PKey::EC.new(File.read(file)).group.curve_name).to eq('prime256v1')
+    end
+
+    it 'publie la même clé, et elle seule, d\'un lancement à l\'autre' do
+      first = launched.kids
+
+      expect(launched.kids).to eq(first)
+      expect(first.size).to eq(1)
+    end
+
+    it 'garde la clé du lancement, pas celle d\'une rotation' do
+      first = launched
+      before_rotation = first.kids
+      first.rotate
+
+      expect(launched.kids).to eq(before_rotation)
     end
   end
 end
