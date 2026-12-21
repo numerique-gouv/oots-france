@@ -25,7 +25,7 @@ WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a mes
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "mesurer-les-jetons"))
-from prevision import CIBLE_PCT, PLAFOND_PCT  # noqa: E402  the target at the reset and the launch ceiling, owned by prevision.py
+from prevision import CIBLE_PCT, FIN_DE_FENETRE_S, PLAFOND_PCT  # noqa: E402  owned by prevision.py
 PAYLOAD = pathlib.Path(os.environ.get("STATUSLINE_PAYLOAD", pathlib.Path.home() / ".claude/.statusline-derniere-entree.json"))
 
 
@@ -220,11 +220,13 @@ def main():
         print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
 
     if window and not fresh and state.get("actif") and state.get("cron") and missed < MISSED_LIMIT \
-            and window["used_percentage"] >= PLAFOND_PCT:
-        # Nothing can be launched before the reset: the recurring wake-ups would all hold back. Sleep until the reset,
-        # or until the next review must be prepared, if it comes first.
+            and window["used_percentage"] >= PLAFOND_PCT and n == 0:
+        # Nothing can be launched before the last half-hour, where prevision.py lifts the ceiling, nor in it once it
+        # holds back: the recurring wake-ups would all hold back. Sleep until then, or until the next review must be
+        # prepared, if it comes first.
         nxt = upcoming if due != upcoming and prepared < upcoming else next(slots(upcoming, upcoming + 86400))
-        wake = int(min(math.ceil((window["resets_at"] + 60) / 60) * 60, nxt - 30 * 60))
+        until = window["resets_at"] - FIN_DE_FENETRE_S if window["resets_at"] - now > FIN_DE_FENETRE_S + 60 else window["resets_at"]
+        wake = int(min(math.ceil((until + 60) / 60) * 60, nxt - 30 * 60))
         w = dt.datetime.fromtimestamp(wake)
         print(f"réveil   utile à {hhmm(wake)} : CronDelete du récurrent {state['cron']}, CronCreate unique « {w.minute} {w.hour} {w.day} {w.month} * », "
               f"puis `reveil.py --reveil-unique {wake}` (regisseur § 2)")
@@ -238,7 +240,8 @@ def main():
     elif n > 0:
         print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3)")
     else:
-        print(f"décision retenir : un agent de plus finirait la fenêtre au-delà de {CIBLE_PCT} %")
+        why = re.sub(r"^lancer\s+aucun\s*[;:]\s*", "", launch) if launch else f"un agent de plus finirait la fenêtre au-delà de {CIBLE_PCT} %"
+        print(f"décision retenir : {why}")
 
 
 if __name__ == "__main__":
