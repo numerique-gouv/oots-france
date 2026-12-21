@@ -14,6 +14,7 @@ import glob
 import json
 import math
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -24,6 +25,11 @@ DEMI_VIE_S = 30 * 60
 # Un agent dont l'arbre n'a rien écrit depuis dix minutes est tenu pour arrêté : 99,5 % des silences entre deux tours
 # d'un même arbre durent moins de 3,1 min (2026-11-16 au 2026-12-17) ; ce qui dépasse est surtout une attente de CI.
 VIVANT_S = 10 * 60
+# Le harnais avertit le lanceur d'un agent dès qu'il s'arrête sans tâche de fond à attendre, et le note dans son transcript
+# (`queue-operation`, `<task-notification>`). Un `end_turn` seul ne le dit pas : un agent qui attend ses sous-agents ou
+# sa CI rend aussi la main. Le 2026-12-21 de 11:24 à 11:34, trois agents finis portaient le rythme dans les dix minutes
+# de VIVANT_S, et le régisseur a retenu tout lancement (« 188 % à la remise ») alors qu'aucun agent ne tournait.
+FIN = re.compile(r"<task-id>([0-9a-z]+)</task-id>")
 # Le coût d'un agent se mesure sur la part de la demi-heure qu'il a vécue, et pas avant cinq minutes : divisée par trente
 # minutes, la dépense d'un agent né vingt secondes plus tôt a fait dire « lancer 7 » à 89 % le 2026-12-17.
 MESURABLE_S = 5 * 60
@@ -69,19 +75,20 @@ def racine(fichier, metas):
 
 
 def tours(depuis, jusqua, rejeu):
-    """Les réponses de la fenêtre, et la dernière activité de chaque arbre : son dernier tour, ou en direct l'écriture la
-    plus récente de ses transcripts, qui bouge aussi quand un outil rend."""
+    """Les réponses de la fenêtre ; la dernière activité de chaque arbre : son dernier tour, ou en direct l'écriture la
+    plus récente de ses transcripts, qui bouge aussi quand un outil rend ; et les agents qui ont rendu leur rapport."""
     metas = {}
     for m in glob.glob(f"{PROJETS}/*/*/subagents/*.meta.json"):
         try:
             metas[os.path.basename(m)[:-10]] = json.load(open(m))
         except (OSError, ValueError):
             pass
-    vus, activite = {}, {}
+    vus, activite, avertis, dernier = {}, {}, {}, {}
     for f in glob.glob(f"{PROJETS}/**/*.jsonl", recursive=True):
         if os.path.getmtime(f) < depuis:
             continue
         role = racine(f, metas)
+        agent = os.path.basename(f)[:-6]
         if not rejeu:
             activite[role[0]] = max(activite.get(role[0], 0), os.path.getmtime(f))
         for ligne in open(f, errors="ignore"):
@@ -89,6 +96,13 @@ def tours(depuis, jusqua, rejeu):
                 o = json.loads(ligne)  # une ligne tronquée, en cours d'écriture, se saute
             except ValueError:
                 continue
+            if "timestamp" in o and instant(o["timestamp"]) <= jusqua:
+                t = instant(o["timestamp"])
+                dernier[agent] = max(dernier.get(agent, 0), t)
+                contenu = o.get("content")
+                if o.get("type") == "queue-operation" and isinstance(contenu, str) and contenu.startswith("<task-notification>"):
+                    for tache in FIN.findall(contenu):
+                        avertis["agent-" + tache] = max(avertis.get("agent-" + tache, 0), t)
             u = (o.get("message") or {}).get("usage") if o.get("type") == "assistant" else None
             if not u or "timestamp" not in o:
                 continue
@@ -97,7 +111,9 @@ def tours(depuis, jusqua, rejeu):
                 # Une réponse occupe une ligne par bloc, chacune portant le même usage : on groupe par message.id.
                 vus[o["message"]["id"]] = (t, u.get("input_tokens", 0) + u.get("output_tokens", 0) + u.get("cache_creation_input_tokens", 0), role)
                 activite[role[0]] = max(activite.get(role[0], 0), t)
-    return vus.values(), activite
+    # Fini : averti après sa dernière ligne. Repris par SendMessage, il écrit de nouveau et redevient vivant.
+    finis = {a for a, t in avertis.items() if t >= dernier.get(a, math.inf)}
+    return vus.values(), activite, finis
 
 
 def rythme_pondere(points, ouverture, maintenant):
@@ -143,7 +159,7 @@ def main():
     ecoule, reste_s = maintenant - ouverture, remise - maintenant
     print(f"fenêtre  {pct:.0f} % dépensés à {heure(maintenant)}, ouverte à {heure(ouverture)}, remise à {heure(remise)} (dans {duree(reste_s)})")
 
-    liste, activite = tours(ouverture, maintenant, bool(a.a))
+    liste, activite, finis = tours(ouverture, maintenant, bool(a.a))
     liste = list(liste)
     depuis_ouverture = sum(n for _, n, _ in liste) / 1e6
     recents = [(t, n, r) for t, n, r in liste if t >= maintenant - RECENT_S]
@@ -161,8 +177,11 @@ def main():
     moyenne = pct / (ecoule / 60) if ecoule > 0 else 0.0
     # Seuls la session principale et les agents vivants se prolongent : la dépense d'un agent arrêté a compté dans le
     # pourcentage, elle ne compte plus dans le rythme. Rejoué sur le même banc, l'erreur moyenne passe de 14,8 à 13,6 points.
+    # Un agent fini sort dès sa fin ; VIVANT_S ne sert plus qu'à l'agent pendu, qui n'a jamais rendu.
     def vivant(role):
-        return role[1] == "session" or activite.get(role[0], 0) >= maintenant - VIVANT_S
+        if role[1] == "session":
+            return True
+        return role[0] not in finis and activite.get(role[0], 0) >= maintenant - VIVANT_S
     pondere_mh = rythme_pondere([(t, n) for t, n, r in liste if vivant(r)], ouverture, maintenant) / 1e6 * 3600
     rythme = pondere_mh / taille * 100 / 60
     print(f"rythme   {moyenne:.2f} %/min depuis l'ouverture, {rythme:.2f} %/min pondéré sur une demi-vie de 30 min ({pondere_mh:.1f} M/h)")
@@ -170,7 +189,7 @@ def main():
     vivants = {r for _, _, r in liste if r[1] != "session" and vivant(r)}
     if morts:
         arretes_m = sum(n for _, n, r in liste if r in morts) / 1e6
-        print(f"agents   {len(vivants)} vivant(s) ; {len(morts)} arrêté(s) depuis plus de {VIVANT_S // 60} min, dont les {arretes_m:.2f} M ne se prolongent pas")
+        print(f"agents   {len(vivants)} vivant(s) ; {len(morts)} fini(s), ou muet(s) depuis plus de {VIVANT_S // 60} min, dont les {arretes_m:.2f} M ne se prolongent pas")
 
     a_sec = maintenant + (100 - pct) / rythme * 60 if rythme > 0 else remise
     if rythme <= 0:
