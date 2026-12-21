@@ -23,6 +23,7 @@ class SubjectSearch
 
   validate :reject_unreadable_date_of_birth
   validate :reject_both_identities
+  validate :reject_unindexable_key
 
   def person = attributes.symbolize_keys.slice(*AuditEvent::SUBJECT_FIELDS)
 
@@ -103,5 +104,15 @@ class SubjectSearch
     return unless organisation? && person.values.any?(&:present?)
 
     errors.add(:base, :both_identities)
+  end
+
+  # A subject whose encrypted key outgrows the index is written without a key
+  # (`AuditEvent.subject`): searching it would answer that nothing concerns it,
+  # while the journal may hold its lines. Asked last, of a whole identity the
+  # other checks have let through.
+  def reject_unindexable_key
+    return if errors.any? || !complete? || AuditEvent.indexable_key?(key)
+
+    errors.add(:base, :unindexable)
   end
 end

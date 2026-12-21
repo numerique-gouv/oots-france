@@ -107,6 +107,23 @@ RSpec.describe AuditEvent do
     end
   end
 
+  # Asked by the search as much as by the writing, which must measure alike.
+  describe '.indexable_key?' do
+    it 'accepts the key of an ordinary name' do
+      expect(described_class.indexable_key?('dupont|sophie|1965-11-25')).to be(true)
+    end
+
+    it 'refuses a key whose encrypted form outgrows the index' do
+      expect(described_class.indexable_key?(described_class.subject_key(
+        family_name: unindexable_name, given_name: 'Sophie', date_of_birth: '1965-11-25',
+      ))).to be(false)
+    end
+
+    it 'refuses no key at all' do
+      expect(described_class.indexable_key?(nil)).to be(false)
+    end
+  end
+
   describe '.subject' do
     # The level of assurance is written with the rest and stays out of the key:
     # chapter 4.8 has the whole `NaturalPerson` slot logged, and one person

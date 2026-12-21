@@ -153,20 +153,24 @@ class AuditEvent < ApplicationRecord
 
     described = person.attributes.compact
 
-    { evidence_subject: described.to_json, evidence_subject_key: indexable(canonical_key(described)) }
+    key = canonical_key(described)
+
+    { evidence_subject: described.to_json, evidence_subject_key: (key if indexable_key?(key)) }
   end
 
   # Article 17(1) logs every request, and the EDM bounds no name: a key too long
   # to index would cost the whole line, where dropping it costs only the search
   # by subject. Measured encrypted and not on the key itself, whose length says
   # nothing of what Rails compresses it to.
-  def self.indexable(key)
-    return if key.nil?
+  #
+  # Also asked by `SubjectSearch`, which must measure the key it composes
+  # exactly as the writing did: a key refused here is stored as no key, so
+  # searching it would wrongly report that nothing concerns the subject.
+  def self.indexable_key?(key)
+    return false if key.nil?
 
-    key if type_for_attribute(:evidence_subject_key).serialize(key).bytesize <= LONGEST_INDEXABLE_KEY
+    type_for_attribute(:evidence_subject_key).serialize(key).bytesize <= LONGEST_INDEXABLE_KEY
   end
-
-  private_class_method :indexable
 
   # One of the two forms, or none. `legal_name` is what tells them apart, and no
   # natural person carries one: a subject read off a response carries an eIDAS

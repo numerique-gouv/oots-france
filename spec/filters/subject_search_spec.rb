@@ -36,6 +36,47 @@ RSpec.describe SubjectSearch do
     it 'refuses a single field of a person left beside an identifier' do
       expect(described_class.new(family_name: 'Königreich', **organisation)).not_to be_searched
     end
+
+    it 'searches a person of an ordinary name' do
+      expect(described_class.new(**person)).to be_searched
+    end
+  end
+
+  # The journal writes no key for such a subject, so a search would find
+  # nothing and the page would claim that nothing concerns it.
+  describe 'a subject whose key the journal does not index' do
+    it 'refuses a person of such a name' do
+      search = described_class.new(**person, family_name: unindexable_name)
+
+      expect(search).not_to be_searched
+      expect(search.errors).to be_of_kind(:base, :unindexable)
+    end
+
+    it 'refuses an organisation of such an identifier' do
+      search = described_class.new(legal_person_identifier: unindexable_name)
+
+      expect(search).not_to be_searched
+      expect(search.errors).to be_of_kind(:base, :unindexable)
+    end
+
+    # Measured as the journal measures it, encrypted: a long name that
+    # compresses well keeps its key, and must stay searchable.
+    it 'searches a long name the journal did write a key for' do
+      family_name = 'a' * LongNames::UNINDEXABLE_LENGTH
+      create(:audit_event, exchange_id: 'la-sienne', **AuditEvent.subject(build(:natural_person, **person, family_name:)))
+      search = described_class.new(**person, family_name:)
+
+      expect(search).to be_searched
+      expect(search.apply(AuditEvent.all).pluck(:exchange_id)).to eq(['la-sienne'])
+    end
+
+    it 'says only what is wrong with a date it cannot read' do
+      search = described_class.new(**person, family_name: unindexable_name, date_of_birth: '01/01/1990')
+
+      search.validate
+
+      expect(search.errors).not_to be_of_kind(:base, :unindexable)
+    end
   end
 
   # Composed exactly as the writing composed it, or the deterministic column
