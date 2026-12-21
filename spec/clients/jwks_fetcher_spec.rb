@@ -61,6 +61,120 @@ RSpec.describe JwksFetcher do
     expect(Rails.cache.exist?("jwks/#{url}")).to be(false)
   end
 
+  # OOTS-466: whatever the address, the reading is bounded in size and in
+  # duration, and an abandoned reading holds nothing.
+  describe 'a reading abandoned' do
+    let(:too_large) { 'a' * (described_class::MAX_KEY_SET_SIZE + 1) }
+
+    # A fetcher whose clock reads these instants in turn.
+    def timed(*instants) = described_class.new.tap { allow(it).to receive(:monotonic).and_return(*instants) }
+
+    def hold_to_public_host
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return(['93.184.215.14'])
+    end
+
+    [false, true].each do |public_hosts_only|
+      context(public_hosts_only ? 'held to a public host' : 'at an address the environment declares') do
+        before { hold_to_public_host if public_hosts_only }
+
+        # CA1, CA3.
+        it 'abandons a key set larger than the ceiling, and says so' do
+          stub_request(:get, url).to_return(status: 200, body: too_large)
+
+          expect { fetcher.call(url, public_hosts_only:) }
+            .to raise_error(AbandonedReadingError, 'le jeu de clés dépasse 1000000 octets, la lecture est interrompue')
+        end
+
+        # CA2, CA3.
+        it 'abandons a reading that lasts more than the timeout, and says so' do
+          publish(url, old_key)
+
+          expect { timed(0.0, 5.0, 11.0).call(url, public_hosts_only:) }
+            .to raise_error(AbandonedReadingError, 'la lecture du jeu de clés dépasse 10 s, elle est interrompue')
+        end
+      end
+    end
+
+    it 'reads a key set received within the timeout' do
+      publish(url, old_key)
+
+      expect(kids(timed(0.0, 1.0, 9.0).call(url))).to eq([old_key.kid])
+    end
+
+    it 'tries no further address once the timeout is past' do
+      allow(PublicHost).to receive(:addresses).with('fournisseur.example').and_return(['93.184.215.14', '8.8.8.8'])
+      stub_request(:get, url).to_raise(Errno::ECONNREFUSED).then
+        .to_return(status: 200, body: { keys: [old_key.export] }.to_json)
+
+      expect { timed(0.0, 1.0, 11.0).call(url, public_hosts_only: true) }.to raise_error(AbandonedReadingError)
+      expect(a_request(:get, url)).to have_been_made.once
+    end
+
+    it 'reads a key set of exactly the ceiling' do
+      set = { keys: [old_key.export] }.to_json
+      stub_request(:get, url).to_return(status: 200, body: set.sub(/\}\z/, "#{' ' * (described_class::MAX_KEY_SET_SIZE - set.bytesize)}}"))
+
+      expect(kids(fetcher.call(url))).to eq([old_key.kid])
+    end
+
+    it 'refuses an error status on its status, whatever the size of its body' do
+      stub_request(:get, url).to_return(status: 503, body: too_large)
+
+      expect { fetcher.call(url) }.to raise_error(Faraday::ServerError)
+    end
+
+    # CA4.
+    it 'holds nothing, the next reading calling the address again' do
+      stub_request(:get, url).to_return({ status: 200, body: too_large },
+        { status: 200, body: { keys: [old_key.export] }.to_json })
+
+      expect { fetcher.call(url) }.to raise_error(AbandonedReadingError)
+      expect(kids(fetcher.call(url))).to eq([old_key.kid])
+      expect(a_request(:get, url)).to have_been_made.twice
+    end
+  end
+
+  # The body arriving in several chunks, as a server sending it drop by drop
+  # does: the size counted is the whole received, the duration the whole reading.
+  describe 'a reading received in chunks' do
+    let(:chunks) { Array.new(3) { 'a' * 400_000 } }
+
+    before { WebMock.allow_net_connect! }
+
+    after { WebMock.disable_net_connect! }
+
+    def chunked_server
+      WEBrick::HTTPServer.new(BindAddress: '127.0.0.1', Port: 0, Logger: WEBrick::Log.new(File::NULL), AccessLog: [])
+        .tap do |server|
+          server.mount_proc('/jwks') do |_, response|
+            response.chunked = true
+            response.body = proc { |out| chunks.each { out.write(it) } }
+          end
+        end
+    end
+
+    def serving
+      server = chunked_server
+      thread = Thread.new { server.start }
+      yield "http://127.0.0.1:#{server.config[:Port]}/jwks"
+    ensure
+      server&.shutdown
+      thread&.join
+    end
+
+    it 'abandons a body whose chunks together exceed the ceiling' do
+      serving { |address| expect { fetcher.call(address) }.to raise_error(AbandonedReadingError, /dépasse 1000000 octets/) }
+    end
+
+    it 'abandons a body whose chunks each come in time but together too late' do
+      chunks.replace(Array.new(3) { 'a' })
+      timed_fetcher = described_class.new
+      allow(timed_fetcher).to receive(:monotonic).and_return(0.0, 0.0, 4.0, 8.0, 12.0)
+
+      serving { |address| expect { timed_fetcher.call(address) }.to raise_error(AbandonedReadingError, /dépasse 10 s/) }
+    end
+  end
+
   describe 'a forced reading' do
     before do
       publish(url, old_key)

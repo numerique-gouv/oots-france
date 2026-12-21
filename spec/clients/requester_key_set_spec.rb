@@ -36,6 +36,7 @@ RSpec.describe RequesterKeySet do
     it 'keeps what a redirection or an internal host already says without the address' do
       expect(refusal_for(RedirectionError.new('redirigée', { status: 302 })).message).to eq('redirigée')
       expect(refusal_for(InternalHostError.new('interne')).message).to eq('interne')
+      expect(refusal_for(AbandonedReadingError.new('abandonnée')).message).to eq('abandonnée')
     end
   end
 end

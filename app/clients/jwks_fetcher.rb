@@ -22,10 +22,22 @@
 # deployment runs over TLS: its host is then called only if public, and at the
 # address verified (`PublicHost`). The addresses the environment declares are not
 # checked.
+#
+# Any named agent of a provider can change the address of its keys, so whatever
+# the address, the reading is abandoned past `MAX_KEY_SET_SIZE`, or at the first
+# check once `TIMEOUT` has elapsed since it began, all addresses of the host
+# together: the deadline is checked before each address and at each chunk,
+# since the adapter's timeout bounds a silent wait, not a body sent drop by
+# drop. The body of an answer that is not a success is not kept: `raise_error`
+# and `RefuseRedirection` refuse it on its status alone.
 class JwksFetcher
   CACHE_DURATION = 5.minutes
   FORCED_REFRESH_INTERVAL = 1.minute
   TIMEOUT = 10
+
+  # No specification sizes a key set: a few kilobytes are usual, and this
+  # admits dozens of keys with their certificate chains.
+  MAX_KEY_SET_SIZE = 1_000_000
 
   # How long an expired set is still served while one request reads it again,
   # above the twenty seconds a reading can last: the requests arriving at the
@@ -63,10 +75,34 @@ class JwksFetcher
   # Parsed before anything is cached, so that a body that is not JSON raises
   # rather than being served for five minutes.
   def read(url, public_hosts_only)
-    response = PublicHost.new.connect(url, refusal: 'clients.jwks_fetcher.internal_host', timeout: TIMEOUT,
-      verify: public_hosts_only, middleware: MIDDLEWARE) { |connection| connection.get(url) }
-    JSON.parse(response.body)
+    deadline = monotonic + TIMEOUT
+    body = PublicHost.new.connect(url, refusal: 'clients.jwks_fetcher.internal_host', timeout: TIMEOUT,
+      verify: public_hosts_only, middleware: MIDDLEWARE) do |connection|
+      ensure_within(deadline)
+      received = +''
+      connection.get(url) { |request| request.options.on_data = receiver(received, deadline) }
+      received
+    end
+    JSON.parse(body)
   end
+
+  def receiver(received, deadline)
+    proc do |chunk, size, env|
+      ensure_within(deadline)
+      next unless env.status.between?(200, 299)
+
+      abandon!(:too_large, limit: MAX_KEY_SET_SIZE) if size > MAX_KEY_SET_SIZE
+      received << chunk
+    end
+  end
+
+  def ensure_within(deadline)
+    abandon!(:too_long, limit: TIMEOUT) if monotonic > deadline
+  end
+
+  def abandon!(reason, **) = raise(AbandonedReadingError, I18n.t("clients.jwks_fetcher.#{reason}", **))
+
+  def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
   # Read before written, rather than `unless_exist`: the production FileStore
   # tests only that the file exists, so an expired marker would refuse every

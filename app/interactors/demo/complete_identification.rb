@@ -7,9 +7,11 @@ module Demo
   # than dropping what fails: a portal answers for the identity its request
   # carries (chapter 2.2 §2), and half an attested identity is not one.
   class CompleteIdentification < ApplicationInteractor
-    # FranceConnect+ not reached, or failing on its side — a 5xx even when
-    # `FranceConnectClient` relays its motivation as a `FranceConnectError`.
-    UNREACHABLE = [Faraday::ConnectionFailed, Faraday::SSLError, Faraday::TimeoutError, Faraday::ServerError].freeze
+    # FranceConnect+ not reached, failing on its side — a 5xx, even when
+    # `FranceConnectClient` relays its motivation as a `FranceConnectError` —,
+    # or serving a key set whose reading was abandoned.
+    UNREACHABLE = [Faraday::ConnectionFailed, Faraday::SSLError, Faraday::TimeoutError, Faraday::ServerError,
+                   AbandonedReadingError].freeze
 
     def call
       refuse_announced_refusal

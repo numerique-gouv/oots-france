@@ -1153,6 +1153,30 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
         expect(response).to have_http_status(:accepted)
       end
 
+      # OOTS-466 CA5: the bound exceeded is said, the path of the address is not.
+      it 'answers 502 under its own code on a key set larger than the ceiling' do
+        stub_request(:get, keys).to_return(status: 200, body: 'a' * (JwksFetcher::MAX_KEY_SET_SIZE + 1))
+
+        demand(parameters, token: requester_token)
+
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
+          'error' => 'le jeu de clés dépasse 1000000 octets, la lecture est interrompue')
+      end
+
+      it 'answers 502 under its own code on a reading that lasts more than the timeout' do
+        stub_request(:get, keys).to_return(status: 200, body: key_set)
+        allow(JwksFetcher).to receive(:new).and_wrap_original do |original|
+          original.call.tap { |fetcher| allow(fetcher).to receive(:monotonic).and_return(0.0, 5.0, 11.0) }
+        end
+
+        demand(parameters, token: requester_token)
+
+        expect(response).to have_http_status(:bad_gateway)
+        expect(response.parsed_body).to include('code' => 'requester_keys_unreachable',
+          'error' => 'la lecture du jeu de clés dépasse 10 s, elle est interrompue')
+      end
+
       # CA15: the token's own JSON is still the token's fault.
       it 'refuses a token whose payload is not JSON as invalid_token' do
         stub_request(:get, keys).to_return(status: 200, body: key_set)
