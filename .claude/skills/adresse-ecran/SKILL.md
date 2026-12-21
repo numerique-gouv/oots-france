@@ -1,11 +1,11 @@
 ---
 name: adresse-ecran
-description: Monte la pile web d'un worktree sur l'état final et rend l'adresse de chaque page où le travail se constate — port lu dans .env, route complète, seeds, réponse vérifiée par curl, trois mots sur ce qu'on y voit. À invoquer dès qu'une branche touche à ce qui se regarde dans un navigateur ; ship-plan et l'ouvrier l'appellent.
+description: Monte la pile web d'un worktree sur l'état final et rend l'adresse de chaque page où le travail se constate — port lu dans .env, route complète, seeds, réponse vérifiée par curl, trois mots sur ce qu'on y voit, captures en 1280 et 375 px relues avant de rendre. À invoquer dès qu'une branche touche à ce qui se regarde dans un navigateur ; ship-plan et l'ouvrier l'appellent.
 ---
 
 # adresse-ecran
 
-Tout ce qui se livre et qui se regarde a une adresse, et l'utilisateur n'a aucun moyen de la reconstituer : `scripts/worktree.sh` décale les ports du worktree, donc ce n'est pas 3000, et rien ne dit lequel c'est sans lire son `.env`. Une revue lit du code ; elle ne dit pas si l'écran est utilisable, et c'est la seule chose que l'utilisateur puisse juger et pas nous. **Rends l'adresse, jamais une image à la place** : une image ne montre que ce que **tu** as vu, sous l'angle que tu as choisi ; l'adresse laisse cliquer, filtrer, redimensionner et changer les mots — ce qui est exactement ce qu'on demande à qui reprend l'écran.
+Tout ce qui se livre et qui se regarde a une adresse, et l'utilisateur n'a aucun moyen de la reconstituer : `scripts/worktree.sh` décale les ports du worktree, donc ce n'est pas 3000, et rien ne dit lequel c'est sans lire son `.env`. Une revue lit du code ; elle ne dit pas si l'écran est utilisable, et c'est la seule chose que l'utilisateur puisse juger et pas nous. **Rends l'adresse, jamais une image à la place** : une image ne montre que ce que **tu** as vu, sous l'angle que tu as choisi ; l'adresse laisse cliquer, filtrer, redimensionner et changer les mots — ce qui est exactement ce qu'on demande à qui reprend l'écran. Tes captures (§ 5) servent à ce que tu regardes avant lui.
 
 ## 1. Monter la pile sur l'état final, et la laisser tourner
 
@@ -52,6 +52,18 @@ curl -so /dev/null -w '%{http_code}\n' <url>
 
 Un 404 sur une fiche dont l'`id` n'existe pas se voit là, pas chez l'utilisateur, à qui une adresse morte coûte le temps de comprendre que la panne n'est pas de son côté. Celle que tu ne peux pas faire répondre, dis pourquoi et donne la commande qui la ramène, plutôt que de la passer sous silence.
 
+## 5. Capturer chaque page et la relire toi-même
+
+**Avant de rendre l'écran, regarde-le** : chaque URL du § 3, en 1280 et en 375 px de large, puis lis chaque image et corrige ce qui est décalé, coupé ou déborde. Une revue de code ne le voit pas, l'utilisateur si : le 2026-12-04, une erreur de formulaire décalait toute la ligne de l'écran d'OOTS-378 (« prend des screenshots de tes améliorations d'UI et check si tout reste aligné »).
+
+```sh
+rm -rf tmp/captures
+docker compose exec -T web bundle exec ruby - tmp/captures <url>… < <principal>/.claude/skills/adresse-ecran/capturer.rb
+mkdir -p <principal>/.claude/captures/OOTS-<n> && mv tmp/captures/*.png <principal>/.claude/captures/OOTS-<n>/
+```
+
+Le script tourne dans `web`, qui a Chromium et Ferrum, passe par le bouton de connexion de développement quand une page y mène, et imprime l'adresse où chaque capture a fini : une capture de la page de connexion est un échec. Un état que l'URL seule n'atteint pas (une erreur de formulaire, un message après envoi) se met en place par les seeds ou par un paramètre, comme au § 3. Une fois par état final : un écran validé que la revue n'a pas changé garde ses captures.
+
 ## Ce que tu rends
 
-La liste des URL, une par ligne, chacune avec ses trois mots et vérifiée joignable ; le compte du seed ; sur quoi la pile est branchée. L'appelant la met aux trois endroits où elle doit figurer : le message qui annonce l'écran, le corps de la PR, et la ligne `Écran` de son verdict.
+La liste des URL, une par ligne, chacune avec ses trois mots et vérifiée joignable ; le dossier des captures relues ; le compte du seed ; sur quoi la pile est branchée. L'appelant la met aux trois endroits où elle doit figurer : le message qui annonce l'écran, le corps de la PR, et la ligne `Écran` de son verdict.

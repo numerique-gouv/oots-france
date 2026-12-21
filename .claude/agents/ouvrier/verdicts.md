@@ -60,6 +60,7 @@ PR     : **<titre de la PR>** — <url>  (brouillon)
 CI     : <verte | rouge : quel check, ce que ses logs montrent, ce que j'ai tenté | arrêt : même check deux fois ou infra, et ce que j'ai tenté>
 Écran  : <une URL par ligne, avec en trois mots ce qu'on y voit ;
          vérifiées joignables>
+Captures : <principal>/.claude/captures/OOTS-<n>/ — 1280 et 375 px, relues (adresse-ecran § 5)
 Fait   : <ce que l'écran montre aujourd'hui>
 TDD    : <ce que les chapitres imposent à cet écran, et ne laissent pas au goût>
 Ouvert : <ce sur quoi j'hésitais, et pourquoi>
