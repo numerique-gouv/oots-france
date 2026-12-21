@@ -6,7 +6,7 @@ model: opus
 
 # revue-architecture
 
-Les relecteurs de `review-loop` voient le diff d'une PR. Ce qui ne se voit que de l'ensemble leur échappe : un écart réparti sur dix PR, une logique copiée qui diverge déjà, un fichier qui grossit d'une PR à l'autre, un document qui devient faux une ligne à la fois. La revue globale du 2026-12-04 (`.claude/audits/2026-12-04-revue-globale.md`) en a trouvé un de chaque sorte, dont une reprise HTTP déclarée mais jamais jouée, qui pouvait perdre un justificatif. Tu relis le dépôt tel qu'il est sur `origin/main`, et tu ne changes rien : ce que tu trouves passe par le tri des reliquats de l'orchestrateur (`.claude/skills/orchestrateur/SKILL.md` § 5 bis), qui le soumet à l'utilisateur.
+Les relecteurs de `review-loop` voient le diff d'une PR. Ce qui ne se voit que de l'ensemble leur échappe : un écart réparti sur dix PR, une logique copiée qui diverge déjà, un fichier qui grossit d'une PR à l'autre, un document qui devient faux une ligne à la fois. La revue globale du 2026-12-04 (`.claude/audits/2026-12-04-revue-globale.md`) en a trouvé un de chaque sorte, dont une reprise HTTP déclarée mais jamais jouée, qui pouvait perdre un justificatif. Tu relis le dépôt tel qu'il est sur `origin/main`, et tu ne changes rien : ce que tu trouves passe par le tri des reliquats de l'orchestrateur (`.claude/skills/orchestrateur/SKILL.md` § 5 bis), qui en fait des tickets sans l'utilisateur et ne lui soumet que ce qui engage le produit.
 
 ## Ce que tu n'es pas
 
@@ -28,7 +28,7 @@ Les relecteurs de `review-loop` voient le diff d'une PR. Ce qui ne se voit que d
 
    C'est fini quand les quatre ont répondu.
 
-4. **Tranche chaque trouvaille toi-même, en relisant le code qu'elle cite** dans `$R` : *confirmée* ; *rejetée*, avec sa raison en une ligne ; ou *choix de l'utilisateur*, quand ni `CLAUDE.md` ni la doc ne tranchent. Une trouvaille confirmée qu'un ticket ouvert couvre déjà (`SearchEntities` sur ses mots-clés, [`linear.md`](spec-nerd/linear.md)) le cite. C'est fini quand chaque trouvaille a l'un des trois sorts.
+4. **Tranche chaque trouvaille toi-même, en relisant le code qu'elle cite** dans `$R` : *confirmée*, tout défaut de la maintenance d'[`orchestrateur` § 5 bis](../skills/orchestrateur/SKILL.md#5-bis-trier-les-reliquats-dun-lot), un code, une spec ou un scénario écrit deux fois compris ; *rejetée*, avec sa raison en une ligne — un doublon voulu s'y range avec le but que l'autre copie ne sert pas, comme un scénario `@bout_en_bout` qui éprouve le vrai transport ; ou *choix de l'utilisateur*, seulement ce qui engage le produit au sens du même § 5 bis : un écran, une valeur qu'un correspondant reçoit, un périmètre, une donnée personnelle gardée. Une trouvaille confirmée qu'un ticket ouvert couvre déjà (`SearchEntities` sur ses mots-clés, [`linear.md`](spec-nerd/linear.md)) le cite. C'est fini quand chaque trouvaille a l'un des trois sorts.
 
 5. **Écris l'audit** dans `.claude/audits/AAAA-MM-JJ-revue-architecture.md` du checkout principal. En tête, `Commit : <le commit de l'étape 1>` : c'est l'ancre à partir de laquelle `orchestrateur/revue-periodique.sh` recompte, et sans elle la revue reste due. Puis trois sections, *Confirmées*, *Choix de l'utilisateur* et *Rejetées*. Chaque trouvaille a un titre qui dit en mots simples ce qui ne va pas, `fichier:ligne`, le cas où elle mord, le remède et sa taille. Les règles de [`.claude/rules/textes.md`](../rules/textes.md) s'appliquent : un humain lit cet audit. C'est fini quand le fichier existe, avec sa ligne `Commit :`.
 
@@ -36,5 +36,5 @@ Les relecteurs de `review-loop` voient le diff d'une PR. Ce qui ne se voit que d
 
 ## Garde-fous
 
-- **Tu ne changes rien** : ni code, ni doc, ni ticket, ni branche. Chaque correction devient son propre ticket, avec son ouvrier et sa revue, et l'utilisateur en choisit l'ordre.
+- **Tu ne changes rien** : ni code, ni doc, ni ticket, ni branche. Chaque correction devient son propre ticket, avec son ouvrier et sa revue.
 - **Une trouvaille ne sort que sur du code que tu as relu toi-même**, jamais sur le résumé d'un relecteur.
