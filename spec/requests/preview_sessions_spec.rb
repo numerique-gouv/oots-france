@@ -75,14 +75,15 @@ RSpec.describe 'The preview space' do
     # OOTS-377 CA2: T3 from the stamp of the second request, and under a
     # minute, no count.
     it 'counts T3 once the second request has come, and says when under a minute is left' do
-      session.hold!(raw: '<second/>', sent_at: Time.current, message_id: 'second', answering: nil, return_location: nil)
+      sent_at = Time.current.change(usec: 0)
+      session.hold!(raw: '<second/>', sent_at:, message_id: 'second', answering: nil, return_location: nil)
       time_left = -> { response.parsed_body.at_css('p.fr-text--sm').text.squish }
 
-      travel(2.minutes) { visit_space }
+      travel_to(sent_at + 2.minutes) { visit_space }
       expect(time_left.call).to eq("Vous avez environ 38 minutes pour choisir, à compter de l'affichage de cette page.")
-      travel(40.minutes - 90.seconds) { visit_space }
+      travel_to(sent_at + 40.minutes - 90.seconds) { visit_space }
       expect(time_left.call).to eq("Vous avez environ 1 minute pour choisir, à compter de l'affichage de cette page.")
-      travel(40.minutes - 30.seconds) { visit_space }
+      travel_to(sent_at + 40.minutes - 30.seconds) { visit_space }
       expect(time_left.call).to eq("Vous avez moins d'une minute pour choisir.")
     end
 
