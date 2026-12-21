@@ -30,16 +30,22 @@ Fonctionnalité: Montrer le justificatif à l'usager avant de l'envoyer
     Et un portail de démarche français déclaré dans l'annuaire des requêteurs
     Et un requêteur étranger qui forge ses requêtes
 
-  Scénario: l'usager accepte le document, et la seconde requête le reçoit
-    Quand le requêteur étranger envoie une requête qui exige la prévisualisation
-    Alors la France répond "EDM:ERR:0002" avec l'adresse de son espace de prévisualisation
-    Quand l'usager ouvre l'espace de prévisualisation
+  Plan du scénario: l'usager accepte le document, et la seconde requête en <version> le reçoit
+    Quand le requêteur étranger envoie en <version> une requête qui exige la prévisualisation
+    Alors la France répond "EDM:ERR:0002" avec <réponse>
+    Quand l'usager ouvre l'espace de prévisualisation <ouverture>
     Et que l'usager s'identifie sur l'espace de prévisualisation avec l'identité de test "dk-substantial"
     Alors la page affiche le lien vers le document
     Quand l'usager choisit "Utiliser ce document dans ma démarche" et valide son choix
-    Et que le requêteur étranger envoie la seconde requête avec l'adresse de l'espace et une adresse de retour
+    Alors l'espace <au choix>
+    Quand le requêteur étranger envoie en <version> la seconde requête avec <seconde requête>
     Alors la France envoie le document que l'usager a vu
-    Et l'espace ramène l'usager à l'adresse de retour
+    Et l'espace a ramené l'usager à l'adresse de retour
+
+    Exemples:
+      | version         | réponse                                      | ouverture                  | au choix                                         | seconde requête                                |
+      | "oots-edm:v2.0" | l'adresse de son espace de prévisualisation  | sans adresse de retour     | attend la seconde requête pour ramener l'usager  | l'adresse de l'espace et une adresse de retour |
+      | "oots-edm:v1.2" | l'adresse de son espace et la méthode "GET"  | avec une adresse de retour | ramène l'usager à l'adresse de retour            | l'adresse de l'espace                          |
 
   Scénario: l'usager refuse le document, et la seconde requête reçoit une liste vide
     Quand le requêteur étranger envoie une requête qui exige la prévisualisation
@@ -50,16 +56,6 @@ Fonctionnalité: Montrer le justificatif à l'usager avant de l'envoyer
     Alors la France envoie une réponse sans justificatif
     Et la fiche de l'échange affiche "Refusé par l'usager"
     Et le journal de l'échange contient une seule ligne "Prévisualisation terminée" de détail "refused"
-
-  Scénario: un requêteur étranger en "oots-edm:v1.2" reçoit le document que l'usager a accepté
-    Quand le requêteur étranger envoie en "oots-edm:v1.2" une requête qui exige la prévisualisation
-    Alors la France répond "EDM:ERR:0002" avec l'adresse de son espace et la méthode "GET"
-    Quand l'usager ouvre l'espace de prévisualisation avec une adresse de retour
-    Et que l'usager s'identifie sur l'espace de prévisualisation avec l'identité de test "dk-substantial"
-    Et que l'usager choisit "Utiliser ce document dans ma démarche" et valide son choix
-    Alors l'espace ramène l'usager à l'adresse de retour
-    Quand le requêteur étranger envoie en "oots-edm:v1.2" la seconde requête avec l'adresse de l'espace
-    Alors la France envoie le document que l'usager a vu
 
   Scénario: l'espace rouvert après le choix n'offre plus de choix
     Quand le requêteur étranger envoie une requête qui exige la prévisualisation
@@ -77,29 +73,23 @@ Fonctionnalité: Montrer le justificatif à l'usager avant de l'envoyer
     Quand le requêteur étranger envoie la seconde requête avec l'adresse de l'espace et une adresse de retour
     Alors la France répond "EDM:ERR:0001" à la seconde requête, sans adresse de prévisualisation
 
-  Scénario: aucun document ne correspond à l'usager, qui le lit sur l'espace, et la seconde requête reçoit une liste vide
-    Quand le requêteur étranger envoie une requête qui exige la prévisualisation pour le type "FR - Test without evidence match (TC18)"
-    Alors la France répond "EDM:ERR:0002" avec l'adresse de son espace de prévisualisation
-    Quand l'usager ouvre l'espace de prévisualisation
+  Plan du scénario: aucun document ne correspond à l'usager, qui le lit sur l'espace, et la seconde requête en <version> reçoit une liste vide
+    Quand le requêteur étranger envoie en <version> une requête qui exige la prévisualisation pour le type "FR - Test without evidence match (TC18)"
+    Alors la France répond "EDM:ERR:0002" avec <réponse>
+    Quand l'usager ouvre l'espace de prévisualisation <ouverture>
     Et que l'usager s'identifie sur l'espace de prévisualisation avec l'identité de test "dk-substantial"
     Alors la page dit qu'aucun document ne correspond à l'usager
-    Quand l'usager rouvre l'espace de prévisualisation
-    Et que le requêteur étranger envoie la seconde requête avec l'adresse de l'espace et une adresse de retour
+    Quand le requêteur étranger envoie en <version> la seconde requête avec <seconde requête>
     Alors la France envoie une réponse sans justificatif
     Et la fiche de l'échange affiche "Aucun justificatif"
+    Quand l'usager rouvre l'espace de prévisualisation
+    Alors la page propose de revenir à l'adresse de retour
     Et le journal de l'échange contient une seule ligne "Prévisualisation terminée" de détail "unmatched"
 
-  Scénario: un requêteur étranger en "oots-edm:v1.2" reçoit une liste vide quand aucun document ne correspond à l'usager
-    Quand le requêteur étranger envoie en "oots-edm:v1.2" une requête qui exige la prévisualisation pour le type "FR - Test without evidence match (TC18)"
-    Alors la France répond "EDM:ERR:0002" avec l'adresse de son espace et la méthode "GET"
-    Quand l'usager ouvre l'espace de prévisualisation avec une adresse de retour
-    Et que l'usager s'identifie sur l'espace de prévisualisation avec l'identité de test "dk-substantial"
-    Alors la page dit qu'aucun document ne correspond à l'usager
-    Et la page propose de revenir à l'adresse de retour
-    Quand le requêteur étranger envoie en "oots-edm:v1.2" la seconde requête avec l'adresse de l'espace
-    Alors la France envoie une réponse sans justificatif
-    Et la fiche de l'échange affiche "Aucun justificatif"
-    Et le journal de l'échange contient une seule ligne "Prévisualisation terminée" de détail "unmatched"
+    Exemples:
+      | version         | réponse                                      | ouverture                  | seconde requête                                |
+      | "oots-edm:v2.0" | l'adresse de son espace de prévisualisation  | sans adresse de retour     | l'adresse de l'espace et une adresse de retour |
+      | "oots-edm:v1.2" | l'adresse de son espace et la méthode "GET"  | avec une adresse de retour | l'adresse de l'espace                          |
 
   Scénario: l'usager lit son statut étudiant sur l'espace et l'accepte, et la seconde requête le reçoit
     Quand le requêteur étranger envoie une requête qui exige la prévisualisation du statut étudiant de Martin Jacques
@@ -132,23 +122,19 @@ Fonctionnalité: Montrer le justificatif à l'usager avant de l'envoyer
     Et que le requêteur étranger envoie la seconde requête avec l'adresse de l'espace et une adresse de retour
     Alors la France envoie le statut étudiant en "application/json"
 
-  Scénario: pour le type "FR - Test with preview, without reauthentication", l'usager voit le document sans s'identifier de nouveau, et la seconde requête le reçoit
-    Quand le requêteur étranger envoie une requête qui exige la prévisualisation pour le type "FR - Test with preview, without reauthentication"
-    Alors la France répond "EDM:ERR:0002" avec l'adresse de son espace de prévisualisation
-    Quand l'usager ouvre l'espace de prévisualisation
+  Plan du scénario: pour le type "FR - Test with preview, without reauthentication", l'usager voit le document sans s'identifier de nouveau, et la seconde requête en <version> le reçoit
+    Quand le requêteur étranger envoie en <version> une requête qui exige la prévisualisation pour le type "FR - Test with preview, without reauthentication"
+    Alors la France répond "EDM:ERR:0002" avec <réponse>
+    Quand l'usager ouvre l'espace de prévisualisation <ouverture>
     Alors la page affiche le lien vers le document
     Quand l'usager choisit "Utiliser ce document dans ma démarche" et valide son choix
-    Et que le requêteur étranger envoie la seconde requête avec l'adresse de l'espace et une adresse de retour
+    Alors l'espace <au choix>
+    Quand le requêteur étranger envoie en <version> la seconde requête avec <seconde requête>
     Alors la France envoie le document que l'usager a vu
     Et le journal de l'échange ne contient aucune ligne "Identité contrôlée"
+    Et l'espace a ramené l'usager à l'adresse de retour
 
-  Scénario: un requêteur étranger en "oots-edm:v1.2" reçoit le document de type "FR - Test with preview, without reauthentication" que l'usager a vu sans s'identifier de nouveau
-    Quand le requêteur étranger envoie en "oots-edm:v1.2" une requête qui exige la prévisualisation pour le type "FR - Test with preview, without reauthentication"
-    Alors la France répond "EDM:ERR:0002" avec l'adresse de son espace et la méthode "GET"
-    Quand l'usager ouvre l'espace de prévisualisation avec une adresse de retour
-    Alors la page affiche le lien vers le document
-    Quand l'usager choisit "Utiliser ce document dans ma démarche" et valide son choix
-    Alors l'espace ramène l'usager à l'adresse de retour
-    Quand le requêteur étranger envoie en "oots-edm:v1.2" la seconde requête avec l'adresse de l'espace
-    Alors la France envoie le document que l'usager a vu
-    Et le journal de l'échange ne contient aucune ligne "Identité contrôlée"
+    Exemples:
+      | version         | réponse                                      | ouverture                  | au choix                                         | seconde requête                                |
+      | "oots-edm:v2.0" | l'adresse de son espace de prévisualisation  | sans adresse de retour     | attend la seconde requête pour ramener l'usager  | l'adresse de l'espace et une adresse de retour |
+      | "oots-edm:v1.2" | l'adresse de son espace et la méthode "GET"  | avec une adresse de retour | ramène l'usager à l'adresse de retour            | l'adresse de l'espace                          |
