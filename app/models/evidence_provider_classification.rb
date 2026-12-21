@@ -17,7 +17,7 @@ class EvidenceProviderClassification
   # `R-EDM-REQ-S004` puts on the request's own identifier nor any constraint on
   # the version nibble and the variant one. Case-insensitive, its assertion
   # carrying the `i` flag where `C008`'s does not.
-  IDENTIFIER = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
+  IDENTIFIER = Uuid::PATTERN
 
   # `R-EDM-REQ-C095`, compared as its assertion compares — raw, with neither
   # `normalize-space` nor an `i` flag, so ` codelist ` and `Codelist` are

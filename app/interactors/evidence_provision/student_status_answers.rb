@@ -40,7 +40,7 @@ module EvidenceProvision
     def served_student_status(lookup)
       reference = OutgoingEnvelopeBuilder.payload_reference(uuid.next)
       body = evidence_body(beneficiary: request.beneficiary, evidence_type: request.evidence_type, reference:,
-        evidence_id: lookup.evidence_id, clock: Oots::FrozenClock.new(lookup.evidence_issued_at))
+        evidence_id: lookup.evidence_id, clock: FrozenClock.new(lookup.evidence_issued_at))
 
       served_with(body, lookup.document)
     end

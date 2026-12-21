@@ -107,7 +107,7 @@ module EvidenceProvision
       reference = OutgoingEnvelopeBuilder.payload_reference(uuid.next)
       first = RetrievedMessageParser.new(session.first_request).body
       body = evidence_body(beneficiary: first.beneficiary, evidence_type: first.evidence_type, reference:,
-        evidence_id: session.evidence_id, clock: Oots::FrozenClock.new(session.evidence_instant))
+        evidence_id: session.evidence_id, clock: FrozenClock.new(session.evidence_instant))
 
       served_with(body, session.document_bytes)
     end

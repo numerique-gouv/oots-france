@@ -124,14 +124,6 @@ class CardOutcomeWording
   # preview space.
   def holds_country? = !unreadable? && %i[pending preview delivered].include?(outcome)
 
-  # What the journey named before the request left, filed with it: the heading
-  # says what was asked, of whom, and under which procedure, rather than naming
-  # the page. The three of them, because the heading is one sentence and half a
-  # sentence is worse than a title of our own — and the procedure's title is the
-  # one a directory does not owe anyone, so a request may well carry the other
-  # two without it.
-  def named? = [evidence_type_name, provider_name, procedure_name].all?(&:present?)
-
   # The variant of the correspondent's description the departure page shows,
   # chosen at each display: the reader's language, English failing it, the
   # first published failing both — chapter 4.9 §5, « to allow the launch page to
