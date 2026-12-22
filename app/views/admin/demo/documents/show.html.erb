@@ -31,14 +31,8 @@
 
 <p class="fr-col-12 fr-col-md-8 fr-mb-3w"><%= t('admin.demo.documents.show.evidences') %></p>
 
-<%# The loader and its stylesheet, pinned by their digests, as a service
-    provider's portal links them (OOTS-395 RG2). %>
 <% content_for :head do %>
-  <% version = Card::LoaderEndpoint::CURRENT_VERSION %>
-  <%= tag.link rel: 'stylesheet', href: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'css')}",
-        integrity: Card::LoaderEndpoint.integrity(version, 'css'), crossorigin: 'anonymous' %>
-  <%= tag.script src: "#{Demo::CardOrigin.url}#{card_loader_path(version:, extension: 'js')}",
-        integrity: Card::LoaderEndpoint.integrity(version), crossorigin: 'anonymous', defer: true %>
+  <%= render 'demo/card_loader' %>
 <% end %>
 
 <%# A directory that refuses carries a code and raises nothing, so the page
