@@ -209,7 +209,7 @@ module BuildsRequestCards
   # has accepted it.
   def follow(exchange_id, token, unconfirmed: nil)
     blank = Card::Request.new(exchange_id:)
-    return unclaimed(exchange_id, blank) unless claims?(token, exchange_id)
+    return unclaimed(exchange_id, blank, token) unless claims?(token, exchange_id)
     return unanswered(exchange_id, blank, LogLine.t('controllers.builds_request_cards.out_of_time')) if out_of_time?
 
     read(exchange_id, token, blank, unconfirmed)
@@ -239,11 +239,12 @@ module BuildsRequestCards
 
   # A token the portal did not give, or that names another exchange: never
   # presented, and logged, a portal sealing its tokens wrongly showing here first.
-  def unclaimed(exchange_id, blank)
+  # The frame sends an empty one where the portal's token route gave none.
+  def unclaimed(exchange_id, blank, token)
     Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unclaimed', exchange: exchange_id))
     refused = Demo::ContractAnswer.new(status: 401)
-    Followed.new(exchange_id:, answer: refused, wording: CardOutcomeWording.new(answer: refused, request: blank),
-      request: nil)
+    wording = CardOutcomeWording.new(answer: refused, request: blank, tokenless: token.blank?)
+    Followed.new(exchange_id:, answer: refused, wording:, request: nil)
   end
 
   # The zone says only that it could not read the exchange; the log keeps why —

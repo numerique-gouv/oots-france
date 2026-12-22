@@ -32,7 +32,7 @@ module Card
     # The click's own block says why nothing left: the contract's refusal, or
     # no token from the portal.
     def render_refused(followed, result)
-      render_zone(followed, failures: { carried.evidence_type_uuid => result&.error || { key: :demo_unreachable } })
+      render_zone(followed, failures: { carried.evidence_type_uuid => result&.error || { key: :token_route_failed } })
     end
 
     def render_zone(followed, failures: {})

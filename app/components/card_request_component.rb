@@ -101,9 +101,9 @@ class CardRequestComponent < ViewComponent::Base
   # What the frame reads of the block, to ask its call token, to fill
   # `oots_exchange` and to tell the portal what became of it (OOTS-351 RG29, RG36).
   def block_data
-    return { issue: unavailable_issue }.compact unless exchange_id
+    return { issue: block_issue, reason: block_reason }.compact unless exchange_id
 
-    { exchange: exchange_id, **state_data, issue: unavailable_issue || (outcome.issue if failed?),
+    { exchange: exchange_id, **state_data, issue: block_issue, reason: block_reason,
       confirm: (exchange_id if confirming?) }.compact
   end
 
@@ -211,7 +211,15 @@ class CardRequestComponent < ViewComponent::Base
     { status: outcome.exchange_status, conversation: outcome.conversation_id.presence, format: outcome.format }
   end
 
-  def unavailable_issue = (CardOutcomeWording::UNAVAILABLE if refused_click?)
+  def block_issue = refused_click? ? CardOutcomeWording::UNAVAILABLE : (outcome.issue if failed?)
+
+  def block_reason = refused_click? ? refused_click_reason : (outcome.reason if failed?)
+
+  # Why the click was refused (OOTS-499 RG1): no token from the portal's route,
+  # or the contract's refusal or silence.
+  def refused_click_reason
+    failure[:key] == :token_route_failed ? 'token_route_failed' : 'request_refused'
+  end
 
   def confirming? = pending? && outcome.awaiting_confirmation?
 

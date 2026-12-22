@@ -98,6 +98,14 @@ RSpec.describe 'The limits of the request card' do
       end
     end
 
+    it 'tells the loader the page was refused for the count (OOTS-499 RG1)' do
+      2.times { change_country }
+
+      get card_path(card_parameters)
+
+      expect(response.body).to include('data-card-issue="unavailable"', 'data-card-reason="rate_limited"')
+    end
+
     # CA18.
     it 'refuses the readings of states past their own count, and serves another address' do
       3.times { read_states }

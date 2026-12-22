@@ -21,18 +21,28 @@ RSpec.describe 'The page of the request card' do
       expect(response.headers).not_to have_key('X-Frame-Options')
     end
 
-    it 'is framed by nobody under a procedure no registration carries' do
+    # OOTS-499 RG2, CA1, CA4: the refusal alone, so that the loader learns why
+    # without waiting.
+    it 'is framed by any origin under a procedure no registration carries, to say why' do
       get card_path(card_parameters(procedure: 'R1'))
 
-      expect(response.headers['Content-Security-Policy']).to include("frame-ancestors 'none'")
+      expect(response.headers['Content-Security-Policy']).to include('frame-ancestors *')
       expect(rendered_text).to include("OOTS n'est pas disponible")
+      expect(response.body).to include('data-card-reason="origin_not_registered"')
+      expect(response.body).not_to include(%(action="#{card_request_path}"))
     end
 
     it 'refuses a page of another origin than the one the loader names' do
       get card_path(card_parameters(page: 'https://ailleurs.exemple.fr/retour'))
 
-      expect(response.body).to include('data-card-issue="unavailable"')
+      expect(response.body).to include('data-card-issue="unavailable"', 'data-card-reason="page_outside_origin"')
       expect(a_request(:get, /#{CardContractStubs::RESOLUTION_PATH}/o)).not_to have_been_made
+    end
+
+    it 'says a page that names no procedure' do
+      get card_path(card_parameters(procedure: ''))
+
+      expect(response.body).to include('data-card-reason="no_procedure"')
     end
 
     it 'stands under the English wording of the requirement, in the deployment’s country (OOTS-351 RG9)' do
@@ -110,7 +120,7 @@ RSpec.describe 'The page of the request card' do
       stub_resolution(resolution_body([card_type(status: 'no_provider')]))
       get card_path(card_parameters)
       expect(rendered_text).to include('France ne déclare aucun fournisseur pour ce justificatif')
-      expect(response.body).to include('data-card-issue="unavailable"')
+      expect(response.body).to include('data-card-issue="unavailable"', 'data-card-reason="nothing_to_ask"')
 
       stub_resolution(resolution_body([card_type(status: 'directory_unanswered', provider: nil)]))
       get card_path(card_parameters)
@@ -122,7 +132,7 @@ RSpec.describe 'The page of the request card' do
 
       get card_path(card_parameters)
 
-      expect(response.body).to include('data-card-issue="unavailable"')
+      expect(response.body).to include('data-card-issue="unavailable"', 'data-card-reason="resolution_refused"')
       expect(response.body).not_to include(%(action="#{card_request_path}"))
     end
 
