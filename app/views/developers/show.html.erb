@@ -40,11 +40,24 @@
       <span class="public-site-number" aria-hidden="true">1</span>
       <div>
         <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.register.title') %></h3>
-        <p class="fr-mb-0">
-          <%= t('developers.show.quick_start.register.body_html',
-                team: link_to(t('developers.show.quick_start.register.team'), team_mail_address),
-                space: link_to(t('developers.show.quick_start.register.space'), provider_space_root_path)) %>
-        </p>
+        <% if @guide.trial? %>
+          <p class="fr-mb-0">
+            <%= t('developers.show.quick_start.register.trial_html', identifier: @guide.test_identifier) %>
+          </p>
+          <%= render 'developers/code', language: :json, code: @guide.test_signing_key,
+                                        caption: t('developers.show.quick_start.register.key_caption') %>
+          <p class="fr-mb-0">
+            <%= t('developers.show.quick_start.register.acceptance_body_html',
+                  team: link_to(t('developers.show.quick_start.register.team'), team_mail_address),
+                  space: link_to(t('developers.show.quick_start.register.space'), provider_space_root_path)) %>
+          </p>
+        <% else %>
+          <p class="fr-mb-0">
+            <%= t('developers.show.quick_start.register.body_html',
+                  team: link_to(t('developers.show.quick_start.register.team'), team_mail_address),
+                  space: link_to(t('developers.show.quick_start.register.space'), provider_space_root_path)) %>
+          </p>
+        <% end %>
       </div>
     </li>
     <li>
@@ -83,6 +96,9 @@
                   reference: link_to(t('developers.show.quick_start.first_evidence.reference'), api_documentation_path)) %>
           </li>
           <li><%= t('developers.show.quick_start.first_evidence.api_html') %></li>
+          <% if @guide.trial? %>
+            <li><%= t('developers.show.quick_start.first_evidence.test_requester_html') %></li>
+          <% end %>
         </ul>
         <p class="fr-mb-0">
           <%= t('developers.show.quick_start.first_evidence.sandbox_html',

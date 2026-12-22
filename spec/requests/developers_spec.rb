@@ -95,13 +95,43 @@ RSpec.describe 'Developers' do
       expect(acceptance.index('identité de test générée par votre serveur')).to be < acceptance.index('bac à sable')
     end
 
-    # OOTS-497 CA1, CA2, CA3
-    it 'says the refusal before 00, and asks for the origin of each page and a key served over public HTTPS' do
+    # OOTS-497 CA1, CA2, CA3, where no test service provider exists.
+    it 'says the refusal before 00 in production, and asks for the origin of each page and a key served over public HTTPS' do
+      with_environment('COMMON_SERVICES_ENVIRONMENT' => 'prod') { get developers_path }
       first_step = section('demarrage').css('ol.public-site-steps > li')[0].text.squish
 
       expect(first_step).to include("l'origine de chaque page qui affichera la carte", 'HTTPS depuis Internet')
       expect(first_step.index('403 unknown_requester')).to be < first_step.index('la démarche de test 00')
       expect(main_text).not_to include("d'office")
+    end
+
+    # OOTS-500 CA7, CA12: outside production, the trial first, then the registration.
+    it 'gives the test identifier and key, names 00 and localhost, then says what a registration brings' do
+      steps = section('demarrage').css('ol.public-site-steps > li')
+      first_step = steps[0].text.squish
+
+      expect(first_step).to include(TestRequester::ID, 'la démarche de test 00', 'http://localhost', 'http://127.0.0.1')
+      expect(JSON.parse(steps[0].at_css('pre code').text)).to eq(TestRequester::SIGNING_KEY)
+      expect(steps[0].at_css('figcaption').text.squish).to eq("Clé de test, publique : elle ne sert qu'à essayer l'acceptation.")
+      expect(first_step.index(TestRequester::ID)).to be < first_step.index('403 unknown_requester')
+      expect(first_step).to include("l'origine de chaque page qui affichera la carte", 'HTTPS depuis Internet')
+      expect(steps[3].text.squish).to include('preview à false suppose une inscription')
+      expect(main_text).not_to include('SIRET', "d'office")
+    end
+
+    # OOTS-500 CA6, CA12.
+    {
+      'joins the directories of production' => { 'COMMON_SERVICES_ENVIRONMENT' => 'prod' },
+      'joins an API Particulier other than its staging' => { 'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr' },
+    }.each do |what, environment|
+      it "shows neither the test identifier nor its key where the deployment #{what}" do
+        with_environment(environment) { get developers_path }
+        steps = section('demarrage').css('ol.public-site-steps > li')
+
+        expect(main_text).not_to include(TestRequester::ID, TestRequester::SIGNING_KEY['d'])
+        expect(steps[0].at_css('p').text.squish).to start_with('Sans inscription, vos demandes sont refusées')
+        expect(steps[3].text.squish).not_to include('suppose une inscription')
+      end
     end
 
     # OOTS-497 CA4
@@ -154,6 +184,16 @@ RSpec.describe 'Developers' do
       main.css('pre, code').each(&:remove)
 
       expect(main.text.squish).not_to include('démarche', 'justificatif', 'acceptation', 'usager', 'Accueil')
+    end
+
+    # OOTS-500 CA7, CA12.
+    it 'gives the test identifier and key, and says that waiving the preview requires a registration, in English' do
+      steps = section('demarrage').css('ol.public-site-steps > li')
+
+      expect(steps[0].text.squish).to include(TestRequester::ID, 'test procedure 00', 'http://localhost')
+      expect(steps[0].at_css('pre code')).to be_present
+      expect(steps[3].text.squish).to include('set to false requires a registration')
+      expect(main_text).not_to include('SIRET')
     end
 
     # OOTS-497 CA15
