@@ -116,7 +116,7 @@ class FranceConnectController < ApplicationController
   def open_example(identity, entrance)
     open_journey(identity, EdmSpecification.preferred, entrance.procedure_codes.sole, entrance)
 
-    redirect_to demonstration_example_application_path
+    redirect_to demo_path(:application, entrance:)
   end
 
   def open_journey(identity, specification, procedure_code, entrance)

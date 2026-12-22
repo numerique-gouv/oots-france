@@ -24,21 +24,21 @@ module Demonstration
 
       def show
         exchanges = returned_exchanges
-        @form = ExampleApplicationForm.new(exchanges:, diploma_source: (ExampleApplicationForm::RETRIEVE if exchanges))
+        @form = example_form_class.new(exchanges:, diploma_source: (ExampleApplicationForm::RETRIEVE if exchanges))
         render_form
       end
 
       def create
-        @form = ExampleApplicationForm.new(**application_params, exchanges: returned_exchanges)
+        @form = example_form_class.new(**application_params, exchanges: returned_exchanges)
         return render_form(status: :unprocessable_content) unless submittable?
 
         flash[:submitted_application] = @form.summary
-        redirect_to demonstration_example_submitted_application_path
+        redirect_to demo_path(:submitted_application)
       end
 
       def submitted
         @application = flash[:submitted_application]
-        return redirect_to(demonstration_example_application_path) unless @application.is_a?(Hash)
+        return redirect_to(demo_path(:application)) unless @application.is_a?(Hash)
 
         render_page(:submitted)
       end
@@ -46,7 +46,7 @@ module Demonstration
       private
 
       def application_params
-        params.expect(example_application_form: ExampleApplicationForm.attribute_names - ['exchanges'])
+        params.expect(example_form_class.model_name.param_key => example_form_class.attribute_names - ['exchanges'])
           .to_h.symbolize_keys
       end
 

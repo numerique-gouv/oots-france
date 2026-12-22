@@ -14,7 +14,7 @@ module Demonstration
 
       def create
         instance = Settings.france_connect_instances.find { it.name == params[:france_connect] }
-        return redirect_to(demonstration_example_root_path) if instance.nil?
+        return redirect_to(demo_path(:root)) if instance.nil?
 
         result = ::Demo::StartIdentification.call(instance:)
         return refuse_identification(result, version: nil, procedure: nil, entrance: demo_entrance) unless result.success?
@@ -32,19 +32,19 @@ module Demonstration
 
         url = end_of_france_connect_session(identity)
         if url
-          session[:france_connect_logout_home] = demonstration_example_root_path
+          session[:france_connect_logout_home] = demo_path(:root)
           return redirect_to(url, allow_other_host: true)
         end
 
         flash[:alert] = :'controllers.admin.demo.identifications.not_closed' if identity
-        redirect_to demonstration_example_root_path
+        redirect_to demo_path(:root)
       end
 
       private
 
       def remember_departure(result, instance)
         session[:france_connect] = { state: result.state, nonce: result.nonce, name: instance.name,
-                                     procedure: PROCEDURE, entrance: demo_entrance.name }
+                                     procedure:, entrance: demo_entrance.name }
       end
 
       def forget_journey

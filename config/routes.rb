@@ -143,6 +143,18 @@ Rails.application.routes.draw do
   # authenticated.
   post '/domibus/notifications', to: 'domibus_notifications#create'
 
+  # Every page of an example procedure, drawn once per portal.
+  concern :example_portal do
+    root to: 'home#show'
+    resource :identification, only: %i[create destroy]
+    resource :application, only: %i[show create], path: 'formulaire'
+    get 'dossier-depose', to: 'applications#submitted', as: :submitted_application
+    get 'dossier-depose/diplome/:exchange', to: 'diplomas#show', as: :retrieved_diploma,
+      constraints: { exchange: /[\w-]+/ }, format: false
+    # Read by the loader alone, and so in English.
+    post 'card/token', to: 'tokens#create', as: :card_token
+  end
+
   # Every page of the demonstration procedure, drawn twice: under the console,
   # for every admitted agent, and on the public site, for anyone.
   # `Demo::Entrance` says what tells the two apart.
@@ -203,14 +215,7 @@ Rails.application.routes.draw do
       # another member state asks for the recognition of their qualifications.
       # `diplome-etranger` is no line of the walk, whose segments are constrained.
       scope 'diplome-etranger', module: :example, as: :example do
-        root to: 'home#show'
-        resource :identification, only: %i[create destroy]
-        resource :application, only: %i[show create], path: 'formulaire'
-        get 'dossier-depose', to: 'applications#submitted', as: :submitted_application
-        get 'dossier-depose/diplome/:exchange', to: 'diplomas#show', as: :retrieved_diploma,
-          constraints: { exchange: /[\w-]+/ }, format: false
-        # Read by the loader alone, and so in English.
-        post 'card/token', to: 'tokens#create', as: :card_token
+        concerns :example_portal
       end
     end
   end

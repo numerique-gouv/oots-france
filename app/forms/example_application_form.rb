@@ -3,6 +3,9 @@
 # evidence OOTS retrieved. A file arrives by its name alone: the form is not
 # multipart, and its content never leaves the browser (RG21). Nothing is kept.
 #
+# A portal's own professions and postal code are constants a subclass
+# overrides, as `BelgianExampleApplicationForm` does.
+#
 # `exchanges` are those the address of the form named on the way back from the
 # preview space (`oots_exchange`); which of them was delivered is for the
 # controller to ask the contract, and `retrieved_exchange` holds its answer.
@@ -14,6 +17,7 @@ class ExampleApplicationForm
     nurse physiotherapist occupational_therapist speech_therapist psychomotor_therapist podiatrist
     radiographer medical_laboratory_technician dietitian orthoptist hearing_aid_specialist optician care_assistant
   ].freeze
+  POSTAL_CODE = /\A\d{5}\z/
 
   UPLOAD = 'upload'.freeze
   RETRIEVE = 'retrieve'.freeze
@@ -30,13 +34,13 @@ class ExampleApplicationForm
   attr_accessor :retrieved_exchange
 
   validates :profession, :street, :postal_code, :city, :diploma_source, presence: true
-  validates :profession, inclusion: { in: PROFESSIONS }, allow_blank: true
+  validates :profession, inclusion: { in: ->(form) { form.class::PROFESSIONS } }, allow_blank: true
   validates :diploma_source, inclusion: { in: SOURCES }, allow_blank: true
   validates :diploma_file, presence: true, if: :upload?
   # The summary travels in the flash, a cookie of four kilobytes, encrypted:
   # a character may take four bytes.
   validates :street, :city, :diploma_file, length: { maximum: 100 }
-  validates :postal_code, format: { with: /\A\d{5}\z/ }, allow_blank: true
+  validates :postal_code, format: { with: ->(form) { form.class::POSTAL_CODE } }, allow_blank: true
 
   def upload? = diploma_source == UPLOAD
 
