@@ -1,0 +1,33 @@
+name: Essais du harnais
+
+# The tests of the agents' harness: every script under `.claude/` keeps its
+# tests beside it, in `tests/`, and `.claude/tests.sh` runs them all, failing on
+# a script that has none. They need only sh, python3, jq, git and make, and fake
+# gh and docker themselves. The job runs on every pull request and every push to
+# `main`, not only on those that touch `.claude/`: a required check whose
+# workflow a path filter skips stays pending forever.
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harnais-${{ github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  harnais:
+    name: Essais du harnais
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Joue l'essai de chaque script de .claude/
+        run: sh .claude/tests.sh
