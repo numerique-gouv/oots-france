@@ -22,6 +22,11 @@ from datetime import datetime, timezone
 FENETRE_S = 5 * 3600
 RECENT_S = 30 * 60
 DEMI_VIE_S = 30 * 60
+# Avant dix minutes, aucun rythme ne se prolonge : le premier tour d'une fenêtre écrit tout le contexte en cache, et le
+# 2026-12-22 à 9:43 ce seul tour a fait dire « À SEC vers 13:41 ». Sur 44 fenêtres rejouées (2026-11-19 au 2026-12-22),
+# la dépense prévue sur la réelle vaut 4,0 en médiane à 3 min, et entre 1,8 et 2,1 de 9 min à une heure (audit
+# 2026-12-22-harnais-fenetre-jeune).
+JEUNE_S = 10 * 60
 # Un agent dont l'arbre n'a rien écrit depuis dix minutes est tenu pour arrêté : 99,5 % des silences entre deux tours
 # d'un même arbre durent moins de 3,1 min (2026-11-16 au 2026-12-17) ; ce qui dépasse est surtout une attente de CI.
 VIVANT_S = 10 * 60
@@ -197,8 +202,12 @@ def main():
         arretes_m = sum(n for _, n, r in liste if r in morts) / 1e6
         print(f"agents   {len(vivants)} vivant(s) ; {len(morts)} fini(s), ou muet(s) depuis plus de {VIVANT_S // 60} min, dont les {arretes_m:.2f} M ne se prolongent pas")
 
+    if ecoule < JEUNE_S:
+        rythme = 0.0
     a_sec = maintenant + (100 - pct) / rythme * 60 if rythme > 0 else remise
-    if rythme <= 0:
+    if ecoule < JEUNE_S:
+        print(f"verdict  TIENT : ouverte depuis {duree(ecoule)}, trop tôt pour qu'un rythme dise quand elle sera vide")
+    elif rythme <= 0:
         print("verdict  TIENT : rien ne dépense")
     elif a_sec >= remise:
         print(f"verdict  TIENT : {pct + rythme * reste_s / 60:.0f} % à la remise, à ce rythme")
