@@ -41,6 +41,12 @@ RSpec.describe Declaration::ProcedureRevision do
       expect(revised.with(reference_frameworks: declaration.reference_frameworks, requirements: declaration.requirements))
         .to eq(declaration)
     end
+
+    # CA13 of OOTS-488: the combinations of a requirement serve every procedure resting on it.
+    it 'creates no type, combination nor data service for a requirement France already meets' do
+      expect(revised).to have_attributes(evidence_types: declaration.evidence_types,
+        evidence_type_lists: declaration.evidence_type_lists, data_services: declaration.data_services)
+    end
   end
 
   describe '#change' do

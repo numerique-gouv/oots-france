@@ -76,6 +76,98 @@ RSpec.describe Declaration::Revision do
     end
   end
 
+  # OOTS-488: France's `ATTESTATION` sits in the combination of `REQUIREMENT`.
+  describe '#reuse' do
+    subject(:revised) { revision.reuse(declaration, other_requirement, FrenchDeclarationAnswers::ATTESTATION, name: 'Attestation') }
+
+    let(:wording) { {} }
+    let(:declaration) { french_directories(french_answers(attestation_service: student_status_service(classification: FrenchDeclarationAnswers::ATTESTATION, identifier: 'ffffffff-0000-4000-8000-000000000008'))).read }
+    let(:added) { revised.evidence_type_lists.find { |list| list.requirement == other_requirement.key } }
+
+    def message(declaration) = Nokogiri::XML(SubmitObjectsRequestBuilder.new(declaration:).render)
+
+    def namespaces = OotsNamespaces::NAMESPACES
+
+    def object_of(rendered, identifier)
+      rendered.xpath("//sdg:*[sdg:Identifier='#{identifier}' or sdg:EvidenceTypeClassification='#{identifier}']", namespaces)
+        .first.xpath('ancestor::rim:RegistryObject', namespaces).first['id']
+    end
+
+    def association(rendered, type, source:)
+      rendered.xpath("//rim:RegistryObject[@sourceObject='#{source}']", namespaces).find { |found| found['type'].end_with?(type) }['targetObject']
+    end
+
+    # CA2 of OOTS-488.
+    it 'meets the requirement by a new combination naming that type alone, after its title as read, with no match type' do
+      expect(added).to have_attributes(identifier: /\A12345678-0000-4000-8000-\h{12}\z/, country: 'FR', match_type: nil,
+        names: { 'FR' => 'Attestation' }, evidence_types: [FrenchDeclarationAnswers::ATTESTATION])
+    end
+
+    # CA3 and CA5 of OOTS-488.
+    it 'carries the requirement, and keeps the combinations published as they are' do
+      expect(revised.requirements).to include(other_requirement)
+      expect(revised.evidence_type_lists).to eq([*declaration.evidence_type_lists, added])
+    end
+
+    # CA3 and CA4 of OOTS-488: the type and its service leave once each, and both combinations point to it.
+    it 'creates no type nor service, and the message names the type once, from both combinations, the new one meeting the requirement' do
+      expect(revised.evidence_types).to eq(declaration.evidence_types)
+      expect(revised.data_services).to eq(declaration.data_services)
+
+      rendered = message(revised)
+      types = rendered.xpath("//sdg:EvidenceType[sdg:EvidenceTypeClassification='#{FrenchDeclarationAnswers::ATTESTATION}']", namespaces)
+      object = types.sole.xpath('ancestor::rim:RegistryObject', namespaces).first['id']
+      contains = rendered.xpath('//rim:RegistryObject[@targetObject]', namespaces).select { |found| found['type'].end_with?('ContainsEvidence') }
+      expect(contains.count { |found| found['targetObject'] == object }).to eq(2)
+      expect(association(rendered, 'FulfillsRequirement', source: object_of(rendered, added.identifier)))
+        .to eq(object_of(rendered, other_requirement.key))
+    end
+
+    # CA7 of OOTS-488.
+    it 'takes up a type published with structured distributions, which it leaves as they are, on the type and its service' do
+      structured = revision.reuse(declaration, other_requirement, FrenchDeclarationAnswers::STUDENT_STATUS)
+
+      expect(declaration.evidence_types.first.distributions.pluck('conforms_to')).to all(be_present)
+      expect(structured.evidence_types).to eq(declaration.evidence_types)
+      expect(structured.data_services).to eq(declaration.data_services)
+      expect(structured.evidence_type_lists.last.names).to eq('EN' => 'Student status')
+    end
+
+    it 'refuses a type the directories, read again, already publish alone for the requirement, naming it' do
+      alone = Declaration::EvidenceTypeList.new(identifier: 'ffffffff-0000-4000-8000-000000000010', names: {}, match_type: nil,
+        match_descriptions: {}, country: 'FR', requirement: other_requirement.key, evidence_types: [FrenchDeclarationAnswers::ATTESTATION])
+
+      expect { revision.reuse(declaration.with(evidence_type_lists: [*declaration.evidence_type_lists, alone]), other_requirement, FrenchDeclarationAnswers::ATTESTATION, name: 'Attestation') }
+        .to raise_error(described_class::Refusal) { |refusal|
+          expect(refusal).to have_attributes(key: :evidence_type_already_alone, errors: ['Attestation'])
+        }
+    end
+
+    it 'adds an alternative beside a combination of the requirement' do
+      taken = declaration.requirements.find { |found| found.key == FrenchDeclarationAnswers::REQUIREMENT }
+      lists = revision.reuse(declaration, taken, FrenchDeclarationAnswers::ATTESTATION).evidence_type_lists
+
+      expect(lists.count { |list| list.requirement == taken.key }).to eq(2)
+      expect(lists).to include(declaration.evidence_type_lists.sole)
+    end
+
+    # CA9 of OOTS-488.
+    it 'refuses a type the directories, read again, no longer publish, naming it' do
+      expect { revision.reuse(declaration, other_requirement, "#{FrenchDeclarationAnswers::ATTESTATION}0", name: 'Attestation') }
+        .to raise_error(described_class::Refusal) { |refusal|
+          expect(refusal).to have_attributes(key: :evidence_type_unpublished, errors: ['Attestation'])
+        }
+    end
+
+    it 'refuses a requirement France declares NoMatch for' do
+      no_match = Declaration::EvidenceTypeList.new(identifier: 'ffffffff-0000-4000-8000-000000000009', names: {}, match_type: 'NoMatch',
+        match_descriptions: {}, country: 'FR', requirement: other_requirement.key, evidence_types: [])
+
+      expect { revision.reuse(declaration.with(evidence_type_lists: [*declaration.evidence_type_lists, no_match]), other_requirement, FrenchDeclarationAnswers::ATTESTATION) }
+        .to raise_error(described_class::Refusal) { |refusal| expect(refusal.key).to eq(:requirement_no_match) }
+    end
+  end
+
   describe '#change' do
     subject(:revised) { revision.change(declaration, FrenchDeclarationAnswers::STUDENT_STATUS) }
 
@@ -162,6 +254,6 @@ RSpec.describe Declaration::Revision do
     keys = Rails.root.join('app/models/declaration/revision.rb').read.scan(/Refusal\.new\(:(\w+)/).flatten.map(&:to_sym)
 
     expect(keys).to all(be_in(ApplicationInteractor::FAILURES))
-    expect(keys.size).to eq(5)
+    expect(keys.size).to eq(6)
   end
 end

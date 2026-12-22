@@ -2,6 +2,11 @@
 # English and French, the formats its data service delivers, and its level of
 # assurance. `published` are the distributions its service publishes, empty for
 # a type yet to be added: what the form keeps of them is judged against them.
+#
+# Added to a requirement, the type may instead be one France already
+# publishes: `offered` maps the classification of each such type to its name,
+# and when the administrator's `choice` is `REUSE`, `reused` is one of those
+# classifications and nothing else is typed.
 class EvidenceTypeForm
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -20,20 +25,30 @@ class EvidenceTypeForm
   attribute :description_fr, :string
   attribute :formats, default: -> { [] }
   attribute :level_of_assurance, :string
+  attribute :choice, :string
+  attribute :reused, :string
 
-  attr_reader :published
+  REUSE = 'reuse'.freeze
+  CREATE = 'create'.freeze
 
-  # R-EB-SUB-C003 (FATAL): the title of a type names its language, « Default
-  # choice "EN" ».
-  validates :title_en, presence: true
-  validates :description_en, :description_fr, length: { maximum: DESCRIPTION_LIMIT }
-  # R-LCM-SUB-S100 (FATAL): one `sdg:DistributedAs` at least.
-  validates :formats, presence: true
-  validates :level_of_assurance, inclusion: { in: NaturalPerson::LEVELS_OF_ASSURANCE }
-  validate :formats_known, :structured_formats_accompanied, :modelled_formats_kept
+  attr_reader :published, :offered
 
-  def initialize(published: [], **attributes)
+  with_options unless: :reusing? do
+    # R-EB-SUB-C003 (FATAL): the title of a type names its language, « Default
+    # choice "EN" ».
+    validates :title_en, presence: true
+    validates :description_en, :description_fr, length: { maximum: DESCRIPTION_LIMIT }
+    # R-LCM-SUB-S100 (FATAL): one `sdg:DistributedAs` at least.
+    validates :formats, presence: true
+    validates :level_of_assurance, inclusion: { in: NaturalPerson::LEVELS_OF_ASSURANCE }
+    validate :formats_known, :structured_formats_accompanied, :modelled_formats_kept
+  end
+  validates :choice, inclusion: { in: [REUSE, CREATE] }, allow_nil: true
+  validates :reused, inclusion: { in: ->(form) { form.offered.keys } }, if: :reusing?
+
+  def initialize(published: [], offered: {}, **attributes)
     @published = published
+    @offered = offered
     super(**attributes)
   end
 
@@ -51,9 +66,17 @@ class EvidenceTypeForm
     super(Array(value).compact_blank)
   end
 
+  def reusing? = choice == REUSE
+
+  def reused_type = (reused if reusing?)
+
+  def reused_name = (offered[reused] if reusing?)
+
   # What `Declaration::Revision` applies, a blank wording standing for one to
-  # remove.
+  # remove; nothing for a type taken up as published.
   def wording
+    return {} if reusing?
+
     {
       titles: { 'EN' => title_en, 'FR' => title_fr }, descriptions: { 'EN' => description_en, 'FR' => description_fr },
       formats:, level_of_assurance:,

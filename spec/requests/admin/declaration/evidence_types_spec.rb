@@ -44,21 +44,34 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
   def checked(name) = form.css("input[name='evidence_type[#{name}]'][checked], input[name='evidence_type[#{name}][]'][checked]").pluck('value')
 
   describe 'GET …/justificatifs/new' do
-    it 'opens an empty form naming the requirement, with the six fields and nothing else' do
+    it 'opens an empty form naming the requirement, offering first the type France publishes, then the six fields of a new one' do
       get new_admin_declaration_requirement_evidence_type_path(undeclared)
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.at_css('.fr-text--lead').text).to include('Proof of birth')
       names = form.css('input, textarea').pluck('name').compact.uniq - %w[authenticity_token _method commit]
-      expect(names).to contain_exactly('evidence_type[title_en]', 'evidence_type[title_fr]', 'evidence_type[description_en]',
-        'evidence_type[description_fr]', 'evidence_type[formats][]', 'evidence_type[level_of_assurance]')
+      expect(names).to contain_exactly('evidence_type[choice]', 'evidence_type[reused]', 'evidence_type[title_en]', 'evidence_type[title_fr]',
+        'evidence_type[description_en]', 'evidence_type[description_fr]', 'evidence_type[formats][]', 'evidence_type[level_of_assurance]')
+      expect(checked('choice')).to eq(['reuse'])
       expect(checked('formats')).to be_empty
     end
 
-    it 'is offered on a requirement France already publishes evidence for, as an alternative' do
+    # CA1 of OOTS-488.
+    it 'offers each type France publishes once, by name' do
+      get new_admin_declaration_requirement_evidence_type_path(undeclared)
+
+      options = form.css('[role="option"]')
+      expect(options.map { |option| [option['data-value'], option.text.strip] }).to eq([[classification, 'FR - Test Evidence Type']])
+      expect(form.text).not_to include('Non proposé')
+    end
+
+    # CA6 of OOTS-488: the one type France publishes is alone in the combination of this requirement.
+    it 'offers no published type to the requirement it alone meets, and only the fields of a new one' do
       get new_admin_declaration_requirement_evidence_type_path(published)
 
       expect(response).to have_http_status(:ok)
+      expect(form.css('[role="option"], input[name="evidence_type[choice]"]')).to be_empty
+      expect(form.at_css('#evidence_type_title_en')).to be_present
     end
 
     it 'is not offered where France declares it issues nothing' do
@@ -68,6 +81,38 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
       get new_admin_declaration_requirement_evidence_type_path(published)
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    # CA6 of OOTS-488, beside a combination of two types.
+    context 'when the requirement also calls on the type beside another' do
+      before do
+        body = common_services_answer('eb_evidence_types_fr').first
+        list = body[%r{<sdg:EvidenceTypeList>.*?</sdg:EvidenceTypeList>}m]
+        type = list[%r{<sdg:EvidenceType>.*?</sdg:EvidenceType>}m]
+        other = type.sub(tested_type, 'aaaaaaaa-0000-4000-8000-000000000001').sub('FR - Test Evidence Type', 'FR - Other evidence')
+        pair = list.sub(type, type + other)
+          .sub(%r{<sdg:Identifier>[^<]+</sdg:Identifier>}, '<sdg:Identifier>bbbbbbbb-0000-4000-8000-000000000002</sdg:Identifier>')
+        stub_directory_body('eb', 'evidence-types-by-requirement', body.sub(list, list + pair), requirement: a_string_ending_with(published))
+      end
+
+      it 'offers the other type, and says why the one alone is not offered' do
+        get new_admin_declaration_requirement_evidence_type_path(published)
+
+        expect(form.css('[role="option"]').map { |option| option.text.strip }).to eq(['FR - Other evidence'])
+        expect(form.at_css('.fr-hint-text.fr-mt-1w').text.squish)
+          .to eq('Non proposé : FR - Test Evidence Type, déjà seul dans une combinaison de cette exigence.')
+      end
+    end
+
+    # CA9 of OOTS-488: the refusal brings the administrator back with the choice made.
+    it 'fills the form again with the type taken up, when a refusal brings the administrator back' do
+      PublicationDraft.keep(submission, path: '/', attributes: { 'choice' => 'reuse', 'reused' => classification })
+
+      get new_admin_declaration_requirement_evidence_type_path(undeclared, brouillon: submission.id)
+
+      expect(checked('choice')).to eq(['reuse'])
+      expect(form.at_css('input[type="hidden"][name="evidence_type[reused]"]')['value']).to eq(classification)
+      expect(form.at_css('#evidence_type_reused')['value']).to eq('FR - Test Evidence Type')
     end
 
     it 'stands in English when English was chosen' do
@@ -165,6 +210,39 @@ RSpec.describe 'Admin::Declaration::EvidenceTypes' do
 
       expect(response.parsed_body.css('.fr-error-text').text).to include('R-DSD-SUB_RF-C040')
       expect(PublishRevisionJob).not_to have_been_enqueued
+    end
+
+    # CA2 of OOTS-488: what the message carries is `Declaration::Revision#reuse`'s to prove.
+    it 'opens a submission taking up the type chosen, nothing typed being needed' do
+      post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: { choice: 'reuse', reused: classification } }
+
+      expect(response).to redirect_to(admin_declaration_submission_path(LcmSubmission.sole))
+      expect(PublishRevisionJob).to have_been_enqueued
+        .with(LcmSubmission.sole, {}, { requirement_id: proof_of_birth, reused: classification, reused_name: 'FR - Test Evidence Type' })
+    end
+
+    it 'refuses a type France does not offer here, naming the field, and submits nothing' do
+      post admin_declaration_requirement_evidence_types_path(published), params: { evidence_type: { choice: 'reuse', reused: classification } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.css('.fr-alert').text).to include('Justificatif déjà publié')
+      expect(PublishRevisionJob).not_to have_been_enqueued
+    end
+
+    it 'refuses taking up nothing, under the field' do
+      post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: { choice: 'reuse', reused: '' } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(form.css('.fr-select-group--error .fr-error-text').text).to include('Justificatif déjà publié')
+      expect(checked('choice')).to eq(['reuse'])
+    end
+
+    # CA11 of OOTS-488.
+    it 'adds a new type when that is the choice, whatever type was chosen before' do
+      post admin_declaration_requirement_evidence_types_path(undeclared), params: { evidence_type: valid.merge(choice: 'create', reused: classification) }
+
+      expect(PublishRevisionJob).to have_been_enqueued
+        .with(LcmSubmission.sole, include(titles: include('EN' => 'Birth certificate')), { requirement_id: proof_of_birth })
     end
 
     # RG2 of OOTS-397: the reading past the cache and the submission are the job's.

@@ -1,6 +1,9 @@
 require 'rails_helper'
 
 RSpec.describe EvidenceTypeForm do
+  # The attributes a form refuses, once validated.
+  def errors_of(form) = form.tap(&:valid?).errors.attribute_names
+
   def form(published: [], **overrides)
     described_class.new(published:, title_en: 'Birth certificate', formats: ['application/pdf'], level_of_assurance: 'Substantial', **overrides)
   end
@@ -46,5 +49,35 @@ RSpec.describe EvidenceTypeForm do
 
   it 'gives the wording a revision applies, a blank one standing for one to remove' do
     expect(form(title_fr: '').wording).to include(titles: { 'EN' => 'Birth certificate', 'FR' => '' }, formats: ['application/pdf'])
+  end
+
+  # OOTS-488.
+  context 'when a published type is offered' do
+    let(:offered) { { 'https://sr/FR/test' => 'FR - Test Evidence Type' } }
+
+    it 'refuses no type chosen, or one not offered, and asks for nothing typed' do
+      [nil, 'https://sr/FR/other'].each do |reused|
+        refused = described_class.new(offered:, choice: 'reuse', reused:)
+
+        expect(refused).not_to be_valid
+        expect(refused.errors.attribute_names).to eq([:reused])
+      end
+    end
+
+    it 'gives the type chosen and its name, and no wording' do
+      form = described_class.new(offered:, choice: 'reuse', reused: 'https://sr/FR/test')
+
+      expect(form).to have_attributes(reused_type: 'https://sr/FR/test', reused_name: 'FR - Test Evidence Type', wording: {})
+    end
+
+    it 'refuses a choice it does not know, and taking up where nothing is offered' do
+      expect(errors_of(described_class.new(offered:, choice: 'other'))).to include(:choice)
+      expect(errors_of(described_class.new(choice: 'reuse', reused: 'https://sr/FR/test'))).to eq([:reused])
+    end
+
+    it 'checks what is typed when a new type is chosen' do
+      expect(described_class.new(offered:, choice: 'create', reused: 'https://sr/FR/test')).not_to be_valid
+      expect(form(offered:, choice: 'create').wording).to include(titles: include('EN' => 'Birth certificate'))
+    end
   end
 end
