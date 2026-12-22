@@ -1416,6 +1416,7 @@ en:
         "yes": "Yes"
         "no": "No"
         unreachable_html: "The answer could not be sent: this page could not reach the service. Answer again, or %{reload}."
+      updating: Updating…
     card_request_zone:
       submit: Request the document
       retry: Retry to request

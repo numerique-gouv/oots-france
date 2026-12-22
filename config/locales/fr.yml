@@ -1639,6 +1639,10 @@ fr:
         "yes": "Oui"
         "no": "Non"
         unreachable_html: "La réponse n'a pas pu être envoyée : cette page n'a pas pu joindre le service. Répondez de nouveau, ou %{reload}."
+      # Ce que la carte affiche à la place du justificatif et du fournisseur
+      # pendant qu'un choix relit les annuaires, et qu'elle annonce au départ du
+      # choix. Les boutons de demande sont masqués avec eux.
+      updating: Mise à jour en cours…
     # La zone de la carte où le justificatif se demande, et où ce que la demande
     # est devenue se dit. Elle répond à sa propre adresse et se remplace, donc
     # tout ce qui est ici est écrit pour être lu deux fois : à l'arrivée de la

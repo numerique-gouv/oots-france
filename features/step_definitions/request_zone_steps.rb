@@ -202,6 +202,89 @@ Quand('le choix retenu du pays est libéré') do
   country_requests.release
 end
 
+Étantdonné('le choix du pays retenu devant le navigateur') do
+  country_requests.hold
+end
+
+Étantdonné('le choix du pays retenu deux fois devant le navigateur') do
+  country_requests.hold.hold
+end
+
+Étantdonné('le choix de la combinaison retenu devant le navigateur') do
+  combination_requests.hold
+end
+
+Quand('la réponse suivante aux questions est retenue devant le navigateur') do
+  answer_requests.hold
+end
+
+Quand('la réponse retenue aux questions est libérée') do
+  answer_requests.release
+end
+
+# The card read in English: the selector of the header, whose choice a cookie
+# keeps, and the page asked for again so that its cards carry the language.
+Étantdonné('la page des justificatifs affichée en anglais') do
+  visit admin_demo_documents_path(version: 'v2.0', procedure: 'T1', ChosenLanguage::PARAMETER => 'en')
+  await_cards
+  mark_the_page
+end
+
+# Media emulated on the page and every frame it holds, the card being one.
+Étantdonné('un navigateur qui demande de réduire les animations') do
+  page.driver.browser.page.command('Emulation.setEmulatedMedia',
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }])
+end
+
+# Whatever the language: the country is chosen by its code, which the list
+# shows in every language.
+Quand("l'usager choisit le pays {string} dans la liste des pays de la carte") do |code|
+  within_card { find("[data-card-card-target~='countrySelect'] option[value='#{code}']").select_option }
+end
+
+# The waiting stands in the card, its circle hidden from the assistive
+# technologies, which hear the sentence through the status region.
+Alors('la carte affiche la mise à jour {string}') do |sentence|
+  within_card do
+    waiting = find("#{CARD} [data-card-card-waiting]", text: sentence)
+    expect(waiting).to have_css('.card-request__spinner[aria-hidden="true"]', visible: :all)
+  end
+end
+
+Alors('la carte affiche la mise à jour {string} à la place de ce que nomme la ligne') do |sentence|
+  within_card do
+    expect(page).to have_css(
+      "#{CARD} .requirement-card__line [data-card-card-waiting] + [data-card-card-target~='resolution'][hidden]",
+      visible: :all,
+    )
+    expect(find("#{CARD} .requirement-card__line [data-card-card-waiting]")).to have_text(sentence)
+  end
+end
+
+Alors("la carte n'affiche plus de mise à jour") do
+  within_card { expect(page).to have_no_css('[data-card-card-waiting]', visible: :all) }
+end
+
+Alors('la liste des pays de la carte a gardé le focus') do
+  within_card do
+    expect(page.evaluate_script('document.activeElement.id')).to eq(find_field(country_label)[:id])
+  end
+end
+
+Alors("la région d'annonce de la carte est un message de statut") do
+  within_card { expect(page).to have_css('[data-card-card-target="status"][role="status"]', visible: :all) }
+end
+
+# The animation the stylesheet gives the circle, as the browser computed it.
+Alors('le cercle de la mise à jour bat au lieu de tourner') do
+  within_card do
+    animation = page.evaluate_script(
+      "getComputedStyle(document.querySelector('[data-card-card-waiting] .card-request__spinner')).animationName",
+    )
+    expect(animation).to eq('card-request-pulse')
+  end
+end
+
 # Both clicks held before either is answered: the second leaves while the first
 # is still out, which is the race itself.
 Étantdonné('les soumissions des deux cartes retenues devant le navigateur') do
@@ -246,8 +329,15 @@ end
 
 # The option is named as the list shows it, flag aside: the flag is an emoji the
 # label begins with, and a scenario spells the country, not its picture.
+#
+# Focused first, as a user's choice is: the list is to keep the focus while the
+# card waits for the answer.
 Quand("l'usager choisit {string} dans la liste des pays de la carte") do |country|
-  within_card { find_field(country_label).find('option', text: country).select_option }
+  within_card do
+    field = find_field(country_label)
+    field.execute_script('this.focus()')
+    field.find('option', text: country).select_option
+  end
 end
 
 Quand("l'usager choisit {string} dans la liste des pays de la {word} carte") do |country, rank|
@@ -258,6 +348,11 @@ Quand("l'usager choisit {string} dans la liste des combinaisons de la carte") do
   within_card do
     awaiting_the_card_answer(find_field(combination_label)) { |field| field.find('option', exact_text: title).select_option }
   end
+end
+
+# The answer is held by an earlier step: waiting for it here would never end.
+Quand("l'usager choisit {string} dans la liste des combinaisons de la carte, sans attendre la réponse") do |title|
+  within_card { find_field(combination_label).find('option', exact_text: title).select_option }
 end
 
 # The second choice is made while the first is still out, so nothing is waited
@@ -957,14 +1052,18 @@ def awaiting_the_card_answer(field)
   wait_until("La carte n'a pas traité la réponse au choix fait dans sa liste.") { card_answered? }
 end
 
-# Answered once the card has reloaded, the answer spliced into the foot, which
-# takes the mark with it, or a failure announced in the status region the choice
-# emptied. Asked while the card reloads, the question finds no context to run in.
+# Answered once the card has reloaded, or once it no longer shows its waiting
+# and either the answer was spliced into the foot, which takes the mark with it,
+# or a failure was announced. Asked while the card reloads, the question finds no
+# context to run in.
 def card_answered?
   page.evaluate_script(<<~JS)
     (() => {
       const card = window.scenarioCard
-      return !card || card.querySelector('[data-card-card-target~="status"]').textContent !== '' ||
+      if (!card) return true
+      if (card.querySelector('[data-card-card-waiting]')) return false
+
+      return card.querySelector('[data-card-card-target~="status"]').textContent !== '' ||
         !card.querySelector('[data-card-card-target~="foot"] > template.scenario-pending')
     })()
   JS

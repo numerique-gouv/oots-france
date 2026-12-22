@@ -13,6 +13,10 @@ import { Controller } from "@hotwired/stimulus"
 // is replaced by its own answer, so it keeps the focus, and the change is
 // announced by a region that is never replaced either: a content update, not the
 // change of context RGAA 7.4 forbids a choice in a list to cause by itself.
+// Until the last answer awaited has arrived, what it will replace is hidden
+// behind the waiting the server rendered, the buttons with it: their forms
+// carry the choice made before, and a click would ask for what the card no
+// longer names.
 //
 // The server decides everything the card says, and nothing here writes a word.
 
@@ -45,10 +49,15 @@ const DEADLINE = 30000
 // One line of the foot, an evidence type of the combination, by its UUID.
 const LINE = 'data-card-card-line'
 
+const WAITING = '[data-card-card-waiting]'
+
 export default class extends Controller {
-  static targets = ["top", "foot", "status", "request",
+  static targets = ["top", "foot", "status", "request", "updating",
     "countrySelect", "countryGroup", "countryFailure",
     "combinationSelect", "combinationGroup", "combinationFailure"]
+
+  waiting = 0
+  masked = new Set()
 
   // What each list stands on, which it returns to when a choice gets no
   // answer: the card still names what it named there. A card following a
@@ -103,6 +112,7 @@ export default class extends Controller {
   // every choice after it.
   send(form, choice) {
     const body = this.formData(form)
+    this.wait(choice)
 
     const sent = (this.sent ?? 0) + 1
     this.sent = sent
@@ -122,8 +132,54 @@ export default class extends Controller {
       // queue goes on from there.
       .catch((error) => {
         console.error(error)
-        window.location.reload()
+        this.reload()
       })
+      .finally(() => this.settle())
+  }
+
+  // What the answer will replace, hidden rather than emptied: what is hidden
+  // can be neither clicked nor focused, and a choice that gets no answer has
+  // nothing to restore — the hidden content is the last answer that arrived.
+  wait(choice) {
+    this.waiting += 1
+
+    const resolution = typeof choice === 'string' ? null : choice.closest(`[${LINE}]`).querySelector('[data-card-card-target~="resolution"]')
+    const [parts, anchor] = resolution
+      ? [[resolution, this.requestTarget], resolution]
+      : [REPLACED[choice].map((name) => this.part(name)), this.footTarget]
+    parts.forEach((part) => {
+      part.hidden = true
+      this.masked.add(part)
+    })
+
+    if (!anchor.previousElementSibling?.matches(WAITING)) {
+      anchor.before(this.updatingTarget.content.cloneNode(true))
+    }
+    this.announce(this.updatingTarget.content.querySelectorAll(WAITING))
+  }
+
+  // Shown again once no answer is awaited any more, whatever became of it —
+  // but not while the page reloads: until it unloads, the buttons shown again
+  // would still ask for the choice made before.
+  settle() {
+    this.waiting -= 1
+    if (this.waiting > 0 || this.reloading) return
+
+    this.element.querySelectorAll(WAITING).forEach((waiting) => waiting.remove())
+    this.masked.forEach((part) => { if (part.isConnected) part.hidden = false })
+    this.masked.clear()
+  }
+
+  // An answer followed by another choice still on its way is written under
+  // the waiting and not announced: the region keeps saying the card is being
+  // updated, which is what the user sees.
+  announceLast(parts) {
+    if (this.waiting === 1) this.announce(parts)
+  }
+
+  reload() {
+    this.reloading = true
+    window.location.reload()
   }
 
   // What a choice sends: the form as it was built. The questions of a line are
@@ -152,10 +208,10 @@ export default class extends Controller {
   //
   // `choice` is the list chosen in, or the form of a line's questions.
   receive(response, choice) {
-    if (response.redirected) return window.location.reload()
+    if (response.redirected) return this.reload()
 
     if (response.headers.get('Deferred-Fragment') !== '1') {
-      return response.status >= 500 ? this.fail(choice) : window.location.reload()
+      return response.status >= 500 ? this.fail(choice) : this.reload()
     }
 
     // A body cut short is the network again, and only that.
@@ -183,7 +239,7 @@ export default class extends Controller {
     // A card that no longer offers the choice follows a request made meanwhile,
     // in another tab: the page says that better than a list left dangling.
     if (!offered || arriving.includes(null)) {
-      return window.location.reload()
+      return this.reload()
     }
 
     this.element.className = card.className
@@ -196,7 +252,7 @@ export default class extends Controller {
     // What the arriving card names, not what the list shows: a choice made
     // while this answer travelled is not answered by it.
     this.chosen = { ...this.chosen, [choice]: offered.value }
-    this.announce(names.flatMap((name) => [...this.part(name).querySelectorAll(ANNOUNCED)]))
+    this.announceLast(names.flatMap((name) => [...this.part(name).querySelectorAll(ANNOUNCED)]))
   }
 
   // The answer to a line's questions: the resolution of that line, and the
@@ -210,7 +266,7 @@ export default class extends Controller {
     const request = card?.querySelector('[data-card-card-target~="request"]')
 
     if (!arrivingLine?.querySelector('[data-card-card-target~="questions"]') || !resolution || !request) {
-      return window.location.reload()
+      return this.reload()
     }
 
     this.element.className = card.className
@@ -219,7 +275,7 @@ export default class extends Controller {
 
     form.querySelectorAll('select option[value=""]').forEach((prompt) => prompt.remove())
 
-    this.announce([...line.querySelectorAll(ANNOUNCED), ...this.requestTarget.querySelectorAll(ANNOUNCED)])
+    this.announceLast([...line.querySelectorAll(ANNOUNCED), ...this.requestTarget.querySelectorAll(ANNOUNCED)])
   }
 
   // The list back on what the card stands on, and the sentence the server

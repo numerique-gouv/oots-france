@@ -159,6 +159,9 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et la carte annonce "Le pays n'a pas pu être changé : cette page n'a pas pu joindre le service."
     Et la liste des pays de la carte affiche "France (FR)"
     Et la carte nomme le pays "France (FR)"
+    Et la carte n'affiche plus de mise à jour
+    Et la carte nomme le type "Dummy PDF - FI" et le fournisseur "Keha v. 2.0"
+    Et la page affiche le bouton "Demander le document"
     Et la page des justificatifs n'a pas été rechargée
     Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
     Alors la carte affiche "Le pays n'a pas pu être changé : cette page n'a pas pu joindre le service."
@@ -176,6 +179,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Quand l'usager clique sur "Demander le document"
     Alors la page n'affiche pas "Le pays n'a pas pu être changé"
     Et la liste des pays de la carte est désactivée
+    Et le contrat a reçu la demande pour le pays "FI"
 
   Scénario: un choix de pays fait avant la réponse au précédent, resté sans réponse, ramène la liste sur le pays de cette réponse
     Étant donné le choix du pays retenu, puis le suivant coupé, devant le navigateur
@@ -185,6 +189,52 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la carte affiche "Le pays n'a pas pu être changé : cette page n'a pas pu joindre le service."
     Et la liste des pays de la carte affiche "Finlande (FI)"
     Et la page affiche "Keha v. 2.0"
+    Et la carte n'affiche plus de mise à jour
+
+  Scénario: un pays choisi met la carte en attente à la place de ce qu'il remplace, boutons compris, jusqu'à sa réponse
+    Étant donné le choix du pays retenu devant le navigateur
+    Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
+    Alors la carte affiche la mise à jour "Mise à jour en cours…"
+    Et la carte ne nomme aucun fournisseur
+    Et la page n'affiche aucun bouton de demande
+    Et la liste des pays de la carte a gardé le focus
+    Et la région d'annonce de la carte est un message de statut
+    Et la carte annonce "Mise à jour en cours…"
+    Et le contrat n'a reçu aucune demande
+    Quand le choix retenu du pays est libéré
+    Alors la carte n'affiche plus de mise à jour
+    Et la page affiche "Keha v. 2.0"
+    Et la carte annonce "Keha v. 2.0"
+    Et la page des justificatifs n'a pas été rechargée
+    Quand l'usager clique sur "Demander le document"
+    Alors le contrat a reçu la demande pour le pays "FI"
+
+  Scénario: deux pays choisis coup sur coup gardent la carte en attente jusqu'à la réponse au second
+    Étant donné le choix du pays retenu deux fois devant le navigateur
+    Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
+    Et que l'usager choisit "Allemagne (DE)" dans la liste des pays de la carte
+    Et que le choix retenu du pays est libéré
+    Alors la carte affiche la mise à jour "Mise à jour en cours…"
+    Et la page n'affiche aucun bouton de demande
+    Et la carte annonce "Mise à jour en cours…"
+    Quand le choix retenu du pays est libéré
+    Alors la carte n'affiche plus de mise à jour
+    Et la liste des pays de la carte affiche "Allemagne (DE)"
+    Et la carte annonce "Keha v. 2.0"
+    Quand l'usager clique sur "Demander le document"
+    Alors le contrat a reçu la demande pour le pays "DE"
+
+  Scénario: le cercle de la mise à jour bat au lieu de tourner quand le navigateur demande de réduire les animations
+    Étant donné un navigateur qui demande de réduire les animations
+    Et le choix du pays retenu devant le navigateur
+    Quand l'usager choisit "Finlande (FI)" dans la liste des pays de la carte
+    Alors le cercle de la mise à jour bat au lieu de tourner
+
+  Scénario: la carte affiche sa mise à jour en anglais quand la page est en anglais
+    Étant donné la page des justificatifs affichée en anglais
+    Et le choix du pays retenu devant le navigateur
+    Quand l'usager choisit le pays "FI" dans la liste des pays de la carte
+    Alors la carte affiche la mise à jour "Updating…"
 
   Scénario: la liste des pays d'une carte dont la demande est refusée redevient active sans recharger la page
     Étant donné une demande en cours
@@ -358,6 +408,19 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Alors la carte affiche "Le document n'a pas pu être changé : cette page n'a pas pu joindre le service."
     Et la liste des combinaisons de la carte affiche "Test Evidence Austria (AT)"
 
+  Scénario: un type choisi met le pied de la carte en attente jusqu'à sa réponse, sous les deux listes
+    Étant donné l'Autriche publiant deux types de justificatif pour l'exigence de la carte
+    Et le choix de la combinaison retenu devant le navigateur
+    Quand l'usager choisit "Autriche (AT)" dans la liste des pays de la carte
+    Et que l'usager choisit "Test Evidence Austria (AT)" dans la liste des combinaisons de la carte, sans attendre la réponse
+    Alors la carte affiche la mise à jour "Mise à jour en cours…"
+    Et la carte ne nomme aucun fournisseur
+    Et la liste des pays de la carte est active
+    Et la liste des combinaisons de la carte est active
+    Quand le choix retenu de la combinaison est libéré
+    Alors la carte nomme le type "Test Evidence Austria (AT)" et le fournisseur "Test Evidence Provider Austria (AT)"
+    Et la carte n'affiche plus de mise à jour
+
   Scénario: la carte pose la question du Data Service Directory, se résout sur la réponse de l'usager, et la demande part avec elle
     Étant donné la Grèce posant une question sur le fournisseur de "Projectathon test evidence"
     Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
@@ -432,13 +495,32 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et la carte annonce "La réponse n'a pas pu être envoyée : cette page n'a pas pu joindre le service."
     Et la question "Projectathon test case" affiche "TC03 - Evidence request error flow due to Basic Registry error"
     Et la carte ne nomme aucun fournisseur
+    Et la carte n'affiche plus de mise à jour
     Et la page des justificatifs n'a pas été rechargée
     Quand l'usager répond "TC06 - Basic evidence request with reauthentication and preview" à la question "Projectathon test case"
     Alors la carte affiche sous ses questions "La réponse n'a pas pu être envoyée : cette page n'a pas pu joindre le service."
     Quand l'usager répond "TC03 - Evidence request error flow due to Basic Registry error" à la question "Projectathon test case"
     Alors la carte nomme le type "Projectathon test evidence" et le fournisseur "Ministry of Digital Governance"
     Et la page n'affiche pas "La réponse n'a pas pu être envoyée"
+    Et la carte n'affiche plus de mise à jour
     Et la page des justificatifs n'a pas été rechargée
+
+  Scénario: une réponse donnée met la ligne en attente à la place de ce qu'elle nomme, et la carte sans bouton, jusqu'à sa réponse
+    Étant donné la Grèce posant une question sur le fournisseur de "Projectathon test evidence"
+    Et le Data Service Directory refusant la réponse "TC06" en "DSD:ERR:0001"
+    Quand l'usager choisit "Grèce (EL)" dans la liste des pays de la carte
+    Et que l'usager choisit "Projectathon test evidence" dans la liste des combinaisons de la carte
+    Et que l'usager répond "TC03 - Evidence request error flow due to Basic Registry error" à la question "Projectathon test case"
+    Alors la page affiche le bouton "Demander le document"
+    Quand la réponse suivante aux questions est retenue devant le navigateur
+    Et que l'usager répond "TC06 - Basic evidence request with reauthentication and preview" à la question "Projectathon test case"
+    Alors la carte affiche la mise à jour "Mise à jour en cours…" à la place de ce que nomme la ligne
+    Et la carte ne nomme aucun fournisseur
+    Et la question "Projectathon test case" affiche "TC06 - Basic evidence request with reauthentication and preview"
+    Et la page n'affiche aucun bouton de demande
+    Quand la réponse retenue aux questions est libérée
+    Alors la page affiche "Grèce ne déclare aucun fournisseur pour ce justificatif"
+    Et la carte n'affiche plus de mise à jour
 
   Scénario: une réponse ne tient pas au rechargement, une demande la retient, et un autre pays la défait
     Étant donné la Grèce posant une question sur le fournisseur de "Projectathon test evidence"
