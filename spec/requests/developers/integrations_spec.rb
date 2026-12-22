@@ -99,7 +99,7 @@ RSpec.describe 'Developers::Integrations' do
     it 'names the links of the received card, and the evidence kept twenty-four hours, pushed or not' do
       custody = section('detention').text.squish
 
-      expect(section('deroule').text).to include('« Ouvrir le document » et « Télécharger »')
+      expect(section('deroule').text.squish).to include('« Ouvrir le document » et un bouton de téléchargement', '« Télécharger » et le nom du fichier')
       expect(custody).to include('24 heures', 'chiffré', "qu'il vous ait été envoyé ou non",
         "que l'usager ouvre depuis la carte")
       expect(main_text).not_to include('une seule fois', 'efface au premier', 'effacé au premier', 'retiré une fois')
@@ -178,7 +178,7 @@ RSpec.describe 'Developers::Integrations' do
 
       expect(page.at_css('html')['lang']).to eq('en')
       expect(main.text.squish).not_to include('démarche', 'justificatif', 'usager', 'Accueil', 'Dans ce guide')
-      expect(section('deroule').text).to include('“Open the document” and “Download”')
+      expect(section('deroule').text.squish).to include('“Open the document” and a download button', '“Download” and the file name')
     end
 
     # OOTS-497 CA15

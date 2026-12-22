@@ -1094,7 +1094,8 @@ en:
             redirects them there; they accept or decline, then come back to your page, where the
             card picks up.
           received_html: >-
-            Once the evidence has arrived, the card offers the user “%{open}” and “%{download}”.
+            Once the evidence has arrived, the card offers the user “%{open}” and a download
+            button, an icon that shows “%{download}” and the file name on hover.
             OOTS-France sends it, signed, to your reception address if you have one; otherwise, or if
             the delivery fails, your server fetches it when the form is submitted, after checking
             the state of the exchange.
@@ -1407,7 +1408,7 @@ en:
             never: Your private key; your session.
           user: >-
             Until then, OOTS-France returns the evidence on every call, and the user can open it from
-            the card with “%{open}” or “%{download}”.
+            the card with “%{open}” or save it with the download button.
   france_connect:
     logout_callback:
       title: You are signed out

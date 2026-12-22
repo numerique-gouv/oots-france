@@ -1211,11 +1211,13 @@ fr:
           preview_html: >-
             Si l'administration étrangère veut que l'usager voie d'abord le document, la carte l'y
             redirige ; il valide ou refuse, puis revient sur votre page, où la carte reprend.
-          # Les deux liens de la carte à l'état reçu sont ceux qu'elle affiche :
-          # `components.card_request_zone.open` et `components.card_request.download`.
+          # `%{open}` est le libellé du lien de la carte à l'état reçu
+          # (`components.card_request_zone.open`), `%{download}` le début de l'infobulle de son
+          # bouton de téléchargement (`components.card_request.download`).
           received_html: >-
-            Une fois le justificatif arrivé, la carte propose à l'usager « %{open} » et
-            « %{download} ». OOTS-France l'envoie, signé, à votre adresse de réception si vous en
+            Une fois le justificatif arrivé, la carte propose à l'usager « %{open} » et un bouton
+            de téléchargement, une icône qui affiche « %{download} » et le nom du fichier au
+            survol. OOTS-France l'envoie, signé, à votre adresse de réception si vous en
             avez une ; sinon, ou si l'envoi échoue, votre serveur le récupère à la soumission du
             formulaire, après avoir vérifié l'état de l'échange.
           fallback_html: >-
@@ -1538,7 +1540,8 @@ fr:
             never: Votre clé privée ; votre session.
           user: >-
             Jusqu'à cette échéance, OOTS-France renvoie le justificatif à chaque appel, et l'usager
-            peut l'ouvrir depuis la carte avec « %{open} » ou « %{download} ».
+            peut l'ouvrir depuis la carte avec « %{open} » ou l'enregistrer avec le bouton de
+            téléchargement.
   # Les deux pages où FranceConnect+ renvoie l'usager de la démarche de
   # démonstration. Elles répondent sans session : `docs/eidas_context.md` dit
   # pourquoi ces adresses existent avant la cinématique qui y mène.
