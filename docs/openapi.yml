@@ -25,6 +25,8 @@ info:
 
     Les jetons du portail sont signés de la clé dont son inscription déclare l'adresse du jeu public : OOTS-France y lit les clés de vérification, et les met en cache cinq minutes.
 
+    Hors production, un **fournisseur de service de test** existe sans inscription, pour essayer ces routes depuis un poste : l'identifiant `00000000000500`, la démarche de test `00` seule, sans adresse de réception ni dispense de prévisualisation. Sa clé privée est publiée sur `/developpeurs`, et OOTS-France en connaît la clé publique sans lire aucune adresse. Sous `00`, il peut tout ce que peut un fournisseur inscrit : demander, lire l'état, confirmer la prévisualisation et récupérer le justificatif. En production, cet identifiant reçoit `403 unknown_requester`.
+
     ## La carte de demande et la route de jeton
 
     Un portail qui pose la carte de demande d'OOTS-France (`<oots-request-card procedure="…" token-route="…">`, chargée par `/card/v1.2.0/loader.js`, avec sa feuille `/card/v1.2.0/loader.css` liée dans le `<head>`) n'appelle pas ces routes lui-même : la carte les appelle à sa place, sous des jetons que le portail génère à la **route de jeton** que nomme l'attribut `token-route`. Ce n'est pas un webhook : le script de chargement, dans la page du portail, l'appelle en `POST`, avec les cookies de la page et un corps JSON. Le corps `{}` demande un jeton du bénéficiaire, généré pour l'action suivante (une demande, une confirmation de prévisualisation). Le corps `{ "exchange": "<identifiant>" }` demande un jeton d'appel dont le claim `exchange` est cet identifiant, sous lequel la carte lit l'état de l'échange et ouvre à l'usager le justificatif qu'OOTS-France garde ; le portail ne le génère que pour un échange de l'usager de sa session. La route répond `200` et `{ "token": "<jeton>" }`. Toute autre réponse, comme une session du portail expirée ou un refus, vaut absence de jeton : la carte dit alors qu'OOTS n'est pas disponible, sans rien demander à ces routes. Seule exception : au clic sur l'un des liens du justificatif reçu, elle dit seulement que le document n'a pas pu être chargé et laisse les liens en place pour réessayer, comme pour tout échec de sa récupération, sauf `410 evidence_erased`, qui enlève les liens sans rien dire.
@@ -165,7 +167,7 @@ paths:
           $ref: '#/components/responses/InvalidBeneficiaryToken'
         '403':
           description: |
-            - `unknown_requester` — l'`iss` du jeton n'est le SIRET d'aucun fournisseur de service inscrit ;
+            - `unknown_requester` — l'`iss` du jeton n'est le SIRET d'aucun fournisseur de service inscrit, ni, hors production, l'identifiant du fournisseur de service de test ;
             - `procedure_not_registered` — l'inscription ne contient pas `procedureCode`, et rien n'est émis : le [chapitre 1 §7.9](https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages/973932933) veut que les portails ne demandent que « *pieces of evidence that are lawful in the context of the electronic procedure that the user is executing* ».
           content:
             application/json:
@@ -586,7 +588,7 @@ components:
                   code:
                     const: invalid_token
     UnknownRequester:
-      description: '`unknown_requester` — l''`iss` du jeton n''est le SIRET d''aucun fournisseur de service inscrit.'
+      description: '`unknown_requester` — l''`iss` du jeton n''est le SIRET d''aucun fournisseur de service inscrit, ni, hors production, l''identifiant du fournisseur de service de test.'
       content:
         application/json:
           schema:
