@@ -3,7 +3,7 @@
 # (invites tronquées, blocs superflus retirés) : un ouvrier qui a rendu ÉCRAN (OOTS-497), un
 # ouvrier qui a rendu INTERROMPU puis dit « Rangé. » (OOTS-486), un
 # `harness-engineer` dont l'invite s'ouvre sur « OOTS-506 », et un `tdd-nerd`
-# sans ticket.
+# sans ticket. Le planner et le nettoyeur sont faits du transcript d'OOTS-497.
 #
 # Usage : .claude/statusline/tests/agents_test.sh   (rend 0 si tout passe)
 
@@ -154,6 +154,30 @@ printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","nam
 verifier "l'activité d'un outil sans description : son nom et la première ligne de sa cible" \
   "Read /a/b" \
   "$("$SCRIPT" --tous session-essai "$BANC/depot" a00000000000000f2 | cut -f7)"
+
+# Les trois rôles qui portent un ticket, faits du transcript d'OOTS-497 : un
+# autre ticket, un autre type, un autre verdict en dernier mot.
+role() {  # role <agent> <ticket> <type> <verdict>
+  sed "1s/OOTS-497/$2/" "$SOUS_AGENTS/agent-a81df8643a5e0e8b0.jsonl" > "$SOUS_AGENTS/agent-$1.jsonl"
+  printf '{"type":"assistant","timestamp":"2026-12-22T17:00:00Z","message":{"content":[{"type":"text","text":"%s\\nTicket : %s"}]}}\n' "$4" "$2" >> "$SOUS_AGENTS/agent-$1.jsonl"
+  printf '{"agentType":"%s","description":"%s %s"}\n' "$3" "$3" "$2" > "$SOUS_AGENTS/agent-$1.meta.json"
+}
+role a00000000000000f3 OOTS-901 planner PLANIFIÉ
+role a00000000000000f4 OOTS-902 nettoyeur RANGÉ
+role a00000000000000f5 OOTS-903 nettoyeur BLOQUÉ
+role a00000000000000f6 OOTS-904 contradicteur BLOQUÉ
+echo cleaning > "$ETAPES/OOTS-902"
+echo cleaning > "$ETAPES/OOTS-903"
+touch -d '2020-01-01 00:00 UTC' "$ETAPES/OOTS-902" "$ETAPES/OOTS-903"
+verifier "un planner et un nettoyeur se lisent comme un ouvrier, avec leur verdict et leur type ; un autre type sur un ticket, non" \
+  "$(printf '%s\n' "OOTS-901${T}rendu${T}plan to implement${T}-${T}a00000000000000f3${T}planner" "OOTS-902${T}rendu${T}cleaned${T}cleaning${T}a00000000000000f4${T}nettoyeur" "OOTS-903${T}rendu${T}blocked${T}cleaning${T}a00000000000000f5${T}nettoyeur")" \
+  "$(lancer session-essai "$BANC/depot" a00000000000000f3 a00000000000000f4 a00000000000000f5 a00000000000000f6)"
+
+echo merged > "$ETAPES/OOTS-902"
+verifier "le nettoyeur d'un ticket merged n'est plus listé" \
+  "" \
+  "$(lancer session-essai "$BANC/depot" a00000000000000f4)"
+rm -f "$SOUS_AGENTS"/agent-a00000000000000f[3-6].*
 
 # Un cache impossible à créer : le script le dit, et lit sans lui.
 : > "$BANC/fichier"

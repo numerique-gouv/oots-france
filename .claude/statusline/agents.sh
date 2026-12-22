@@ -11,7 +11,8 @@
 # `?` s'il est présent mais illisible.
 #
 # Un ouvrier est un agent dont l'invite a une ligne qui commence par
-# « OOTS-<n> » et dont le type, quand `meta.json` le donne, est `ouvrier` : un
+# « OOTS-<n> » et dont le type, quand `meta.json` le donne, est l'un des trois
+# rôles qui portent un ticket — `planner`, `ouvrier`, `nettoyeur` : un
 # `harness-engineer` lancé sur un ticket ouvre lui aussi son invite par
 # l'identifiant.
 #
@@ -109,11 +110,11 @@ relire() {
   # Un `meta.json` présent mais illisible (en cours d'écriture) ne fait pas
   # un ouvrier : le type reste inconnu, et l'agent sort de la liste des ouvriers.
   [ -z "$META" ] && [ -f "${1%.jsonl}.meta.json" ] && META="?$TAB"
-  # Dernier bloc de texte : un des sept verdicts s'il a rendu la main, avec
+  # Dernier bloc de texte : un des huit verdicts s'il a rendu la main, avec
   # l'instant où il l'a prononcé.
   LIGNE=$(tail -6 "$1" 2>/dev/null \
     | jq -rc 'select(.type=="assistant") | .timestamp as $t | .message.content[]? | select(.type=="text") | (($t // "") + "\t" + (.text | split("\n")[0]))' 2>/dev/null \
-    | grep -E "$TAB(LIVRÉ|ÉCRAN|PLANIFIÉ|PLAN|ARBITRAGE|INTERROMPU|BLOQUÉ)$" | tail -1)
+    | grep -E "$TAB(LIVRÉ|ÉCRAN|PLANIFIÉ|PLAN|ARBITRAGE|INTERROMPU|BLOQUÉ|RANGÉ)$" | tail -1)
   ACTIVITE=$(lire_activite "$1")
   # Écrit à côté puis renommé : un appel concurrent ne lit jamais une garde à moitié écrite.
   [ -n "$CACHE" ] || return 0
@@ -141,7 +142,8 @@ printf '%s\n' "$TRANSCRIPTS" | while IFS= read -r F; do
   TYPE=${META%%"$TAB"*}
   DESCRIPTION=${META#*"$TAB"}
 
-  if [ "${TYPE:-ouvrier}" != ouvrier ] || [ -z "$TICKET" ]; then
+  case ${TYPE:-ouvrier} in planner | ouvrier | nettoyeur) ROLE_TICKET=1 ;; *) ROLE_TICKET='' ;; esac
+  if [ -z "$ROLE_TICKET" ] || [ -z "$TICKET" ]; then
     [ -n "$TOUS" ] || continue
     DEPUIS_S=$(( MAINTENANT - $(stat -c %Y "$F" 2>/dev/null || echo "$MAINTENANT") ))
     if [ "$DEPUIS_S" -lt 45 ]; then ETAT=actif; else ETAT=endormi; fi
@@ -155,8 +157,8 @@ printf '%s\n' "$TRANSCRIPTS" | while IFS= read -r F; do
 
   # « merged » retire l'ouvrier de l'affichage : sa PR est fusionnée et ses
   # affaires rangées, il n'a plus rien à dire et sa ligne prendrait la place
-  # de celle d'un vivant. Le seul que l'ouvrier n'écrit pas lui-même,
-  # puisqu'il ne merge jamais.
+  # de celle d'un vivant. Le script du nettoyeur l'écrit en dernier, après
+  # `cleaning`.
   [ "$DECLAREE" = merged ] && continue
 
   DEPUIS_S=$(( MAINTENANT - $(stat -c %Y "$F" 2>/dev/null || echo "$MAINTENANT") ))
@@ -198,6 +200,7 @@ printf '%s\n' "$TRANSCRIPTS" | while IFS= read -r F; do
     ARBITRAGE)  LIBELLE='waiting for answer' ;;
     INTERROMPU) LIBELLE='to resume' ;;
     BLOQUÉ)     LIBELLE='blocked' ;;
+    RANGÉ)      LIBELLE='cleaned' ;;
   esac
   if [ -n "$LIBELLE" ]; then
     printf '%s\trendu\t%s\t%s\t%s\t%s\t%s\t%s\n' "$TICKET" "$LIBELLE" "${DECLAREE:--}" "$DEPUIS_S" "$AGENT" "$(activite "$F" "$DEPUIS_S")" "$TYPE"
