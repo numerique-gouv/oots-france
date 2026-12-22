@@ -1,0 +1,25 @@
+<% content_for :title, t('demonstration.example.title') %>
+
+<h1><%= t('demonstration.example.title') %></h1>
+
+<h2 class="fr-h4 fr-mt-6w"><%= t('demonstration.example.home.show.purpose.heading') %></h2>
+<p><%= t('demonstration.example.home.show.purpose.text') %></p>
+
+<h2 class="fr-h4 fr-mt-4w"><%= t('demonstration.example.home.show.evidence.heading') %></h2>
+<ul>
+  <li><%= t('demonstration.example.home.show.evidence.diploma') %></li>
+</ul>
+
+<%# `button_to`, as on the home page of the demonstration procedure: starting
+    the European flow writes the `state` and the `nonce` its return is checked
+    against. %>
+<h2 class="fr-h4 fr-mt-6w"><%= t('demonstration.example.home.show.start') %></h2>
+<ul class="fr-btns-group fr-btns-group--inline-md fr-mb-0">
+  <% @france_connect_instances.each do |instance| %>
+    <li>
+      <%= button_to t("admin.demo.home.show.france_connect.#{instance.name}.button"),
+            demonstration_example_identification_path, params: { france_connect: instance.name },
+            class: instance.name == 'real' ? 'fr-btn fr-btn--secondary' : 'fr-btn fr-btn--tertiary' %>
+    </li>
+  <% end %>
+</ul>

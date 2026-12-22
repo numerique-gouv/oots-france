@@ -28,18 +28,16 @@ class FranceConnectController < ApplicationController
   # The journey plays the line and the procedure of the sign-in page the flow
   # left from, under its entrance, which the departure kept with the `state`:
   # these addresses are declared to FranceConnect+ once and for all, and name
-  # none of the three.
+  # none of the three. The example procedure's departure keeps no line.
   def login_callback
     expected = held_departure
     specification, procedure, entrance = departed_walk(expected)
     result = completed_identification(expected)
 
     return refuse_identification(result, version: specification&.segment, procedure:, entrance:) unless result.success?
-    return refuse_incomplete_departure(entrance) if specification.nil? || procedure.nil?
+    return refuse_incomplete_departure(entrance) unless entrance.example? || (specification && procedure)
 
-    open_journey(result.identity, specification, procedure, entrance)
-
-    redirect_to demo_path(:documents, entrance:, version: specification.segment, procedure:)
+    enter_walk(result.identity, specification, procedure, entrance)
   end
 
   # A page, where the other return is a redirection: after the console's
@@ -102,6 +100,23 @@ class FranceConnectController < ApplicationController
     return admin_demo_root_path if administrator_signed_in?
 
     Demo::Entrance::PUBLIC.open? ? demonstration_root_path : root_path
+  end
+
+  def enter_walk(identity, specification, procedure, entrance)
+    return open_example(identity, entrance) if entrance.example?
+
+    open_journey(identity, specification, procedure, entrance)
+    redirect_to demo_path(:documents, entrance:, version: specification.segment, procedure:)
+  end
+
+  # The example procedure names no line: its journey plays the one France
+  # prefers, which the contract takes for a card naming none when the
+  # correspondent speaks it, and its form is
+  # where an identified visitor arrives (OOTS-408 RG10).
+  def open_example(identity, entrance)
+    open_journey(identity, EdmSpecification.preferred, entrance.procedure_codes.sole, entrance)
+
+    redirect_to demonstration_example_application_path
   end
 
   def open_journey(identity, specification, procedure_code, entrance)

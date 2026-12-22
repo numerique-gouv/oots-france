@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<%# The portal of the example procedure (OOTS-408): a header of its own — the
+    State's block, the name of the fictitious authority and the language
+    selector, none of the public site's links —, the banner of the
+    demonstration, and a footer that says whose demonstration it is. %>
+<html lang="<%= I18n.locale %>" data-fr-scheme="system">
+  <head>
+    <meta charset="utf-8">
+    <% service = t('layouts.example_procedure.service') %>
+    <title><%= content_for?(:title) ? t('layouts.application.page_title_html', page: content_for(:title), site: service) : service %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="apple-touch-icon" href="<%= image_url('favicons/apple-touch-icon.png') %>">
+    <link rel="icon" href="<%= image_url('favicons/favicon.svg') %>" type="image/svg+xml">
+    <link rel="shortcut icon" href="<%= image_url('favicons/favicon.ico') %>" type="image/x-icon">
+    <%= stylesheet_link_tag 'dsfr.min' %>
+    <%= stylesheet_link_tag 'utility/dsfr-utility.min' %>
+    <%= stylesheet_link_tag 'application', 'identity_card_component', 'pictogram_component', 'example_procedure' %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <%= dsfr_skiplink(label: t('layouts.application.skiplink'),
+      links: [link_to(t('layouts.application.skiplink_content'), '#contenu')]) %>
+    <%= render SiteHeaderComponent.new(logo_text: t('layouts.logo_html'), title: service,
+          href: demonstration_example_root_path) %>
+    <div class="fr-notice fr-notice--info">
+      <div class="fr-container">
+        <div class="fr-notice__body">
+          <p class="fr-notice__title"><%= t('layouts.application.demonstration_notice') %></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="fr-container fr-my-6w">
+      <main id="contenu" class="fr-grid-row">
+        <div class="fr-col-12 fr-col-lg-8">
+          <%= render 'layouts/messages' %>
+          <%= yield %>
+        </div>
+      </main>
+    </div>
+
+    <footer class="fr-footer" role="contentinfo" id="pied-de-page">
+      <div class="fr-container">
+        <div class="fr-footer__body">
+          <div class="fr-footer__brand">
+            <p class="fr-logo"><%= t('layouts.logo_html') %></p>
+          </div>
+          <div class="fr-footer__content">
+            <p class="fr-footer__content-desc"><%= t('layouts.example_procedure.footer.about') %></p>
+          </div>
+        </div>
+        <div class="fr-footer__bottom">
+          <ul class="fr-footer__bottom-list">
+            <li class="fr-footer__bottom-item">
+              <%= link_to t('layouts.example_procedure.footer.back'), demonstration_root_path, class: 'fr-footer__bottom-link' %>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+
+    <%= javascript_include_tag 'dsfr.module.min', type: 'module' %>
+    <%= javascript_include_tag 'dsfr.nomodule.min', nomodule: true %>
+  </body>
+</html>

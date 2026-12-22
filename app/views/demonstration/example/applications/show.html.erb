@@ -1,0 +1,119 @@
+<% content_for :title, t('demonstration.example.title') %>
+
+<% content_for :head do %>
+  <%= render 'demo/card_loader' %>
+<% end %>
+
+<h1><%= t('demonstration.example.title') %></h1>
+
+<%# The card's element, with the attributes a portal gives it: neither
+    `specification` nor `requirement-outside-procedure`, which only the
+    demonstration procedure uses (OOTS-408 RG20). `exchange` resumes the card
+    on what it asked before the preview space. %>
+<% card = capture do %>
+  <%= content_tag 'oots-request-card', nil, procedure: Demonstration::Example::BaseController::PROCEDURE,
+        requirement: requirement_url, 'token-route': demonstration_example_card_token_path, lang: I18n.locale,
+        exchange: @form.exchange_ids.join(' ').presence %>
+<% end %>
+
+<%# Rendered empty and away from the form below: a form cannot hold another,
+    and the button of the identity card submits this one by its `form`. %>
+<%= form_with url: demonstration_example_identification_path, method: :delete, id: 'deconnexion-demarche' do %><% end %>
+
+<%= form_with model: @form, url: demonstration_example_application_path, method: :post, class: 'fr-mt-4w',
+      data: { controller: 'example-application', action: 'submit->example-application#forget' } do |form| %>
+  <p class="fr-hint-text fr-mb-4w"><%= t('demonstration.example.applications.show.required') %></p>
+
+  <fieldset class="fr-fieldset" aria-labelledby="identite-legende">
+    <legend class="fr-fieldset__legend" id="identite-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.identity.heading') %></h2></legend>
+    <div class="fr-fieldset__element">
+      <p class="fr-mb-2w"><%= t('demonstration.example.applications.show.identity.lead') %></p>
+      <%= render IdentityCardComponent.new(identity: @identity, full_width: true) do %>
+        <%= tag.button t('admin.demo.documents.show.sign_out'), type: 'submit', form: 'deconnexion-demarche',
+              class: 'fr-btn fr-btn--sm fr-btn--tertiary fr-icon-logout-box-r-line',
+              title: t('admin.demo.documents.show.sign_out'), data: { action: 'example-application#forget' } %>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <fieldset class="fr-fieldset fr-mt-4w" aria-labelledby="demande-legende">
+    <legend class="fr-fieldset__legend" id="demande-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.request.heading') %></h2></legend>
+    <div class="fr-fieldset__element">
+      <%= render 'demonstration/example/applications/select', form:, attribute: :profession,
+            options: ExampleApplicationForm::PROFESSIONS.map { [t("demonstration.example.professions.#{it}"), it] } %>
+    </div>
+  </fieldset>
+
+  <fieldset class="fr-fieldset fr-mt-4w" aria-labelledby="adresse-legende">
+    <legend class="fr-fieldset__legend" id="adresse-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.address.heading') %></h2></legend>
+    <% %i[street postal_code city].each do |attribute| %>
+      <div class="fr-fieldset__element">
+        <% messages = @form.errors.messages_for(attribute) %>
+        <div class="fr-input-group <%= 'fr-input-group--error' if messages.any? %>">
+          <%= form.label attribute, "#{t("demonstration.example.applications.show.fields.#{attribute}")} *", class: 'fr-label' %>
+          <%= form.text_field attribute, class: 'fr-input', required: true,
+                aria: { describedby: ("#{attribute}-messages" if messages.any?) },
+                data: { example_application_target: 'kept', action: 'input->example-application#keep' } %>
+          <% messages.each do |message| %>
+            <p class="fr-error-text" id="<%= attribute %>-messages"><%= message %></p>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </fieldset>
+
+  <% diploma_errors = @form.errors.messages_for(:diploma_source) + @form.errors.messages_for(:diploma_file) %>
+  <%= tag.fieldset class: ['fr-fieldset fr-mt-4w', ('fr-fieldset--error' if diploma_errors.any?)],
+        aria: { labelledby: 'diplome-legende', describedby: ('diplome-messages' if diploma_errors.any?) } do %>
+    <legend class="fr-fieldset__legend" id="diplome-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.diploma.heading') %></h2></legend>
+    <div class="fr-fieldset__element">
+      <div class="fr-callout">
+        <p class="fr-callout__text"><%= t('demonstration.example.applications.show.diploma.explanation') %></p>
+      </div>
+    </div>
+    <div class="fr-fieldset__element">
+      <fieldset class="fr-fieldset" aria-labelledby="mode-legende">
+        <legend class="fr-fieldset__legend fr-fieldset__legend--regular" id="mode-legende"><%= t('demonstration.example.applications.show.diploma.question') %> *</legend>
+        <% ExampleApplicationForm::SOURCES.each do |source| %>
+          <div class="fr-fieldset__element">
+            <div class="fr-radio-group">
+              <%= form.radio_button :diploma_source, source, required: true,
+                    data: { action: 'example-application#choose' } %>
+              <%= form.label :diploma_source, value: source, class: 'fr-label' do %>
+                <%= t("demonstration.example.applications.show.diploma.sources.#{source}.label") %>
+                <span class="fr-hint-text"><%= t("demonstration.example.applications.show.diploma.sources.#{source}.hint") %></span>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </fieldset>
+    </div>
+
+    <%# A field the browser sends the name of, and nothing else: the form is
+        not multipart (OOTS-408 RG21). `file_field` would make it so. %>
+    <%= tag.div class: 'fr-fieldset__element', hidden: !@form.upload?, data: { example_application_target: 'upload' } do %>
+      <div class="fr-upload-group">
+        <label class="fr-label" for="diploma_file"><%= t('demonstration.example.applications.show.diploma.file') %> *
+          <span class="fr-hint-text"><%= t('demonstration.example.applications.show.diploma.file_hint') %></span></label>
+        <%= tag.input type: 'file', class: 'fr-upload', id: 'diploma_file', name: 'example_application_form[diploma_file]',
+              accept: '.pdf,.jpg,.jpeg,.png', required: @form.upload?, disabled: !@form.upload? %>
+      </div>
+    <% end %>
+
+    <%# The card is placed only once retrieving is chosen, and taken off the
+        page when the visitor chooses to upload (RG18); the template keeps it
+        for the next choice. %>
+    <template data-example-application-target="card"><%= card %></template>
+    <div class="fr-fieldset__element" data-example-application-target="slot"><%= card if @form.retrieve? %></div>
+
+    <% if diploma_errors.any? %>
+      <div class="fr-messages-group" id="diplome-messages" aria-live="polite">
+        <% diploma_errors.each do |message| %>
+          <p class="fr-message fr-message--error"><%= message %></p>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= form.submit t('demonstration.example.applications.show.submit'), class: 'fr-btn fr-mt-4w' %>
+<% end %>

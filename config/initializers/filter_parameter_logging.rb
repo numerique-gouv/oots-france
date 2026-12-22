@@ -18,5 +18,8 @@ Rails.application.config.filter_parameters += [
   # where every entry above matches a substring: a bare `:code` would take
   # `procedureCode` and `countryCode` with it, and the support of FranceConnect asks
   # for the `state` and the call's parameters to be readable.
-  /\Acode\z/
+  /\Acode\z/,
+  # The address and the file name the visitor of the example procedure types,
+  # which the request log would keep where the procedure keeps nothing.
+  /\Aexample_application_form\.(street|postal_code|city|diploma_file)\z/
 ]

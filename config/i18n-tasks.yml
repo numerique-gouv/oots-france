@@ -102,6 +102,11 @@ ignore_unused:
   - activemodel.attributes.procedure_form.{procedure_code,title_en,title_fr,requirements}
   - activemodel.errors.models.evidence_type_form.attributes.formats.{structured_alone,modelled_withdrawn}
   - activemodel.errors.models.evidence_type_form.attributes.reused.inclusion
+  - activemodel.errors.models.example_application_form.attributes.{profession,diploma_source}.{blank,inclusion}
+  - activemodel.errors.models.example_application_form.attributes.{street,postal_code,city,diploma_file}.blank
+  - activemodel.errors.models.example_application_form.attributes.diploma_source.{not_retrieved,retrieval_unavailable}
+  - activemodel.errors.models.example_application_form.attributes.{street,city,diploma_file}.too_long
+  - activemodel.errors.models.example_application_form.attributes.postal_code.invalid
   # Composed at run time, out of the reach of `strict: false`, which infers only
   # from a key written in the call itself, interpolated or ending on a dot. One
   # line per set.

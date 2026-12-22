@@ -18,6 +18,14 @@ class RequesterContract
   # counts each browser itself.
   IN_PROCESS = 'oots_france.in_process'.freeze
 
+  # The evidence OOTS-France holds for an exchange, as the contract served it:
+  # the bytes as they arrived, under the type they arrived as.
+  Evidence = Data.define(:status, :content_type, :bytes) do
+    def readable? = status == Demo::ContractAnswer::READABLE
+
+    def media_type = content_type.to_s.split(';').first.to_s.strip.downcase.presence
+  end
+
   # Where the calls go, when not the application's router: a suite answering them.
   class_attribute :target, instance_accessor: false
 
@@ -46,6 +54,13 @@ class RequesterContract
 
   def read_state(exchange_id, token:) = call(:get, exchange_path(exchange_id), token:)
 
+  def retrieve_evidence(exchange_id, token:)
+    path = "#{exchange_path(exchange_id)}/document"
+    status, headers, body = dispatch(:get, path, token:)
+
+    Evidence.new(status:, content_type: headers.to_h.transform_keys(&:downcase)['content-type'], bytes: body)
+  end
+
   def confirm_preview(exchange_id:, token:, resume_location:, provider_classifications: {})
     call(:post, "#{exchange_path(exchange_id)}/preview", token:,
       body: { returnUrl: resume_location, providerClassification: provider_classifications.presence }.compact)
@@ -57,13 +72,20 @@ class RequesterContract
 
   def exchange_path(exchange_id) = "#{EVIDENCE_REQUESTS_PATH}/#{CGI.escape(exchange_id.to_s)}"
 
-  # Under the default locale: what the contract refuses and journals reaches a
-  # machine, never the reader the card speaks to.
   def call(verb, path, token: nil, query: nil, body: nil)
-    env = environment(verb, path, token:, query:, body:)
-    status, _headers, chunks = I18n.with_locale(I18n.default_locale) { router.call(env) }
+    status, _headers, answer = dispatch(verb, path, token:, query:, body:)
 
-    Demo::ContractAnswer.from(status:, body: read(chunks), path:)
+    Demo::ContractAnswer.from(status:, body: answer.force_encoding(Encoding::UTF_8), path:)
+  end
+
+  # Under the default locale: what the contract refuses and journals reaches a
+  # machine, never the reader the card speaks to. The body is read as bytes, a
+  # document being no text.
+  def dispatch(verb, path, token: nil, query: nil, body: nil)
+    env = environment(verb, path, token:, query:, body:)
+    status, headers, chunks = I18n.with_locale(I18n.default_locale) { router.call(env) }
+
+    [status, headers, read(chunks)]
   # A failure of the database is let through: on the connection of the caller,
   # perhaps inside its transaction, it would otherwise leave that transaction
   # aborted while the caller carries on as if the contract were unreachable.
@@ -89,9 +111,9 @@ class RequesterContract
   end
 
   def read(chunks)
-    text = +''
-    chunks.each { |chunk| text << chunk }
-    text
+    bytes = ''.b
+    chunks.each { |chunk| bytes << chunk.b }
+    bytes
   ensure
     chunks.close if chunks.respond_to?(:close)
   end
