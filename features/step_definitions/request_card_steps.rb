@@ -37,6 +37,14 @@ Quand("l'usager choisit le pays {string} dans la carte") do |country_code|
   within_card { find("select[name='country'] option[value='#{country_code}']").select_option }
 end
 
+Quand("l'usager ouvre la page du portail de test qui indique le pays {string}") do |country_code|
+  visit fake_portal_path(country: country_code)
+end
+
+Alors('la carte de demande affiche le pays {string}') do |country_code|
+  within_card { expect(page).to have_css("select[name='country'] option[value='#{country_code}']:checked") }
+end
+
 # The document route is not doubled: the card fetches it from this
 # application, under the call token the fake portal seals, which the contract
 # opens with the key the fake portal signs with.

@@ -83,6 +83,16 @@ Quand('le visiteur remplit le formulaire et choisit de faire récupérer son dip
   expect(page).to have_css(LiveCardPage::CARD_FRAME, wait: LiveCardPage::PATIENCE)
 end
 
+# The card opens on Belgium (OOTS-493 RG13); the gateway of the stack answers
+# for France alone.
+Quand('le visiteur choisit la France sur la carte du formulaire') do
+  within_frame(find(LiveCardPage::CARD_FRAME, wait: LiveCardPage::PATIENCE)) do
+    find("select[name='country'] option[value='FR']", wait: LiveCardPage::PATIENCE).select_option
+    expect(page).to have_css(".card-request__button input[name='country'][value='FR']", visible: :all,
+      wait: LiveCardPage::PATIENCE)
+  end
+end
+
 Quand('le visiteur demande son diplôme sur la carte du formulaire') do
   @journal_before = ServerAuditEvent.maximum(:id).to_i
   within_frame(find(LiveCardPage::CARD_FRAME, wait: LiveCardPage::PATIENCE)) do
