@@ -19,7 +19,6 @@ import time
 FROZEN_AFTER_SIGN_S = 15 * 60      # the user's comments on the review box come in bursts of 6 min at most, 2 min apart (2026-12-17 to 22)
 STOP_WITHOUT_SIGN_S = 24 * 3600     # no typed message nor comment for this long: nothing is launched any more
 REST_S = 2 * 3600                   # how long the session sleeps when nothing runs and nothing can be launched
-READ_SPAN_S = 2 * 86400             # what was done is shown back to the last reading, two days at most
 WEEK_TOLERANCE = 5                  # points of the week spent ahead of the time elapsed; governs only when the plan has no five-hour window
 CRON_RENEW_AFTER_S = 25 * 86400     # recurring CronCreate tasks expire after 30 days
 WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a message of the user
@@ -53,9 +52,16 @@ def text_of(content):
 
 
 def last_human_signs(now, review_slug=None):
-    """The user's newest typed message and newest comment sent to Claude on the review box, in any main session of
-    this repository (subagents excluded). Either says they are there; only the comment says they read the box."""
-    typed = comment = None
+    """The user's newest typed message and newest comment sent to Claude on the review box. Either says they are
+    there; only the comment says they read the box."""
+    typed, comments = human_signs(now, review_slug)
+    return max(typed, default=None), max(comments, default=None)
+
+
+def human_signs(now, review_slug=None):
+    """Every typed message of the user and every comment they sent to Claude on the review box over four days, in
+    any main session of this repository (subagents excluded)."""
+    typed, comments = [], []
     for f in transcripts_dir().glob("*.jsonl"):
         if f.stat().st_mtime < now - 4 * 86400:
             continue
@@ -71,10 +77,10 @@ def last_human_signs(now, review_slug=None):
             text = text_of(e["message"].get("content", ""))
             t = dt.datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).timestamp()
             if is_typed(e, text):
-                typed = max(typed or t, t)
+                typed.append(t)
             elif is_review_comment(e, text, review_slug):
-                comment = max(comment or t, t)
-    return typed, comment
+                comments.append(t)
+    return typed, comments
 
 
 def is_typed(e, text):
@@ -120,8 +126,9 @@ def main():
     p.add_argument("--arreter", action="store_true", help="rend le service")
     p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
     p.add_argument("--boite-publiee", metavar="SLUG", help="la boîte de revue vient d'être publiée")
+    p.add_argument("--version", help="avec --boite-publiee : la version que la publication a rendue, base de la suivante")
     p.add_argument("--cloche", action="store_true", help="avec --boite-publiee : le message qui la rend commence par la cloche")
-    p.add_argument("--marques", action="store_true", help="avec --boite-publiee : la publication n'a posé que des ✅ ou des ⏳, rien de la file n'est parti")
+    p.add_argument("--marques", action="store_true", help="avec --boite-publiee : la publication n'a posé que des ✅ ou des ⏳, les cartes neuves attendent la fin du gel")
     p.add_argument("--boite-lue", action="store_true", help="l'utilisateur a répondu par un message à une carte de la boîte")
     p.add_argument("--reveils-supprimes", action="store_true", help="à l'ARRÊT : le cron et le réveil unique sont supprimés, plus aucun réveil")
     p.add_argument("--reveil-unique", type=int, metavar="INSTANT", help="le cron récurrent est supprimé, un réveil unique est créé à cet instant (epoch)")
@@ -138,8 +145,6 @@ def main():
     # Any sign of the user freezes the box, a typed message as much as a comment on it (the user, 2026-12-22).
     last_sign = max(typed or 0, comment or 0)
     frozen_until = last_sign + FROZEN_AFTER_SIGN_S if last_sign + FROZEN_AFTER_SIGN_S > now else None
-    # The box was read up to the user's last comment on it, or the last card they answered by a message (--boite-lue).
-    read = max(state.get("lue", 0), comment or 0)
 
     if a.demarrer:
         if not a.session:
@@ -158,9 +163,11 @@ def main():
     if a.reveil_unique:
         state.update(reveil_unique=a.reveil_unique)
         state.pop("cron", None)
+    if a.boite_publiee and a.version:
+        state["artefact_version"] = a.version
     if a.boite_publiee and a.marques:
-        # A mark is published at once, frozen or not (the user, 2026-12-22); what the queue gained meanwhile still waits.
-        state.update(artefact=a.boite_publiee)
+        # A mark is published at once, frozen or not (the user, 2026-12-22); the cards added meanwhile still wait.
+        state.update(artefact=a.boite_publiee, marques_publiees=now)
     elif a.boite_publiee:
         if frozen_until:
             print(f"! la boîte est figée jusqu'à {hhmm(frozen_until)} : cette publication l'a changée pendant que l'utilisateur est là (regisseur/revues.md)")
@@ -183,19 +190,10 @@ def main():
     else:
         human = max(typed or 0, comment or 0) or state.get("demarree", now)
         stopped = now - human >= STOP_WITHOUT_SIGN_S
-        since = max(read or state.get("demarree", now), now - READ_SPAN_S)
         print(f"signes   dernier message ou commentaire de l'utilisateur {hhmm(human)} ; sans autre signe, arrêt à {hhmm(human + STOP_WITHOUT_SIGN_S)}")
-        queue = state_dir() / "file.md"
-        changed = queue.exists() and queue.stat().st_mtime > state.get("publiee", 0)
-        if frozen_until:
-            print(f"boîte    figée jusqu'à {hhmm(frozen_until)} : l'utilisateur est là (dernier message ou commentaire {hhmm(last_sign)}), n'y publie rien (regisseur/revues.md)")
-        elif changed:
-            print(f"boîte    à republier : la file a changé depuis la dernière publication ; lue jusqu'à "
-                  f"{dt.datetime.fromtimestamp(since).isoformat(timespec='minutes')}, ce qui s'est fait et les ✅ d'avant en sortent (regisseur/revues.md)")
-        if state.get("sonnee", 0) > read:
-            print(f"cloche   déjà sonnée à {hhmm(state['sonnee'])}, pas lue depuis : aucune autre avant sa prochaine lecture")
-        else:
-            print("cloche   libre : la prochaine chose qui attend l'utilisateur la sonne (`--boite-publiee <slug> --cloche`)")
+        import boite  # boite.py imports this module
+        if box := boite.summary_for_reveil(state, now):
+            print(f"boîte    {box} (regisseur/revues.md)")
         if state.get("reveil_unique", 0) > now:
             print(f"réveil   unique à {hhmm(state['reveil_unique'])}, qui recrée le récurrent : rien à faire d'ici là (regisseur § 2)")
         elif stopped and not state.get("cron"):
