@@ -2,7 +2,7 @@
 """What the orchestrator decides at each wake-up of the regisseur, measured rather than remembered.
 
 Reads the five-hour window through prevision.py (mesurer-les-jetons, the one forecasting method),
-the week from the status line's payload, the user's last message or comment on the review box from the session transcripts,
+the week from the status line's payload, the user's last message or comment on « Reviews en attente » from the session transcripts,
 and the regisseur's state on disk. Prints a few lines ending with one `décision`. Owner: regisseur/SKILL.md.
 """
 import argparse
@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 
-FROZEN_AFTER_SIGN_S = 15 * 60      # the user's comments on the review box come in bursts of 6 min at most, 2 min apart (2026-12-17 to 22)
+FROZEN_AFTER_SIGN_S = 15 * 60      # the user's comments on « Reviews en attente » come in bursts of 6 min at most, 2 min apart (2026-12-17 to 22)
 STOP_WITHOUT_SIGN_S = 24 * 3600     # no typed message nor comment for this long: nothing is launched any more
 REST_S = 2 * 3600                   # how long the session sleeps when nothing runs and nothing can be launched
 WEEK_TOLERANCE = 5                  # points of the week spent ahead of the time elapsed; governs only when the plan has no five-hour window
@@ -27,6 +27,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "mesurer-les-jetons"))
 from prevision import CIBLE_PCT, FIN_DE_FENETRE_S, MARGE_SEMAINE_PCT, PLAFOND_PCT  # noqa: E402  owned by prevision.py
 PAYLOAD = pathlib.Path(os.environ.get("STATUSLINE_PAYLOAD", pathlib.Path.home() / ".claude/.statusline-derniere-entree.json"))
+# Where hooks/five_hour_window.sh reads the forecast: the one written here is the one the hook repeats next.
+HOOK_FORECAST = pathlib.Path(os.environ.get("FIVE_HOUR_FORECAST") or f"{os.environ.get('TMPDIR') or '/tmp'}/five-hour-forecast-{os.getuid()}.txt")
 
 
 def main_checkout():
@@ -52,14 +54,14 @@ def text_of(content):
 
 
 def last_human_signs(now, review_slug=None):
-    """The user's newest typed message and newest comment sent to Claude on the review box. Either says they are
+    """The user's newest typed message and newest comment sent to Claude on « Reviews en attente ». Either says they are
     there; only the comment says they read the box."""
     typed, comments = human_signs(now, review_slug)
     return max(typed, default=None), max(comments, default=None)
 
 
 def human_signs(now, review_slug=None):
-    """Every typed message of the user and every comment they sent to Claude on the review box over four days, in
+    """Every typed message of the user and every comment they sent to Claude on « Reviews en attente » over four days, in
     any main session of this repository (subagents excluded)."""
     typed, comments = [], []
     for f in transcripts_dir().glob("*.jsonl"):
@@ -107,16 +109,20 @@ def iso(t):
     return dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat()
 
 
-def forecast(args=()):
+def forecast(args=(), share=False):
     out = subprocess.run([sys.executable, str(HERE.parent / "mesurer-les-jetons/prevision.py"), *args],
                          capture_output=True, text=True).stdout
+    if share and out:
+        tmp = HOOK_FORECAST.with_name(f"{HOOK_FORECAST.name}.{os.getpid()}")
+        tmp.write_text(out)
+        tmp.replace(HOOK_FORECAST)
     verdict = next((l for l in out.splitlines() if l.startswith(("verdict", "fenêtre fermée", "trop tôt", "!"))), "verdict  illisible")
     launch = next((l for l in out.splitlines() if l.startswith("lancer")), None)
     spent = next((l for l in out.splitlines() if l.startswith("fenêtre  ")), None)
-    week_holds = next((l for l in out.splitlines() if l.startswith("semaine  retient")), None)
     n = 0
     if launch and (m := re.match(r"lancer\s+(\d+)", launch)):
         n = int(m.group(1))
+    week_holds = n == 0 and bool(launch and re.match(r"lancer\s+aucun\s*;\s*la semaine", launch))
     return spent, verdict, launch, n, week_holds
 
 
@@ -125,11 +131,11 @@ def main():
     p.add_argument("--demarrer", action="store_true", help="prend le service")
     p.add_argument("--arreter", action="store_true", help="rend le service")
     p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
-    p.add_argument("--boite-publiee", metavar="SLUG", help="la boîte de revue vient d'être publiée")
-    p.add_argument("--version", help="avec --boite-publiee : la version que la publication a rendue, base de la suivante")
-    p.add_argument("--cloche", action="store_true", help="avec --boite-publiee : le message qui la rend commence par la cloche")
-    p.add_argument("--marques", action="store_true", help="avec --boite-publiee : la publication n'a posé que des ✅ ou des ⏳, les cartes neuves attendent la fin du gel")
-    p.add_argument("--boite-lue", action="store_true", help="l'utilisateur a répondu par un message à une carte de la boîte")
+    p.add_argument("--revues-publiees", metavar="SLUG", help="« Reviews en attente » vient d'être publiée")
+    p.add_argument("--version", help="avec --revues-publiees : la version que la publication a rendue, base de la suivante")
+    p.add_argument("--cloche", action="store_true", help="avec --revues-publiees : le message qui la rend commence par la cloche")
+    p.add_argument("--marques", action="store_true", help="avec --revues-publiees : publiée pendant le gel, les cartes jamais publiées attendent sa fin")
+    p.add_argument("--revues-lues", action="store_true", help="l'utilisateur a répondu par un message à une carte de « Reviews en attente »")
     p.add_argument("--reveils-supprimes", action="store_true", help="à l'ARRÊT : le cron et le réveil unique sont supprimés, plus aucun réveil")
     p.add_argument("--reveil-unique", type=int, metavar="INSTANT", help="le cron récurrent est supprimé, un réveil unique est créé à cet instant (epoch)")
     p.add_argument("--session", help="la session qui porte le régisseur, que le hook de démarrage a nommée")
@@ -163,24 +169,24 @@ def main():
     if a.reveil_unique:
         state.update(reveil_unique=a.reveil_unique)
         state.pop("cron", None)
-    if a.boite_publiee and a.version:
+    if a.revues_publiees and a.version:
         state["artefact_version"] = a.version
-    if a.boite_publiee and a.marques:
-        # A mark is published at once, frozen or not (the user, 2026-12-22); the cards added meanwhile still wait.
-        state.update(artefact=a.boite_publiee, marques_publiees=now)
-    elif a.boite_publiee:
+    if a.revues_publiees and a.marques:
+        # A mark or a rewritten card is published at once, frozen or not (the user, 2026-12-22); new cards still wait.
+        state.update(artefact=a.revues_publiees, marques_publiees=now)
+    elif a.revues_publiees:
         if frozen_until:
-            print(f"! la boîte est figée jusqu'à {hhmm(frozen_until)} : cette publication l'a changée pendant que l'utilisateur est là (regisseur/revues.md)")
-        state.update(artefact=a.boite_publiee, publiee=now)
+            print(f"! « Reviews en attente » est figée jusqu'à {hhmm(frozen_until)} : cette publication l'a changée pendant que l'utilisateur est là (regisseur/revues.md)")
+        state.update(artefact=a.revues_publiees, publiee=now)
         if a.cloche:
             state["sonnee"] = now
-    if a.boite_lue:
+    if a.revues_lues:
         state["lue"] = now
     if a.reveils_supprimes:
         state["reveils_supprimes"] = now
         for key in ("cron", "reveil_unique"):
             state.pop(key, None)
-    if a.demarrer or a.arreter or a.cron or a.boite_publiee or a.boite_lue or a.reveil_unique or a.reveils_supprimes:
+    if a.demarrer or a.arreter or a.cron or a.revues_publiees or a.revues_lues or a.reveil_unique or a.reveils_supprimes:
         state_file.write_text(json.dumps(state, indent=1))
         print(f"état     écrit dans {state_file}")
         return
@@ -191,9 +197,9 @@ def main():
         human = max(typed or 0, comment or 0) or state.get("demarree", now)
         stopped = now - human >= STOP_WITHOUT_SIGN_S
         print(f"signes   dernier message ou commentaire de l'utilisateur {hhmm(human)} ; sans autre signe, arrêt à {hhmm(human + STOP_WITHOUT_SIGN_S)}")
-        import boite  # boite.py imports this module
-        if box := boite.summary_for_reveil(state, now):
-            print(f"boîte    {box} (regisseur/revues.md)")
+        import review_inbox  # review_inbox.py imports this module
+        if box := review_inbox.summary_for_reveil(state, now):
+            print(f"revues   {box} (regisseur/revues.md)")
         if state.get("reveil_unique", 0) > now:
             print(f"réveil   unique à {hhmm(state['reveil_unique'])}, qui recrée le récurrent : rien à faire d'ici là (regisseur § 2)")
         elif stopped and not state.get("cron"):
@@ -221,14 +227,10 @@ def main():
         window = {"used_percentage": 0, "resets_at": now + 5 * 3600}
         replay = (["--a", iso(now)] if os.environ.get("REGISSEUR_MAINTENANT") else []) + ["--pourcent", "0", "--remise", iso(window["resets_at"])]
     if window:
-        spent, verdict, launch, n, week_holds = forecast(replay + week_args)
+        spent, verdict, launch, n, week_holds = forecast(replay + week_args, share=not os.environ.get("REGISSEUR_MAINTENANT"))
         if spent:
             print(spent)
         print(verdict)
-        if week_holds:
-            print(week_holds)
-        if launch:
-            print(launch)
     else:
         print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
 
@@ -260,7 +262,7 @@ def main():
             state_file.write_text(json.dumps(state, indent=1))
         wakes = state.get("cron") or state.get("reveil_unique", 0) > now
         print(f"décision ARRÊT : aucun signe de l'utilisateur depuis {hhmm(human)}, ne lance rien jusqu'à son prochain message ou commentaire"
-              + (" ; première fois : publie-le dans la boîte, avec la cloche" if first else "")
+              + (" ; première fois : publie-le dans « Reviews en attente », avec la cloche" if first else "")
               + (f" ; CronDelete du récurrent {state.get('cron') or ''} et de tout réveil unique, puis `reveil.py --reveils-supprimes`" if wakes else ""))
     elif week_spent:
         print(f"décision retenir : {week['used_percentage']:.0f} % de la semaine dépensés : ce qui reste, sous la marge de {MARGE_SEMAINE_PCT} %, est à l'utilisateur")
@@ -269,7 +271,8 @@ def main():
     elif not window:
         print("décision lancer autant que la machine en porte (orchestrateur § 3) : la semaine est à l'allure")
     elif n > 0:
-        print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3)")
+        why = re.sub(r"^lancer\s+\d+\s+agent\(s\) de plus\s*:\s*", "", launch)
+        print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3) : {why}")
     else:
         why = re.sub(r"^lancer\s+aucun\s*[;:]\s*", "", launch) if launch else f"un agent de plus finirait la fenêtre au-delà de {CIBLE_PCT} %"
         print(f"décision retenir : {why}")

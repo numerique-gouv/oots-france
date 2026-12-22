@@ -272,10 +272,11 @@ def main():
         print(f"semaine  {sem_pct:.0f} % dépensés, remise {time.strftime("%a %H:%M", time.localtime(sem_remise))} : {place_sem:+.1f} M avant les {MARGE_SEMAINE_PCT} % "
               f"gardés pour l'utilisateur, dont {engage:.1f} M pris par ce qui tourne ; elle tient {n_sem} agent(s) de plus")
         if n_sem < n:
+            # La raison de `lancer` est la seule ligne qui dise ce que la semaine retient : une seconde ligne
+            # « retient » à côté d'un `lancer 4` a fait lire deux décisions le 2026-12-22 à 15 h 20.
             n = n_sem
-            raison = (f"la semaine n'en tient pas plus jusqu'à sa remise sans entamer les {MARGE_SEMAINE_PCT} % "
-                      f"gardés pour l'utilisateur")
-            print(f"semaine  retient : {raison}")
+            raison = (f"la semaine n'en tient {f'pas plus de {n_sem}' if n_sem else 'plus aucun'} jusqu'à sa remise "
+                      f"sans entamer les {MARGE_SEMAINE_PCT} % gardés pour l'utilisateur")
     if n > 0:
         print(f"lancer   {n} agent(s) de plus : {raison}")
     else:

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The review box: one file of cards, edited by commands, and the page generated from it.
+"""« Reviews en attente », the review inbox: one file of cards, edited by commands, and the page generated from it.
 
 The orchestrator writes what a card says and decides its marks; everything else is here: the order of the sections,
 the orange frame of what blocks work, the hours, which cards the freeze holds back, which ✅ cards leave, the bell.
-State in .claude/regisseur/boite.json, written by this script alone. Owner: regisseur/revues.md.
+State in .claude/regisseur/review_inbox.json, written by this script alone. Owner: regisseur/revues.md.
 """
 import argparse
 import datetime as dt
@@ -29,11 +29,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 
 def box_file():
-    return reveil.state_dir() / "boite.json"
+    return reveil.state_dir() / "review_inbox.json"
 
 
 def page_file():
-    return pathlib.Path(os.environ.get("BOITE_PAGE") or reveil.main_checkout() / ".claude/captures/boite-de-revue.html")
+    return pathlib.Path(os.environ.get("REVIEW_INBOX_PAGE") or reveil.main_checkout() / ".claude/captures/review_inbox.html")
 
 
 def now():
@@ -59,7 +59,7 @@ def state():
 
 
 def log_removed(cards, reason, t):
-    with (reveil.state_dir() / "boite-sorties.jsonl").open("a") as f:
+    with (reveil.state_dir() / "review_inbox_removed.jsonl").open("a") as f:
         for c in cards:
             f.write(json.dumps({**c, "sortie": t, "raison": reason}, ensure_ascii=False) + "\n")
 
@@ -74,7 +74,7 @@ def find(box, key):
     key = key.upper() if re.fullmatch(r"(?i)oots-\d+", key) else key
     card = next((c for c in box["cartes"] if c["id"] == key and c["section"] != "fait"), None)
     if not card:
-        sys.exit(f"boîte    aucune carte {key} : `boite.py voir` les liste")
+        sys.exit(f"revues   aucune carte {key} : `review_inbox.py voir` les liste")
     return card
 
 
@@ -103,12 +103,14 @@ def leaving(box, st, t):
 
 
 def pending(box, st):
-    """What changed since the last publication: (new or rewritten cards, marks)."""
+    """What changed since the last publication: (cards never published, published cards since rewritten or marked).
+    The freeze holds back only the first: it keeps the page from growing under the user's eyes, never from answering
+    what they just asked about (the user, 2026-12-22: « ben pourquoi c'est pas dans l'artefact ? »)."""
     published = st.get("publiee", 0)
-    marked = max(published, st.get("marques_publiees", 0))
-    new = [c for c in box["cartes"] if c["changee"] > published]
-    marks = [c for c in box["cartes"] if c.get("marquee", 0) > marked and c["changee"] <= published]
-    return new, marks
+    partly = max(published, st.get("marques_publiees", 0))
+    new = [c for c in box["cartes"] if c["cree"] > published]
+    updates = [c for c in box["cartes"] if c["cree"] <= published and max(c["changee"], c.get("marquee", 0)) > partly]
+    return new, updates
 
 
 def frozen_until(st, t):
@@ -119,7 +121,7 @@ def frozen_until(st, t):
 
 
 def summary_for_reveil(st, t):
-    """The `boîte` line of reveil.py, or None when nothing is to publish."""
+    """The `revues` line of reveil.py, or None when nothing is to publish."""
     if not box_file().exists():
         return None
     box = load()
@@ -127,10 +129,10 @@ def summary_for_reveil(st, t):
     out = leaving(box, st, t)
     frozen = frozen_until(st, t)
     if frozen:
-        return (f"figée jusqu'à {reveil.hhmm(frozen)}, l'utilisateur est là ; {len(marks)} marque(s) à poser tout de suite : `boite.py page`"
+        return (f"figée jusqu'à {reveil.hhmm(frozen)}, l'utilisateur est là ; {len(marks)} carte(s) marquée(s) ou réécrite(s) à publier tout de suite : `review_inbox.py page`"
                 if marks else f"figée jusqu'à {reveil.hhmm(frozen)}, l'utilisateur est là : rien à publier")
     if new or marks or out:
-        return f"à republier ({len(new)} carte(s) neuve(s), {len(marks)} marque(s), {len(out)} à sortir) : `boite.py page`"
+        return f"à republier ({len(new)} carte(s) neuve(s), {len(marks)} marquée(s) ou réécrite(s), {len(out)} à sortir) : `review_inbox.py page`"
     return None
 
 
@@ -179,7 +181,7 @@ def attend_order(c):
 
 def reveil_lines():
     out = subprocess.run([sys.executable, str(HERE / "reveil.py")], capture_output=True, text=True).stdout.splitlines()
-    keep = ("semaine", "fenêtre", "verdict", "lancer", "décision")
+    keep = ("semaine", "fenêtre", "verdict", "décision")
     return [l for l in out if l.startswith(keep)]
 
 
@@ -221,7 +223,7 @@ HEAD = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Boîte de revue</title>
+<title>Reviews en attente</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6270,#a3a7b8);--acc:light-dark(#1d2bd8,#8d95ff);--line:light-dark(#e3e5ea,#262838);--org:light-dark(#c2410c,#fb923c)}
 *{box-sizing:border-box;min-width:0}
@@ -242,14 +244,14 @@ code{font-size:14px;overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
-<h1>Boîte de revue</h1>"""
+<h1>Reviews en attente</h1>"""
 
 
 # --- commands ----------------------------------------------------------------------------------------------------
 
 def cmd_add(a, box, t):
     if a.section != "fait" and not (a.issue or a.id):
-        sys.exit("boîte    une carte se nomme par --issue OOTS-<n>, ou --id quand elle n'a pas d'issue")
+        sys.exit("revues   une carte se nomme par --issue OOTS-<n>, ou --id quand elle n'a pas d'issue")
     issue = a.issue.upper() if a.issue else None
     key = issue or a.id
     card = {"section": a.section, "issue": issue, "titre": a.titre, "texte": a.texte, "cree": t, "changee": t}
@@ -260,7 +262,7 @@ def cmd_add(a, box, t):
     if a.section == "fait":
         card["id"] = f"{key or 'fait'}@{int(t)}"
         box["cartes"].append(card)
-        print(f"boîte    fait : {card['id']}")
+        print(f"revues   fait : {card['id']}")
         return
     old = next((c for c in box["cartes"] if c["id"] == key and c["section"] != "fait"), None)
     card["id"] = key
@@ -269,20 +271,20 @@ def cmd_add(a, box, t):
         card["rang"] = old.get("rang")
         box["cartes"].remove(old)
     box["cartes"].append(card)
-    print(f"boîte    {'carte réécrite, rouverte' if old else 'carte ajoutée'} : {key} ({SECTIONS[a.section]})")
+    print(f"revues   {'carte réécrite, rouverte' if old else 'carte ajoutée'} : {key} ({SECTIONS[a.section]})")
 
 
 def cmd_mark(a, box, t, etat):
     card = find(box, a.carte)
     card.update(etat=etat, decision=a.decision, marquee=t)
-    print(f"boîte    {MARKS[etat]} {card['id']} à {hour(t, t)}")
+    print(f"revues   {MARKS[etat]} {card['id']} à {hour(t, t)}")
 
 
 def cmd_remove(a, box, t):
     card = find(box, a.carte)
     box["cartes"].remove(card)
     log_removed([card], a.raison, t)
-    print(f"boîte    retirée : {card['id']} ({a.raison})")
+    print(f"revues   retirée : {card['id']} ({a.raison})")
 
 
 def cmd_human(a, box, t):
@@ -297,9 +299,9 @@ def cmd_human(a, box, t):
         if k in have:
             have[k]["rang"] = rank
     missing = [k for k in keys if k not in have]
-    print(f"boîte    [Human] : {len(keys) - len(missing)} en place, sortis {', '.join(c['issue'] for c in gone) or 'aucun'}")
+    print(f"revues   [Human] : {len(keys) - len(missing)} en place, sortis {', '.join(c['issue'] for c in gone) or 'aucun'}")
     for k in missing:
-        print(f"         à ajouter : boite.py ajouter --section human --issue {k} --titre … --texte … [--duree …]")
+        print(f"         à ajouter : review_inbox.py ajouter --section human --issue {k} --titre … --texte … [--duree …]")
 
 
 def cmd_show(a, box, t):
@@ -331,30 +333,30 @@ def cmd_page(a, box, t):
     if out:
         print(f"sorties  {', '.join(c['id'] for c in out)}")
     if frozen and not marks and not out:
-        print(f"gel      jusqu'à {reveil.hhmm(frozen)}, aucune marque à poser : ne publie pas")
+        print(f"gel      jusqu'à {reveil.hhmm(frozen)}, aucune carte marquée ou réécrite : ne publie pas")
         return
     if held:
-        print(f"gel      jusqu'à {reveil.hhmm(frozen)} : {len(held)} carte(s) neuve(s) attendent, seules les marques partent")
+        print(f"gel      jusqu'à {reveil.hhmm(frozen)} : {len(held)} carte(s) neuve(s) attendent, les cartes marquées ou réécrites partent")
     read = max(st.get("lue", 0), max(reveil.human_signs(t, st.get("artefact"))[1], default=0)) if st.get("actif") else 0
-    ring = not held and st.get("sonnee", 0) <= read and any(c["section"] == "attend" and not c.get("etat") for c in new)
+    ring = not frozen and st.get("sonnee", 0) <= read and any(c["section"] == "attend" and not c.get("etat") for c in new + marks)
     slug, version = st.get("artefact"), st.get("artefact_version")
-    flags = (" --marques" if held else "") + (" --cloche" if ring else "")
-    label = f"{'Marques' if held else 'Ajout'} du {dt.datetime.fromtimestamp(t).strftime('%d/%m %H h %M')}"
+    flags = (" --marques" if frozen else "") + (" --cloche" if ring else "")
+    label = f"{'Réponses' if frozen else 'Ajout'} du {dt.datetime.fromtimestamp(t).strftime('%d/%m %H h %M')}"
     if slug and version:
         print(f"publier  publish_files slug={slug} base_version={version} label=« {label} » files=[{{as: index.html, path: {page}}}]")
     elif slug:
         print(f"publier  get_artifact {slug} pour sa version, puis publish_files slug={slug} label=« {label} » files=[{{as: index.html, path: {page}}}]")
     else:
-        print(f"publier  publish_files sans slug, title « Boîte de revue », icon review, files=[{{as: index.html, path: {page}}}]")
-    print(f"puis     reveil.py --boite-publiee {slug or '<slug rendu>'} --version <version rendue>{flags}")
+        print(f"publier  publish_files sans slug, title « Reviews en attente », icon review, files=[{{as: index.html, path: {page}}}]")
+    print(f"puis     reveil.py --revues-publiees {slug or '<slug rendu>'} --version <version rendue>{flags}")
     if ring:
-        first = next(c for c in sorted(new, key=attend_order) if c["section"] == "attend" and not c.get("etat"))
+        first = next(c for c in sorted(new + marks, key=attend_order) if c["section"] == "attend" and not c.get("etat"))
         name = f"{first['issue']} — {first['titre']}" if first.get("issue") else first["titre"]
-        print(f"cloche   le message qui rend la publication commence par « 🔔 La boîte de revue a une chose pour toi : {name}. », le lien dessous")
+        print(f"cloche   le message qui rend la publication commence par « 🔔 Reviews en attente a une chose pour toi : {name}. », le lien dessous")
 
 
 def main():
-    p = argparse.ArgumentParser(description="La boîte de revue : les cartes, et la page qu'on en tire (regisseur/revues.md).")
+    p = argparse.ArgumentParser(description="Reviews en attente : les cartes, et la page qu'on en tire (regisseur/revues.md).")
     sub = p.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser("ajouter", help="ajoute une carte, ou réécrit et rouvre celle de la même issue")
     add.add_argument("--section", choices=SECTIONS, default="attend")
