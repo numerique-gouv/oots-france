@@ -4,13 +4,16 @@ import { words, matches } from "controllers/words"
 // The field of `ComboboxComponent`: typing narrows the list as the console's
 // search fields do, the arrows move through what is left, Enter or a click
 // chooses, Escape closes. What is chosen goes into the hidden field the form
-// sends; the text typed is never sent.
+// sends; the text typed is never sent. A change of that value is announced as
+// `combobox:change`, the value in its detail, an emptied field included.
 export default class extends Controller {
   static targets = ["input", "value", "panel", "option", "empty"]
 
   connect() {
     this.items = this.optionTargets.map((element) => {
-      const name = element.textContent.trim()
+      // An option showing its code beside its name says, in `data-label`, the
+      // one text the two make.
+      const name = element.dataset.label ?? element.textContent.trim()
       return { element, name, words: words(name) }
     })
   }
@@ -81,13 +84,20 @@ export default class extends Controller {
     const typed = this.typed()
     if (typed) return this.pick(typed)
 
-    if (this.inputTarget.value.trim() === "") this.valueTarget.value = ""
+    if (this.inputTarget.value.trim() === "") this.assign("")
     this.settle(this.items.find((item) => item.element.dataset.value === this.valueTarget.value))
   }
 
   pick(item) {
-    this.valueTarget.value = item.element.dataset.value
+    this.assign(item.element.dataset.value)
     this.settle(item)
+  }
+
+  assign(value) {
+    if (this.valueTarget.value === value) return
+
+    this.valueTarget.value = value
+    this.dispatch("change", { detail: { value } })
   }
 
   settle(chosen) {
