@@ -40,8 +40,8 @@ RSpec.describe DeveloperGuide do
   it 'takes the current loader, at the address of the deployment' do
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
 
-    expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/card/v1.1.0/loader.js')
-    expect(guide.loader_integrity('css')).to eq(Card::LoaderEndpoint.integrity('v1.1.0', 'css'))
+    expect(guide.loader_address('js')).to eq('https://oots.exemple.fr/card/v1.2.0/loader.js')
+    expect(guide.loader_integrity('css')).to eq(Card::LoaderEndpoint.integrity('v1.2.0', 'css'))
   end
 
   it 'names only routes the application serves, each with its sentence in both languages' do

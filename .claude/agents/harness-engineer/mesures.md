@@ -174,10 +174,10 @@ grep -ohE '(^|[^~/])\.claude/[A-Za-z0-9_./-]+' ~/.claude/projects/$(pwd | tr / -
 grep -oHE '~/\.claude/[A-Za-z0-9_./-]+' CLAUDE.md CLAUDE.local.md \
   $(ls .claude/agents/*.md .claude/agents/*/*.md .claude/skills/*/*.md | grep -v harness-engineer) ~/.claude/CLAUDE.md ~/.claude/projects/$(pwd | tr / -)/memory/*.md 2>/dev/null \
   | sed -E 's/[.,)]*$//' | sort -u | while IFS= read -r l; do p=${l#*:}; [ -e "${p/#\~/$HOME}" ] || echo "$l"; done
-# les verdicts que la statusline connaît sont ceux de l'ouvrier
-V='PLANIFIÉ|PLAN|ARBITRAGE|LIVRÉ|ÉCRAN|INTERROMPU|BLOQUÉ'   # la même alternance des deux côtés, sinon le contrôle invente un écart
+# les verdicts que la statusline connaît sont ceux du planner, de l'ouvrier et du nettoyeur
+V='PLANIFIÉ|PLAN|ARBITRAGE|LIVRÉ|ÉCRAN|INTERROMPU|BLOQUÉ|RANGÉ'   # la même alternance des deux côtés, sinon le contrôle invente un écart
 grep -oE "$V" .claude/statusline/agents.sh | sort -u
-grep -oE "^\| \`?($V)\`?" .claude/agents/ouvrier.md | sort -u
+grep -ohE "^($V)\$" .claude/agents/planner.md .claude/agents/ouvrier/verdicts.md .claude/agents/nettoyeur.md | sort -u
 # les tableaux de CLAUDE.md nomment les fichiers qui existent
 ls .claude/skills .claude/agents
 # les liens markdown relatifs résolvent depuis le répertoire de chaque fichier (un frère descendu d'un niveau casse ses ../)

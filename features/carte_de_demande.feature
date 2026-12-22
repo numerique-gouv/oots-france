@@ -25,6 +25,12 @@ Fonctionnalité: Demander un justificatif depuis la carte de demande posée dans
     Quand l'usager demande le document depuis la carte
     Alors le formulaire du portail de test contient l'échange ouvert dans "oots_exchange"
 
+  Scénario: la carte s'ouvre sur le pays que le portail indique, et l'usager en choisit un autre
+    Quand l'usager ouvre la page du portail de test qui indique le pays "BE"
+    Alors la carte de demande affiche le pays "BE"
+    Quand l'usager choisit le pays "DE" dans la carte
+    Alors la carte de demande affiche le pays "DE"
+
   Scénario: un pays sans fournisseur rend au portail son champ de fichier
     Étant donné un pays "FI" qui ne déclare aucun fournisseur pour le justificatif
     Et l'usager sur la page du portail de test

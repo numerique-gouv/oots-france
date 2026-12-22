@@ -21,7 +21,7 @@ Lu à l'étape 2 de chaque passe, avant de composer le lot.
 
 `gh pr diff` casse au-delà de 300 fichiers (limite de l'API) — c'est arrivé en passe 1 de PR #69. Se rabattre alors sur `git diff <base>...HEAD` en local, jamais sur un sous-ensemble de commits : la panne d'un outil ne redéfinit pas le périmètre.
 
-**Évaluer les conditions sur pièce, jamais de mémoire** : dérouler `gh pr diff <url> --name-only`, plus un `grep -nE 'rescue|catch|rescue_from'` sur le diff pour la gestion d'erreur, **avant** de composer le lot. Sorti de l'étape 4, on a en tête ce qu'on vient de corriger, pas ce que la PR contient — c'est ce biais que la commande neutralise. Consigner dans le fichier de revue quels agents ont été lancés et sur quel critère chacun, pour que le rétrécissement soit visible dès qu'il commence.
+**Évaluer les conditions sur pièce, jamais de mémoire** : dérouler `gh pr diff <url> --name-only`, plus un `grep -nE 'rescue|catch|rescue_from|except|\|\| true|2>/dev/null'` sur le diff pour la gestion d'erreur — les trois derniers pour les scripts du harnais —, **avant** de composer le lot. Sorti de l'étape 4, on a en tête ce qu'on vient de corriger, pas ce que la PR contient — c'est ce biais que la commande neutralise. Consigner dans le fichier de revue quels agents ont été lancés et sur quel critère chacun, pour que le rétrécissement soit visible dès qu'il commence.
 
 ## Le lot
 

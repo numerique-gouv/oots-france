@@ -23,9 +23,14 @@ module Demonstration
       # the Semantic Repository; only its host differs.
       REQUIREMENT_UUID = '5247bb6b-6bec-43fd-9b2e-f99be2dbae39'.freeze
 
+      # The country the card of the example opens on, to show what `country`
+      # does; the user may choose another (OOTS-493 RG13). The simulated
+      # Belgian portal names none: its graduate's diploma is French.
+      DIPLOMA_COUNTRY = 'BE'.freeze
+
       layout 'example_procedure'
 
-      helper_method :example_form_class, :procedure
+      helper_method :example_form_class, :procedure, :card_country
 
       private
 
@@ -34,6 +39,8 @@ module Demonstration
       def example_form_class = ExampleApplicationForm
 
       def procedure = demo_entrance.procedure_codes.sole
+
+      def card_country = DIPLOMA_COUNTRY
 
       # The journey opened by the identification of this portal plays its
       # procedure, and no line the visitor chose.

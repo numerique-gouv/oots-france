@@ -1263,6 +1263,9 @@ fr:
               L'exigence à prouver, telle que publiée par l'Evidence Broker. Par défaut, la première
               de la démarche. Une carte par exigence.
             lang_html: <code>fr</code> ou <code>en</code>. Par défaut, la langue de la page.
+            country_html: >-
+              Le code à deux lettres du pays sur lequel la carte s'ouvre, par exemple <code>BE</code>.
+              Par défaut, la France. L'usager peut en choisir un autre dans la liste.
             exchange_html: >-
               La valeur de <code>oots_exchange</code>, à renvoyer à la carte pour qu'elle retrouve
               l'état de ses demandes.
@@ -2265,6 +2268,8 @@ fr:
     card:
       base:
         unframed: "Carte refusée sous la démarche %{procedure} depuis %{origin} : %{reason}"
+      cards:
+        unknown_country: "Carte posée sous la démarche %{procedure} depuis %{origin} avec un pays qu'elle ne propose pas : %{country}"
       requests:
         tokenless: "Carte : la route de jeton du portail n'a renvoyé aucun jeton, rien n'est demandé"
         unnamed: "Clic de la carte sur un type qu'elle ne nommait pas : %{type}"

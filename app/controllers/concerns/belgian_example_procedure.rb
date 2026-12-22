@@ -14,4 +14,6 @@ module BelgianExampleProcedure
   def demo_entrance = Demo::Entrance::BELGIAN_EXAMPLE
 
   def example_form_class = BelgianExampleApplicationForm
+
+  def card_country = nil
 end

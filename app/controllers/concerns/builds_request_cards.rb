@@ -21,10 +21,6 @@ module BuildsRequestCards
   # requester's keys, and the browser gives up after thirty (OOTS-426 RG16).
   READING_BUDGET = 15.seconds
 
-  # The `OOTS_Country` code list, which chapter 3.2.4 §4.3 names as the source
-  # of the optional parameters, without `EU`: not a state a user designates.
-  OFFERED_COUNTRIES = (IdentifierScheme::OOTS_COUNTRIES - ['EU']).freeze
-
   private
 
   # The resolution on the user's answers and, where there are some, the one
@@ -272,12 +268,12 @@ module BuildsRequestCards
   def questions(wording) = CardQuestions.new(wording).by_line
 
   def country_options
-    @country_options ||= OFFERED_COUNTRIES
+    @country_options ||= CardParameters::OFFERED_COUNTRIES
       .map { |code| [CountryTagComponent.label(code, country_names[code]), code] }
       .sort_by { |(_, code)| country_names[code].presence || code }
   end
 
-  def offered_country?(code) = OFFERED_COUNTRIES.include?(code)
+  def offered_country?(code) = CardParameters::OFFERED_COUNTRIES.include?(code)
 
   def country_names = @country_names ||= CodeListClient.new.country_names(lang: I18n.locale)
 

@@ -15,6 +15,7 @@ Fonctionnalité: Récupérer son diplôme sur la démarche d'exemple, à travers
     Et que le visiteur s'identifie sur la démarche d'exemple avec l'identité de test "dk-substantial"
     Alors le visiteur arrive sur le formulaire de la démarche d'exemple
     Quand le visiteur remplit le formulaire et choisit de faire récupérer son diplôme
+    Et que le visiteur choisit la France sur la carte du formulaire
     Et que le visiteur demande son diplôme sur la carte du formulaire
     Alors le journal des échanges contient le départ de la requête, envoyée par la démarche d'exemple
     Quand le visiteur suit le lien que la carte du formulaire lui présente vers l'espace de prévisualisation
