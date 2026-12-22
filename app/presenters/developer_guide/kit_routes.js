@@ -19,29 +19,46 @@ app.post('/oots/document', deliveryLimit, oots.delivery(async ({ reference, exch
   attach(reference, { exchange, conversation, format, digest: digestOf(content) })
 }))
 
-// 4. The submission of the case, whose `oots_exchange` carries the exchange of
-// each evidence requested. OOTS-France holds each evidence twenty-four hours,
-// delivered or not: the server reads the state again, checks the exchange is
-// one of the session's case, and retrieves the evidence when the state carries
-// `heldUntil` and the delivery route did not receive it — no delivery address
-// registered, or the delivery failed.
-app.post('/case', express.json(), async (req, res) => {
-  const current = session(req)
-  if (!current) return res.sendStatus(401)
+// 4. The submission of the case: the form of the page, sent as
+// `multipart/form-data` and read by the `Response` of Node, with no other
+// library. Each card adds its own `oots_exchange`, which carries its exchanges
+// separated by a space. OOTS-France holds each evidence twenty-four hours,
+// delivered or not: the server reads every state again and checks each
+// exchange is one of the session's case before anything is retrieved, then
+// retrieves the evidence when the state carries `heldUntil` and the delivery
+// route did not receive it — no delivery address registered, or the delivery
+// failed.
+// The session is checked before the form, up to 20 MB, is read.
+const signedIn = (req, res, next) => (session(req) ? next() : res.sendStatus(401))
 
-  for (const exchange of [req.body?.oots_exchange].flat().filter((value) => typeof value === 'string' && value !== '')) {
-    try {
+app.post('/case', signedIn, express.raw({ type: 'multipart/form-data', limit: '20mb' }), async (req, res) => {
+  const current = session(req)
+  // A body in any other type would read as an empty form, without `oots_exchange`.
+  if (!req.is('multipart/form-data')) return res.status(400).json({ code: 'unreadable_body' })
+  const form = await new Response(req.body, { headers: { 'Content-Type': req.get('Content-Type') } }).formData()
+    .catch((error) => { console.warn('dossier refusé, formulaire illisible :', error.message); return null })
+  if (!form) return res.status(400).json({ code: 'unreadable_body' })
+  const text = (value) => typeof value === 'string' && value !== ''
+  const exchanges = form.getAll('oots_exchange').filter(text).flatMap((value) => value.split(' ')).filter(text)
+
+  try {
+    const states = []
+    for (const exchange of exchanges) {
       const state = await oots.state(exchange)
       if (state.reference !== current.reference) return res.sendStatus(403)
+      states.push({ exchange, state })
+    }
+
+    for (const { exchange, state } of states) {
       if (!state.heldUntil || received(current.reference, exchange)) continue
 
       const { format, content } = await oots.retrieve(exchange)
       attach(current.reference, { exchange, conversation: state.conversation, format, digest: digestOf(content) })
-    } catch (error) {
-      if (error instanceof OotsError && error.code === 'unknown_exchange') return res.sendStatus(403)
-      console.error('récupération du justificatif impossible :', error)
-      return res.sendStatus(502)
     }
+  } catch (error) {
+    if (error instanceof OotsError && error.code === 'unknown_exchange') return res.sendStatus(403)
+    console.error('récupération du justificatif impossible :', error)
+    return res.sendStatus(502)
   }
   res.json(cases.get(current.reference) ?? [])
 })
