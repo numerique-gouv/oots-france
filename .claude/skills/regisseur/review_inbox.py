@@ -103,12 +103,14 @@ def leaving(box, st, t):
 
 
 def pending(box, st):
-    """What changed since the last publication: (new or rewritten cards, marks)."""
+    """What changed since the last publication: (cards never published, published cards since rewritten or marked).
+    The freeze holds back only the first: it keeps the page from growing under the user's eyes, never from answering
+    what they just asked about (the user, 2026-12-22: « ben pourquoi c'est pas dans l'artefact ? »)."""
     published = st.get("publiee", 0)
-    marked = max(published, st.get("marques_publiees", 0))
-    new = [c for c in box["cartes"] if c["changee"] > published]
-    marks = [c for c in box["cartes"] if c.get("marquee", 0) > marked and c["changee"] <= published]
-    return new, marks
+    partly = max(published, st.get("marques_publiees", 0))
+    new = [c for c in box["cartes"] if c["cree"] > published]
+    updates = [c for c in box["cartes"] if c["cree"] <= published and max(c["changee"], c.get("marquee", 0)) > partly]
+    return new, updates
 
 
 def frozen_until(st, t):
@@ -127,10 +129,10 @@ def summary_for_reveil(st, t):
     out = leaving(box, st, t)
     frozen = frozen_until(st, t)
     if frozen:
-        return (f"figée jusqu'à {reveil.hhmm(frozen)}, l'utilisateur est là ; {len(marks)} marque(s) à poser tout de suite : `review_inbox.py page`"
+        return (f"figée jusqu'à {reveil.hhmm(frozen)}, l'utilisateur est là ; {len(marks)} carte(s) marquée(s) ou réécrite(s) à publier tout de suite : `review_inbox.py page`"
                 if marks else f"figée jusqu'à {reveil.hhmm(frozen)}, l'utilisateur est là : rien à publier")
     if new or marks or out:
-        return f"à republier ({len(new)} carte(s) neuve(s), {len(marks)} marque(s), {len(out)} à sortir) : `review_inbox.py page`"
+        return f"à republier ({len(new)} carte(s) neuve(s), {len(marks)} marquée(s) ou réécrite(s), {len(out)} à sortir) : `review_inbox.py page`"
     return None
 
 
@@ -331,15 +333,15 @@ def cmd_page(a, box, t):
     if out:
         print(f"sorties  {', '.join(c['id'] for c in out)}")
     if frozen and not marks and not out:
-        print(f"gel      jusqu'à {reveil.hhmm(frozen)}, aucune marque à poser : ne publie pas")
+        print(f"gel      jusqu'à {reveil.hhmm(frozen)}, aucune carte marquée ou réécrite : ne publie pas")
         return
     if held:
-        print(f"gel      jusqu'à {reveil.hhmm(frozen)} : {len(held)} carte(s) neuve(s) attendent, seules les marques partent")
+        print(f"gel      jusqu'à {reveil.hhmm(frozen)} : {len(held)} carte(s) neuve(s) attendent, les cartes marquées ou réécrites partent")
     read = max(st.get("lue", 0), max(reveil.human_signs(t, st.get("artefact"))[1], default=0)) if st.get("actif") else 0
-    ring = not held and st.get("sonnee", 0) <= read and any(c["section"] == "attend" and not c.get("etat") for c in new)
+    ring = not frozen and st.get("sonnee", 0) <= read and any(c["section"] == "attend" and not c.get("etat") for c in new + marks)
     slug, version = st.get("artefact"), st.get("artefact_version")
-    flags = (" --marques" if held else "") + (" --cloche" if ring else "")
-    label = f"{'Marques' if held else 'Ajout'} du {dt.datetime.fromtimestamp(t).strftime('%d/%m %H h %M')}"
+    flags = (" --marques" if frozen else "") + (" --cloche" if ring else "")
+    label = f"{'Réponses' if frozen else 'Ajout'} du {dt.datetime.fromtimestamp(t).strftime('%d/%m %H h %M')}"
     if slug and version:
         print(f"publier  publish_files slug={slug} base_version={version} label=« {label} » files=[{{as: index.html, path: {page}}}]")
     elif slug:
@@ -348,7 +350,7 @@ def cmd_page(a, box, t):
         print(f"publier  publish_files sans slug, title « Reviews en attente », icon review, files=[{{as: index.html, path: {page}}}]")
     print(f"puis     reveil.py --revues-publiees {slug or '<slug rendu>'} --version <version rendue>{flags}")
     if ring:
-        first = next(c for c in sorted(new, key=attend_order) if c["section"] == "attend" and not c.get("etat"))
+        first = next(c for c in sorted(new + marks, key=attend_order) if c["section"] == "attend" and not c.get("etat"))
         name = f"{first['issue']} — {first['titre']}" if first.get("issue") else first["titre"]
         print(f"cloche   le message qui rend la publication commence par « 🔔 Reviews en attente a une chose pour toi : {name}. », le lien dessous")
 

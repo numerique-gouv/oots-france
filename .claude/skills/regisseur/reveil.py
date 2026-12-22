@@ -134,7 +134,7 @@ def main():
     p.add_argument("--revues-publiees", metavar="SLUG", help="« Reviews en attente » vient d'être publiée")
     p.add_argument("--version", help="avec --revues-publiees : la version que la publication a rendue, base de la suivante")
     p.add_argument("--cloche", action="store_true", help="avec --revues-publiees : le message qui la rend commence par la cloche")
-    p.add_argument("--marques", action="store_true", help="avec --revues-publiees : la publication n'a posé que des ✅ ou des ⏳, les cartes neuves attendent la fin du gel")
+    p.add_argument("--marques", action="store_true", help="avec --revues-publiees : publiée pendant le gel, les cartes jamais publiées attendent sa fin")
     p.add_argument("--revues-lues", action="store_true", help="l'utilisateur a répondu par un message à une carte de « Reviews en attente »")
     p.add_argument("--reveils-supprimes", action="store_true", help="à l'ARRÊT : le cron et le réveil unique sont supprimés, plus aucun réveil")
     p.add_argument("--reveil-unique", type=int, metavar="INSTANT", help="le cron récurrent est supprimé, un réveil unique est créé à cet instant (epoch)")
@@ -172,7 +172,7 @@ def main():
     if a.revues_publiees and a.version:
         state["artefact_version"] = a.version
     if a.revues_publiees and a.marques:
-        # A mark is published at once, frozen or not (the user, 2026-12-22); the cards added meanwhile still wait.
+        # A mark or a rewritten card is published at once, frozen or not (the user, 2026-12-22); new cards still wait.
         state.update(artefact=a.revues_publiees, marques_publiees=now)
     elif a.revues_publiees:
         if frozen_until:
