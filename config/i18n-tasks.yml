@@ -107,6 +107,7 @@ ignore_unused:
   - activemodel.errors.models.example_application_form.attributes.diploma_source.{not_retrieved,retrieval_unavailable}
   - activemodel.errors.models.example_application_form.attributes.{street,city,diploma_file}.too_long
   - activemodel.errors.models.example_application_form.attributes.postal_code.invalid
+  - activemodel.errors.models.belgian_example_application_form.attributes.postal_code.invalid
   # Composed at run time, out of the reach of `strict: false`, which infers only
   # from a key written in the call itself, interpolated or ending on a dot. One
   # line per set.

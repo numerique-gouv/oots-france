@@ -36,6 +36,12 @@
           <%= t('admin.demo.versions.index.public.examples.foreign_graduate.description') %>
         <% end %>
       </div>
+      <div class="fr-col-12 fr-col-md-6">
+        <%= render CardComponent.new(title: t('admin.demo.versions.index.public.examples.french_graduate.title'),
+              href: demonstration_belgian_example_root_path, clickable: true, heading_level: 3) do %>
+          <%= t('admin.demo.versions.index.public.examples.french_graduate.description') %>
+        <% end %>
+      </div>
     </div>
 
     <h2 class="fr-mt-8w"><%= t('admin.demo.versions.index.public.technical.heading') %></h2>

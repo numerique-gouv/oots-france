@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<%# The simulated Belgian portal (OOTS-409). The DSFR stays underneath, for the
+    fields of the form. %>
+<html lang="<%= I18n.locale %>" data-fr-scheme="light">
+  <head>
+    <meta charset="utf-8">
+    <% service = t('layouts.belgian_example_procedure.service') %>
+    <title><%= content_for?(:title) ? t('layouts.application.page_title_html', page: content_for(:title), site: service) : service %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="apple-touch-icon" href="<%= image_url('favicons/apple-touch-icon.png') %>">
+    <link rel="icon" href="<%= image_url('favicons/favicon.svg') %>" type="image/svg+xml">
+    <link rel="shortcut icon" href="<%= image_url('favicons/favicon.ico') %>" type="image/x-icon">
+    <%= stylesheet_link_tag 'dsfr.min' %>
+    <%= stylesheet_link_tag 'utility/dsfr-utility.min' %>
+    <%= stylesheet_link_tag 'application', 'identity_card_component', 'pictogram_component', 'example_procedure',
+          'belgian_example_procedure' %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="belgian-portal">
+    <%= dsfr_skiplink(label: t('layouts.application.skiplink'),
+      links: [link_to(t('layouts.application.skiplink_content'), '#contenu')]) %>
+    <div class="belgian-portal__flag"></div>
+    <header class="belgian-portal__header" role="banner">
+      <div class="fr-container belgian-portal__header-row">
+        <p class="belgian-portal__name">
+          <%= link_to demo_path(:root) do %>
+            <%= t('layouts.belgian_example_procedure.name') %> <small><%= t('layouts.belgian_example_procedure.origin') %></small>
+          <% end %>
+        </p>
+        <nav aria-label="<%= t('components.language_selector.title') %>">
+          <ul class="belgian-portal__languages">
+            <% ChosenLanguage::LANGUAGES.each do |language| %>
+              <li>
+                <%= link_to language.to_s.upcase, language_switch_path(language), hreflang: language, lang: language,
+                      title: LanguageSelectorComponent::NAMES.fetch(language), aria: { current: (true if language == I18n.locale) } %>
+              </li>
+            <% end %>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <div class="belgian-portal__banner">
+      <div class="fr-container">
+        <p><%= t('layouts.belgian_example_procedure.banner_html') %></p>
+      </div>
+    </div>
+
+    <div class="fr-container fr-my-6w">
+      <main id="contenu" class="fr-grid-row">
+        <div class="fr-col-12 fr-col-lg-8">
+          <%= render 'layouts/messages' %>
+          <%= yield %>
+        </div>
+      </main>
+    </div>
+
+    <footer class="belgian-portal__footer" role="contentinfo" id="pied-de-page">
+      <div class="fr-container">
+        <p class="fr-mb-1w"><%= t('layouts.belgian_example_procedure.footer.about') %></p>
+        <%= link_to t('layouts.example_procedure.footer.back'), demonstration_root_path %>
+      </div>
+    </footer>
+
+    <%= javascript_include_tag 'dsfr.module.min', type: 'module' %>
+    <%= javascript_include_tag 'dsfr.nomodule.min', nomodule: true %>
+  </body>
+</html>

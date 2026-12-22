@@ -210,11 +210,15 @@ Rails.application.routes.draw do
     namespace :demonstration do
       concerns :demo_walk
 
-      # The example procedure: the portal of a fictitious French authority,
-      # under a registration of its own (OOTS-408), where a graduate of
-      # another member state asks for the recognition of their qualifications.
-      # `diplome-etranger` is no line of the walk, whose segments are constrained.
+      # The example procedures, each a portal under a registration of its own:
+      # that of a fictitious French authority (OOTS-408), where a graduate of
+      # another member state asks for the recognition of their qualifications,
+      # and a simulated Belgian one (OOTS-409), where a French graduate does.
+      # Neither segment is a line of the walk, whose segments are constrained.
       scope 'diplome-etranger', module: :example, as: :example do
+        concerns :example_portal
+      end
+      scope 'diplome-francais', module: :belgian_example, as: :belgian_example do
         concerns :example_portal
       end
     end

@@ -130,6 +130,12 @@ fr:
         requirements: Exigences de la démarche
     errors:
       models:
+        # Le portail belge simulé (OOTS-409) : un code postal belge a quatre
+        # chiffres. Les autres messages sont ceux de `example_application_form`.
+        belgian_example_application_form:
+          attributes:
+            postal_code:
+              invalid: Saisissez un code postal à quatre chiffres.
         example_application_form:
           attributes:
             profession:
@@ -1520,6 +1526,15 @@ fr:
     application_helper:
       new_window: "%{link} - nouvelle fenêtre"
   layouts:
+    # Le portail belge simulé (OOTS-409), qui a son propre entête, sans
+    # bloc-marque, et son propre pied de page.
+    belgian_example_procedure:
+      service: Administration belge de démonstration (OOTS-France)
+      name: Administration belge de démonstration
+      origin: (OOTS-France)
+      banner_html: "<strong>Démonstration — données fictives.</strong> Portail belge simulé : la demande part d'OOTS-France, et la France répond avec un document de test."
+      footer:
+        about: Administration belge de démonstration (OOTS-France) — portail simulé par OOTS-France pour sa démonstration publique.
     # Le portail de la démarche d'exemple (OOTS-408), qui a son propre entête
     # et son propre pied de page.
     example_procedure:
@@ -3908,6 +3923,27 @@ fr:
   # La démarche d'exemple de la démonstration publique (OOTS-408) : le
   # portail d'une DREETS fictive.
   demonstration:
+    # Ce qui diffère sur le portail belge simulé (OOTS-409) ; le reste de ses
+    # pages reprend les clés de `demonstration.example`.
+    belgian_example:
+      title: Faire reconnaître un diplôme paramédical obtenu dans l'Union européenne
+      professions:
+        nurse: Infirmier responsable de soins généraux
+        physiotherapist: Kinésithérapeute
+        speech_therapist: Logopède
+        occupational_therapist: Ergothérapeute
+        dietitian: Diététicien
+        podiatrist: Podologue
+        audiologist: Audiologue
+        medical_laboratory_technician: Technologue de laboratoire médical
+      home:
+        show:
+          purpose:
+            text: Faire reconnaître en Belgique un diplôme paramédical obtenu dans un autre pays de l'Union européenne, pour y exercer votre profession (directive 2005/36/CE).
+      applications:
+        show:
+          address:
+            heading: Votre adresse en Belgique
     example:
       title: Demande de reconnaissance des qualifications professionnelles
       professions:
@@ -4413,6 +4449,9 @@ fr:
               foreign_graduate:
                 title: Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale
                 description: Demande de reconnaissance des qualifications professionnelles
+              french_graduate:
+                title: Je suis diplômé en France et je souhaite exercer en Belgique une profession paramédicale
+                description: Demande de reconnaissance des qualifications professionnelles (portail belge simulé)
             technical:
               heading: Démonstrations techniques
               lead: Choisissez une version d'OOTS, puis n'importe quelle démarche européenne. Chaque justificatif est demandé dans cette version jusqu'à la prochaine connexion.

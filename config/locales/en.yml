@@ -119,6 +119,10 @@ en:
         requirements: Procedure requirements
     errors:
       models:
+        belgian_example_application_form:
+          attributes:
+            postal_code:
+              invalid: Enter a four-digit postcode.
         example_application_form:
           attributes:
             profession:
@@ -1383,6 +1387,13 @@ en:
     application_helper:
       new_window: "%{link} - new window"
   layouts:
+    belgian_example_procedure:
+      service: Belgian demonstration administration (OOTS-France)
+      name: Belgian demonstration administration
+      origin: (OOTS-France)
+      banner_html: "<strong>Demonstration — fictitious data.</strong> Simulated Belgian portal: the request comes from OOTS-France, and France answers with a test document."
+      footer:
+        about: Belgian demonstration administration (OOTS-France) — portal simulated by OOTS-France for its public demonstration.
     example_procedure:
       service: Demonstration DREETS (OOTS-France)
       footer:
@@ -2933,6 +2944,25 @@ en:
       submitted: What the form sent
       events: The events of the card
   demonstration:
+    belgian_example:
+      title: Have a paramedical diploma obtained in the European Union recognised
+      professions:
+        nurse: Nurse responsible for general care
+        physiotherapist: Physiotherapist
+        speech_therapist: Speech therapist
+        occupational_therapist: Occupational therapist
+        dietitian: Dietitian
+        podiatrist: Podiatrist
+        audiologist: Audiologist
+        medical_laboratory_technician: Medical laboratory technologist
+      home:
+        show:
+          purpose:
+            text: To have a paramedical diploma obtained in another country of the European Union recognised in Belgium, so that you can practise your profession there (Directive 2005/36/EC).
+      applications:
+        show:
+          address:
+            heading: Your address in Belgium
     example:
       title: Application for the recognition of professional qualifications
       professions:
@@ -3328,6 +3358,9 @@ en:
               foreign_graduate:
                 title: I graduated abroad and want to practise a paramedical profession in France
                 description: Application for recognition of professional qualifications
+              french_graduate:
+                title: I graduated in France and want to practise a paramedical profession in Belgium
+                description: Application for recognition of professional qualifications (simulated Belgian portal)
             technical:
               heading: Technical demonstrations
               lead: Choose an OOTS version, then any European procedure. Every document is requested in that version until the next sign-in.

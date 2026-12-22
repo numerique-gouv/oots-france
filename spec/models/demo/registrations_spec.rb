@@ -23,12 +23,23 @@ RSpec.describe Demo::Registrations do
     expect(registration.procedures.map(&:procedure_code)).to eq(['AM1'])
   end
 
+  # OOTS-409 RG14, CA13: the simulated Belgian portal likewise, under its own.
+  it 'registers the simulated Belgian portal under its own SIRET, its name and `AM1` alone' do
+    described_class.register!(**addresses)
+
+    registration = registered(Demo::Entrance::BELGIAN_EXAMPLE)
+    expect(registration).to have_attributes(siret: '00000000000010',
+      name: 'Administration belge de démonstration (OOTS-France)')
+    expect(registration.procedures.map(&:procedure_code)).to eq(['AM1'])
+  end
+
   it 'exempts none of them from the preview and names no agent' do
     described_class.register!(**addresses)
 
     registrations = Demo::Entrance::ALL.map { registered(it) }
     expect(registrations.map(&:name)).to contain_exactly('Université de démonstration',
-      "Démonstration publique d'OOTS-France", 'DREETS de démonstration (OOTS-France)')
+      "Démonstration publique d'OOTS-France", 'DREETS de démonstration (OOTS-France)',
+      'Administration belge de démonstration (OOTS-France)')
     registrations.each do |registration|
       expect(registration.procedures.map(&:preview_exemption_basis)).to all(be_nil)
       expect(registration.agent_emails).to be_empty
