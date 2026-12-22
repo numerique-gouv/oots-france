@@ -15,7 +15,11 @@ Fonctionnalité: Fournir son diplôme sur le formulaire du portail belge simulé
     Et que le visiteur revient de l'espace de prévisualisation sur le formulaire
     Alors le formulaire a toujours sa profession et son adresse
     Et la récupération par OOTS est choisie
+    Et la page s'ouvre sur la carte de demande
 
   Scénario: la saisie faite sur le portail belge simulé est gardée à part de celle de la démarche d'exemple
     Quand le visiteur remplit sa profession et son adresse
     Alors l'onglet garde la saisie pour ce portail seul
+
+  Scénario: à l'arrivée sur le formulaire, la page s'ouvre en haut
+    Alors la page s'ouvre en haut du formulaire

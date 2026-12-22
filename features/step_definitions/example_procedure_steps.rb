@@ -117,6 +117,20 @@ Alors("l'onglet garde la saisie pour ce portail seul") do
   expect(others.map { kept.call(it) }).to eq([nil] * others.size)
 end
 
+# Back from the preview space, the card is at the top of the window, or as
+# near it as the end of the page lets the window scroll.
+Alors('la page s\'ouvre sur la carte de demande') do
+  top, scrolled_to_end = page.evaluate_script(<<~JS)
+    [document.querySelector('[data-example-application-target="slot"]').getBoundingClientRect().top,
+     window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1]
+  JS
+  expect(top).to be_between(0, 50).or(be_between(0, page.evaluate_script('window.innerHeight')).and(satisfy { scrolled_to_end }))
+end
+
+Alors('la page s\'ouvre en haut du formulaire') do
+  expect(page.evaluate_script('window.scrollY')).to eq(0)
+end
+
 Alors('la récupération par OOTS est choisie') do
   expect(page).to have_checked_field(example_portal.field(:diploma_source_retrieve), visible: :all)
   expect(page).to have_css("oots-request-card[exchange='#{EXAMPLE_EXCHANGE}']", visible: :all)

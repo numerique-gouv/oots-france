@@ -21,7 +21,11 @@ export default class extends Controller {
   static values = { storageKey: String }
 
   connect() {
-    if (new URL(window.location.href).searchParams.has(RETURN_PARAMETER)) this.restore()
+    if (new URL(window.location.href).searchParams.has(RETURN_PARAMETER)) {
+      this.restore()
+      // The page opens on the card, the part that changed.
+      this.slotTarget.scrollIntoView({ block: "start" })
+    }
     this.keep()
   }
 
