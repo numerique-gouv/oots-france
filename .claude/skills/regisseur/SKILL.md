@@ -42,6 +42,18 @@ Les lignes qui précèdent se traitent avant : `réveil à (re)créer` (§ 1), `
 
 **Quand rien ne peut partir, dors.** Si `lancer` admet des agents mais qu'aucun ne tourne et qu'aucun ticket ne peut partir — tout le `Todo` attend l'utilisateur, est `[Human]` ou est exclu —, les réveils de la demi-heure ne servent à rien : un ticket neuf n'arrive que par un message de l'utilisateur, un commentaire sur la page ou le rapport d'un agent, qui réveillent la session eux-mêmes. Fais alors les trois gestes de la ligne `repos` du script, et rétablis le récurrent quand ce réveil tire. Demandé par l'utilisateur le 2026-12-18 : moins de réveils.
 
+**Au-delà de 150 k de contexte, la session repart à neuf dès que plus rien ne tourne.** Chaque tour de la session principale relit tout son contexte. La semaine du 16 décembre, elle tournait à 250 k de moyenne et a coûté 14 % de la semaine : un réveil, une fin d'agent ou une notification revenait à 0,18 à 0,40 $ en équivalent API, quoi qu'il en sorte. L'utilisateur a choisi ce seuil le 2026-12-22, sur **OOTS-506 — Analyser où partent les jetons de la flotte pour trouver de nouvelles économies** ([OOTS-506](https://linear.app/pole-api/issue/OOTS-506)). À chaque réveil, lis la taille de ton contexte :
+
+```sh
+tail -n 400 ~/.claude/projects/*/<id de la session>.jsonl | jq -Rr 'fromjson? // empty | select(.type=="assistant" and .message.usage) | .message.usage | (.input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens)' | tail -1 | awk '{v=int($1/1000); print v " k", (v > 150 ? "au-delà de 150 k" : "sous 150 k")}'
+```
+
+Au-delà de 150 k, passe la main quand trois conditions sont réunies : aucun agent ne tourne (ni ouvrier, ni `spec-nerd`, ni `harness-engineer`, aucun verdict attendu), et la ligne `signes` du script date le dernier signe de l'utilisateur de moins d'une demi-heure, puisque c'est lui qui relancera. Sinon, continue : un agent en vol rend son verdict à cette session, et la nuit, personne ne relancerait la suivante. Pour passer la main :
+
+1. Écris les deux fichiers de reprise de [`stop-et-consigne`](../stop-et-consigne/SKILL.md) § 4. Il n'y a rien à arrêter : ses étapes 1 à 3 se réduisent au relevé des arbres. Mets-y surtout ce qu'aucun fichier ne garde : une décision dite dans le fil, un ticket écarté, un ordre de fusion.
+2. `CronDelete` du réveil, puis `reveil.py --arreter`. Le hook de démarrage, qui part aussi sur `/clear`, dira à la session suivante de prendre le service.
+3. Envoie un message qui commence par la cloche : « 🔔 Contexte à <n> k : tape `/clear` puis `/orchestrateur`, la session repart de la reprise. »
+
 **Ce que `lancer` et `retenir` appliquent**, et que faire quand la fenêtre sera à sec avant sa remise : [`depense.md`](depense.md).
 
 ## 3. Reviews en attente

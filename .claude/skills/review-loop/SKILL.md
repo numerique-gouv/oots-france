@@ -17,7 +17,7 @@ Répéter tant que la dernière passe a confirmé au moins un finding **bloquant
 
 1. **Mettre la CI sous surveillance, sans l'attendre** : `Skill(skill: "ci-en-fond")`, puis enchaîner immédiatement sur l'étape 2. Son verdict est récupéré à l'étape 4 bis et exigé à l'étape 6.
 
-2. **Lancer la revue**, sur le diff complet de la PR, avec le lot de relecteurs de [`relecteurs.md`](relecteurs.md) — quels agents et sur quel critère, ce que chaque prompt dit, le budget. Les conditions s'évaluent sur pièce (`gh pr diff <url> --name-only`), jamais de mémoire ; `code-reviewer` et `code-simplifier` sont de chaque passe ; chaque agent tourne en `model: "sonnet"`, contexte neuf, avec l'ordre de ne rien modifier. Leurs verdicts sont combinés en une seule liste de findings avant l'étape 3.
+2. **Lancer la revue**, sur le diff complet de la PR, avec le lot de relecteurs de [`relecteurs.md`](relecteurs.md) — quels agents et sur quel critère, ce que chaque prompt dit, le budget. Les conditions s'évaluent sur pièce (`gh pr diff <url> --name-only`), jamais de mémoire ; `code-reviewer` est de chaque passe, `code-simplifier` de la première seulement, et le lot se réduit à partir de la passe 2 ; chaque agent tourne en `model: "sonnet"`, contexte neuf, avec l'ordre de ne rien modifier. Leurs verdicts sont combinés en une seule liste de findings avant l'étape 3.
 
 3. **Écrire le fichier de revue** dans `.claude/reviews/AAAA-MM-JJ-<sujet>.md` du checkout principal dès réception des findings, avant tout traitement — et même sans aucun finding, avec une ligne notant que la revue est passée sans réserve. **En-tête obligatoire : le périmètre relu et la liste des agents lancés, avec le critère de chacun** : on voit ainsi d'une passe à l'autre si le périmètre a rétréci. À partir de la 2ᵉ passe, chaque passe s'ajoute **au même fichier** sous un titre « # Passe n » — un fichier par PR, pas un par passe.
 
@@ -41,6 +41,6 @@ Répéter tant que la dernière passe a confirmé au moins un finding **bloquant
 
 ## Garde-fous
 
-- **Une passe qui lance moins de deux agents est une erreur d'exécution du skill**, pas une économie : quand le budget ne permet plus une passe complète, arrête la boucle proprement, PR poussée, findings consignés.
+- **Une première passe qui lance moins de deux agents, ou une passe sans `code-reviewer`, est une erreur d'exécution du skill**, pas une économie : quand le budget ne permet plus une passe complète, arrête la boucle proprement, PR poussée, findings consignés.
 - **Un bloquant se lit dans du code cité**, jamais dans le résumé d'un agent ni dans un commentaire ou de la documentation.
 - **Ne dis « vérifié » que de ce que tu as vu échouer puis réussir.** Annoncer une vérification qu'on n'a pas faite rend la boucle inutile ; les autres défauts se rattrapent à la passe suivante.
