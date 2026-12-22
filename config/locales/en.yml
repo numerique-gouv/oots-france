@@ -3088,16 +3088,14 @@ en:
       show:
         heading: Administration
         tiles:
-          declaration: >-
-            What France declares to the Common Services: the evidence it issues for each European
-            requirement.
+          declaration: Declare and edit the evidence and procedures France publishes to the European directories.
           journal: >-
             The trace of every request, response and refusal, kept for twelve months. Contains
             personal data.
           common_services: >-
-            What the Evidence Broker and the Data Service Directory publish: procedures,
-            requirements, evidence types, providers.
-          jobs: "Background jobs: what remains queued, what has failed, and the trace of each error."
+            Browse the procedures, requirements, evidence types and providers the Evidence Broker and
+            the Data Service Directory publish.
+          jobs: Follow the queued background jobs and the ones that failed, with the details of each error.
           demo_title: Demonstration procedure
           demo: >-
             A fictional university's scholarship application, where a member of the OOTS-France
