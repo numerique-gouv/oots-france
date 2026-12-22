@@ -186,4 +186,18 @@ RSpec.describe 'GET /api/v1/evidence_requests/:exchange_id/document' do
     expect(response).to have_http_status(:not_implemented)
     expect(response.parsed_body['code']).to eq('service_closed')
   end
+
+  # CA5 of OOTS-500: the test requester withdraws what France holds for it.
+  describe 'evidence held for the test requester' do
+    let(:exchange) { create(:exchange, :sent, evidence_requester_id: TestRequester::ID) }
+
+    before { exchange.hold_evidence!(part) }
+
+    it 'hands the bytes over under its call token' do
+      withdraw(exchange, token: call_token(**test_requester_signing))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body.b).to eq(part.content)
+    end
+  end
 end

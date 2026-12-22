@@ -25,4 +25,18 @@ RSpec.describe Directories::EvidenceRequesters do
   it 'raises on a SIRET known nowhere' do
     expect { directory.find('00000000000005') }.to raise_error(EvidenceRequesterNotFound, /00000000000005/)
   end
+
+  # OOTS-500 RG1, RG2, RG5.
+  it 'resolves the test requester outside production, carrying its own keys' do
+    expect(directory.find(TestRequester::ID)).to have_attributes(
+      name: TestRequester::NAME, jwks_url: nil, delivery_url: nil, procedure_codes: ['00'], preview_exemptions: [],
+      key_set: TestRequester.key_set,
+    )
+  end
+
+  it 'knows no test requester in production' do
+    with_environment('COMMON_SERVICES_ENVIRONMENT' => 'prod') do
+      expect { directory.find(TestRequester::ID) }.to raise_error(EvidenceRequesterNotFound)
+    end
+  end
 end

@@ -19,6 +19,10 @@ class EvidenceRequester
   attribute :procedure_codes, default: -> { [] }
   attribute :preview_exemptions, default: -> { [] }
   attribute :public_hosts_only, :boolean, default: false
+  # The key set a requester carries itself, the document an address would
+  # serve, read at none: the test requester's (`TestRequester`). Nil for a
+  # registered one.
+  attribute :key_set
   attribute :type_id, :string
   attribute :language, :string
 

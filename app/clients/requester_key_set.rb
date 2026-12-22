@@ -2,7 +2,21 @@
 # message of a status, and the path or the query a service provider declared may
 # carry a secret, here handed to a caller not yet authenticated.
 module RequesterKeySet
-  # Raised without its cause, which still holds Faraday's message.
+  # A callback and not a resolved set: the verifier asks again with
+  # `invalidate` when the `kid` is absent, which is what lets a requester
+  # rotate its keys without waiting for our cache to expire. A requester
+  # carrying its keys is read at no address.
+  def self.for(requester, key_fetcher:)
+    lambda do |options|
+      requester.key_set || reading(requester.jwks_url) do
+        key_fetcher.call(requester.jwks_url, force: options[:invalidate], public_hosts_only: requester.public_hosts_only)
+      end
+    end
+  end
+
+  # A key set that is not JSON is told apart here, where it is known to come
+  # from the requester's server and not from its token. Raised without its
+  # cause, which still holds Faraday's message.
   def self.reading(url)
     yield
   rescue JSON::ParserError, Faraday::Error => e

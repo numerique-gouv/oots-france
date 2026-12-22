@@ -27,19 +27,27 @@ module RequesterTokens
       .merge(beneficiary_claims).merge(overrides.transform_keys(&:to_s)).compact
   end
 
-  def requester_token(signing_key: requester_signing_key, **)
-    signed = JWT.encode(contract_claims(**), signing_key, 'ES256', kid: JWT::JWK.new(signing_key).export[:kid])
+  def requester_token(signing_key: requester_signing_key, kid: JWT::JWK.new(signing_key).export[:kid], **)
+    signed = JWT.encode(contract_claims(**), signing_key, 'ES256', kid:)
 
     JWE.encrypt(signed, our_decryption_key.public_key, alg: 'RSA-OAEP-256', enc: 'A256GCM')
   end
 
   # The call token `CallToken` opens: signed, not encrypted, its three claims
   # each overridable — `nil` removes one — and `exchange` added when named.
-  def call_token(signing_key: requester_signing_key, iss: '00000000000002', **overrides)
+  def call_token(signing_key: requester_signing_key, iss: '00000000000002', kid: JWT::JWK.new(signing_key).export[:kid],
+                 **overrides)
     claims = { 'iss' => iss, 'aud' => Settings.oots_france_url, 'exp' => 4.minutes.from_now.to_i }
       .merge(overrides.transform_keys(&:to_s)).compact
 
-    JWT.encode(claims, signing_key, 'ES256', kid: JWT::JWK.new(signing_key).export[:kid])
+    JWT.encode(claims, signing_key, 'ES256', kid:)
+  end
+
+  # What a developer's server signs with the published key, under the `kid` the
+  # kit gives it: the RFC 7638 thumbprint.
+  def test_requester_signing
+    { signing_key: JWT::JWK.new(TestRequester::SIGNING_KEY).signing_key,
+      kid: TestRequester.key_set[:keys].sole['kid'], iss: TestRequester::ID }
   end
 
   # The requester `call_token` names by default, registered with the key it
