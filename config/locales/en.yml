@@ -1191,8 +1191,32 @@ en:
               delivery failed, your server fetches it when the form is submitted, never from the
               page: for each exchange in <code>oots_exchange</code>, it reads the state again, checks
               that the exchange belongs to the case of the session, then fetches the evidence.
+          names:
+            intro: "The excerpts also use names the example server defines elsewhere:"
+            oots_html: "<code>OOTS</code>: the address of OOTS-France, read from <code>OOTS_FRANCE_URL</code>, without a trailing slash."
+            siret_html: "<code>SIRET</code>: the SIRET of your organisation, read from <code>OOTS_SIRET</code>, which issues your tokens."
+            timeout_html: "<code>TIMEOUT</code>: how long each call to OOTS-France may wait, ten seconds."
+            kid_html: "<code>kid</code>: the thumbprint of your public key, which identifies it to OOTS-France."
+            signing_key_html: "<code>signingKey</code>: your P-256 private key, read from <code>OOTS_SIGNING_KEY</code>, which signs your tokens."
+            oots_key_html: >-
+              <code>ootsKey</code>: returns the key published by OOTS-France for a use (<code>enc</code>
+              or <code>sig</code>), cached for five minutes.
+            unreadable_key_set_html: "<code>UnreadableKeySet</code>: the error raised when the key set of OOTS-France is unreadable."
+            state_html: >-
+              <code>state</code>: reads the state of an exchange under a call token without
+              <code>exchange</code>, and returns the HTTP status and the body of the response.
+            app_html: "<code>app</code>: the Express application of your server."
+            session_html: "<code>session</code>: returns the user's session from the cookie of the request, or nothing if they are not logged in."
+            delivery_limit_html: "<code>deliveryLimit</code>: limits calls to the reception address to 120 a minute."
+            cases_html: "<code>cases</code>: the cases, by reference, with the evidence received or fetched for each."
+            attach_html: "<code>attach</code>: adds an evidence to the case of a reference."
+            received_html: "<code>received</code>: says whether the case of a reference already received the evidence of an exchange."
+            digest_of_html: "<code>digestOf</code>: computes the SHA-256 digest of a content, in hexadecimal."
         kit:
           badge: Option
+          names:
+            intro: "The other names of the excerpts are those of the previous section, with one exception:"
+            sessions_html: "<code>sessions</code>: the open sessions, by cookie, kept in memory in the example."
           body_html: >-
             If your server runs Node, the kit does all of this for you. It is not published on npm
             yet and its name may change: install it from the %{directory} folder of the repository,

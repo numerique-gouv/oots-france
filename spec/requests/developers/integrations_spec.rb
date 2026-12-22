@@ -32,6 +32,12 @@ RSpec.describe 'Developers::Integrations' do
       expect(section('kit').at_css('.fr-badge').text).to eq('Option')
     end
 
+    # CA7 of OOTS-496
+    it 'explains under each excerpt section the names its excerpts do not define' do
+      expect(section('serveur').css('li code:first-child').map(&:text)).to eq(DeveloperGuide::NAMES[:server])
+      expect(section('kit').css('li code:first-child').map(&:text)).to eq(DeveloperGuide::NAMES[:kit])
+    end
+
     # CA3, CA11
     it 'shows a page that carries the loader and nothing else of a script' do
       example = page_example

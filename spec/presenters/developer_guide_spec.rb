@@ -19,6 +19,24 @@ RSpec.describe DeveloperGuide do
     expect(described_class::KIT_INSTALLATION.lines(chomp: true)).to all(satisfy { readme.include?(it) })
   end
 
+  # CA7 of OOTS-496: every name the excerpts of a section use, that their
+  # server defines and none of them does, has its sentence in both languages;
+  # the section of the kit leaves out those the section of the server explains.
+  it 'explains each name the excerpts of a section use without defining it, and only those' do
+    definitions = ->(code) { code.scan(/^(?:const|let|class|(?:async )?function) (\w+)/).flatten }
+    { server: %w[bare_ without-the-kit], kit: %w[kit_ with-the-kit] }.each do |section, (prefix, example)|
+      excerpts = described_class::EXCERPTS.glob("#{prefix}*.js").map(&:read).join.gsub(%r{^\s*(//|import ).*$}, '')
+      server = Rails.root.join("kits/node/examples/#{example}/server.js").read
+      used = definitions.call(server) - definitions.call(excerpts) - (section == :kit ? guide.names(:server) : [])
+
+      expect(guide.names(section)).to match_array(used.select { excerpts.match?(/\b#{it}\b/) })
+      guide.names(section).product(I18n.available_locales).each do |name, locale|
+        expect(I18n.t("developers.integrations.show.#{section}.names.#{name.underscore}_html", locale:))
+          .to include("<code>#{name}</code>")
+      end
+    end
+  end
+
   it 'takes the current loader, at the address of the deployment' do
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
 
