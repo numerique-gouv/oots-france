@@ -265,6 +265,23 @@ RSpec.describe Settings do
     end
   end
 
+  describe '.production?' do
+    def production_in(environment) = with_environment(environment) { described_class.production? }
+
+    it 'is not on the directories of acceptance and the staging of API Particulier' do
+      expect(production_in(outside_production)).to be(false)
+    end
+
+    it 'is on the directories of production, whatever their case' do
+      expect(production_in(outside_production.merge('COMMON_SERVICES_ENVIRONMENT' => ' PROD '))).to be(true)
+    end
+
+    it 'is on an API Particulier other than its staging' do
+      expect(production_in(outside_production.merge('API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr')))
+        .to be(true)
+    end
+  end
+
   # The ProConnect of the administration space: three variables, all or none,
   # and a list of admitted domains that is never empty (CA12).
   describe 'the ProConnect of the administration space' do

@@ -56,8 +56,9 @@ module Settings
   }.freeze
 
   # The staging of API Particulier: a deployment joining any other reads real
-  # people's data. `scripts/check_secrets.sh` and `scripts/setup_server.sh`,
-  # judging the same, read it in `.env.oots.template` instead.
+  # people's data, which is what `Settings.production?` calls production.
+  # `scripts/check_secrets.sh` and `scripts/setup_server.sh`, judging the same,
+  # read it in `.env.oots.template` instead.
   API_PARTICULIER_STAGING = 'https://staging.particulier.api.gouv.fr'.freeze
 
   # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/implementation_technique
@@ -85,6 +86,17 @@ module Settings
     def verify! = Contract.new.verify!
 
     def evidence_request_enabled? = evidence_request_switch == 'true'
+
+    # A deployment of production is recognised by the directories it joins, or
+    # by an API Particulier other than its staging: where they answer about
+    # real people. `docs/deploiement.md` publishes the same criterion.
+    def production? = production_markers.any?
+
+    # The variables that make it so, for a refusal to name.
+    def production_markers
+      { 'COMMON_SERVICES_ENVIRONMENT' => production_directories?,
+        'API_PARTICULIER_URL' => real_api_particulier? }.select { |_name, production| production }.keys
+    end
 
     def french_provider_identity
       {
@@ -211,6 +223,12 @@ module Settings
     end
 
     private
+
+    # Case ignored: a DNS name is, so `PROD` resolves the directories of
+    # production as surely as `prod`.
+    def production_directories? = ENV.fetch('COMMON_SERVICES_ENVIRONMENT', '').strip.casecmp?('prod')
+
+    def real_api_particulier? = ENV.fetch('API_PARTICULIER_URL', '').strip.delete_suffix('/') != API_PARTICULIER_STAGING
 
     def decode_jwk(name) = JSON.parse(Base64.decode64(required(name)))
 
