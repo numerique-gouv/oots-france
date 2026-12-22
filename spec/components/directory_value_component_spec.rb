@@ -7,6 +7,13 @@ RSpec.describe DirectoryValueComponent, type: :component do
     expect(page).to have_css('span.directory-value', text: 'Proof of enrolment in academic tertiary education')
   end
 
+  it 'wraps the value in a text element that the background does not cover' do
+    render_inline(described_class.new) { 'Proof of enrolment in academic tertiary education' }
+
+    expect(page).to have_css('.directory-value > .directory-value__text',
+      exact_text: 'Proof of enrolment in academic tertiary education')
+  end
+
   # A tint says it to the eye only, which RGAA 3.1 refuses: the meaning has to
   # be in the text, and it rides the tooltip for whoever hovers it.
   it 'writes out what the tint means, off screen and as a tooltip' do
