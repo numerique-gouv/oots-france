@@ -32,7 +32,7 @@ Un tir, un rapport d'agent ou un message de l'utilisateur te réveille ; lance l
 
 | `décision` | Ce que tu fais |
 | --- | --- |
-| `lancer N` | L'orchestrateur choisit (§ 1 et § 2) et plafonne par la machine (§ 3) ; tu lances au plus N agents — sans N quand le payload n'a pas de fenêtre de cinq heures, la machine seule plafonne —, relances d'un `PLANIFIÉ` ou d'un `INTERROMPU` et `spec-nerd` compris, les plus proches de la fusion d'abord |
+| `lancer N` | L'orchestrateur choisit (§ 1 et § 2) et plafonne par la machine (§ 3) ; tu lances au plus N agents — sans N quand le payload n'a pas de fenêtre de cinq heures, la machine seule plafonne —, l'ouvrier lancé sur un `PLANIFIÉ`, la relance d'un `INTERROMPU` et `spec-nerd` compris, les plus proches de la fusion d'abord |
 | `retenir` | Rien ne part, pas même une relance ; ce qui tourne continue |
 | `ARRÊT` | Aucun signe de l'utilisateur depuis la durée du script : rien ne part, ni ouvrier, ni relance, ni `spec-nerd`. Ce qui est en vol finit son étape ; une PR verte qui ne change aucun écran se fusionne encore, avec ses gestes d'après-merge — c'est finir, pas avancer. La première fois, publie-le dans la page avec la cloche, et supprime les réveils comme la ligne le dit : plus aucun ne part (l'utilisateur, le 2026-12-22 : « si je réponds vraiment pas, faut arrêter les réveils »). Son prochain message ou commentaire réveille la session de lui-même et lève l'arrêt ; le script dit alors `réveil à (re)créer` (§ 1) |
 
@@ -48,7 +48,7 @@ Les lignes qui précèdent se traitent avant : `réveil à (re)créer` (§ 1), `
 tail -n 400 ~/.claude/projects/*/<id de la session>.jsonl | jq -Rr 'fromjson? // empty | select(.type=="assistant" and .message.usage) | .message.usage | (.input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens)' | tail -1 | awk '{v=int($1/1000); print v " k", (v > 150 ? "au-delà de 150 k" : "sous 150 k")}'
 ```
 
-Au-delà de 150 k, passe la main quand trois conditions sont réunies : aucun agent ne tourne (ni ouvrier, ni `spec-nerd`, ni `harness-engineer`, aucun verdict attendu), et la ligne `signes` du script date le dernier signe de l'utilisateur de moins d'une demi-heure, puisque c'est lui qui relancera. Sinon, continue : un agent en vol rend son verdict à cette session, et la nuit, personne ne relancerait la suivante. Pour passer la main :
+Au-delà de 150 k, passe la main quand trois conditions sont réunies : aucun agent ne tourne (ni `planner`, ni ouvrier, ni `spec-nerd`, ni `harness-engineer`, aucun verdict attendu), et la ligne `signes` du script date le dernier signe de l'utilisateur de moins d'une demi-heure, puisque c'est lui qui relancera. Sinon, continue : un agent en vol rend son verdict à cette session, et la nuit, personne ne relancerait la suivante. Pour passer la main :
 
 1. Écris les deux fichiers de reprise de [`stop-et-consigne`](../stop-et-consigne/SKILL.md) § 4. Il n'y a rien à arrêter : ses étapes 1 à 3 se réduisent au relevé des arbres. Mets-y surtout ce qu'aucun fichier ne garde : une décision dite dans le fil, un ticket écarté, un ordre de fusion.
 2. `CronDelete` du réveil, puis `reveil.py --arreter`. Le hook de démarrage, qui part aussi sur `/clear`, dira à la session suivante de prendre le service.

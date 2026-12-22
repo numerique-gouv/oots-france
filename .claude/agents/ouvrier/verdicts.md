@@ -1,29 +1,6 @@
-# Les sept verdicts
+# Les verdicts de l'ouvrier
 
-Lu au moment de rendre son tour. Ton texte final **est** la valeur de retour : la session qui t'a lancé le lit, et l'utilisateur ne le voit que si elle le lui rapporte. Rends toujours l'un de ces sept verdicts, en commençant par le mot-clé seul sur sa première ligne.
-
-```
-PLANIFIÉ
-Ticket : **<titre>** — [OOTS-<n>](<url>)  (statut : In Progress)
-Plan   : <chemin absolu du fichier de plan>
-En deux phrases : <ce que le plan fait>
-TDD    : <les chapitres qui le dictent>
-Tranché seul : <une ligne par décision, avec sa raison>
-Worktree : <chemin>
-Suite  : relancer un ouvrier neuf sur OOTS-<n> ; il reprendra à l'implémentation (§ 4).
-```
-
-```
-PLAN
-Ticket : **<titre>** — [OOTS-<n>](<url>)  (statut : In Progress)
-Plan   : <chemin absolu du fichier de plan>   (révision <n>)
-En deux phrases : <ce que le plan fait>
-TDD    : <les chapitres qui le justifient, et le désaccord relevé s'il y en a>
-Tranché seul : <une ligne par décision, avec sa raison>
-Questions : <une ligne par question, avec ma recommandation — il y en a au
-            moins une, sinon ce verdict n'a pas lieu d'être>
-Worktree : <chemin>  (en attente de l'approbation)
-```
+Lu au moment de rendre son tour. Ton texte final **est** la valeur de retour : la session qui t'a lancé le lit, et l'utilisateur ne le voit que si elle le lui rapporte. Rends toujours l'un de ces verdicts — `PLAN` a le format du [`planner`](../planner.md) —, en commençant par le mot-clé seul sur sa première ligne.
 
 ```
 ARBITRAGE

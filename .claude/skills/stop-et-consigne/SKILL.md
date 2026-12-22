@@ -65,7 +65,7 @@ Trois lignes : ce qui est arrêté, le chemin du fichier de reprise, et **`/goal
 
 ## Comment la session suivante reprend
 
-Elle lit `.claude/local_tasks/` à son premier tour, ouvre le fichier de reprise, et relance **un ouvrier neuf par ticket, dont le prompt est l'identifiant et rien d'autre** — l'arbre, le plan et la passation sont ce qu'il lit, et [`ouvrier/reprise.md`](../../agents/ouvrier/reprise.md) lui dit comment adopter le worktree. Le 2026-09-16, les deux prompts de relance contenaient l'état de l'arbre recopié : une seconde source, moins fiable que le disque, contre une règle écrite au § 4 d'[`orchestrateur`](../orchestrateur/SKILL.md), dans `ouvrier.md` et dans `reprise.md`.
+Elle lit `.claude/local_tasks/` à son premier tour, ouvre le fichier de reprise, et relance **un agent neuf par ticket, dont le prompt est l'identifiant et rien d'autre** — le `planner` quand le ticket n'a pas encore de plan, l'ouvrier sinon ; l'arbre, le plan et la passation sont ce qu'il lit, et [`ouvrier/reprise.md`](../../agents/ouvrier/reprise.md) lui dit comment adopter le worktree. Le 2026-09-16, les deux prompts de relance contenaient l'état de l'arbre recopié : une seconde source, moins fiable que le disque, contre une règle écrite au § 4 d'[`orchestrateur`](../orchestrateur/SKILL.md), dans `ouvrier.md` et dans `reprise.md`.
 
 ## Garde-fous
 

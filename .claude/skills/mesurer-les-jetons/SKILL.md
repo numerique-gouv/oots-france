@@ -20,8 +20,8 @@ arbre() {  # un agent et ses enfants
   { echo "$1/agent-$2.jsonl"; grep -l "\"parentAgentId\":\"$2\"" "$1"/*.meta.json | sed 's/\.meta\.json$/.jsonl/'; } |
     xargs jq -rRn "$neufs"
 }
-for m in "$D"/*.meta.json; do                              # chaque ouvrier, arbre compris
-  [ "$(jq -r .agentType "$m")" = ouvrier ] || continue
+for m in "$D"/*.meta.json; do                              # chaque planner et chaque ouvrier, arbre compris
+  case $(jq -r .agentType "$m") in planner|ouvrier) ;; *) continue ;; esac
   id=$(basename "$m" .meta.json); printf '%-24s %s\n' "$(jq -r .description "$m")" "$(arbre "$D" "${id#agent-}")"
 done
 jq -rRn "$neufs" "$T"                                      # toi
