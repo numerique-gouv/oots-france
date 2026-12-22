@@ -179,7 +179,7 @@ def attend_order(c):
 
 def reveil_lines():
     out = subprocess.run([sys.executable, str(HERE / "reveil.py")], capture_output=True, text=True).stdout.splitlines()
-    keep = ("semaine", "fenêtre", "verdict", "lancer", "décision")
+    keep = ("semaine", "fenêtre", "verdict", "décision")
     return [l for l in out if l.startswith(keep)]
 
 

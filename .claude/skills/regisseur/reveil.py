@@ -27,6 +27,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "mesurer-les-jetons"))
 from prevision import CIBLE_PCT, FIN_DE_FENETRE_S, MARGE_SEMAINE_PCT, PLAFOND_PCT  # noqa: E402  owned by prevision.py
 PAYLOAD = pathlib.Path(os.environ.get("STATUSLINE_PAYLOAD", pathlib.Path.home() / ".claude/.statusline-derniere-entree.json"))
+# Where hooks/five_hour_window.sh reads the forecast: the one written here is the one the hook repeats next.
+HOOK_FORECAST = pathlib.Path(os.environ.get("FIVE_HOUR_FORECAST") or f"{os.environ.get('TMPDIR') or '/tmp'}/five-hour-forecast-{os.getuid()}.txt")
 
 
 def main_checkout():
@@ -107,16 +109,20 @@ def iso(t):
     return dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat()
 
 
-def forecast(args=()):
+def forecast(args=(), share=False):
     out = subprocess.run([sys.executable, str(HERE.parent / "mesurer-les-jetons/prevision.py"), *args],
                          capture_output=True, text=True).stdout
+    if share and out:
+        tmp = HOOK_FORECAST.with_name(f"{HOOK_FORECAST.name}.{os.getpid()}")
+        tmp.write_text(out)
+        tmp.replace(HOOK_FORECAST)
     verdict = next((l for l in out.splitlines() if l.startswith(("verdict", "fenêtre fermée", "trop tôt", "!"))), "verdict  illisible")
     launch = next((l for l in out.splitlines() if l.startswith("lancer")), None)
     spent = next((l for l in out.splitlines() if l.startswith("fenêtre  ")), None)
-    week_holds = next((l for l in out.splitlines() if l.startswith("semaine  retient")), None)
     n = 0
     if launch and (m := re.match(r"lancer\s+(\d+)", launch)):
         n = int(m.group(1))
+    week_holds = n == 0 and bool(launch and re.match(r"lancer\s+aucun\s*;\s*la semaine", launch))
     return spent, verdict, launch, n, week_holds
 
 
@@ -221,14 +227,10 @@ def main():
         window = {"used_percentage": 0, "resets_at": now + 5 * 3600}
         replay = (["--a", iso(now)] if os.environ.get("REGISSEUR_MAINTENANT") else []) + ["--pourcent", "0", "--remise", iso(window["resets_at"])]
     if window:
-        spent, verdict, launch, n, week_holds = forecast(replay + week_args)
+        spent, verdict, launch, n, week_holds = forecast(replay + week_args, share=not os.environ.get("REGISSEUR_MAINTENANT"))
         if spent:
             print(spent)
         print(verdict)
-        if week_holds:
-            print(week_holds)
-        if launch:
-            print(launch)
     else:
         print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
 
@@ -269,7 +271,8 @@ def main():
     elif not window:
         print("décision lancer autant que la machine en porte (orchestrateur § 3) : la semaine est à l'allure")
     elif n > 0:
-        print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3)")
+        why = re.sub(r"^lancer\s+\d+\s+agent\(s\) de plus\s*:\s*", "", launch)
+        print(f"décision lancer {n} agent(s) au plus, la machine permettant (orchestrateur § 3) : {why}")
     else:
         why = re.sub(r"^lancer\s+aucun\s*[;:]\s*", "", launch) if launch else f"un agent de plus finirait la fenêtre au-delà de {CIBLE_PCT} %"
         print(f"décision retenir : {why}")
