@@ -1838,7 +1838,7 @@ fr:
       # remplace que si le correspondant n'en a écrit aucune : le règlement
       # d'exécution 2022/1463, art. 11(2)(b), veut que l'usager sache qu'il
       # sera redirigé vers le fournisseur pour prévisualiser le justificatif.
-      preview_title: Votre document attend votre accord à l'étranger
+      preview_title: Votre document attend votre accord
       preview_lead: >-
         L'administration qui le détient veut vous le montrer avant de l'envoyer. Vous serez
         redirigé vers son propre espace pour prévisualiser le document et décider de l'utiliser ou non.

@@ -1563,7 +1563,7 @@ en:
       expired_body: >-
         The administration holding your document has not answered yet. The request is still on its
         way, but this page has stopped waiting for it: ask again to start a new one.
-      preview_title: Your document is waiting for your approval abroad
+      preview_title: Your document is waiting for your approval
       preview_lead: >-
         The administration holding it wants to show it to you before sending it. You will be
         redirected to its own space to preview the document and decide whether to use it or not.

@@ -156,6 +156,20 @@ RSpec.describe 'The waiting of the request card' do
     expect(response.body).not_to include('href="https://ap.example/preview"')
   end
 
+  # OOTS-498: the card opens on the deployment's country, and a request may go
+  # to France.
+  it 'names no place in the title of the departure page' do
+    stub_exchange_state(exchange_id, status: 'preview_required')
+    card_request(preview_address: 'https://ap.example/preview', preview_method: 'GET')
+
+    titles = %w[fr en].map do |lang|
+      post(card_state_path, params: card_parameters(tokens: { exchange_id => card_call_token(exchange_id) }, lang:))
+      response.parsed_body.at_css('.fr-callout__title').text
+    end
+
+    expect(titles).to eq(['Votre document attend votre accord', 'Your document is waiting for your approval'])
+  end
+
   it 'chooses the description in the language of the card, then English, then the first (OOTS-351 RG17)' do
     stub_exchange_state(exchange_id, status: 'preview_required')
     kept = card_request(preview_address: 'https://ap.example/preview', preview_method: 'GET')
