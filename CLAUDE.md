@@ -155,7 +155,7 @@ bundle exec rspec spec/builders/evidence_request_builder_spec.rb   # a single fi
 
 Running the suite outside Docker needs a reachable database. `docker compose up -d postgres` publishes one on `PORT_POSTGRES`, which `.env.template` sets to 5433, and `DATABASE_HOST=localhost DATABASE_PORT=5433` points the suite at it.
 
-CI (GitHub Actions, `.github/workflows/`) runs what `make test`, `make e2e`, `make schematron` and `make security` run locally — `tests.yml` adds Cucumber, `i18n-tasks` and every migration replayed on an empty database —, plus CodeQL and the unit tests of the Node kit (`kit-node.yml`).
+CI (GitHub Actions, `.github/workflows/`) runs what `make test`, `make e2e`, `make schematron` and `make security` run locally — `tests.yml` adds Cucumber, `i18n-tasks` and every migration replayed on an empty database —, plus CodeQL, the unit tests of the Node kit (`kit-node.yml`) and those of the harness scripts, which `.claude/tests.sh` runs (`harnais.yml`).
 
 The Ruby sources run as they are, with no compilation step; the stylesheets and scripts are the exception: Propshaft serves them from source in development and test and **not at all in production**, where `make assets` must have run first.
 
