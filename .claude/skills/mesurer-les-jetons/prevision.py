@@ -54,6 +54,13 @@ CIBLE_PCT = 90
 # Ce qu'un agent lancé dépense dans les cinq heures qui suivent, relecteurs compris : le troisième quartile de 156
 # lancements d'ouvrier du même mois. Il finit : compté à son rythme jusqu'à la remise, il valait cinq à dix fois plus.
 COUT_LANCEMENT_M = 1.3
+# La semaine se garde jusqu'à sa remise : ce qui part, ce qui tourne compris, ne descend pas sous MARGE_SEMAINE_PCT de
+# reste, laissés à l'utilisateur pour son propre travail. Le 2026-12-22, à 89 % pour 81 % écoulés et 31 h de la remise,
+# la règle de la fenêtre seule disait « lancer 2 » ; l'utilisateur : « on va pas exploser la limite weekly là ? ».
+MARGE_SEMAINE_PCT = 3
+# Une fenêtre pleine consomme ~17 % de la semaine : 17,8, 17,2 et 16,3 % les 2026-12-17, 21 et 22, par l'écart des deux
+# pourcentages entre deux réveils d'une même fenêtre (audit 2026-12-22-harnais-semaine).
+FENETRE_EN_SEMAINE_PCT = 17
 # Sous 5 % la taille ne s'étalonne pas : celle de orchestrateur/couts.md, relevée le 2026-12-08.
 TAILLE_REPLI_M = 16
 PAYLOAD = os.path.expanduser("~/.claude/.statusline-derniere-entree.json")
@@ -144,6 +151,8 @@ def main():
     p.add_argument("--a", help="instant à rejouer (ISO 8601), au lieu de maintenant")
     p.add_argument("--pourcent", type=float, help="pourcentage dépensé à cet instant, au lieu du payload")
     p.add_argument("--remise", help="remise de la fenêtre à cet instant (ISO 8601), au lieu du payload")
+    p.add_argument("--semaine", type=float, help="pourcentage de la semaine dépensé à cet instant, au lieu du payload")
+    p.add_argument("--semaine-remise", help="remise de la semaine (ISO 8601), au lieu du payload")
     a = p.parse_args()
 
     maintenant = instant(a.a) if a.a else time.time()
@@ -161,6 +170,15 @@ def main():
         if not f:
             sys.exit("pas de rate_limits.five_hour dans le payload : le forfait n'a pas de fenêtre de cinq heures, seule la semaine compte")
         pct, remise = float(f["used_percentage"]), float(f["resets_at"])
+
+    if a.semaine is not None and a.semaine_remise:
+        semaine = (a.semaine, instant(a.semaine_remise))
+    else:
+        try:
+            s7 = json.load(open(PAYLOAD))["rate_limits"]["seven_day"]
+            semaine = (float(s7["used_percentage"]), float(s7["resets_at"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            semaine = None
 
     if remise <= maintenant:
         print(f"fenêtre fermée depuis {heure(remise)} : rien n'est dépensé, la suivante s'ouvre au prochain tour")
@@ -234,15 +252,34 @@ def main():
     if reste_s <= FIN_DE_FENETRE_S and a_sec >= remise:
         n = min(LANCEMENTS_EN_FIN, math.floor(place_fin / fin)) if fin > 0 else LANCEMENTS_EN_FIN
         if n > 0:
-            print(f"lancer   {n} agent(s) de plus : la remise est dans {duree(reste_s)}, et la fenêtre tient jusqu'à elle avec {'eux' if n > 1 else 'lui'}")
+            raison = f"la remise est dans {duree(reste_s)}, et la fenêtre tient jusqu'à elle avec {'eux' if n > 1 else 'lui'}"
         else:
-            print(f"lancer   aucun : un agent de plus viderait la fenêtre dans les {duree(reste_s)} qui restent avant la remise")
+            raison = f"un agent de plus viderait la fenêtre dans les {duree(reste_s)} qui restent avant la remise"
     elif pct >= PLAFOND_PCT:
-        print(f"lancer   aucun : {pct:.0f} % dépensés, au plafond de {PLAFOND_PCT} % ; ce qui tourne finit la fenêtre")
+        n, raison = 0, f"{pct:.0f} % dépensés, au plafond de {PLAFOND_PCT} % ; ce qui tourne finit la fenêtre"
     elif marge >= 0:
-        print(f"lancer   {math.floor(marge / lancement)} agent(s) de plus, pour finir sous {CIBLE_PCT} % à la remise")
+        n, raison = math.floor(marge / lancement), f"pour finir sous {CIBLE_PCT} % à la remise"
     else:
-        print(f"lancer   aucun ; à ce rythme la fenêtre finit vers {prevu:.0f} %, au-delà de {CIBLE_PCT} %")
+        n, raison = 0, f"à ce rythme la fenêtre finit vers {prevu:.0f} %, au-delà de {CIBLE_PCT} %"
+
+    # La semaine plafonne ce que la fenêtre admet, quand elle se remet après elle : ce qui tourne y dépensera au moins ce
+    # qu'il dépense d'ici la remise de la fenêtre, et chaque agent vivant au plus un lancement.
+    if semaine and semaine[1] > remise:
+        sem_pct, sem_remise = semaine
+        place_sem = (100 - MARGE_SEMAINE_PCT - sem_pct) / FENETRE_EN_SEMAINE_PCT * taille
+        engage = max((prevu - pct) / 100 * taille, len(vivants) * COUT_LANCEMENT_M)
+        n_sem = max(0, math.floor((place_sem - engage) / COUT_LANCEMENT_M))
+        print(f"semaine  {sem_pct:.0f} % dépensés, remise {time.strftime("%a %H:%M", time.localtime(sem_remise))} : {place_sem:+.1f} M avant les {MARGE_SEMAINE_PCT} % "
+              f"gardés pour l'utilisateur, dont {engage:.1f} M pris par ce qui tourne ; elle tient {n_sem} agent(s) de plus")
+        if n_sem < n:
+            n = n_sem
+            raison = (f"la semaine n'en tient pas plus jusqu'à sa remise sans entamer les {MARGE_SEMAINE_PCT} % "
+                      f"gardés pour l'utilisateur")
+            print(f"semaine  retient : {raison}")
+    if n > 0:
+        print(f"lancer   {n} agent(s) de plus : {raison}")
+    else:
+        print(f"lancer   aucun ; {raison}")
     for r in sorted(par_agent, key=lambda r: -couts.get(r, 0))[:6]:
         print(f"  {f'{couts[r]:5.1f} M/h' if r in couts else 'trop jeune'}  {r[1]} — {r[2]}")
 
