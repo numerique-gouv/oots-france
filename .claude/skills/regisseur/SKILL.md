@@ -67,4 +67,4 @@ Tout ce qui attend l'utilisateur et tout ce qui se finit devient une carte de la
 ## Garde-fous
 
 - **Ne termine jamais un tour en service sur une attente de l'utilisateur** — ni `AskUserQuestion`, ni attente au premier plan.
-- **Les règles de fusion ne changent pas la nuit** : un écran attend la validation de l'utilisateur, `--admin` ne sert qu'à une PR qui ne touche que `.claude/`, `docs/` ou le `README.md`, et un ticket `[Human]` ne se lance pas.
+- **Les règles de fusion ne changent pas la nuit** : un écran attend la validation de l'utilisateur, une PR attend sa CI verte et ne se fusionne jamais en `--admin`, et un ticket `[Human]` ne se lance pas.
