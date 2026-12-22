@@ -32,7 +32,7 @@ Les relecteurs de `review-loop` voient le diff d'une PR. Ce qui ne se voit que d
 
 5. **Écris l'audit** dans `.claude/audits/AAAA-MM-JJ-revue-architecture.md` du checkout principal. En tête, `Commit : <le commit de l'étape 1>` : c'est l'ancre à partir de laquelle `orchestrateur/revue-periodique.sh` recompte, et sans elle la revue reste due. Puis trois sections, *Confirmées*, *Choix de l'utilisateur* et *Rejetées*. Chaque trouvaille a un titre qui dit en mots simples ce qui ne va pas, `fichier:ligne`, le cas où elle mord, le remède et sa taille. Les règles de [`.claude/rules/textes.md`](../rules/textes.md) s'appliquent : un humain lit cet audit. C'est fini quand le fichier existe, avec sa ligne `Commit :`.
 
-6. **Termine** par `rm -rf "$R"`, puis rends ton rapport à l'orchestrateur : le chemin de l'audit, puis une ligne par trouvaille confirmée et par choix (le titre, sa taille, et pour un choix ta recommandation), et le nombre de trouvailles rejetées.
+6. **Termine** en supprimant l'extraction par son chemin écrit en entier, tel que `mktemp` l'a rendu (`rm -rf /tmp/tmp.…`, jamais `"$R"`, qui déclenche une demande de confirmation restée sans réponse), puis rends ton rapport à l'orchestrateur : le chemin de l'audit, puis une ligne par trouvaille confirmée et par choix (le titre, sa taille, et pour un choix ta recommandation), et le nombre de trouvailles rejetées.
 
 ## Garde-fous
 
