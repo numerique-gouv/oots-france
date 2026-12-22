@@ -59,8 +59,17 @@
                           data: { card_card_target: 'countryFailure' } %>
               </div>
               <%# The one region announcing what either list changed: it is never
-                  replaced, by either answer. %>
-              <p class="fr-sr-only" aria-live="polite" data-card-card-target="status"></p>
+                  replaced, by either answer. A status message, RGAA 7.5. %>
+              <p class="fr-sr-only" role="status" aria-live="polite" data-card-card-target="status"></p>
+              <%# The waiting the controller shows in place of what a choice
+                  will replace, in the form of the one a request shows. Beside
+                  the region, as both exist only where a choice can be made. %>
+              <template data-card-card-target="updating">
+                <p class="fr-mb-0 fr-mt-2w card-request__state card-request__state--waiting" data-card-card-waiting>
+                  <span class="card-request__spinner" aria-hidden="true"></span>
+                  <%= t('components.card_requirement_card.updating') %>
+                </p>
+              </template>
             <% end %>
           <% end %>
 
