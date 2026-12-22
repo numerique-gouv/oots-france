@@ -121,6 +121,7 @@ def main():
     p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
     p.add_argument("--boite-publiee", metavar="SLUG", help="la boîte de revue vient d'être publiée")
     p.add_argument("--cloche", action="store_true", help="avec --boite-publiee : le message qui la rend commence par la cloche")
+    p.add_argument("--marques", action="store_true", help="avec --boite-publiee : la publication n'a posé que des ✅ ou des ⏳, rien de la file n'est parti")
     p.add_argument("--boite-lue", action="store_true", help="l'utilisateur a répondu par un message à une carte de la boîte")
     p.add_argument("--reveils-supprimes", action="store_true", help="à l'ARRÊT : le cron et le réveil unique sont supprimés, plus aucun réveil")
     p.add_argument("--reveil-unique", type=int, metavar="INSTANT", help="le cron récurrent est supprimé, un réveil unique est créé à cet instant (epoch)")
@@ -157,7 +158,10 @@ def main():
     if a.reveil_unique:
         state.update(reveil_unique=a.reveil_unique)
         state.pop("cron", None)
-    if a.boite_publiee:
+    if a.boite_publiee and a.marques:
+        # A mark is published at once, frozen or not (the user, 2026-12-22); what the queue gained meanwhile still waits.
+        state.update(artefact=a.boite_publiee)
+    elif a.boite_publiee:
         if frozen_until:
             print(f"! la boîte est figée jusqu'à {hhmm(frozen_until)} : cette publication l'a changée pendant que l'utilisateur est là (regisseur/revues.md)")
         state.update(artefact=a.boite_publiee, publiee=now)
