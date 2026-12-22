@@ -602,6 +602,7 @@ Fonctionnalité: Demander un justificatif depuis la démarche de démonstration 
     Et que l'usager enregistre le document depuis la carte
     Alors le fichier enregistré se nomme d'après l'intitulé du type de justificatif, avec l'extension du format remis
     Et le fichier enregistré contient le document que la France garde
+    Et axe-core ne relève dans la carte de demande aucune violation des niveaux A et AA de WCAG 2.1
 
   Scénario: sans identité attestée, rien ne part et la carte dit OOTS indisponible
     Étant donné l'identité de l'usager effacée du navigateur
