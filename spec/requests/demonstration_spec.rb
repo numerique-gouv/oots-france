@@ -57,7 +57,7 @@ RSpec.describe 'The public demonstration' do
     end
 
     it 'carries the menu of the public site, and none of the links of the console' do
-      expect(header_links).to include('OOTS en bref', 'Démo', 'Administration')
+      expect(header_links).to include('Se raccorder', 'Démo', 'Administration')
       expect(header_links).not_to include('Annuaires', 'Journal', 'Jobs', 'Se déconnecter')
     end
 

@@ -6,17 +6,14 @@
       href: root_path,
     ) do |header| %>
   <% if presentation_page? %>
-    <%# The anchors lead back to the front page from the other pages of the
-        public site, which carry the same menu. %>
-    <% anchor_base = current_page?(root_path) ? '' : root_path %>
-    <% { in_brief: "#{anchor_base}#comprendre", how_it_works: "#{anchor_base}#fonctionnement",
-         concerned: "#{anchor_base}#concerne", available_evidence: available_evidence_index_path,
-         connecting: onboarding_path, developers: developers_path,
-         faq: "#{anchor_base}#faq" }.each do |section, path| %>
-      <% header.with_direct_link_simple(title: t("layouts.header.navigation.#{section}"), path:) %>
+    <% { about: root_path, available_evidence: available_evidence_index_path, connecting: onboarding_path,
+         developers: developers_path }.each do |section, path| %>
+      <% header.with_direct_link_simple(title: t("layouts.header.navigation.#{section}"), path:,
+           active: current_page?(path)) %>
     <% end %>
     <% if Demo::Entrance::PUBLIC.open? %>
-      <% header.with_direct_link_simple(title: t('layouts.header.navigation.demo'), path: demonstration_root_path) %>
+      <% header.with_direct_link_simple(title: t('layouts.header.navigation.demo'), path: demonstration_root_path,
+           active: current_page?(demonstration_root_path)) %>
     <% end %>
   <% end %>
   <%# The tools of the public site, and of the service provider's space until

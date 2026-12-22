@@ -1298,13 +1298,10 @@ en:
       badge: Pre-production
       contact: Contact
       navigation:
-        in_brief: OOTS in brief
-        how_it_works: How it works
-        concerned: Are you concerned?
+        about: About OOTS
         available_evidence: Available evidence
         connecting: Connecting
         developers: Developers
-        faq: FAQ
         demo: Demo
       provider_space: Provider space
       admin_space: Administration

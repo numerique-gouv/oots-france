@@ -56,13 +56,12 @@ RSpec.describe 'Home' do
     end
 
     # CA2
-    it 'leads from its header to its sections, its contact and the administration space' do
+    it 'leads from its header to the pages of the site, its contact and the administration space' do
       expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to eq([
-        ['#comprendre', 'OOTS en bref'], ['#fonctionnement', 'Comment ça marche'],
-        ['#concerne', 'Êtes-vous concerné ?'], [available_evidence_index_path, 'Justificatifs disponibles'],
-        [onboarding_path, 'Se raccorder'], [developers_path, 'Développeurs'], ['#faq', 'Questions fréquentes'],
-        ['/demonstration', 'Démo'],
+        [root_path, "Présentation d'OOTS"], [available_evidence_index_path, 'Justificatifs disponibles'],
+        [onboarding_path, 'Se raccorder'], [developers_path, 'Développeurs'], ['/demonstration', 'Démo'],
       ])
+      expect(page.css('nav.fr-nav a[aria-current="page"]').map { it.text.squish }).to eq(["Présentation d'OOTS"])
       expect(page.css('.fr-header__tools-links .fr-btns-group a').map { [it['href'], it.text.squish] })
         .to eq([[ApplicationHelper::TEAM_MAIL_ADDRESS, 'Contact'], [provider_space_root_path, 'Espace fournisseur'],
                 [admin_root_path, 'Administration']])
@@ -278,8 +277,8 @@ RSpec.describe 'Home' do
   describe 'the sign-in page' do
     before { get new_admin_session_path }
 
-    it 'carries neither the anchors nor the contact of the presentation page' do
-      expect(page.css('nav.fr-nav a').pluck('href')).not_to include('#comprendre', '#faq')
+    it 'carries neither the menu nor the contact of the presentation page' do
+      expect(page.css('nav.fr-nav a').pluck('href')).not_to include(onboarding_path, developers_path)
       expect(page.at_css('header').text).not_to include('Contact')
     end
 
@@ -301,8 +300,7 @@ RSpec.describe 'Home' do
     it 'says the same things in English, navigation included' do
       expect(page.at_css('html')['lang']).to eq('en')
       expect(page.css('nav.fr-nav a').map { it.text.squish })
-        .to eq(['OOTS in brief', 'How it works', 'Are you concerned?', 'Available evidence', 'Connecting', 'Developers',
-                'FAQ', 'Demo'])
+        .to eq(['About OOTS', 'Available evidence', 'Connecting', 'Developers', 'Demo'])
       expect(text_of('.fr-header__service-title')).to eq('OOTS-France Pre-production')
       expect(section('fonctionnement').text.squish).to include(
         'at the provider that issues it', 'For each request of a French procedure, OOTS-France reads'

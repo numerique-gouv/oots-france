@@ -1440,17 +1440,13 @@ fr:
       # Le service n'est pas homologué : toutes les pages le disent.
       badge: Préproduction
       contact: Contact
-      # Le menu du site public : les ancres de la page de présentation, la
-      # page des justificatifs disponibles, celle du raccordement et celle des
-      # développeurs, qui ont le même entête.
+      # Le menu du site public : ses pages, qui ont toutes cet entête. Les
+      # sections de la page d'accueil n'y sont pas.
       navigation:
-        in_brief: OOTS en bref
-        how_it_works: Comment ça marche
-        concerned: Êtes-vous concerné ?
+        about: Présentation d'OOTS
         available_evidence: Justificatifs disponibles
         connecting: Se raccorder
         developers: Développeurs
-        faq: Questions fréquentes
         # La démarche de démonstration publique, sous /demonstration, là où le
         # déploiement déclare un FranceConnect+.
         demo: Démo
