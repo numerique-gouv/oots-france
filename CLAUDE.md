@@ -267,7 +267,7 @@ Rules:
 | [`adresse-ecran`](.claude/skills/adresse-ecran/SKILL.md) | Brings the worktree's web stack up and returns one verified URL per page where the work shows |
 | [`mesurer-les-jetons`](.claude/skills/mesurer-les-jetons/SKILL.md) | Measures what an agent tree cost and forecasts when the five-hour window runs dry, at the source |
 | [`orchestrateur`](.claude/skills/orchestrateur/SKILL.md) | The user's single point of contact with the fleet: picks the actionable issues, runs the `ouvrier` agents, sees each through to its PR |
-| [`regisseur`](.claude/skills/regisseur/SKILL.md) | Keeps the fleet's timing beside `orchestrateur`, which decides what plays: wakes every thirty minutes, says how many agents the five-hour window and the week admit, holds the daily reviews |
+| [`regisseur`](.claude/skills/regisseur/SKILL.md) | Keeps the fleet's timing beside `orchestrateur`, which decides what plays: wakes every thirty minutes, says how many agents the five-hour window and the week admit, feeds the review inbox |
 | [`stop-et-consigne`](.claude/skills/stop-et-consigne/SKILL.md) | Arrête toute la flotte d'une session d'orchestration et consigne sur disque de quoi reprendre à neuf |
 
 Everything else under `.claude/` is workshop material and stays local: `plans/`, `audits/`, `reviews/`, `reprises/`, `etapes/`, `local_tasks/`, `captures/`, `regisseur/`, and `settings.local.json`. It is dated prose written for one moment of one task, and versioning it would age badly.

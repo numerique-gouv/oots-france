@@ -4,7 +4,9 @@
 # asks the model to. One regisseur per machine: the session that holds the role is written in
 # .claude/regisseur/etat.json with a heartbeat that each wake-up refreshes, and a heartbeat older
 # than two wake-up intervals means that session is gone, so this one takes over — unless it sleeps on
-# a single wake-up set for the reset of a full window (`regisseur` § 2), which counts as its heartbeat.
+# a single wake-up, set for the reset of a full window or for the end of a rest when nothing can be
+# launched (`regisseur` § 2), which counts as its heartbeat. After an ARRÊT the regisseur deletes every
+# wake-up, so its heartbeat ages and the next session the user opens takes the role over.
 # Subagents (agent_id set) are left alone.
 STALE_AFTER_S=3600
 

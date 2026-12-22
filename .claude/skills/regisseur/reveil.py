@@ -2,7 +2,7 @@
 """What the orchestrator decides at each wake-up of the regisseur, measured rather than remembered.
 
 Reads the five-hour window through prevision.py (mesurer-les-jetons, the one forecasting method),
-the week from the status line's payload, the user's last message or review comment from the session transcripts,
+the week from the status line's payload, the user's last message or comment on the review box from the session transcripts,
 and the regisseur's state on disk. Prints a few lines ending with one `décision`. Owner: regisseur/SKILL.md.
 """
 import argparse
@@ -16,9 +16,10 @@ import subprocess
 import sys
 import time
 
-REVIEW_HOURS = (10, 14, 19)
-PREPARE_AHEAD_S = 40 * 60           # a wake-up fires every 30 min, late by a constant up to 15
-MISSED_LIMIT = 3
+FROZEN_AFTER_SIGN_S = 15 * 60      # the user's comments on the review box come in bursts of 6 min at most, 2 min apart (2026-12-17 to 22)
+STOP_WITHOUT_SIGN_S = 24 * 3600     # no typed message nor comment for this long: nothing is launched any more
+REST_S = 2 * 3600                   # how long the session sleeps when nothing runs and nothing can be launched
+READ_SPAN_S = 2 * 86400             # what was done is shown back to the last reading, two days at most
 WEEK_TOLERANCE = 5                  # points of the week spent ahead of the time elapsed; governs only when the plan has no five-hour window
 CRON_RENEW_AFTER_S = 25 * 86400     # recurring CronCreate tasks expire after 30 days
 WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a message of the user
@@ -52,8 +53,8 @@ def text_of(content):
 
 
 def last_human_signs(now, review_slug=None):
-    """The user's newest typed message and newest comment sent to Claude on the review artifact, in any main session of
-    this repository (subagents excluded). Either says they are there; only the comment says they read a review."""
+    """The user's newest typed message and newest comment sent to Claude on the review box, in any main session of
+    this repository (subagents excluded). Either says they are there; only the comment says they read the box."""
     typed = comment = None
     for f in transcripts_dir().glob("*.jsonl"):
         if f.stat().st_mtime < now - 4 * 86400:
@@ -87,21 +88,13 @@ def is_review_comment(e, text, review_slug):
         and "<task-type>artifact-auto-react</task-type>" in text and f'slug "{review_slug}"' in text
 
 
-def slots(start, end):
-    """Review times in (start, end], local time."""
-    day = dt.datetime.fromtimestamp(start).date()
-    while True:
-        for h in REVIEW_HOURS:
-            t = dt.datetime.combine(day, dt.time(h)).timestamp()
-            if t > end:
-                return
-            if t > start:
-                yield t
-        day += dt.timedelta(days=1)
-
-
 def hhmm(t):
     return dt.datetime.fromtimestamp(t).strftime("%a %H:%M")
+
+
+def cron_at(t):
+    w = dt.datetime.fromtimestamp(t)
+    return f"« {w.minute} {w.hour} {w.day} {w.month} * »"
 
 
 def iso(t):
@@ -122,11 +115,13 @@ def forecast(args=()):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--demarrer", action="store_true", help="prend le service : la revue passée compte pour préparée")
+    p.add_argument("--demarrer", action="store_true", help="prend le service")
     p.add_argument("--arreter", action="store_true", help="rend le service")
     p.add_argument("--cron", help="identifiant du CronCreate du réveil, tout juste créé")
-    p.add_argument("--revue-publiee", metavar="SLUG", help="l'artefact de la revue vient d'être publié")
-    p.add_argument("--revue-lue", action="store_true", help="l'utilisateur a répondu à la dernière revue publiée")
+    p.add_argument("--boite-publiee", metavar="SLUG", help="la boîte de revue vient d'être publiée")
+    p.add_argument("--cloche", action="store_true", help="avec --boite-publiee : le message qui la rend commence par la cloche")
+    p.add_argument("--boite-lue", action="store_true", help="l'utilisateur a répondu par un message à une carte de la boîte")
+    p.add_argument("--reveils-supprimes", action="store_true", help="à l'ARRÊT : le cron et le réveil unique sont supprimés, plus aucun réveil")
     p.add_argument("--reveil-unique", type=int, metavar="INSTANT", help="le cron récurrent est supprimé, un réveil unique est créé à cet instant (epoch)")
     p.add_argument("--session", help="la session qui porte le régisseur, que le hook de démarrage a nommée")
     a = p.parse_args()
@@ -137,22 +132,19 @@ def main():
     state_file = sd / "etat.json"
     state = json.loads(state_file.read_text()) if state_file.exists() else {}
 
-    past = list(slots(now - 2 * 86400, now))
-    latest_slot = past[-1] if past else None
-    upcoming = next(slots(now, now + 86400))
-    prepared = state.get("revue_preparee", 0)
-    due = None
-    if upcoming - now <= PREPARE_AHEAD_S and prepared < upcoming:
-        due = upcoming
-    elif latest_slot and prepared < latest_slot:
-        due = latest_slot
-    to_publish = upcoming if prepared < upcoming else next(slots(upcoming, upcoming + 86400))
+    typed, comment = last_human_signs(now, state.get("artefact")) if state.get("actif") else (None, None)
+    # Any sign of the user freezes the box, a typed message as much as a comment on it (the user, 2026-12-22).
+    last_sign = max(typed or 0, comment or 0)
+    frozen_until = last_sign + FROZEN_AFTER_SIGN_S if last_sign + FROZEN_AFTER_SIGN_S > now else None
+    # The box was read up to the user's last comment on it, or the last card they answered by a message (--boite-lue).
+    read = max(state.get("lue", 0), comment or 0)
 
     if a.demarrer:
         if not a.session:
             p.error("--demarrer demande --session <id>, que la ligne du hook de démarrage donne")
-        state.update(actif=True, demarree=now, revue_preparee=latest_slot or 0, session=a.session, battement=now)
-        state.pop("cron", None)
+        state.update(actif=True, demarree=now, session=a.session, battement=now)
+        for key in ("cron", "revue_preparee", "revue_lue"):
+            state.pop(key, None)
     elif a.session and a.session == state.get("session"):
         state["battement"] = now  # the heartbeat regisseur_au_demarrage.sh reads
         state_file.write_text(json.dumps(state, indent=1))
@@ -164,35 +156,47 @@ def main():
     if a.reveil_unique:
         state.update(reveil_unique=a.reveil_unique)
         state.pop("cron", None)
-    if a.revue_publiee:
-        # Published while no review is due, it was published ahead: it counts for the next one.
-        state.update(revue_preparee=due or upcoming, artefact=a.revue_publiee)
-    if a.revue_lue:
-        state.update(revue_lue=min(state.get("revue_preparee", 0), now))
-    if a.demarrer or a.arreter or a.cron or a.revue_publiee or a.revue_lue or a.reveil_unique:
+    if a.boite_publiee:
+        if frozen_until:
+            print(f"! la boîte est figée jusqu'à {hhmm(frozen_until)} : cette publication l'a changée pendant que l'utilisateur est là (regisseur/revues.md)")
+        state.update(artefact=a.boite_publiee, publiee=now)
+        if a.cloche:
+            state["sonnee"] = now
+    if a.boite_lue:
+        state["lue"] = now
+    if a.reveils_supprimes:
+        state["reveils_supprimes"] = now
+        for key in ("cron", "reveil_unique"):
+            state.pop(key, None)
+    if a.demarrer or a.arreter or a.cron or a.boite_publiee or a.boite_lue or a.reveil_unique or a.reveils_supprimes:
         state_file.write_text(json.dumps(state, indent=1))
         print(f"état     écrit dans {state_file}")
         return
-    missed = 0
+    stopped = False
     if not state.get("actif"):
         print("service  rendu : seul le budget suit ; `reveil.py --demarrer` le reprend (regisseur § 1)")
     else:
-        typed, comment = last_human_signs(now, state.get("artefact"))
         human = max(typed or 0, comment or 0) or state.get("demarree", now)
-        missed = max(len(list(slots(human, now))) - 1, 0)
-        # A review counts as read once the user answered it: a comment on its artifact, or a message the session marked
-        # with --revue-lue. A message alone does not: on 2026-12-21 they wrote all afternoon without opening the 14:00 one.
-        commented = list(slots(comment - 2 * 86400, comment)) if comment else []
-        read = max(state.get("revue_lue", 0), commented[-1] if commented else 0)
-        since = max(read or state.get("demarree", now), now - 2 * 86400)
-        print(f"revues   {missed} manquée(s) sur {MISSED_LIMIT} ; dernier message ou commentaire de l'utilisateur {hhmm(human)} ; "
-              f"prochaine à publier {hhmm(to_publish)}, due dès {hhmm(to_publish - PREPARE_AHEAD_S)}")
+        stopped = now - human >= STOP_WITHOUT_SIGN_S
+        since = max(read or state.get("demarree", now), now - READ_SPAN_S)
+        print(f"signes   dernier message ou commentaire de l'utilisateur {hhmm(human)} ; sans autre signe, arrêt à {hhmm(human + STOP_WITHOUT_SIGN_S)}")
+        queue = state_dir() / "file.md"
+        changed = queue.exists() and queue.stat().st_mtime > state.get("publiee", 0)
+        if frozen_until:
+            print(f"boîte    figée jusqu'à {hhmm(frozen_until)} : l'utilisateur est là (dernier message ou commentaire {hhmm(last_sign)}), n'y publie rien (regisseur/revues.md)")
+        elif changed:
+            print(f"boîte    à republier : la file a changé depuis la dernière publication ; lue jusqu'à "
+                  f"{dt.datetime.fromtimestamp(since).isoformat(timespec='minutes')}, ce qui s'est fait et les ✅ d'avant en sortent (regisseur/revues.md)")
+        if state.get("sonnee", 0) > read:
+            print(f"cloche   déjà sonnée à {hhmm(state['sonnee'])}, pas lue depuis : aucune autre avant sa prochaine lecture")
+        else:
+            print("cloche   libre : la prochaine chose qui attend l'utilisateur la sonne (`--boite-publiee <slug> --cloche`)")
         if state.get("reveil_unique", 0) > now:
             print(f"réveil   unique à {hhmm(state['reveil_unique'])}, qui recrée le récurrent : rien à faire d'ici là (regisseur § 2)")
+        elif stopped and not state.get("cron"):
+            print("réveil   aucun depuis l'arrêt : le prochain message ou commentaire de l'utilisateur réveille la session (regisseur § 2)")
         elif not state.get("cron") or now - state.get("cron_cree", 0) > CRON_RENEW_AFTER_S:
             print("réveil   à (re)créer : CronCreate puis `reveil.py --cron <id>` (regisseur § 1)")
-        if due:
-            print(f"revue    à publier pour {hhmm(due)}, ce qui s'est passé depuis {dt.datetime.fromtimestamp(since).isoformat(timespec='minutes')} (regisseur/revues.md)")
 
     payload = json.loads(PAYLOAD.read_text())
     week = payload["rate_limits"]["seven_day"]
@@ -222,20 +226,29 @@ def main():
     else:
         print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
 
-    if window and not fresh and state.get("actif") and state.get("cron") and missed < MISSED_LIMIT \
+    if window and not fresh and state.get("actif") and state.get("cron") and not stopped \
             and window["used_percentage"] >= PLAFOND_PCT and n == 0:
         # Nothing can be launched before the last half-hour, where prevision.py lifts the ceiling, nor in it once it
-        # holds back: the recurring wake-ups would all hold back. Sleep until then, or until the next review must be
-        # prepared, if it comes first.
-        nxt = to_publish if due != upcoming else next(slots(upcoming, upcoming + 86400))
+        # holds back: the recurring wake-ups would all hold back. Sleep until then.
         until = window["resets_at"] - FIN_DE_FENETRE_S if window["resets_at"] - now > FIN_DE_FENETRE_S + 60 else window["resets_at"]
-        wake = int(min(math.ceil((until + 60) / 60) * 60, nxt - 30 * 60))
-        w = dt.datetime.fromtimestamp(wake)
-        print(f"réveil   utile à {hhmm(wake)} : CronDelete du récurrent {state['cron']}, CronCreate unique « {w.minute} {w.hour} {w.day} {w.month} * », "
+        wake = int(math.ceil((until + 60) / 60) * 60)
+        print(f"réveil   utile à {hhmm(wake)} : CronDelete du récurrent {state['cron']}, CronCreate unique {cron_at(wake)}, "
               f"puis `reveil.py --reveil-unique {wake}` (regisseur § 2)")
 
-    if missed >= MISSED_LIMIT:
-        print(f"décision ARRÊT : {missed} revues manquées d'affilée, ne lance rien jusqu'au prochain message de l'utilisateur")
+    if not stopped and state.get("actif") and state.get("cron") and (not window or n > 0):
+        rest = int(math.ceil((now + REST_S) / 60) * 60)
+        print(f"repos    si rien ne tourne ni ne peut partir : CronDelete du récurrent {state['cron']}, CronCreate unique {cron_at(rest)}, "
+              f"puis `reveil.py --reveil-unique {rest}` (regisseur § 2)")
+
+    if stopped:
+        first = state.get("arret") != human
+        if first:
+            state["arret"] = human
+            state_file.write_text(json.dumps(state, indent=1))
+        wakes = state.get("cron") or state.get("reveil_unique", 0) > now
+        print(f"décision ARRÊT : aucun signe de l'utilisateur depuis {hhmm(human)}, ne lance rien jusqu'à son prochain message ou commentaire"
+              + (" ; première fois : publie-le dans la boîte, avec la cloche" if first else "")
+              + (f" ; CronDelete du récurrent {state.get('cron') or ''} et de tout réveil unique, puis `reveil.py --reveils-supprimes`" if wakes else ""))
     elif not window and ahead > WEEK_TOLERANCE:
         print(f"décision retenir : la semaine est dépensée {ahead:.0f} points plus vite qu'elle ne s'écoule")
     elif not window:
