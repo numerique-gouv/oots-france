@@ -2,18 +2,17 @@ module Card
   # The loader a portal places in its page: a script, and the stylesheet that
   # hides the portal's field until the script decides, each at an address whose
   # content never changes, so that the portal pins it by its digest (OOTS-351 RG3,
-  # Subresource Integrity). A new loader is a new version, served beside the
-  # old ones.
+  # Subresource Integrity). A new loader is a new version, at an address of its
+  # own; until the system is in service, the previous one is withdrawn.
   #
   # A Rack endpoint and not a controller: it is the same file for everyone, read
   # from any origin — a script loaded with `integrity` is fetched in CORS mode,
   # and the digest is checked only on a response the page may read —, and
   # nothing of a controller's request handling has anything to do with it.
   class LoaderEndpoint
-    VERSIONS = %w[v1.1.0].freeze
+    VERSIONS = %w[v1.2.0].freeze
 
-    # The newest one: a new loader is served beside the old ones, and a portal
-    # starting today takes it.
+    # The newest one, which a portal starting today takes.
     CURRENT_VERSION = VERSIONS.last
 
     TYPES = { 'js' => 'text/javascript; charset=utf-8', 'css' => 'text/css; charset=utf-8' }.freeze

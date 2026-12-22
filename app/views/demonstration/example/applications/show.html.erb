@@ -13,6 +13,7 @@
 <% card = capture do %>
   <%= content_tag 'oots-request-card', nil, procedure:,
         requirement: requirement_url, 'token-route': demo_path(:card_token), lang: I18n.locale,
+        country: card_country,
         exchange: @form.exchange_ids.join(' ').presence %>
 <% end %>
 

@@ -144,6 +144,59 @@ RSpec.describe 'The page of the request card' do
       expect(rendered_text).to include('Request the document')
     end
 
+    describe 'the country the portal opens the card on (OOTS-493)' do
+      def chosen_country = page_html.at_css('select[name="country"] option[selected]')&.[]('value')
+
+      # CA1, CA2, CA6: the list stays, and opening asks only the resolution.
+      it 'opens on the country the portal names, whatever its case, the list still offered' do
+        stub_resolution(resolution_body(country: 'BE'))
+        allow(Rails.logger).to receive(:warn)
+
+        get card_path(card_parameters(defaultCountry: 'be'))
+
+        expect(resolution_requested_in('BE')).to have_been_made
+        expect(chosen_country).to eq('BE')
+        expect(Rails.logger).not_to have_received(:warn)
+        expect(page_html.css('select[name="country"] option').size).to be > 1
+        expect(a_request(:post, /#{Settings.oots_france_url}/o)).not_to have_been_made
+      end
+
+      # CA13: every form carries the portal's country, apart from the user's.
+      it 'carries the portal’s country in its forms, for a reload to come back to it' do
+        stub_resolution(resolution_body(country: 'BE'))
+
+        get card_path(card_parameters(defaultCountry: 'BE'))
+
+        expect(page_html.css('input[name="defaultCountry"]').pluck('value').uniq).to eq(['BE'])
+      end
+
+      # CA4
+      it 'opens on France where the portal names none, or an empty one, logging nothing' do
+        stub_resolution
+        allow(Rails.logger).to receive(:warn)
+
+        ['', nil].each do |named|
+          get card_path(card_parameters(defaultCountry: named))
+
+          expect(chosen_country).to eq('FR')
+        end
+        expect(Rails.logger).not_to have_received(:warn)
+      end
+
+      # CA5: `EU` is of `OOTS_Country`, and not offered.
+      it 'opens on France on a country the card does not offer, and logs it' do
+        stub_resolution
+        allow(Rails.logger).to receive(:warn)
+
+        %w[XX EU].each do |named|
+          get card_path(card_parameters(defaultCountry: named))
+
+          expect(chosen_country).to eq('FR')
+          expect(Rails.logger).to have_received(:warn).with(/"T1".*"#{CardContractStubs::PORTAL_ORIGIN}".*"#{named}"/)
+        end
+      end
+    end
+
     it 'waits for the call tokens of the exchanges the portal names, asking nothing yet (OOTS-351 RG20)' do
       get card_path(card_parameters(exchange: 'aaaa-1 bbbb-2'))
 
@@ -165,6 +218,19 @@ RSpec.describe 'The page of the request card' do
       expect(a_request(:get, /#{CardContractStubs::RESOLUTION_PATH}/o).with(query: hash_including('countryCode' => 'DE'))).to have_been_made
       expect(response.body).to include(%(data-exchange="#{exchange_id}"))
       expect(page_html.css('select[name="country"]')).to be_empty
+    end
+
+    # OOTS-493 CA7: the country of the exchange, not the portal's.
+    it 'resumes the card in the country of its memory, whatever country the portal names' do
+      stub_resolution(resolution_body(country: 'DE'))
+      card_request(country_code: 'DE', evidence_type_name: 'Diploma', provider_name: 'Ministère de l’Éducation')
+      stub_exchange_state(exchange_id, status: 'sent')
+
+      post card_resume_path, params: card_parameters(defaultCountry: 'BE',
+        tokens: { exchange_id => card_call_token(exchange_id) })
+
+      expect(resolution_requested_in('DE')).to have_been_made
+      expect(resolution_requested_in('BE')).not_to have_been_made
     end
 
     it 'resumes the card on the answers its memory keeps' do

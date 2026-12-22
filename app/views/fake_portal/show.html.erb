@@ -26,8 +26,9 @@
       <%= form_with url: fake_portal_path, method: :get, local: true, class: 'fr-col-12 fr-col-md-8' do %>
         <%= hidden_field_tag :procedure, @procedure_code, id: nil %>
         <%= hidden_field_tag :lang, @language, id: nil if @language %>
+        <%= hidden_field_tag :country, default_country, id: nil if default_country %>
         <%= content_tag 'oots-request-card', nil, procedure: @procedure_code, 'token-route': fake_portal_token_path,
-              lang: @language, exchange: exchanges.presence do %>
+              lang: @language, country: default_country, exchange: exchanges.presence do %>
           <div class="fr-upload-group">
             <label class="fr-label" for="diploma"><%= t('fake_portal.show.upload_label') %></label>
             <input class="fr-upload" type="file" id="diploma" name="diploma">

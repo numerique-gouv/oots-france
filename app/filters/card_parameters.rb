@@ -10,10 +10,16 @@
 class CardParameters
   LANGUAGES = %w[fr en].freeze
 
+  # The `OOTS_Country` code list, which chapter 3.2.4 §4.3 names as the source
+  # of the optional parameters, without `EU`: not a state a card opens on or a user designates.
+  OFFERED_COUNTRIES = (IdentifierScheme::OOTS_COUNTRIES - ['EU']).freeze
+
   # What every request of the card carries, whatever the user chose.
   # `specification` and `requirementOutsideProcedure` are set by the demonstration
-  # alone, as on the contract, which describes neither.
-  BASE = %i[procedure requirement origin page lang specification requirementOutsideProcedure].freeze
+  # alone, as on the contract, which describes neither. `defaultCountry` is the
+  # country the portal names; the user's choice, `country`, is not carried here,
+  # so that a reload opens the card on the portal's again.
+  BASE = %i[procedure requirement origin page lang defaultCountry specification requirementOutsideProcedure].freeze
 
   # The texts of what the button carries, of the requirement and of each type.
   NAMED_TEXTS = %w[requirement label language evidence_type_list].freeze
@@ -27,9 +33,15 @@ class CardParameters
 
   def requirement_id = text(:requirement).presence
 
-  # The deployment's own country until the user picks another: the portal names
-  # none (OOTS-351, decision of 2026-12-04).
-  def country_code = text(:country).presence&.upcase || Declaration::COUNTRY
+  # The user's choice, or the country the portal opens the card on, or the
+  # deployment's own (OOTS-493 RG3, RG5).
+  def country_code = text(:country).presence&.upcase || default_country || Declaration::COUNTRY
+
+  # The country the portal names when the card does not offer it, for the log
+  # (OOTS-493 RG6).
+  def refused_default_country
+    text(:defaultCountry).presence if default_country.nil?
+  end
 
   def combination_id = text(:evidence_type_list).presence
 
@@ -113,6 +125,12 @@ class CardParameters
   private
 
   attr_reader :params
+
+  # The country the portal names, when it is one the card offers (OOTS-493 RG2).
+  def default_country
+    code = text(:defaultCountry).upcase
+    code if OFFERED_COUNTRIES.include?(code)
+  end
 
   def text(name)
     value = params[name]

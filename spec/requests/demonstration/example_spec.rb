@@ -165,7 +165,7 @@ RSpec.describe 'The example procedure' do
       expect(page.at_css('[data-example-application-target="slot"] oots-request-card')).to be_nil
       template = Nokogiri::HTML.fragment(page.at_css('template').inner_html).at_css('oots-request-card')
       expect(template.to_h).to include('procedure' => 'AM1', 'token-route' => '/demonstration/diplome-etranger/card/token',
-        'requirement' => "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{requirement}")
+        'requirement' => "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{requirement}", 'country' => 'BE')
       expect(template.to_h.keys).not_to include('specification', 'requirement-outside-procedure', 'exchange')
       expect(page.at_css('script[crossorigin][integrity]')).to be_present
       expect(page.at_css('form[action="/demonstration/diplome-etranger/formulaire"]')['enctype']).to be_nil

@@ -22,6 +22,21 @@ RSpec.describe 'The choices made on the request card' do
       end).to have_been_made
     end
 
+    # OOTS-493 CA3, CA13
+    it 'resolves in the country the user chose over the one the portal named, which the card keeps carrying' do
+      stub_resolution(resolution_body(country: 'DE'))
+
+      patch card_country_path, params: card_parameters(defaultCountry: 'BE', country: 'DE')
+
+      expect(resolution_requested_in('DE')).to have_been_made
+      body = response.parsed_body
+      expect(body.at_css('select[name="country"] option[selected]')['value']).to eq('DE')
+      expect(body.css('input[name="defaultCountry"]').pluck('value').uniq).to eq(['BE'])
+      reload = Rack::Utils.parse_query(URI.parse(body.css('a').pluck('href').find { it.start_with?(card_path) }).query)
+      expect(reload).to include('defaultCountry' => 'BE')
+      expect(reload).not_to have_key('country')
+    end
+
     it 'refuses a country the list does not offer, asking nothing' do
       patch card_country_path, params: card_parameters(country: 'XX')
 

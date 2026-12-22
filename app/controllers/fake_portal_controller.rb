@@ -17,7 +17,7 @@ class FakePortalController < ApplicationController
 
   # What the page reads of its address, which the move to the loop address
   # keeps.
-  CARRIED = %w[procedure lang oots_exchange].freeze
+  CARRIED = %w[procedure lang country oots_exchange].freeze
 
   layout false
 
@@ -46,7 +46,10 @@ class FakePortalController < ApplicationController
   end
 
   # What the form sent, which the page lists.
-  helper_method def submitted = request.query_parameters.except('procedure', 'lang')
+  helper_method def submitted = request.query_parameters.except('procedure', 'lang', 'country')
+
+  # The country the fake portal names to the card, read from its own address.
+  helper_method def default_country = params[:country].to_s.presence
 
   # What the portal resumes the card on, which a return or the form gave back.
   helper_method def exchanges = params[:oots_exchange].to_s
