@@ -20,6 +20,7 @@ git -C "$BANC/depot" init -q || exit 1
 SOUS_AGENTS="$PROJET/session-essai/subagents"
 ETAPES="$BANC/depot/.claude/etapes"
 export CLAUDE_CONFIG_DIR="$BANC/config"
+export XDG_CACHE_HOME="$BANC/cache"
 
 # Les dates de fichier font l'état : deux heures pour tous, sauf le
 # harness-engineer, qui vient d'agir.
@@ -52,9 +53,25 @@ verifier "sans --tous, les seuls ouvriers, ni le merged ni le harness-engineer d
   "$OOTS_497" \
   "$(lancer session-essai "$BANC/depot")"
 
-verifier "avec --tous, chaque agent sauf l'ouvrier merged, avec son type, et le ticket d'un agent qui n'est pas un ouvrier" \
-  "$(printf '%s\n' "$OOTS_506" "$OOTS_497" "$TDD")" \
+# Le tdd-nerd a été lancé par un spec-nerd : sans agent nommé, il n'est pas lu.
+verifier "avec --tous, chaque agent du premier niveau sauf l'ouvrier merged, avec son type, et le ticket d'un agent qui n'est pas un ouvrier" \
+  "$(printf '%s\n' "$OOTS_506" "$OOTS_497")" \
   "$(lancer --tous session-essai "$BANC/depot")"
+
+verifier "un agent d'un niveau plus bas est lu quand on le nomme" \
+  "$TDD" \
+  "$(lancer --tous session-essai "$BANC/depot" aaaed3a26ce4dfe4c)"
+
+# Un transcript qui n'a pas bougé n'est pas relu : la garde fait foi, même fausse.
+GARDE=$(ls "$BANC"/cache/oots-agents/*/session-essai/a81df8643a5e0e8b0)
+sed -i '2s/.*/OOTS-1/' "$GARDE"
+verifier "un transcript qui n'a pas bougé depuis l'appel précédent n'est pas relu" \
+  "OOTS-1" \
+  "$(lancer --tous session-essai "$BANC/depot" a81df8643a5e0e8b0 | cut -f1)"
+printf '\n' >> "$SOUS_AGENTS/agent-a81df8643a5e0e8b0.jsonl"
+verifier "un transcript qui a bougé est relu" \
+  "OOTS-497" \
+  "$(lancer --tous session-essai "$BANC/depot" a81df8643a5e0e8b0 | cut -f1)"
 
 verifier "les agents nommés sont les seuls lus, dans l'ordre donné, un inconnu ignoré" \
   "$(printf '%s\n' "$TDD" "$OOTS_506")" \
@@ -116,5 +133,40 @@ printf '{"agentTy' > "$SOUS_AGENTS/agent-a00000000000000f1.meta.json"
 verifier "un meta.json illisible ne fait pas un ouvrier : absent sans --tous, de type inconnu avec" \
   "|OOTS-506${T}actif${T}-${T}-${T}a00000000000000f1${T}?" \
   "$(lancer session-essai "$BANC/depot" a00000000000000f1)|$(lancer --tous session-essai "$BANC/depot" a00000000000000f1)"
+
+# Une session dont aucun agent n'en a lancé un autre.
+mkdir -p "$PROJET/premier-niveau/subagents"
+cp "$SOUS_AGENTS"/agent-a22316fa3d8a66540.* "$PROJET/premier-niveau/subagents/"
+: > "$PROJET/premier-niveau.jsonl"
+verifier "sans agent d'un niveau plus bas, chaque agent du premier niveau est lu" \
+  "a22316fa3d8a66540" \
+  "$("$SCRIPT" --tous premier-niveau "$BANC/depot" | cut -f6)"
+
+# L'activité ne sort qu'avec --tous, même pour un ouvrier qui vient d'agir.
+touch "$SOUS_AGENTS/agent-a81df8643a5e0e8b0.jsonl"
+verifier "l'activité d'un ouvrier qui vient d'agir : affichée avec --tous, - sans" \
+  "SendMessage|-" \
+  "$("$SCRIPT" --tous session-essai "$BANC/depot" a81df8643a5e0e8b0 | cut -f7)|$("$SCRIPT" session-essai "$BANC/depot" a81df8643a5e0e8b0 | cut -f7)"
+
+# Un outil sans description : son nom et la première ligne de sa cible.
+cp "$SOUS_AGENTS/agent-aaaed3a26ce4dfe4c.jsonl" "$SOUS_AGENTS/agent-a00000000000000f2.jsonl"
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/a/b\nc"}}]}}' >> "$SOUS_AGENTS/agent-a00000000000000f2.jsonl"
+verifier "l'activité d'un outil sans description : son nom et la première ligne de sa cible" \
+  "Read /a/b" \
+  "$("$SCRIPT" --tous session-essai "$BANC/depot" a00000000000000f2 | cut -f7)"
+
+# Un cache impossible à créer : le script le dit, et lit sans lui.
+: > "$BANC/fichier"
+verifier "un cache impossible à créer : la même liste, et pourquoi sur la sortie d'erreur" \
+  "$(lancer --tous session-essai "$BANC/depot")|ouvriers.sh : cache $BANC/fichier/oots-agents/" \
+  "$(XDG_CACHE_HOME="$BANC/fichier" lancer --tous session-essai "$BANC/depot" 2>"$BANC/erreur")|$(sed 's|oots-agents/.*|oots-agents/|' "$BANC/erreur")"
+
+# Un script modifié ne sert pas la garde de l'ancien, même fausse.
+GARDE=$(ls "$BANC"/cache/oots-agents/*/session-essai/a22316fa3d8a66540)
+sed -i '2s/.*/OOTS-1/' "$GARDE"
+{ cat "$SCRIPT"; echo '# modifié'; } > "$BANC/ouvriers.sh"
+verifier "un script modifié relit les transcripts que l'ancien avait gardés" \
+  "OOTS-1|OOTS-506" \
+  "$("$SCRIPT" --tous session-essai "$BANC/depot" a22316fa3d8a66540 | cut -f1)|$(sh "$BANC/ouvriers.sh" --tous session-essai "$BANC/depot" a22316fa3d8a66540 | cut -f1)"
 
 [ "$ECHECS" -eq 0 ]

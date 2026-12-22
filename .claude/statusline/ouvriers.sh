@@ -16,8 +16,8 @@
 # l'identifiant.
 #
 # L'activité est le dernier outil que l'agent a appelé, par la description
-# qu'il lui a donnée, ou à défaut son nom et sa cible ; elle n'est lue qu'avec
-# `--tous`, et pour un agent qui a agi dans l'heure. `-` sinon. C'est une
+# qu'il lui a donnée, ou à défaut son nom et sa cible ; elle n'est affichée
+# qu'avec `--tous`, et pour un agent qui a agi dans l'heure. `-` sinon. C'est une
 # approximation du résumé que le panneau natif affiche : Claude Code l'écrit
 # par une requête à part et ne le range ni dans le transcript ni dans ce qu'il
 # expose à un mod.
@@ -27,11 +27,11 @@
 # `endormi`, et pour libellé le `description` que le lanceur a passé à l'appel
 # `Agent`.
 #
-# Les agents nommés après le répertoire du dépôt sont les seuls lus : le mod
-# `ouvriers`, qui en fait un panneau, les nomme pour ne pas relire tous les
-# transcripts d'une session à chaque rafraîchissement. Quand on en nomme, une
-# session ou un répertoire de sous-agents introuvables se disent sur la sortie
-# d'erreur, avec un code non nul.
+# Les agents nommés après le répertoire du dépôt sont les seuls lus, à
+# n'importe quel niveau : le mod `ouvriers`, qui en fait un panneau, nomme ceux
+# qu'il affiche. Sans agent nommé, seuls ceux du premier niveau sont lus. Quand
+# on en nomme, une session ou un répertoire de sous-agents introuvables se
+# disent sur la sortie d'erreur, avec un code non nul.
 #
 # Usage : ouvriers.sh [--tous] <transcript de la session, ou son identifiant> [répertoire du dépôt [agent…]]
 
@@ -69,22 +69,67 @@ PRINCIPAL=$(git -C "$RACINE" rev-parse --path-format=absolute --git-common-dir 2
 MAINTENANT=$(date +%s)
 TAB=$(printf '\t')
 
-# Ligne à ligne et `fromjson?` : la dernière ligne d'un transcript peut être
-# en cours d'écriture, et un `-s` mourrait dessus.
+# Ce que le script tire d'un transcript ne change qu'avec lui : il le garde,
+# par agent, sous la date et la taille du transcript et de son `meta.json`, et
+# ne relit que ceux qui ont bougé depuis l'appel précédent.
+# La somme du script entre dans le chemin : un script modifié ne sert pas ce
+# que l'ancien a tiré des transcripts qui ne bougent plus.
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/oots-agents/$(cksum < "$0" | cut -d' ' -f1)/$(basename "$TRANSCRIPT" .jsonl)"
+mkdir -p "$CACHE" 2>/dev/null && [ -w "$CACHE" ] || { echo "ouvriers.sh : cache $CACHE non inscriptible, chaque transcript est relu" >&2; CACHE=''; }
+
 activite() {
   [ -n "$TOUS" ] && [ "$2" -lt 3600 ] || { printf -- '-'; return; }
-  A=$(tail -20 "$1" 2>/dev/null | jq -rR 'fromjson? | select(.type=="assistant") | .message.content[]?
+  printf '%s' "${ACTIVITE:--}"
+}
+# Ligne à ligne et `fromjson?` : la dernière ligne d'un transcript peut être
+# en cours d'écriture, et un `-s` mourrait dessus.
+lire_activite() {
+  tail -20 "$1" 2>/dev/null | jq -rR 'fromjson? | select(.type=="assistant") | .message.content[]?
         | select(.type=="tool_use")
         | (.input.description // ([.name, ((.input.file_path // .input.pattern // .input.command // .input.skill // .input.url // "") | tostring | split("\n")[0])] | map(select(. != null and . != "")) | join(" ")))
         | gsub("[\t\r\n]"; " ") | .[0:200]' 2>/dev/null \
-    | tail -1)
-  printf '%s' "${A:--}"
+    | tail -1
+}
+
+# TICKET, META, LIGNE (le dernier verdict) et ACTIVITE d'un transcript,
+# relus seulement s'il a changé depuis l'appel précédent.
+relire() {
+  CLE=$(stat -c '%Y %s' "$1" "${1%.jsonl}.meta.json" 2>/dev/null | tr '\n' ' ')
+  GARDE="$CACHE/$AGENT"
+  if [ -n "$CACHE" ] && [ -f "$GARDE" ]; then
+    { IFS= read -r K; IFS= read -r TICKET; IFS= read -r META; IFS= read -r LIGNE; IFS= read -r ACTIVITE; } < "$GARDE"
+    [ "$K" = "$CLE" ] && return
+  fi
+  # Premier tour = l'invite qu'on lui a passée. Une invite de plusieurs lignes
+  # peut nommer d'autres tickets : seul compte le premier qui commence une ligne.
+  TICKET=$(head -1 "$1" 2>/dev/null \
+    | jq -r 'select(.type=="user") | (.message.content | if type=="string" then . else "" end)' 2>/dev/null \
+    | grep -oE '^OOTS-[0-9]+' | head -1)
+  META=$(jq -r '[.agentType // "", .description // ""] | map(gsub("[\t\r\n]"; " ")) | join("\t")' "${1%.jsonl}.meta.json" 2>/dev/null)
+  # Un `meta.json` présent mais illisible (en cours d'écriture) ne fait pas
+  # un ouvrier : le type reste inconnu, et l'agent sort de la liste des ouvriers.
+  [ -z "$META" ] && [ -f "${1%.jsonl}.meta.json" ] && META="?$TAB"
+  # Dernier bloc de texte : un des sept verdicts s'il a rendu la main, avec
+  # l'instant où il l'a prononcé.
+  LIGNE=$(tail -6 "$1" 2>/dev/null \
+    | jq -rc 'select(.type=="assistant") | .timestamp as $t | .message.content[]? | select(.type=="text") | (($t // "") + "\t" + (.text | split("\n")[0]))' 2>/dev/null \
+    | grep -E "$TAB(LIVRÉ|ÉCRAN|PLANIFIÉ|PLAN|ARBITRAGE|INTERROMPU|BLOQUÉ)$" | tail -1)
+  ACTIVITE=$(lire_activite "$1")
+  # Écrit à côté puis renommé : un appel concurrent ne lit jamais une garde à moitié écrite.
+  [ -n "$CACHE" ] || return 0
+  { printf '%s\n' "$CLE" "$TICKET" "$META" "$LIGNE" "$ACTIVITE" > "$GARDE.$$" && mv -f "$GARDE.$$" "$GARDE"; } || rm -f "$GARDE.$$"
 }
 
 if [ $# -gt 0 ]; then
   TRANSCRIPTS=$(for A in "$@"; do printf '%s/agent-%s.jsonl\n' "$SOUS_AGENTS" "$A"; done)
 else
+  # Sans agent nommé, seuls ceux du premier niveau : les autres sont l'affaire
+  # de l'agent qui les a lancés, et en sont les trois quarts (287 sur 379 le
+  # 2026-12-22). Un seul grep les écarte, avant toute lecture.
   TRANSCRIPTS=$(ls "$SOUS_AGENTS"/agent-*.jsonl 2>/dev/null)
+  SOUS=$(grep -l '"parentAgentId"' "$SOUS_AGENTS"/agent-*.meta.json 2>/dev/null | sed 's/\.meta\.json$/.jsonl/')
+  # Sans agent d'un niveau plus bas, rien à écarter.
+  [ -n "$SOUS" ] && TRANSCRIPTS=$(printf '%s\n' "$TRANSCRIPTS" | grep -vxF "$SOUS")
 fi
 
 printf '%s\n' "$TRANSCRIPTS" | while IFS= read -r F; do
@@ -92,17 +137,9 @@ printf '%s\n' "$TRANSCRIPTS" | while IFS= read -r F; do
   AGENT=${F##*/agent-}
   AGENT=${AGENT%.jsonl}
 
-  # Premier tour = l'invite qu'on lui a passée. Une invite de plusieurs lignes
-  # peut nommer d'autres tickets : seul compte le premier qui commence une ligne.
-  TICKET=$(head -1 "$F" 2>/dev/null \
-    | jq -r 'select(.type=="user") | (.message.content | if type=="string" then . else "" end)' 2>/dev/null \
-    | grep -oE '^OOTS-[0-9]+' | head -1)
-  META=$(jq -r '[.agentType // "", .description // ""] | map(gsub("[\t\r\n]"; " ")) | join("\t")' "${F%.jsonl}.meta.json" 2>/dev/null)
+  relire "$F"
   TYPE=${META%%"$TAB"*}
   DESCRIPTION=${META#*"$TAB"}
-  # Un `meta.json` présent mais illisible (en cours d'écriture) ne fait pas
-  # un ouvrier : le type reste inconnu, et l'agent sort de la liste des ouvriers.
-  [ -z "$META" ] && [ -f "${F%.jsonl}.meta.json" ] && TYPE='?'
 
   if [ "${TYPE:-ouvrier}" != ouvrier ] || [ -z "$TICKET" ]; then
     [ -n "$TOUS" ] || continue
@@ -124,11 +161,6 @@ printf '%s\n' "$TRANSCRIPTS" | while IFS= read -r F; do
 
   DEPUIS_S=$(( MAINTENANT - $(stat -c %Y "$F" 2>/dev/null || echo "$MAINTENANT") ))
 
-  # Dernier bloc de texte : un des sept verdicts s'il a rendu la main, avec
-  # l'instant où il l'a prononcé.
-  LIGNE=$(tail -6 "$F" 2>/dev/null \
-    | jq -rc 'select(.type=="assistant") | .timestamp as $t | .message.content[]? | select(.type=="text") | (($t // "") + "\t" + (.text | split("\n")[0]))' 2>/dev/null \
-    | grep -E "$TAB(LIVRÉ|ÉCRAN|PLANIFIÉ|PLAN|ARBITRAGE|INTERROMPU|BLOQUÉ)$" | tail -1)
   VERDICT=''
   PRONONCE=''
   # Le test porte sur la ligne, jamais sur ce que `date` en tire : `date -d ""`
