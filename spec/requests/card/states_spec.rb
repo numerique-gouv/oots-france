@@ -63,10 +63,16 @@ RSpec.describe 'The waiting of the request card' do
 
     read(exchange_id => card_call_token(exchange_id))
 
+    file_name = 'FR - Statut étudiant (MESRI) attestation.pdf'
+    label = "Télécharger #{file_name}"
+
     link = response.parsed_body.at_css('a[download]')
-    expect(link).to have_attributes(text: 'Télécharger', attributes: include('href' => have_attributes(value: api_held_evidence_path(exchange_id)),
-      'download' => have_attributes(value: 'FR - Statut étudiant (MESRI) attestation.pdf'),
-      'data-action' => have_attributes(value: 'card-request#download')))
+    expect(link).to have_attributes(text: label, attributes: include(
+      'href' => have_attributes(value: api_held_evidence_path(exchange_id)),
+      'download' => have_attributes(value: file_name),
+      'title' => have_attributes(value: label),
+      'data-action' => have_attributes(value: 'card-request#download')
+    ))
   end
 
   it 'offers to open and to save it in English (OOTS-394 CA1)' do
@@ -77,7 +83,11 @@ RSpec.describe 'The waiting of the request card' do
     post(card_state_path, params: card_parameters(lang: 'en', tokens: { exchange_id => card_call_token(exchange_id) }))
 
     expect(response.parsed_body.at_css('a', text: 'Open the document')).to be_present
-    expect(response.parsed_body.at_css('a[download]')).to have_attributes(text: 'Download', attributes: include('download' => have_attributes(value: end_with('.json'))))
+    label = match(/\ADownload .+\.json\z/)
+    expect(response.parsed_body.at_css('a[download]')).to have_attributes(text: label, attributes: include(
+      'download' => have_attributes(value: end_with('.json')),
+      'title' => have_attributes(value: label)
+    ))
   end
 
   # OOTS-394 CA2: past the term, the state no longer carries it.

@@ -127,3 +127,11 @@ Alors('axe-core ne relève sur la page aucune violation des niveaux A et AA de W
 
   expect(violations).to be_empty, violations.join("\n")
 end
+
+# The card is a frame of the procedure's page, which an audit of the page does
+# not enter.
+Alors('axe-core ne relève dans la carte de demande aucune violation des niveaux A et AA de WCAG 2.1') do
+  violations = within_card { AccessibilityAudit.new(page).violations }
+
+  expect(violations).to be_empty, violations.join("\n")
+end
