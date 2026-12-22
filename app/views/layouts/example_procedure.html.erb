@@ -27,10 +27,11 @@
       links: [link_to(t('layouts.application.skiplink_content'), '#contenu')]) %>
     <%= render SiteHeaderComponent.new(logo_text: t('layouts.logo_html'), title: service,
           href: demonstration_example_root_path) %>
-    <div class="fr-notice fr-notice--info">
+    <div class="fr-notice fr-notice--info example-procedure-notice">
       <div class="fr-container">
         <div class="fr-notice__body">
           <p class="fr-notice__title"><%= t('layouts.application.demonstration_notice') %></p>
+          <%= link_to t('layouts.example_procedure.back_to_site'), demonstration_root_path, class: 'fr-notice__link' %>
         </div>
       </div>
     </div>

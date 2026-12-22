@@ -65,9 +65,11 @@ RSpec.describe 'The simulated Belgian portal' do
       ])
       expect(page.at_css('.fr-header, .fr-logo')).to be_nil
       expect(page.text).not_to include('République')
-      expect(seen(page.at_css('.belgian-portal__banner'))).to eq(
+      expect(seen(page.at_css('.belgian-portal__banner p'))).to eq(
         "Démonstration — données fictives. Portail belge simulé : la demande part d'OOTS-France.",
       )
+      banner_link = page.at_css('.belgian-portal__banner a')
+      expect([seen(banner_link), banner_link['href']]).to eq(['Revenir sur OOTS-France', '/demonstration'])
       expect(seen(page.at_css('h1'))).to eq("Faire reconnaître un diplôme paramédical obtenu dans l'Union européenne")
       expect(seen(page.at_css('main'))).to include('Faire reconnaître en Belgique un diplôme paramédical',
         'Diplôme, certificat ou titre de formation obtenu')

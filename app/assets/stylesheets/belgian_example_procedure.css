@@ -111,6 +111,20 @@
   margin: 0;
 }
 
+/* The way back to OOTS-France stands at the right of the banner, and goes
+   under the text where the line is too short for both. */
+.belgian-portal__banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 1.5rem;
+}
+
+.belgian-portal__banner a {
+  color: #000;
+}
+
 .belgian-portal h1,
 .belgian-portal h2 {
   color: #000;

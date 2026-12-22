@@ -1396,6 +1396,7 @@ en:
         about: Belgian demonstration administration (OOTS-France) — portal simulated by OOTS-France for its public demonstration.
     example_procedure:
       service: Demonstration DREETS (OOTS-France)
+      back_to_site: Back to OOTS-France
       footer:
         about: Example procedure served by OOTS-France for its public demonstration.
         back: Back to the demonstration

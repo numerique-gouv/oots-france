@@ -1539,6 +1539,8 @@ fr:
     # et son propre pied de page.
     example_procedure:
       service: DREETS de démonstration (OOTS-France)
+      # Le lien du bandeau de démonstration, sur les deux portails.
+      back_to_site: Revenir sur OOTS-France
       footer:
         about: Démarche d'exemple servie par OOTS-France pour sa démonstration publique.
         back: Revenir à la démonstration

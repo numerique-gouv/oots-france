@@ -59,6 +59,8 @@ RSpec.describe 'The example procedure' do
       expect(links.pluck('href')).to eq(['/demonstration/diplome-etranger'])
       expect(page.at_css('.fr-translate')).to be_present
       expect(seen(page.at_css('.fr-notice__title'))).to eq('Démonstration — données fictives')
+      expect([seen(page.at_css('.fr-notice__link')), page.at_css('.fr-notice__link')['href']])
+        .to eq(['Revenir sur OOTS-France', '/demonstration'])
       expect(seen(page.at_css('h1'))).to eq('Demande de reconnaissance des qualifications professionnelles')
       expect(page.css('h2').map { seen(it) }).to include("Quel est l'objet de la démarche ?",
         'Quelles sont les pièces justificatives à fournir ?', 'Commencer la démarche')
