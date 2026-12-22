@@ -1,14 +1,14 @@
 #!/bin/sh
-# Rejoue `ouvriers.sh` sur des transcripts réels du 2026-12-22, réduits
+# Rejoue `agents.sh` sur des transcripts réels du 2026-12-22, réduits
 # (invites tronquées, blocs superflus retirés) : un ouvrier qui a rendu ÉCRAN (OOTS-497), un
 # ouvrier qui a rendu INTERROMPU puis dit « Rangé. » (OOTS-486), un
 # `harness-engineer` dont l'invite s'ouvre sur « OOTS-506 », et un `tdd-nerd`
 # sans ticket.
 #
-# Usage : .claude/statusline/tests/ouvriers_test.sh   (rend 0 si tout passe)
+# Usage : .claude/statusline/tests/agents_test.sh   (rend 0 si tout passe)
 
 ICI=$(cd "$(dirname "$0")" && pwd)
-SCRIPT="$ICI/../ouvriers.sh"
+SCRIPT="$ICI/../agents.sh"
 BANC=$(mktemp -d) || exit 1
 trap 'rm -rf "$BANC"' EXIT
 
@@ -104,13 +104,13 @@ verifier "une session introuvable, sans agent nommé : rien, et 0" \
   "$("$SCRIPT" --tous inconnue "$BANC/depot" 2>&1; echo "$?:")"
 
 verifier "une session introuvable quand on nomme des agents : un code non nul, et pourquoi" \
-  "ouvriers.sh : session inconnue introuvable
+  "agents.sh : session inconnue introuvable
 4" \
   "$("$SCRIPT" --tous inconnue "$BANC/depot" a22316fa3d8a66540 2>&1; echo "$?")"
 
 : > "$PROJET/sans-sous-agents.jsonl"
 verifier "une session sans répertoire de sous-agents, quand on nomme des agents : un code non nul, et pourquoi" \
-  "ouvriers.sh : $PROJET/sans-sous-agents/subagents absent
+  "agents.sh : $PROJET/sans-sous-agents/subagents absent
 4" \
   "$("$SCRIPT" --tous sans-sous-agents "$BANC/depot" a22316fa3d8a66540 2>&1; echo "$?")"
 
@@ -119,7 +119,7 @@ verifier "une session sans répertoire de sous-agents, sans agent nommé : rien,
   "$("$SCRIPT" --tous sans-sous-agents "$BANC/depot" 2>&1; echo "$?:")"
 
 verifier "sans jq, un code non nul, et pourquoi" \
-  "ouvriers.sh : jq introuvable
+  "agents.sh : jq introuvable
 127" \
   "$(PATH=/nonexistent "$SCRIPT" --tous session-essai "$BANC/depot" 2>&1; echo "$?")"
 
@@ -158,15 +158,15 @@ verifier "l'activité d'un outil sans description : son nom et la première lign
 # Un cache impossible à créer : le script le dit, et lit sans lui.
 : > "$BANC/fichier"
 verifier "un cache impossible à créer : la même liste, et pourquoi sur la sortie d'erreur" \
-  "$(lancer --tous session-essai "$BANC/depot")|ouvriers.sh : cache $BANC/fichier/oots-agents/" \
+  "$(lancer --tous session-essai "$BANC/depot")|agents.sh : cache $BANC/fichier/oots-agents/" \
   "$(XDG_CACHE_HOME="$BANC/fichier" lancer --tous session-essai "$BANC/depot" 2>"$BANC/erreur")|$(sed 's|oots-agents/.*|oots-agents/|' "$BANC/erreur")"
 
 # Un script modifié ne sert pas la garde de l'ancien, même fausse.
 GARDE=$(ls "$BANC"/cache/oots-agents/*/session-essai/a22316fa3d8a66540)
 sed -i '2s/.*/OOTS-1/' "$GARDE"
-{ cat "$SCRIPT"; echo '# modifié'; } > "$BANC/ouvriers.sh"
+{ cat "$SCRIPT"; echo '# modifié'; } > "$BANC/agents.sh"
 verifier "un script modifié relit les transcripts que l'ancien avait gardés" \
   "OOTS-1|OOTS-506" \
-  "$("$SCRIPT" --tous session-essai "$BANC/depot" a22316fa3d8a66540 | cut -f1)|$(sh "$BANC/ouvriers.sh" --tous session-essai "$BANC/depot" a22316fa3d8a66540 | cut -f1)"
+  "$("$SCRIPT" --tous session-essai "$BANC/depot" a22316fa3d8a66540 | cut -f1)|$(sh "$BANC/agents.sh" --tous session-essai "$BANC/depot" a22316fa3d8a66540 | cut -f1)"
 
 [ "$ECHECS" -eq 0 ]

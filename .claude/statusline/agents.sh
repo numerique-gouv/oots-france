@@ -1,5 +1,5 @@
 #!/bin/sh
-# Les ouvriers d'une session, un par ligne, en TSV :
+# Les sous-agents d'une session, un par ligne, en TSV — ouvriers par défaut, tous avec `--tous` :
 #   ticket  état  libellé  étape déclarée  secondes depuis le dernier geste  agent  activité  type
 # L'état vaut `rendu` (le libellé dit le verdict, ou l'étape déclarée depuis),
 # `actif` (un geste il y a moins de 45 s) ou `endormi`. Un champ vide vaut
@@ -33,7 +33,7 @@
 # on en nomme, une session ou un répertoire de sous-agents introuvables se
 # disent sur la sortie d'erreur, avec un code non nul.
 #
-# Usage : ouvriers.sh [--tous] <transcript de la session, ou son identifiant> [répertoire du dépôt [agent…]]
+# Usage : agents.sh [--tous] <transcript de la session, ou son identifiant> [répertoire du dépôt [agent…]]
 
 TOUS=''
 [ "$1" = --tous ] && { TOUS=1; shift; }
@@ -42,7 +42,7 @@ RACINE=${2:-.}
 [ $# -ge 2 ] && shift 2 || shift $#
 
 # Sans jq, aucun ticket ni type ne serait lu, sans un mot.
-command -v jq >/dev/null || { echo 'ouvriers.sh : jq introuvable' >&2; exit 127; }
+command -v jq >/dev/null || { echo 'agents.sh : jq introuvable' >&2; exit 127; }
 
 # Un identifiant de session se résout en son transcript, quel que soit le
 # projet sous lequel le harnais l'a rangé.
@@ -52,7 +52,7 @@ if [ ! -f "$TRANSCRIPT" ]; then
 fi
 introuvable() {
   [ $# -le 1 ] && exit 0
-  echo "ouvriers.sh : $1" >&2
+  echo "agents.sh : $1" >&2
   exit 4
 }
 [ -n "$TRANSCRIPT" ] || introuvable "session $SESSION introuvable" "$@"
@@ -75,7 +75,7 @@ TAB=$(printf '\t')
 # La somme du script entre dans le chemin : un script modifié ne sert pas ce
 # que l'ancien a tiré des transcripts qui ne bougent plus.
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/oots-agents/$(cksum < "$0" | cut -d' ' -f1)/$(basename "$TRANSCRIPT" .jsonl)"
-mkdir -p "$CACHE" 2>/dev/null && [ -w "$CACHE" ] || { echo "ouvriers.sh : cache $CACHE non inscriptible, chaque transcript est relu" >&2; CACHE=''; }
+mkdir -p "$CACHE" 2>/dev/null && [ -w "$CACHE" ] || { echo "agents.sh : cache $CACHE non inscriptible, chaque transcript est relu" >&2; CACHE=''; }
 
 activite() {
   [ -n "$TOUS" ] && [ "$2" -lt 3600 ] || { printf -- '-'; return; }
