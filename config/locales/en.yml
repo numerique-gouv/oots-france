@@ -1119,6 +1119,9 @@ en:
               The requirement to prove, as published by the Evidence Broker. Defaults to the first
               one of the procedure. One card per requirement.
             lang_html: <code>fr</code> or <code>en</code>. Defaults to the language of the page.
+            country_html: >-
+              The two-letter code of the country the card opens on, for example <code>BE</code>.
+              Defaults to France. The user can choose another one from the list.
             exchange_html: >-
               The value of <code>oots_exchange</code>, to pass back to the card so it restores the
               state of its requests.

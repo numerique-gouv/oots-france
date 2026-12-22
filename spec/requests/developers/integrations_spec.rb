@@ -53,11 +53,12 @@ RSpec.describe 'Developers::Integrations' do
       expect(section('page').at_css('pre').text).to include('<noscript>')
     end
 
-    # CA11
-    it 'names no attribute of the element but its five, and says the field and the policy' do
-      expect(section('page').css('table').first.css('tbody th code').map(&:text)).to eq(%w[procedure token-route requirement lang exchange])
+    # CA11; OOTS-493 CA10: `country`, optional
+    it 'names no attribute of the element but its six, and says the field and the policy' do
+      rows = section('page').css('table').first.css('tbody tr')
+      expect(rows.map { it.at_css('th code').text }).to eq(%w[procedure token-route requirement lang country exchange])
+      expect(rows[4].text.squish).to include('non', 'Par défaut, la France')
       expect(main_text).not_to include('country=')
-      expect(section('page').css('table code').map(&:text)).not_to include('country')
       expect(section('page').text.squish).to include(
         'dix secondes', 'script-src', 'style-src', 'frame-src', 'frame-ancestors', 'oots_exchange'
       )
