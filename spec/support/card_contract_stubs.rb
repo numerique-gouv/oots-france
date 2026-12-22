@@ -34,6 +34,11 @@ module CardContractStubs
     stub.to_return(status:, body: body.to_json, headers: { 'Content-Type' => 'application/json' })
   end
 
+  # The resolution asked in the country given.
+  def resolution_requested_in(country)
+    a_request(:get, /#{RESOLUTION_PATH}/o).with(query: hash_including('countryCode' => country))
+  end
+
   # The registration whose origin may frame the card.
   def register_portal(origins: [PORTAL_ORIGIN], procedures: { 'T1' => nil })
     RequesterRegistration.register!(siret: '00000000000009', name: 'Portail', jwks_url: 'https://demarche.exemple.fr/cles',

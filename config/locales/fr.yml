@@ -2228,6 +2228,8 @@ fr:
     card:
       base:
         unframed: "Carte refusée sous la démarche %{procedure} depuis %{origin} : %{reason}"
+      cards:
+        unknown_country: "Carte posée sous la démarche %{procedure} depuis %{origin} avec un pays qu'elle ne propose pas : %{country}"
       requests:
         tokenless: "Carte : la route de jeton du portail n'a renvoyé aucun jeton, rien n'est demandé"
         unnamed: "Clic de la carte sur un type qu'elle ne nommait pas : %{type}"

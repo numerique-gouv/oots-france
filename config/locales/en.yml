@@ -1798,6 +1798,8 @@ en:
     card:
       base:
         unframed: "Card refused under procedure %{procedure} from %{origin}: %{reason}"
+      cards:
+        unknown_country: "Card placed under procedure %{procedure} from %{origin} with a country it does not offer: %{country}"
       requests:
         tokenless: "Card: the portal's token route returned no token, nothing is requested"
         unnamed: "Card click on a type it did not name: %{type}"

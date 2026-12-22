@@ -1,4 +1,4 @@
-// OOTS-France — the loader of the request card, version 1.1.0.
+// OOTS-France — the loader of the request card, version 1.2.0.
 //
 // Defines <oots-request-card>, which places in the portal's page a frame served
 // by OOTS-France, where the card lives, and relays what the card says: its
@@ -6,9 +6,12 @@
 // follows and what became of them. No code of the card runs in the page, and no
 // script of the page acts in the card in the user's place.
 //
-// Attributes: `procedure` and `token-route`, required; `requirement`, `lang`
-// and `exchange` — one exchange identifier, or several separated by a space —,
-// optional. `specification` — the line of the EDM the card asks in — and
+// Attributes: `procedure` and `token-route`, required; `requirement`, `lang`,
+// `country` — the country the card opens on, which the user may change — and
+// `exchange` — one exchange identifier, or several separated by a space —,
+// optional. `country` reaches the card as `defaultCountry`: `country` is the
+// user's own choice there, and a reload comes back to the portal's.
+// `specification` — the line of the EDM the card asks in — and
 // `requirement-outside-procedure` — present, the requirement is asked whether or not
 // the Evidence Broker ties it to the procedure — are the demonstration's, and
 // described to no service provider.
@@ -113,6 +116,7 @@
       var query = new URLSearchParams()
       query.set('procedure', this.getAttribute('procedure'))
       if (this.getAttribute('requirement')) query.set('requirement', this.getAttribute('requirement'))
+      if (this.getAttribute('country')) query.set('defaultCountry', this.getAttribute('country'))
       if (this.getAttribute('exchange')) query.set('exchange', this.getAttribute('exchange'))
       if (this.getAttribute('specification')) query.set('specification', this.getAttribute('specification'))
       if (this.hasAttribute('requirement-outside-procedure')) query.set('requirementOutsideProcedure', '1')
