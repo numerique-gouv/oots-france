@@ -130,9 +130,9 @@ class Essai(unittest.TestCase):
         self.banc = Banc()
         self.addCleanup(self.banc.ferme)
 
-    def fenetre(self, minutes, pct, taille=16, debut_depense=0, fin_depense=None):
+    def fenetre(self, minutes, pct, taille=16):
         """Une session qui a dépensé pct % d'une fenêtre de `taille` M, au rythme régulier, jusqu'à `minutes`."""
-        self.banc.session(uniforme(debut_depense, fin_depense or minutes, taille * pct / 100))
+        self.banc.session(uniforme(0, minutes, taille * pct / 100))
 
     def precoce(self, pct, taille=100):
         """La même dépense, toute dans les vingt premières minutes : le rythme pondéré d'après est quasi nul."""
@@ -200,6 +200,23 @@ class Essai(unittest.TestCase):
         self.fenetre(60, 5, taille=10)
         s = self.banc.rejoue(60, 5, "--taille", "20")
         self.assertRegex(s.ligne("taille"), r"≈ 10\.0 M .*étalonnée")
+
+    def test_des_cinq_pour_cent_sans_aucun_transcript_rien_ne_part(self):
+        s = self.banc.rejoue(60, 30)
+        self.assertEqual(s.code, 0, s.erreur)
+        self.assertRegex(s.ligne("taille"), r"≈ 16\.0 M .*aucun jeton neuf dans les transcripts de ce poste")
+        self.assertRegex(s.verdict, r"^verdict\s+INCONNU")
+        self.assertRegex(s.ligne("lancer"), r"^lancer\s+aucun ; le rythme de la fenêtre ne se mesure pas")
+
+    def test_a_cinq_pour_cent_tout_juste_sans_aucun_transcript_rien_ne_part(self):
+        s = self.banc.rejoue(60, 5)
+        self.assertRegex(s.verdict, r"^verdict\s+INCONNU")
+        self.assertRegex(s.ligne("lancer"), r"^lancer\s+aucun")
+
+    def test_des_cinq_pour_cent_sans_aucun_transcript_la_taille_donnee_sert_et_rien_ne_part(self):
+        s = self.banc.rejoue(60, 30, "--taille", "20")
+        self.assertRegex(s.ligne("taille"), r"≈ 20\.0 M .*\(donnée\)")
+        self.assertRegex(s.ligne("lancer"), r"^lancer\s+aucun")
 
     # --- le verdict
 
@@ -385,8 +402,8 @@ class Essai(unittest.TestCase):
 
     # --- la semaine
 
-    def semaine(self, pct, remise=REMISE + 3 * 86400, **options):
-        return self.banc.rejoue(150, 10, "--semaine", str(pct), "--semaine-remise", iso(remise), **options)
+    def semaine(self, pct, remise=REMISE + 3 * 86400):
+        return self.banc.rejoue(150, 10, "--semaine", str(pct), "--semaine-remise", iso(remise))
 
     def test_une_semaine_large_ne_retient_rien(self):
         self.fenetre(150, 10)

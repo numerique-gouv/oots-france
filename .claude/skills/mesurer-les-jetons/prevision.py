@@ -5,7 +5,7 @@ Lit le payload que la statusline dépose (`rate_limits.five_hour`) et les transc
 de la fenêtre. Rend le reste, le rythme pondéré vers l'heure présente de la session principale et des agents encore vivants, l'heure où la fenêtre sera vide à ce rythme, et combien d'agents lancer pour la finir près de CIBLE_PCT.
 
     python3 prevision.py                       # maintenant
-    python3 prevision.py --taille 16           # taille de la fenêtre en M, quand il est trop tôt pour l'étalonner
+    python3 prevision.py --taille 16           # taille de la fenêtre en M, quand elle ne peut pas s'étalonner
     python3 prevision.py --a 2026-12-08T09:10:00Z --pourcent 27 --remise 2026-12-08T13:40:00Z   # rejouer un instant passé
 """
 
@@ -61,7 +61,8 @@ MARGE_SEMAINE_PCT = 3
 # Une fenêtre pleine consomme ~17 % de la semaine : 17,8, 17,2 et 16,3 % les 2026-12-17, 21 et 22, par l'écart des deux
 # pourcentages entre deux réveils d'une même fenêtre (audit 2026-12-22-harnais-semaine).
 FENETRE_EN_SEMAINE_PCT = 17
-# Sous 5 % la taille ne s'étalonne pas : celle de orchestrateur/couts.md, relevée le 2026-12-08.
+# Quand la taille ne s'étalonne pas (sous 5 %, ou sans jeton neuf dans les transcripts du poste) : celle de
+# orchestrateur/couts.md, relevée le 2026-12-08.
 TAILLE_REPLI_M = 16
 PAYLOAD = os.path.expanduser("~/.claude/.statusline-derniere-entree.json")
 PROJETS = os.path.expanduser("~/.claude/projects")
@@ -191,13 +192,21 @@ def main():
     liste = list(liste)
     depuis_ouverture = sum(n for _, n, _ in liste) / 1e6
     recents = [(t, n, r) for t, n, r in liste if t >= maintenant - RECENT_S]
-    if pct >= 5:
+    if pct >= 5 and depuis_ouverture > 0:
         taille, origine = depuis_ouverture * 100 / pct, "étalonnée"
     elif a.taille:
         taille, origine = a.taille, "donnée"
+    elif pct >= 5:
+        taille, origine = TAILLE_REPLI_M, "aucun jeton neuf dans les transcripts de ce poste, celle de orchestrateur/couts.md"
     else:
         taille, origine = TAILLE_REPLI_M, f"trop tôt pour l'étalonner à {pct:.0f} %, celle de orchestrateur/couts.md"
     print(f"taille   ≈ {taille:.1f} M de jetons neufs ({origine}), dont {depuis_ouverture:.2f} M dépensés")
+    if pct >= 5 and depuis_ouverture == 0:
+        # La fenêtre est celle du compte : ce qu'un autre poste ou claude.ai y dépense n'est dans aucun transcript d'ici,
+        # et un rythme nul y dirait « rien ne dépense » d'une fenêtre qui se vide.
+        print(f"verdict  INCONNU : {pct:.0f} % dépensés, et aucun transcript de ce poste ne dit à quel rythme")
+        print("lancer   aucun ; le rythme de la fenêtre ne se mesure pas d'ici")
+        return
 
     # Rejoué sur les fenêtres du 2026-11-16 au 2026-12-17, le rythme pondéré prévoyait mieux que la moyenne depuis
     # l'ouverture et que la dernière demi-heure seule : 15,3 points d'erreur moyenne contre 16,6 et 16,0.
