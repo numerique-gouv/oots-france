@@ -1,17 +1,14 @@
-# The example procedure walked through the live stack (OOTS-408): the walk with
-# `DemoBrowser`, the form and its card in Chromium (`LiveCardPage`).
-EXAMPLE_ROOT = '/demonstration/diplome-etranger'.freeze
-
-def example_form_path = "#{EXAMPLE_ROOT}/formulaire"
-
+# The example procedures walked through the live stack (OOTS-408, OOTS-409):
+# the walk with `DemoBrowser`, the form and its card in Chromium
+# (`LiveCardPage`), on the portal `example_portal` names.
 def example_departures
-  ServerAuditEvent.where(event_type: 'request_sent', evidence_requester_id: Demo::Entrance::EXAMPLE.requester_id)
+  ServerAuditEvent.where(event_type: 'request_sent', evidence_requester_id: example_portal.entrance.requester_id)
     .where(id: (@journal_before.to_i + 1)..).order(:id)
 end
 
 # The form in Chromium, on the session `DemoBrowser` holds, at the address the
 # walk stands on: after the preview space, the one carrying `oots_exchange`.
-def live_example_form(address = example_form_path)
+def live_example_form(address = example_portal.form_path)
   open_live_browser unless @live_browser
   hand_over_cookies
   visit address
@@ -24,11 +21,44 @@ def example_card_text
 end
 
 Quand("le visiteur ouvre la démarche d'exemple depuis \\/demonstration") do
+  open_example_portal_from_demonstration
+end
+
+Quand('le visiteur ouvre le portail belge simulé depuis \\/demonstration') do
+  @example_portal = BELGIAN_PORTAL
+  open_example_portal_from_demonstration
+end
+
+def open_example_portal_from_demonstration
   @browser.visit('/demonstration')
+  root = example_portal.root
   link = Nokogiri::HTML(@browser.body).css('.fr-card__title a')
-    .find { |candidate| candidate['href'] == EXAMPLE_ROOT } || raise("Aucune carte vers #{EXAMPLE_ROOT} : #{@browser.body}")
+    .find { |candidate| candidate['href'] == root } || raise("Aucune carte vers #{root} : #{@browser.body}")
 
   @browser.visit(link['href'])
+end
+
+# OOTS-409: Camille MARTIN, the identity of the mockup, typed under France
+# once the identifier filled in advance is erased.
+FRENCH_GRADUATE = { 'given_name' => 'Camille', 'family_name' => 'MARTIN', 'birthdate' => '1991-07-04',
+                    'national_part' => '' }.freeze
+
+Quand('le visiteur s\'identifie sur le portail belge simulé en saisissant une identité française') do
+  @browser.start_identification('fake')
+  @browser.choose('country', 'FR')
+  @browser.enter_identity(FRENCH_GRADUATE)
+  @browser.choose('consent', 'yes')
+end
+
+Alors('le visiteur arrive sur le formulaire du portail belge simulé') do
+  expect(URI.parse(@browser.current_url).path).to eq(example_portal.form_path)
+  expect(@browser.rows).to include('Nom' => 'MARTIN')
+end
+
+Quand('l\'usager s\'identifie sur l\'espace de prévisualisation sous la même identité française') do
+  space_browser.choose('country', 'FR')
+  space_browser.enter_identity(FRENCH_GRADUATE)
+  space_browser.choose('consent', 'yes')
 end
 
 Quand("le visiteur s'identifie sur la démarche d'exemple avec l'identité de test {string}") do |key|
@@ -39,16 +69,16 @@ Quand("le visiteur s'identifie sur la démarche d'exemple avec l'identité de te
 end
 
 Alors("le visiteur arrive sur le formulaire de la démarche d'exemple") do
-  expect(URI.parse(@browser.current_url).path).to eq(example_form_path)
+  expect(URI.parse(@browser.current_url).path).to eq(example_portal.form_path)
   expect(@browser.rows).to include('Nom' => 'Sørensen')
 end
 
 Quand('le visiteur remplit le formulaire et choisit de faire récupérer son diplôme') do
   live_example_form
-  select I18n.t('demonstration.example.professions.nurse'), from: 'example_application_form_profession'
-  fill_in 'example_application_form_street', with: '20 avenue de Ségur'
-  fill_in 'example_application_form_postal_code', with: '75007'
-  fill_in 'example_application_form_city', with: 'Paris'
+  select example_portal.profession_label, from: example_portal.field(:profession)
+  fill_in example_portal.field(:street), with: example_portal.street
+  fill_in example_portal.field(:postal_code), with: example_portal.postal_code
+  fill_in example_portal.field(:city), with: example_portal.city
   choose("Je le récupère auprès d'un pays de l'Union européenne", allow_label_click: true)
   expect(page).to have_css(LiveCardPage::CARD_FRAME, wait: LiveCardPage::PATIENCE)
 end
@@ -67,6 +97,17 @@ Alors("le journal des échanges contient le départ de la requête, envoyée par
   expect(@request_departure.procedure_code).to eq('AM1')
 end
 
+# OOTS-409 CA16: the card left on France, the request goes to France.
+Alors('le journal des échanges contient le départ de la requête, envoyée par le portail belge simulé vers la France') do
+  step("le journal des échanges contient le départ de la requête, envoyée par la démarche d'exemple")
+
+  expect(@request_departure.country_code).to eq('FR')
+end
+
+Quand('le visiteur est ramené au formulaire du portail belge simulé') do
+  step("le visiteur est ramené au formulaire de la démarche d'exemple")
+end
+
 Quand("le visiteur suit le lien que la carte du formulaire lui présente vers l'espace de prévisualisation") do
   poll_until("la carte du formulaire présente le lien vers l'espace de prévisualisation") { start_link.present? }
 
@@ -76,7 +117,7 @@ Quand("le visiteur suit le lien que la carte du formulaire lui présente vers l'
 end
 
 Quand("le visiteur est ramené au formulaire de la démarche d'exemple") do
-  back = -> { URI.parse(@browser.current_url).path == example_form_path }
+  back = -> { URI.parse(@browser.current_url).path == example_portal.form_path }
   poll_until("l'espace de prévisualisation ramène le visiteur au formulaire") do
     next true if back.call
 
@@ -108,7 +149,7 @@ Quand('le visiteur dépose son dossier') do
 end
 
 Alors('la page du dossier déposé dit que le diplôme a été récupéré par OOTS') do
-  expect(page).to have_current_path("#{EXAMPLE_ROOT}/dossier-depose", wait: LiveCardPage::PATIENCE)
+  expect(page).to have_current_path(example_portal.submitted_path, wait: LiveCardPage::PATIENCE)
   expect(page).to have_css('dl.example-summary', text: I18n.t('demonstration.example.applications.submitted.retrieved'))
   expect(page).to have_css('dl.example-summary code', text: @request_departure.exchange_id)
 end

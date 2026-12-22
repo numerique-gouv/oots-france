@@ -50,6 +50,16 @@ Fonctionnalité: Contrôler l'accessibilité des pages du site dans un navigateu
     Alors le formulaire de la démarche d'exemple s'affiche
     Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
 
+  Scénario: l'accueil du portail belge simulé ne présente aucune violation
+    Quand un visiteur ouvre le portail belge simulé
+    Alors l'accueil du portail belge simulé s'affiche
+    Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
+
+  Scénario: le formulaire du portail belge simulé ne présente aucune violation
+    Étant donné un visiteur identifié sur le portail belge simulé
+    Alors le formulaire du portail belge simulé s'affiche
+    Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
+
   Scénario: l'espace de prévisualisation ne présente aucune violation
     Étant donné un espace de prévisualisation pour un type que la France montre sans nouvelle identification
     Quand l'usager ouvre cet espace de prévisualisation
