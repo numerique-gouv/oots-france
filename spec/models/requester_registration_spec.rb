@@ -52,6 +52,16 @@ RSpec.describe RequesterRegistration do
       expect { described_class.register!(**registration) }.to raise_error(ActiveRecord::RecordInvalid)
     end
 
+    # OOTS-500 CA9, in production as outside it.
+    [{}, { 'COMMON_SERVICES_ENVIRONMENT' => 'prod' }].each do |environment|
+      it "refuses the identifier of the test requester#{' in production' if environment.any?}" do
+        with_environment(environment) do
+          expect { described_class.register!(**registration, siret: TestRequester::ID) }
+            .to raise_error(ActiveRecord::RecordInvalid, /réservé au fournisseur de service de test/)
+        end
+      end
+    end
+
     it 'refuses a code R-EDM-REQ-C003 would refuse' do
       expect { described_class.register!(**registration, procedures: { 'Z9' => nil }) }
         .to raise_error(ActiveRecord::RecordInvalid)

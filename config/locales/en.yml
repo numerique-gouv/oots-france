@@ -19,6 +19,8 @@ en:
       models:
         requester_registration:
           attributes:
+            siret:
+              reserved: is reserved for the test service provider, which is never registered
             jwks_url:
               not_admitted: must be an absolute https:// URL
               internal_host: must name a public host

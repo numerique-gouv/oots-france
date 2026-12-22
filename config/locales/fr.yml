@@ -24,6 +24,8 @@ fr:
         # inscription est refusée.
         requester_registration:
           attributes:
+            siret:
+              reserved: est réservé au fournisseur de service de test, qui ne s'inscrit pas
             jwks_url:
               not_admitted: doit être une adresse absolue en https://
               internal_host: doit désigner un hôte public
