@@ -49,6 +49,25 @@ RSpec.describe 'The public demonstration' do
     end
   end
 
+  # OOTS-408 CA1, CA2: the example procedures first, the line of the walk below.
+  it 'opens on the example procedures, the technical demonstrations below them' do
+    get '/demonstration'
+
+    expect(seen(page.at_css('h1'))).to eq('Démonstration')
+    expect(page.css('h2').map { seen(it) }).to eq(["Démarches d'exemple", 'Démonstrations techniques'])
+    example = page.at_css('.fr-card__title a')
+    expect(seen(example)).to eq("Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale")
+    expect(example['href']).to eq('/demonstration/diplome-etranger')
+  end
+
+  it 'keeps the first screen of the console to the walk alone' do
+    sign_in
+    get '/admin/demo'
+
+    expect(seen(page.at_css('h1'))).to eq("Choisir la version d'OOTS")
+    expect(page.text).not_to include("Démarches d'exemple")
+  end
+
   describe 'what every screen carries' do
     before { get '/demonstration' }
 

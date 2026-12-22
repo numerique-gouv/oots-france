@@ -119,6 +119,28 @@ en:
         requirements: Procedure requirements
     errors:
       models:
+        example_application_form:
+          attributes:
+            profession:
+              blank: Choose the profession you wish to practise.
+              inclusion: Choose a profession from the list.
+            street:
+              blank: Enter your address.
+              too_long: Your address must not exceed %{count} characters.
+            postal_code:
+              blank: Enter your postcode.
+              invalid: Enter a five-digit postcode.
+            city:
+              blank: Enter your town or city.
+              too_long: The name of your town or city must not exceed %{count} characters.
+            diploma_source:
+              blank: Choose how to provide your diploma.
+              inclusion: Choose how to provide your diploma.
+              not_retrieved: Your diploma has not been retrieved yet. Request it on the card, or upload it yourself.
+              retrieval_unavailable: We cannot check the retrieval of your diploma at the moment. Try again in a few minutes.
+            diploma_file:
+              blank: Upload your diploma.
+              too_long: The file name must not exceed %{count} characters.
         address:
           attributes:
             country:
@@ -1287,6 +1309,11 @@ en:
     application_helper:
       new_window: "%{link} - new window"
   layouts:
+    example_procedure:
+      service: Demonstration DREETS (OOTS-France)
+      footer:
+        about: Example procedure served by OOTS-France for its public demonstration.
+        back: Back to the demonstration
     card:
       title: Request a document through OOTS
     application:
@@ -1667,6 +1694,13 @@ en:
       unexpected_type: "ProConnect UserInfo response in \"%{type}\", neither application/json nor application/jwt."
       unreadable_userinfo: "Unreadable ProConnect UserInfo response: %{error}"
   controllers:
+    demonstration:
+      example:
+        diplomas:
+          filename: "diploma.%{extension}"
+          unavailable: "Example procedure: diploma not retrieved from the contract: %{error}"
+        applications:
+          unreadable: "Example procedure: the state of the exchanges cannot be read, the visitor is asked to try again: %{error}"
     builds_request_cards:
       unclaimed: "Card: no call token from the portal names exchange %{exchange}, nothing is read"
       unresolved: "The card could not read the resolution in %{country} (%{status}): %{error}"
@@ -2641,6 +2675,10 @@ en:
         undiscoverable: "FranceConnect+ did not answer the discovery of its configuration: %{error}"
       place_exchange:
         unreadable: "The state of exchange %{exchange} cannot be read under the procedure's call token (%{status}): %{error}"
+      find_delivered_exchange:
+        unreadable: "The state of exchange %{exchange} cannot be read under the portal's call token (%{status}): %{error}"
+      retrieve_visitor_evidence:
+        unreadable: "The evidence of exchange %{exchange} could not be retrieved under the portal's call token (%{status})."
       authenticate_delivery:
         unsigned: "Evidence delivered with no Oots-Signature header for exchange %{exchange}: delivery refused."
         unverified: "Evidence delivered for exchange %{exchange} under a signature that does not verify (%{error}): delivery refused."
@@ -2819,6 +2857,74 @@ en:
       submit: Send the form
       submitted: What the form sent
       events: The events of the card
+  demonstration:
+    example:
+      title: Application for the recognition of professional qualifications
+      professions:
+        nurse: Nurse
+        physiotherapist: Physiotherapist
+        occupational_therapist: Occupational therapist
+        speech_therapist: Speech therapist
+        psychomotor_therapist: Psychomotor therapist
+        podiatrist: Podiatrist
+        radiographer: Radiographer
+        medical_laboratory_technician: Medical laboratory technician
+        dietitian: Dietitian
+        orthoptist: Orthoptist
+        hearing_aid_specialist: Hearing aid specialist
+        optician: Optician
+        care_assistant: Care assistant
+      home:
+        show:
+          purpose:
+            heading: What is this procedure for?
+            text: To have a paramedical diploma obtained in another country of the European Union recognised in France, so that you can practise your profession there (Directive 2005/36/EC).
+          evidence:
+            heading: Which documents do you need to provide?
+            diploma: Diploma, certificate or qualification obtained
+          start: Start the procedure
+      applications:
+        show:
+          required: Fields marked with an asterisk ( * ) are required.
+          choose: Select an option
+          identity:
+            heading: Your identity
+            lead: Provided by FranceConnect+, it cannot be changed.
+          request:
+            heading: Your application
+          address:
+            heading: Your address in France
+          fields:
+            profession: Profession you wish to practise
+            street: Address
+            postal_code: Postcode
+            city: Town or city
+          diploma:
+            heading: Your diploma
+            explanation: Was your diploma issued in a country of the European Union? We can request it directly from the administration that holds it, through OOTS, the European system for exchanging documents. Nothing is requested without your explicit consent.
+            question: How do you want to provide your diploma?
+            sources:
+              upload:
+                label: I upload my diploma
+                hint: PDF, JPG or PNG file
+              retrieve:
+                label: I retrieve it from a country of the European Union
+                hint: Through OOTS, with your consent
+            file: Diploma, certificate or qualification
+            file_hint: "Accepted formats: PDF, JPG, PNG."
+          submit: Submit the application
+        submitted:
+          title: Your application has been submitted
+          notice: "This is a demonstration: nothing was sent to an administration and nothing is kept."
+          summary: Summary
+          identity: Identity
+          profession: Profession
+          address: Address
+          diploma: Diploma
+          retrieved: Retrieved through OOTS
+          exchange: "Identifier of the exchange received from the card:"
+          open_diploma: Open the retrieved diploma
+          open_diploma_title: Open the retrieved diploma - new window
   admin:
     unreadable: Some criteria could not be read
     solicited_country: Solicited country
@@ -3122,6 +3228,17 @@ en:
           title: Choose the OOTS version
           lead: Every document of the journey is requested in the version chosen here, until the next sign-in.
           card: OOTS %{number}
+          public:
+            title: Demonstration
+            lead: Simulate the role of a user who provides a document to a procedure, with fictitious data.
+            examples:
+              heading: Example procedures
+              foreign_graduate:
+                title: I graduated abroad and want to practise a paramedical profession in France
+                description: Application for recognition of professional qualifications
+            technical:
+              heading: Technical demonstrations
+              lead: Choose an OOTS version, then any European procedure. Every document is requested in that version until the next sign-in.
           descriptions:
             v2_0: The most recent version, still implemented by few member states
             v1_2: The version supported by most member states

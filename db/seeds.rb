@@ -1174,11 +1174,11 @@ if Rails.env.development?
   puts "#{LcmSubmission.count} publication aux annuaires, restée sans réponse."
 end
 
-# The two entrances of the demonstration procedure, registered as every
-# deployment registers them (`rails demo:register`), the test database aside.
+# The entrances of the demonstration procedure and the example procedure,
+# registered as every deployment registers them (`rails demo:register`), the test database aside.
 unless Rails.env.test?
   Demo::Registrations.register!(**PublicAddress.demo_registration(Demo::Registrations.address)).each do |registration|
-    puts "Démarche de démonstration inscrite sous #{registration.siret} : #{registration.name}"
+    puts "Fournisseur de service inscrit sous #{registration.siret} : #{registration.name}"
   end
 end
 

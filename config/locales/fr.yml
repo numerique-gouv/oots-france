@@ -130,6 +130,29 @@ fr:
         requirements: Exigences de la démarche
     errors:
       models:
+        example_application_form:
+          attributes:
+            profession:
+              blank: Choisissez la profession que vous souhaitez exercer.
+              inclusion: Choisissez une profession de la liste.
+            street:
+              blank: Saisissez votre adresse.
+              too_long: Votre adresse ne doit pas dépasser %{count} caractères.
+            postal_code:
+              blank: Saisissez votre code postal.
+              invalid: Saisissez un code postal à cinq chiffres.
+            city:
+              blank: Saisissez votre ville.
+              too_long: Le nom de votre ville ne doit pas dépasser %{count} caractères.
+            diploma_source:
+              blank: Choisissez comment fournir votre diplôme.
+              inclusion: Choisissez comment fournir votre diplôme.
+              # OOTS-408 RG23 : aucun des échanges ouverts sur la carte n'est `delivered`.
+              not_retrieved: Votre diplôme n'a pas encore été récupéré. Demandez-le sur la carte, ou déposez-le vous-même.
+              retrieval_unavailable: Nous ne pouvons pas vérifier la récupération de votre diplôme pour le moment. Réessayez dans quelques minutes.
+            diploma_file:
+              blank: Déposez votre diplôme.
+              too_long: Le nom du fichier ne doit pas dépasser %{count} caractères.
         address:
           attributes:
             country:
@@ -1420,6 +1443,13 @@ fr:
     application_helper:
       new_window: "%{link} - nouvelle fenêtre"
   layouts:
+    # Le portail de la démarche d'exemple (OOTS-408), qui a son propre entête
+    # et son propre pied de page.
+    example_procedure:
+      service: DREETS de démonstration (OOTS-France)
+      footer:
+        about: Démarche d'exemple servie par OOTS-France pour sa démonstration publique.
+        back: Revenir à la démonstration
     card:
       title: Demander un document par OOTS
     application:
@@ -2074,6 +2104,13 @@ fr:
       unexpected_type: "Réponse UserInfo de ProConnect en « %{type} », ni application/json ni application/jwt."
       unreadable_userinfo: "Réponse UserInfo de ProConnect illisible : %{error}"
   controllers:
+    demonstration:
+      example:
+        diplomas:
+          filename: "diplome.%{extension}"
+          unavailable: "Démarche d'exemple : diplôme non récupéré auprès du contrat : %{error}"
+        applications:
+          unreadable: "Démarche d'exemple : impossible de lire l'état des échanges, le visiteur est invité à réessayer : %{error}"
     builds_request_cards:
       unclaimed: "Carte : aucun jeton d'appel du portail ne nomme l'échange %{exchange}, rien n'est lu"
       unresolved: "La carte n'a pas pu lire la résolution dans %{country} (%{status}) : %{error}"
@@ -3533,6 +3570,10 @@ fr:
         undiscoverable: "FranceConnect+ n'a pas répondu à la découverte de sa configuration : %{error}"
       place_exchange:
         unreadable: "L'état de l'échange %{exchange} ne se lit pas sous le jeton d'appel de la démarche (%{status}) : %{error}"
+      find_delivered_exchange:
+        unreadable: "L'état de l'échange %{exchange} n'a pas pu être lu avec le jeton d'appel du portail (%{status}) : %{error}"
+      retrieve_visitor_evidence:
+        unreadable: "Le justificatif de l'échange %{exchange} n'a pas pu être récupéré avec le jeton d'appel du portail (%{status})."
       authenticate_delivery:
         unsigned: "Justificatif reçu sans en-tête Oots-Signature pour l'échange %{exchange} : envoi refusé."
         unverified: "Justificatif reçu pour l'échange %{exchange} sous une signature qui ne se vérifie pas (%{error}) : envoi refusé."
@@ -3783,6 +3824,78 @@ fr:
       submit: Envoyer le formulaire
       submitted: Ce que le formulaire a envoyé
       events: Les événements de la carte
+  # La démarche d'exemple de la démonstration publique (OOTS-408) : le
+  # portail d'une DREETS fictive.
+  demonstration:
+    example:
+      title: Demande de reconnaissance des qualifications professionnelles
+      professions:
+        nurse: Infirmier
+        physiotherapist: Masseur-kinésithérapeute
+        occupational_therapist: Ergothérapeute
+        speech_therapist: Orthophoniste
+        psychomotor_therapist: Psychomotricien
+        podiatrist: Pédicure-podologue
+        radiographer: Manipulateur d'électroradiologie médicale
+        medical_laboratory_technician: Technicien de laboratoire médical
+        dietitian: Diététicien
+        orthoptist: Orthoptiste
+        hearing_aid_specialist: Audioprothésiste
+        optician: Opticien-lunetier
+        care_assistant: Aide-soignant
+      home:
+        show:
+          purpose:
+            heading: Quel est l'objet de la démarche ?
+            text: Faire reconnaître en France un diplôme paramédical obtenu dans un autre pays de l'Union européenne, pour y exercer votre profession (directive 2005/36/CE).
+          evidence:
+            heading: Quelles sont les pièces justificatives à fournir ?
+            diploma: Diplôme, certificat ou titre de formation obtenu
+          start: Commencer la démarche
+      applications:
+        show:
+          required: Les champs suivis d'un astérisque ( * ) sont obligatoires.
+          choose: Sélectionnez une option
+          identity:
+            heading: Votre identité
+            lead: Transmise par FranceConnect+, elle ne peut pas être modifiée.
+          request:
+            heading: Votre demande
+          address:
+            heading: Votre adresse en France
+          fields:
+            profession: Profession que vous souhaitez exercer
+            street: Adresse
+            postal_code: Code postal
+            city: Ville
+          diploma:
+            heading: Votre diplôme
+            # Chapitre 1 §2, exigence 25 : le portail explique ce qu'OOTS permet.
+            explanation: Votre diplôme a été délivré dans un pays de l'Union européenne ? Nous pouvons le demander directement à l'administration qui le détient, par OOTS, le système européen d'échange de justificatifs. Rien n'est demandé sans votre accord explicite.
+            question: Comment souhaitez-vous fournir votre diplôme ?
+            sources:
+              upload:
+                label: Je dépose mon diplôme
+                hint: Fichier PDF, JPG ou PNG
+              retrieve:
+                label: Je le récupère auprès d'un pays de l'Union européenne
+                hint: Par OOTS, avec votre accord
+            file: Diplôme, certificat ou titre de formation
+            file_hint: "Formats acceptés : PDF, JPG, PNG."
+          submit: Déposer le dossier
+        submitted:
+          title: Votre dossier a été déposé
+          notice: "Ceci est une démonstration : rien n'a été envoyé à une administration et rien n'est conservé."
+          summary: Récapitulatif
+          identity: Identité
+          profession: Profession
+          address: Adresse
+          diploma: Diplôme
+          # Le contrat ne donne pas au portail le pays choisi sur la carte (OOTS-408, Contexte).
+          retrieved: Récupéré par OOTS
+          exchange: "Identifiant de l'échange reçu de la carte :"
+          open_diploma: Ouvrir le diplôme récupéré
+          open_diploma_title: Ouvrir le diplôme récupéré - nouvelle fenêtre
   admin:
     # Le même message pour toutes les listes de l'espace : c'est le filtre qui
     # dit lequel de ses critères est en cause, jamais le titre de l'alerte.
@@ -4188,6 +4301,19 @@ fr:
           title: Choisir la version d'OOTS
           lead: Chaque justificatif du parcours est demandé dans la version choisie ici, jusqu'à la prochaine connexion.
           card: OOTS %{number}
+          # La première page de `/demonstration`, qui ajoute aux deux cartes de
+          # la console les démarches d'exemple (OOTS-408).
+          public:
+            title: Démonstration
+            lead: Simulez le rôle d'un usager qui fournit un justificatif à une démarche, avec des données fictives.
+            examples:
+              heading: Démarches d'exemple
+              foreign_graduate:
+                title: Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale
+                description: Demande de reconnaissance des qualifications professionnelles
+            technical:
+              heading: Démonstrations techniques
+              lead: Choisissez une version d'OOTS, puis n'importe quelle démarche européenne. Chaque justificatif est demandé dans cette version jusqu'à la prochaine connexion.
           # Une phrase par ligne, sous la clé que `EdmSpecification#slug` donne.
           descriptions:
             v2_0: La version la plus récente, encore mise en œuvre par peu d'États membres

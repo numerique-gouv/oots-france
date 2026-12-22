@@ -66,6 +66,24 @@ RSpec.describe RequesterContract, type: :request do
     end
   end
 
+  describe 'the evidence of an exchange' do
+    let(:exchange) { create(:exchange, :sent) }
+    let(:content) { "%PDF-1.7\xFF\x00\xC3".b }
+
+    before { exchange.hold_evidence!(MimePart.new(mime_type: 'application/pdf', content_id: 'cid:piece@oots', content:)) }
+
+    it 'hands over the bytes and their type the route hands over' do
+      token = call_token(exchange: exchange.exchange_id)
+      get "/api/v1/evidence_requests/#{exchange.exchange_id}/document", headers: bearer(token)
+      evidence = contract.retrieve_evidence(exchange.exchange_id, token: call_token(exchange: exchange.exchange_id))
+
+      expect(evidence).to be_readable
+      expect([evidence.status, evidence.content_type, evidence.bytes])
+        .to eq([response.status, response.headers['Content-Type'], response.body.b])
+      expect(evidence.bytes).to eq(content)
+    end
+  end
+
   describe 'a request' do
     let(:body) { { procedureCode: 'T9', countryCode: 'FR' } }
 

@@ -23,6 +23,16 @@ RSpec.describe KeySetWarmer do
     expect(a_request(:get, PublicAddress.key_set)).to have_been_made.once
   end
 
+  # OOTS-408 RG35, CA27: the example procedure's registration among those read.
+  it 'reads the registration of every entrance, the example procedure among them' do
+    requesters = Directories::EvidenceRequesters.new
+    allow(requesters).to receive(:find).and_call_original
+
+    described_class.call(requesters:)
+
+    expect(requesters).to have_received(:find).with(Demo::Entrance::EXAMPLE.requester_id)
+  end
+
   # Held anew before they expire, so that an idle spell leaves no request to read them.
   it 'reads again a set the cache still holds' do
     2.times { described_class.call }

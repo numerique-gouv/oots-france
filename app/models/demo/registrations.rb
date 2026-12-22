@@ -1,12 +1,13 @@
 module Demo
-  # The two entrances of the demonstration procedure, registered as any French
-  # service provider is: the procedure is a client of the requester contract,
-  # and not a favoured path (`docs/oots_context.md`), so its registrations pass
-  # the checks of every other one.
+  # The entrances of `Demo::Entrance`, registered as any French service
+  # provider is: the demonstration procedure and the example procedure are
+  # clients of the requester contract, and not a favoured path
+  # (`docs/oots_context.md`), so their registrations pass the checks of every
+  # other one.
   #
-  # Under every procedure a request admits, none exempted from the preview, no
-  # agent named. Their origin is the deployment's own, where the procedure's
-  # pages are served. Their addresses are under `address`, which the caller
+  # Under the procedures each entrance plays, none exempted from the preview, no
+  # agent named. The same keys and the same delivery address for all. Their
+  # origin is the deployment's own, where the procedure's pages are served. Their addresses are under `address`, which the caller
   # composes them from (`PublicAddress.demo_registration`): the origin where it
   # is served in HTTPS; without TLS — the local stack and continuous
   # integration —, the service of the stack, the evidence being delivered by the
@@ -27,7 +28,7 @@ module Demo
       registration = RequesterRegistration.find_or_initialize_by(siret: entrance.requester_id)
       registration.assign_attributes(name: entrance.requester_name, jwks_url:, delivery_url:, origins: [origin],
         agent_emails: [])
-      registration.replace_procedures!(ProcedureCode::ADMITTED.index_with(nil))
+      registration.replace_procedures!(entrance.procedure_codes.index_with(nil))
       registration
     end
 

@@ -40,6 +40,16 @@ Fonctionnalité: Contrôler l'accessibilité des pages du site dans un navigateu
     Alors l'écran du choix de la version s'affiche
     Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
 
+  Scénario: l'accueil de la démarche d'exemple ne présente aucune violation
+    Quand un visiteur ouvre la démarche d'exemple
+    Alors l'accueil de la démarche d'exemple s'affiche
+    Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
+
+  Scénario: le formulaire de la démarche d'exemple ne présente aucune violation
+    Étant donné un visiteur identifié sur la démarche d'exemple
+    Alors le formulaire de la démarche d'exemple s'affiche
+    Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
+
   Scénario: l'espace de prévisualisation ne présente aucune violation
     Étant donné un espace de prévisualisation pour un type que la France montre sans nouvelle identification
     Quand l'usager ouvre cet espace de prévisualisation

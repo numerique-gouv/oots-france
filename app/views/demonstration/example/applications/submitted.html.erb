@@ -1,0 +1,33 @@
+<% content_for :title, t('demonstration.example.applications.submitted.title') %>
+
+<h1><%= t('demonstration.example.title') %></h1>
+
+<div class="fr-alert fr-alert--success fr-mt-4w fr-mb-6w">
+  <h2 class="fr-alert__title"><%= t('demonstration.example.applications.submitted.title') %></h2>
+  <p><%= t('demonstration.example.applications.submitted.notice') %></p>
+</div>
+
+<h2 class="fr-h4"><%= t('demonstration.example.applications.submitted.summary') %></h2>
+<dl class="example-summary">
+  <dt><%= t('demonstration.example.applications.submitted.identity') %></dt>
+  <dd><%= "#{@identity.given_name} #{@identity.family_name}, #{birthdate_shown}" %></dd>
+  <dt><%= t('demonstration.example.applications.submitted.profession') %></dt>
+  <dd><%= t("demonstration.example.professions.#{@application['profession']}") %></dd>
+  <dt><%= t('demonstration.example.applications.submitted.address') %></dt>
+  <dd><%= [@application['street'], "#{@application['postal_code']} #{@application['city']}"].join(', ') %></dd>
+  <dt><%= t('demonstration.example.applications.submitted.diploma') %></dt>
+  <dd>
+    <% if @application['exchange'] %>
+      <%= t('demonstration.example.applications.submitted.retrieved') %><br>
+      <%= link_to t('demonstration.example.applications.submitted.open_diploma'),
+            demonstration_example_retrieved_diploma_path(exchange: @application['exchange']),
+            class: 'fr-link', target: '_blank', rel: 'noopener',
+            title: t('demonstration.example.applications.submitted.open_diploma_title') %><br>
+      <span class="fr-text--sm fr-text-mention--grey"><%= t('demonstration.example.applications.submitted.exchange') %> <code><%= @application['exchange'] %></code></span>
+    <% else %>
+      <%= @application['diploma_file'] %>
+    <% end %>
+  </dd>
+</dl>
+
+<%= link_to t('layouts.example_procedure.footer.back'), demonstration_root_path, class: 'fr-btn fr-btn--secondary' %>

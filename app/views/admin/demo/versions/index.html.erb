@@ -1,12 +1,10 @@
-<% content_for :title, t('admin.demo.versions.index.title') %>
+<% content_for :title, t(public_demonstration? ? 'admin.demo.versions.index.public.title' : 'admin.demo.versions.index.title') %>
 
 <%= render DemoBreadcrumbsComponent.new(sign_out: demo_sign_out_path, identity: demo_held_identity) %>
 
-<div>
-  <h1><%= t('admin.demo.versions.index.title') %></h1>
-
-  <p class="fr-text--lead fr-col-12 fr-col-md-8"><%= t('admin.demo.versions.index.lead') %></p>
-
+<%# On the public site, the example procedures come first and the line of the
+    walk below them (OOTS-408 RG1–RG3); the console keeps the walk alone. %>
+<% versions = capture do %>
   <%# In the order France prefers them, none picked in advance: the first plays
       what a French procedure naming no line gets. %>
   <div class="fr-grid-row fr-grid-row--gutters">
@@ -15,11 +13,38 @@
         <%= render CardComponent.new(
               title: t('admin.demo.versions.index.card', number: specification.number),
               href: demo_path(:procedures, version: specification.segment),
-              clickable: true,
+              clickable: true, heading_level: public_demonstration? ? 3 : 2,
             ) do %>
           <%= t("admin.demo.versions.index.descriptions.#{specification.slug}") %>
         <% end %>
       </div>
     <% end %>
   </div>
+<% end %>
+
+<div>
+  <% if public_demonstration? %>
+    <h1><%= t('admin.demo.versions.index.public.title') %></h1>
+
+    <p class="fr-text--lead fr-col-12 fr-col-md-8"><%= t('admin.demo.versions.index.public.lead') %></p>
+
+    <h2 class="fr-mt-6w"><%= t('admin.demo.versions.index.public.examples.heading') %></h2>
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-md-6">
+        <%= render CardComponent.new(title: t('admin.demo.versions.index.public.examples.foreign_graduate.title'),
+              href: demonstration_example_root_path, clickable: true, heading_level: 3) do %>
+          <%= t('admin.demo.versions.index.public.examples.foreign_graduate.description') %>
+        <% end %>
+      </div>
+    </div>
+
+    <h2 class="fr-mt-8w"><%= t('admin.demo.versions.index.public.technical.heading') %></h2>
+    <p class="fr-col-12 fr-col-md-8"><%= t('admin.demo.versions.index.public.technical.lead') %></p>
+  <% else %>
+    <h1><%= t('admin.demo.versions.index.title') %></h1>
+
+    <p class="fr-text--lead fr-col-12 fr-col-md-8"><%= t('admin.demo.versions.index.lead') %></p>
+  <% end %>
+
+  <%= versions %>
 </div>

@@ -1,0 +1,13 @@
+<%# A required list with no choice made in advance, and what the form refused
+    of it underneath. %>
+<% messages = form.object.errors.messages_for(attribute) %>
+<div class="fr-select-group <%= 'fr-select-group--error' if messages.any? %>">
+  <%= form.label attribute, "#{t("demonstration.example.applications.show.fields.#{attribute}")} *", class: 'fr-label' %>
+  <%= form.select attribute, options,
+        { include_blank: t('demonstration.example.applications.show.choose') },
+        class: 'fr-select', required: true, aria: { describedby: ("#{attribute}-messages" if messages.any?) },
+        data: { example_application_target: 'kept', action: 'change->example-application#keep' } %>
+  <% messages.each do |message| %>
+    <p class="fr-error-text" id="<%= attribute %>-messages"><%= message %></p>
+  <% end %>
+</div>

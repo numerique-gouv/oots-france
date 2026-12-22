@@ -3,14 +3,33 @@ require 'rails_helper'
 RSpec.describe Demo::Registrations do
   def addresses = PublicAddress.demo_registration(described_class.address)
 
+  def registered(entrance) = RequesterRegistration.includes(:procedures).find_by(siret: entrance.requester_id)
+
   # OOTS-395 CA7: both SIRETs, each with its origin and every admitted procedure.
-  it 'registers the two entrances, under every procedure a request admits, none exempted and no agent named' do
+  it 'registers the two entrances of the demonstration procedure, under every procedure a request admits' do
     described_class.register!(**addresses)
 
-    registrations = RequesterRegistration.where(siret: Demo::Entrance::ALL.map(&:requester_id)).includes(:procedures)
-    expect(registrations.map(&:name)).to contain_exactly('Université de démonstration', "Démonstration publique d'OOTS-France")
+    [Demo::Entrance::CONSOLE, Demo::Entrance::PUBLIC].each do |entrance|
+      expect(registered(entrance).procedures.map(&:procedure_code)).to match_array(ProcedureCode::ADMITTED)
+    end
+  end
+
+  # OOTS-408 RG26, CA18: its own SIRET, its name, `AM1` alone.
+  it 'registers the example procedure under its own SIRET, its name and `AM1` alone' do
+    described_class.register!(**addresses)
+
+    registration = registered(Demo::Entrance::EXAMPLE)
+    expect(registration).to have_attributes(siret: '00000000000008', name: 'DREETS de démonstration (OOTS-France)')
+    expect(registration.procedures.map(&:procedure_code)).to eq(['AM1'])
+  end
+
+  it 'exempts none of them from the preview and names no agent' do
+    described_class.register!(**addresses)
+
+    registrations = Demo::Entrance::ALL.map { registered(it) }
+    expect(registrations.map(&:name)).to contain_exactly('Université de démonstration',
+      "Démonstration publique d'OOTS-France", 'DREETS de démonstration (OOTS-France)')
     registrations.each do |registration|
-      expect(registration.procedures.map(&:procedure_code)).to match_array(ProcedureCode::ADMITTED)
       expect(registration.procedures.map(&:preview_exemption_basis)).to all(be_nil)
       expect(registration.agent_emails).to be_empty
     end

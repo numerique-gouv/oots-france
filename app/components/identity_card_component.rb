@@ -1,5 +1,5 @@
 # An identity, as a page shows it to the user it describes: on the
-# demonstration procedure, the one the authentication attested, as the last page
+# demonstration and example procedures, the one the authentication attested, as the last page
 # before an exchange; on the preview space, the one the registry wrote into the
 # evidence (chapter 4.10 §5.1, step 20).
 #
@@ -24,12 +24,18 @@ class IdentityCardComponent < ViewComponent::Base
   # `labels`: what a caller names an attribute where its source names it
   # otherwise — the registry's « nom de naissance » is not the « nom » an
   # authentication yields.
-  def initialize(identity:, labels: {})
+  #
+  # `full_width`: the card takes its container's width, where the page around
+  # it already sets the column; otherwise it keeps to two thirds from medium screens.
+  def initialize(identity:, labels: {}, full_width: false)
     @identity = identity
     @wording = IdentityWording.new(identity)
     @labels = labels
+    @full_width = full_width
     super()
   end
+
+  def width_classes = @full_width ? 'fr-col-12' : 'fr-col-12 fr-col-md-8'
 
   def civil
     filled(
