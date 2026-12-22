@@ -114,9 +114,14 @@ RSpec.describe 'Developers::Integrations' do
     it 'says nothing the repository does not establish' do
       expect(main_text).not_to include(
         "formulaire d'accès", 'ne réessaie pas', 'passerelle_injoignable', 'exigence_hors_demarche',
-        'type_non_publie', 'faux FranceConnect+', 'npm install', 'rattaché par'
+        'type_non_publie', 'faux FranceConnect+', 'rattaché par'
       )
       expect(main_text).not_to match(/oots-france check(?! --keys)/)
+      expect(main_text).not_to match(/\bnpx (?!--no )|\bnpm (?:install|i) (?!--install-links )/)
+    end
+
+    it 'shows how to install the kit before its excerpts' do
+      expect(section('kit').css('code').first.text).to eq(DeveloperGuide::KIT_INSTALLATION)
     end
   end
 

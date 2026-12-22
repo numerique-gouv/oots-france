@@ -3,14 +3,21 @@
 Le [kit serveur Node](../../docs/glossaire.md) fournit au serveur Node d'un fournisseur de service français les opérations du contrat requêteur d'OOTS-France : publier la clé du fournisseur, générer le jeton du bénéficiaire et le jeton d'appel, vérifier l'envoi signé du justificatif, lire l'état d'un échange, récupérer le justificatif qu'OOTS-France garde. Le contrat lui-même (claims, statuts, refus) est décrit dans [`docs/openapi.yml`](../../docs/openapi.yml), que le déploiement affiche aussi à `/api/docs`. Le kit est un simple client de ce contrat, et l'exemple [`examples/without-the-kit`](examples/without-the-kit/server.js) réalise chacune de ces opérations avec la seule bibliothèque [`jose`](https://github.com/panva/jose).
 
 > [!IMPORTANT]
-> Le paquet n'est pas encore publié sur npm, et son nom reste provisoire jusqu'à ce qu'il le soit. En attendant, installez-le depuis ce répertoire.
+> Le paquet n'est pas encore publié sur npm, et son nom reste provisoire jusqu'à ce qu'il le soit. En attendant, installez-le depuis ce répertoire, à côté de votre projet :
+>
+> ```sh
+> git clone https://github.com/numerique-gouv/oots-france.git ../oots-france
+> npm install --install-links ../oots-france/kits/node
+> ```
+>
+> Sans `--install-links`, npm lie le répertoire sans installer `jose`, et le kit ne se charge pas. Les commandes du kit passent `--no` à `npx` : il exécute le kit installé et ne télécharge rien depuis le registre npm.
 
 Node 20.19 ou plus récent ; une seule dépendance, `jose`. Les gestionnaires sont des fonctions `(req, res)` de `node:http`, qu'Express 5 accepte telles quelles.
 
 ## Démarrage rapide
 
 ```sh
-npx oots-france key        # génère la clé P-256 et l'écrit dans .env, sous OOTS_SIGNING_KEY
+npx --no oots-france key   # génère la clé P-256 et l'écrit dans .env, sous OOTS_SIGNING_KEY
 ```
 
 ```js
@@ -35,7 +42,7 @@ app.post('/oots/document', oots.delivery(async ({ reference, exchange, conversat
 Une fois l'adresse de votre clé publique inscrite, vérifiez l'installation :
 
 ```sh
-npx oots-france check --keys https://portail.example.fr/auth/public_keys
+npx --no oots-france check --keys https://portail.example.fr/auth/public_keys
 ```
 
 ## Ce que fait chaque méthode

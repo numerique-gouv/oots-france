@@ -10,6 +10,12 @@ class DeveloperGuide
 
   KIT_DIRECTORY = "#{ApplicationHelper::REPOSITORY_ADDRESS}/tree/main/kits/node".freeze
   BARE_EXAMPLE = "#{ApplicationHelper::REPOSITORY_ADDRESS}/blob/main/kits/node/examples/without-the-kit/server.js".freeze
+  # The kit is not on npm. npm only links a folder outside the project and leaves
+  # its dependencies uninstalled; `--install-links` installs the kit with them.
+  KIT_INSTALLATION = <<~SH.chomp.freeze
+    git clone #{ApplicationHelper::REPOSITORY_ADDRESS}.git ../oots-france
+    npm install --install-links ../oots-france/kits/node
+  SH
   JOSE = 'https://github.com/panva/jose'.freeze
   FRANCE_CONNECT_SANDBOX = 'https://docs.partenaires.franceconnect.gouv.fr/fs/devenir-fs/projet-bac-a-sable-fcplus/'.freeze
 

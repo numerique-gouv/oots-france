@@ -131,6 +131,7 @@
         <%= t('developers.integrations.show.kit.body_html',
               directory: new_window_link('kits/node', DeveloperGuide::KIT_DIRECTORY)) %>
       </p>
+      <%= render 'developers/code', code: DeveloperGuide::KIT_INSTALLATION %>
       <%= render 'developers/code', code: @guide.excerpt(:kit_configuration) %>
       <%= render 'developers/code', code: @guide.excerpt(:kit_routes) %>
     </section>

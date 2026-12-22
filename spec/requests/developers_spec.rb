@@ -52,8 +52,9 @@ RSpec.describe 'Developers' do
       expect(section('demarrage').css('.developers-kit').map { it.text.squish })
         .to all(start_with('Avec le kit Node'))
       expect(section('demarrage').css('.developers-kit code').map(&:text))
-        .to eq(['npx oots-france key   # écrit la clé dans .env, sous OOTS_SIGNING_KEY',
-                'npx oots-france check --keys https://portail.example.fr/auth/public_keys'])
+        .to eq([DeveloperGuide::KIT_INSTALLATION,
+                'npx --no oots-france key   # écrit la clé dans .env, sous OOTS_SIGNING_KEY',
+                'npx --no oots-france check --keys https://portail.example.fr/auth/public_keys'])
     end
 
     # CA4
@@ -94,10 +95,11 @@ RSpec.describe 'Developers' do
 
     it 'says nothing the repository does not establish' do
       expect(main_text).not_to include(
-        "formulaire d'accès", 'ne réessaie pas', 'faux FranceConnect+', 'SIRET', 'npm install', 'une seule fois',
+        "formulaire d'accès", 'ne réessaie pas', 'faux FranceConnect+', 'SIRET', 'une seule fois',
         'efface'
       )
       expect(main_text).not_to match(/oots-france check(?! --keys)/)
+      expect(main_text).not_to match(/\bnpx (?!--no )|\bnpm (?:install|i) (?!--install-links )/)
     end
 
     it 'offers no form, and reads nothing over the network to render' do
