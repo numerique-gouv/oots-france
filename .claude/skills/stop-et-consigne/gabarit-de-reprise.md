@@ -11,7 +11,7 @@ Les quatre rubriques que `local_tasks/` attend — **Quand**, **Quoi**, **Si ça
 
 **Quand** : à la première session d'orchestration qui suit. <Ce qui vieillit si on attend, ou « rien ne se périme ».>
 
-**Quoi** : relancer **un ouvrier neuf par ticket**, dont le prompt est l'identifiant et rien d'autre. Ils adopteront les worktrees existants (`ouvrier/reprise.md`). L'état complet est dans `.claude/reprises/AAAA-MM-JJ-orchestrateur.md`.
+**Quoi** : relancer **un agent neuf par ticket** — le `planner` s'il n'a pas de plan, l'ouvrier sinon —, dont le prompt est l'identifiant et rien d'autre. Ils adopteront les worktrees existants (`ouvrier/reprise.md`). L'état complet est dans `.claude/reprises/AAAA-MM-JJ-orchestrateur.md`.
 
 | Ticket | Branche | PR | Non commité | Non poussé | CI | Étape |
 | --- | --- | --- | --- | --- | --- | --- |
