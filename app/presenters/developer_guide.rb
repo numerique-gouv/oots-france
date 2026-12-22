@@ -36,6 +36,14 @@ class DeveloperGuide
   REFUSALS = %i[invalid_token unknown_requester procedure_not_registered exemption_not_declared
                 unknown_evidence_type evidence_erased common_services_refused].freeze
 
+  # The values of `reason` beside an `unavailable`, in the order a portal meets
+  # them (OOTS-499 RG1, RG6).
+  REASONS = %w[
+    no_procedure origin_not_registered page_outside_origin resolution_refused nothing_to_ask not_ready
+    token_route_failed request_refused exchange_unreadable gave_up_waiting preview_unconfirmed
+    preview_unpresentable exchange_failed rate_limited resume_failed
+  ].freeze
+
   ROUTES = { resolution: 'GET /api/v1/resolution', request: 'POST /api/v1/evidence_requests',
              state: 'GET /api/v1/evidence_requests/{exchange}', preview: 'POST /api/v1/evidence_requests/{exchange}/preview',
              document: 'GET /api/v1/evidence_requests/{exchange}/document', keys: 'GET /auth/public_keys' }.freeze
@@ -92,12 +100,14 @@ class DeveloperGuide
 
       card.addEventListener('oots:state', (event) => {
         // { exchange, status }, à chaque changement d'état
+        // { exchange, status, awaitingUser: true } tant que le document attend l'accord de l'usager
       })
       card.addEventListener('oots:received', (event) => {
         // { exchange, conversation, format }
       })
       card.addEventListener('oots:no-document', (event) => {
-        // { status } : declined, unmatched, deferred, failed ou unavailable
+        // { status } : declined, unmatched, deferred ou failed
+        // { status: 'unavailable', reason } : reason donne la cause, voir le tableau
       })
     JS
   end

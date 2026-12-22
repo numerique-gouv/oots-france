@@ -251,9 +251,9 @@ RSpec.describe 'Admin::Demo::Documents' do
       origin = Demo::CardOrigin.url
       script = response.parsed_body.at_css("head script[src^='#{origin}']")
       sheet = response.parsed_body.at_css("head link[rel=stylesheet][href^='#{origin}']")
-      expect(script['src']).to eq("#{origin}/card/v1.0.8/loader.js")
-      expect(script['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.0.8'))
-      expect(sheet['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.0.8', 'css'))
+      expect(script['src']).to eq("#{origin}/card/v1.1.0/loader.js")
+      expect(script['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.1.0'))
+      expect(sheet['integrity']).to eq(Card::LoaderEndpoint.integrity('v1.1.0', 'css'))
       expect([script, sheet].pluck('crossorigin')).to eq(%w[anonymous anonymous])
 
       policy = response.headers['Content-Security-Policy']

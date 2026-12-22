@@ -225,8 +225,10 @@ export default class extends Controller {
     const card = new DOMParser().parseFromString(html, 'text/html').body.firstElementChild
     this.spliceCard(card, choice)
 
-    if (card?.dataset.cardIssue) this.element.dataset.cardIssue = card.dataset.cardIssue
-    else delete this.element.dataset.cardIssue
+    ;['cardReason', 'cardIssue'].forEach((name) => {
+      if (card?.dataset[name]) this.element.dataset[name] = card.dataset[name]
+      else delete this.element.dataset[name]
+    })
   }
 
   spliceCard(card, choice) {

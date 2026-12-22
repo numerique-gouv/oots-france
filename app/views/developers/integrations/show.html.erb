@@ -80,6 +80,33 @@
       <p><%= t('developers.integrations.show.page.events.body') %></p>
       <%= render 'developers/code', caption: t('developers.integrations.show.page.events.example'),
             code: @guide.events_example %>
+      <p><%= t('developers.integrations.show.page.events.awaiting_user_html') %></p>
+      <p>
+        <%= t('developers.integrations.show.page.events.alternative_html',
+              chapter: new_window_link(t('developers.integrations.show.page.events.alternative_chapter'),
+                @guide.chapter(:general))) %>
+      </p>
+      <p><%= t('developers.integrations.show.page.events.reasons.intro_html') %></p>
+
+      <div class="fr-table">
+        <table>
+          <caption><%= t('developers.integrations.show.page.events.reasons.caption') %></caption>
+          <thead>
+            <tr>
+              <th scope="col"><%= t('developers.integrations.show.page.events.reasons.headers.reason_html') %></th>
+              <th scope="col"><%= t('developers.integrations.show.page.events.reasons.headers.meaning') %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% DeveloperGuide::REASONS.each do |reason| %>
+              <tr>
+                <th scope="row"><code><%= reason %></code></th>
+                <td><%= t("developers.integrations.show.page.events.reasons.#{reason}_html") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
 
       <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.page.explanation.title') %></h3>
       <p>

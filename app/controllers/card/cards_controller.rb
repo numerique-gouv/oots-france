@@ -13,7 +13,7 @@ module Card
       return if resumed.any?
 
       wording = wording_for(carried)
-      return render(:unavailable) if wording.unavailable?
+      return render_unavailable(:resolution_refused) if wording.unavailable?
 
       @card = card_component(wording, carried:, zone: offered_zone(wording, carried:))
     end

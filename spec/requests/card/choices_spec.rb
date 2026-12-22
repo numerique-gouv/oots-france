@@ -79,6 +79,8 @@ RSpec.describe 'The choices made on the request card' do
           tokens: { 'e' => card_call_token('e') }))
 
         expect(response).to have_http_status(:unprocessable_content), path
+        expect(response.body).to be_empty, path
+        expect(response.headers['Content-Security-Policy']).to include('frame-ancestors *'), path
       end
       expect(a_request(:any, /#{Regexp.escape(Settings.oots_france_url)}/)).not_to have_been_made
       expect(Card::Request.count).to eq(0)

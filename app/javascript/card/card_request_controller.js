@@ -54,6 +54,9 @@ const POLLED = ['pending', 'preview']
 // stopped answering is, and nothing else will report it.
 const ATTEMPTS = 3
 
+// The status `Card::BaseController#refuse_rate` answers.
+const TOO_MANY_REQUESTS = 429
+
 export default class extends Controller {
   static targets = ["button", "loading", "failure", "disconnected", "unloaded"]
   static values = { url: String }
@@ -303,7 +306,7 @@ export default class extends Controller {
     // when nothing runs behind it, and an error page of this application, a
     // whole document whose stylesheets would apply to everything around it.
     // Neither is an answer, so both fail here.
-    if (response.headers.get('Deferred-Fragment') !== '1') return this.fail()
+    if (response.headers.get('Deferred-Fragment') !== '1') return this.fail(response.status)
 
     return response.text().then((html) => {
       // A click made while this was read makes it a reading of the zone before
@@ -394,7 +397,11 @@ export default class extends Controller {
   // second exchange — opened while the first is still under way, and losing it,
   // since the session follows one at a time. Reloading asks nobody anything and
   // resumes from whatever the server says of the exchange already open.
-  fail() {
+  //
+  // A refusal for the count of calls the card made is the one cause the zone
+  // can name: it tells the portal (OOTS-499 RG1), by the attributes the frame
+  // reads.
+  fail(status) {
     this.failures += 1
 
     if (this.polling && this.failures < ATTEMPTS) return this.schedule()
@@ -409,8 +416,19 @@ export default class extends Controller {
       .filter((block) => POLLED.includes(block.dataset.state) || this.within(block, this.loadingTargets).some((loading) => !loading.hidden))
     const said = waiting.length ? waiting : [...this.element.querySelectorAll(BLOCK)]
 
+    const shown = this.disconnectedTargets.filter((disconnected) => said.some((block) => block.contains(disconnected)))
+    const rateLimited = status === TOO_MANY_REQUESTS
+    shown.forEach((disconnected) => {
+      if (rateLimited) {
+        disconnected.dataset.cardReason = 'rate_limited'
+        disconnected.dataset.cardIssue = 'unavailable'
+      } else {
+        delete disconnected.dataset.cardReason
+        delete disconnected.dataset.cardIssue
+      }
+    })
     this.hide(this.loadingTargets)
-    this.show(this.disconnectedTargets.filter((disconnected) => said.some((block) => block.contains(disconnected))))
+    this.show(shown)
   }
 
   // One tick at a time rather than a repeating timer: a server slower than the

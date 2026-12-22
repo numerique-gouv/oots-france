@@ -110,7 +110,18 @@ RSpec.describe 'The waiting of the request card' do
 
     read(exchange_id => card_call_token(exchange_id))
 
-    expect(response.body).to include('Pas encore de réponse', 'data-issue="unavailable"')
+    expect(response.body).to include('Pas encore de réponse', 'data-issue="unavailable"', 'data-reason="gave_up_waiting"')
+  end
+
+  # OOTS-499 RG1: the frame sends an empty token where the portal's route gave none.
+  it 'says a reading the portal gave no call token for, apart from one it could not read' do
+    card_request
+
+    read(exchange_id => '')
+    expect(response.body).to include('data-issue="unavailable"', 'data-reason="token_route_failed"')
+
+    read(exchange_id => card_call_token(other_id))
+    expect(response.body).to include('data-issue="unavailable"', 'data-reason="exchange_unreadable"')
   end
 
   it 'asks the confirmation of a preview it has no link for' do

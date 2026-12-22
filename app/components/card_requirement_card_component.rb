@@ -148,7 +148,7 @@ class CardRequirementCardComponent < ViewComponent::Base
 
   # `unavailable` where nothing can be asked and nothing waits on the user:
   # the portal's own field comes back below the card (OOTS-351 RG42).
-  def root_data = { card_issue: issue }.compact
+  def root_data = { card_reason: ('nothing_to_ask' if issue), card_issue: issue }.compact
 
   def issue
     CardOutcomeWording::UNAVAILABLE unless askable? || unchosen? || lines.any? { |line| line.asking? && !line.answered? }

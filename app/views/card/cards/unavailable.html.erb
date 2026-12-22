@@ -1,8 +1,10 @@
-<%# Nothing the card can offer: a page framed from no registered origin, or a
-    procedure the resolution refuses (OOTS-351 RG34). The portal's own field comes back
-    below the card (OOTS-351 RG42). %>
-<div data-card-issue="unavailable">
+<%# Nothing the card can offer: a page the loader did not place from a registered
+    origin, a procedure the resolution refuses (OOTS-351 RG34), or a browser over its
+    call limit. The portal's own field comes back
+    below the card (OOTS-351 RG42), and the loader tells the portal why
+    (OOTS-499 RG1). %>
+<%= tag.div data: { card_reason: reason, card_issue: 'unavailable' } do %>
   <%= dsfr_alert(type: :error, title: t('components.card_request_zone.unavailable_title')) do %>
     <%= t('components.card_request_zone.unavailable_body') %>
   <% end %>
-</div>
+<% end %>

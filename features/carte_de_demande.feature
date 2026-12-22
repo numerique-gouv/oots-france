@@ -31,7 +31,7 @@ Fonctionnalité: Demander un justificatif depuis la carte de demande posée dans
     Quand l'usager choisit le pays "FI" dans la carte
     Alors la carte de demande affiche "ne déclare aucun fournisseur pour ce justificatif"
     Et la page du portail de test affiche son champ de fichier
-    Et la page du portail de test reçoit l'événement "oots:no-document" avec "unavailable"
+    Et la page du portail de test reçoit l'événement "oots:no-document" avec "unavailable" et la cause "nothing_to_ask"
 
   Plan du scénario: un document que la carte n'a pas pu charger est dit dans son bloc, ses liens laissés pour réessayer
     Étant donné l'échange ouvert par la carte réglé par un document que la France garde
@@ -86,3 +86,25 @@ Fonctionnalité: Demander un justificatif depuis la carte de demande posée dans
     Et la demande du document refusée par le statut 503
     Quand l'usager ouvre le document depuis la carte sans l'obtenir
     Alors la carte de demande affiche "The document could not be loaded. You can try again."
+
+  Scénario: une page d'une origine qu'aucune inscription de la démarche ne déclare apprend aussitôt pourquoi la carte ne s'affiche pas
+    Quand l'usager ouvre la page du portail de test sous la démarche "R1"
+    Alors la page du portail de test reçoit l'événement "oots:no-document" avec "unavailable" et la cause "origin_not_registered"
+    Et la page du portail de test affiche son champ de fichier
+    Et la carte de demande n'offre pas de demander le document
+
+  Scénario: une route de jeton qui ne rend pas de jeton à la demande est dite au portail
+    Étant donné l'usager sur la page du portail de test
+    Et la session du portail de test expirée
+    Quand l'usager demande le document depuis la carte
+    Alors la page du portail de test reçoit l'événement "oots:no-document" avec "unavailable" et la cause "token_route_failed"
+    Et la page du portail de test affiche son champ de fichier
+
+  Scénario: le portail apprend que le document attend l'accord de l'usager, puis qu'il ne l'attend plus
+    Étant donné le fournisseur qui demande que l'usager voie d'abord le document
+    Et l'usager sur la page du portail de test
+    Quand l'usager demande le document depuis la carte
+    Alors la carte de demande affiche "Votre document attend votre accord"
+    Et la page du portail de test reçoit l'événement "oots:state" avec "awaitingUser"
+    Quand le fournisseur transmet le document
+    Alors la page du portail de test reçoit l'événement "oots:state" avec "delivered", sans "awaitingUser"

@@ -10,7 +10,7 @@ module Card
   # and the digest is checked only on a response the page may read —, and
   # nothing of a controller's request handling has anything to do with it.
   class LoaderEndpoint
-    VERSIONS = %w[v1.0.8].freeze
+    VERSIONS = %w[v1.1.0].freeze
 
     # The newest one: a new loader is served beside the old ones, and a portal
     # starting today takes it.

@@ -4,8 +4,8 @@ RSpec.describe 'The fake procedure portal' do
   it 'places the card from the loop address, pinned by its digest (OOTS-351 RG41)' do
     get fake_portal_path
 
-    expect(response.body).to include('<oots-request-card', Card::LoaderEndpoint.integrity('v1.0.8'),
-      Card::LoaderEndpoint.integrity('v1.0.8', 'css'), '<noscript>')
+    expect(response.body).to include('<oots-request-card', Card::LoaderEndpoint.integrity('v1.1.0'),
+      Card::LoaderEndpoint.integrity('v1.1.0', 'css'), '<noscript>')
   end
 
   it 'answers no token without its session cookie' do

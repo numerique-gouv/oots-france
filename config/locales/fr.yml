@@ -1241,13 +1241,67 @@ fr:
             d'OOTS-France dans <code>script-src</code>, <code>style-src</code> et
             <code>frame-src</code>. De son côté, la carte n'accepte d'être intégrée que par les
             origines déclarées dans votre inscription (<code>frame-ancestors</code>), et ne renvoie
-            l'usager, après la prévisualisation, que vers la page d'où il vient.
+            l'usager, après la prévisualisation, que vers la page d'où il vient. Une page d'une autre
+            origine n'affiche que « OOTS n'est pas disponible », et reçoit tout de suite
+            <code>origin_not_registered</code>.
           events:
             title: "Facultatif : écouter les événements"
             body: >-
               Rien de ce qui précède n'en dépend. La carte émet trois événements sur l'élément,
               utiles pour suivre l'avancement ou proposer autre chose que le champ de fichier.
             example: Votre script (facultatif)
+            awaiting_user_html: >-
+              Tant que la carte attend l'accord de l'usager sur l'espace de prévisualisation,
+              <code>oots:state</code> contient <code>awaitingUser: true</code>. Quand l'attente se
+              termine, la carte envoie un nouvel <code>oots:state</code> sans ce champ.
+            alternative_html: >-
+              La carte ne propose pas d'autre moyen de fournir le justificatif. Si vous voulez en
+              offrir un à l'usager, comme le demande le %{chapter}, placez-le dans votre page, en
+              dehors de la carte.
+            alternative_chapter: chapitre 1 des TDD, exigence 11
+            reasons:
+              intro_html: >-
+                Quand <code>status</code> vaut <code>unavailable</code>, <code>reason</code> donne la
+                cause, et le script de chargement l'écrit aussi dans la console du navigateur.
+              caption: Les causes d'une carte indisponible
+              headers:
+                reason_html: Valeur de <code>reason</code>
+                meaning: Cause et correction
+              no_procedure_html: L'élément n'a pas d'attribut <code>procedure</code>. Donnez-lui le code d'une démarche de votre inscription.
+              origin_not_registered_html: >-
+                Votre inscription ne déclare pas l'origine de la page pour cette démarche. Ajoutez
+                l'origine dans l'espace du fournisseur de service, ou vérifiez l'attribut
+                <code>procedure</code>.
+              page_outside_origin_html: >-
+                L'adresse de la page ne correspond pas à son origine, par exemple dans une iframe
+                <code>srcdoc</code>. Placez la carte dans une page servie par votre portail.
+              resolution_refused_html: >-
+                OOTS-France n'a pas pu résoudre la démarche ou l'exigence. Vérifiez les attributs
+                <code>procedure</code> et <code>requirement</code>.
+              nothing_to_ask_html: "Il n'y a rien à demander dans le pays affiché. Rien à corriger : le contenu que vous avez placé dans l'élément s'affiche à la place de la carte."
+              not_ready_html: >-
+                La carte ne s'est pas affichée en dix secondes. Vérifiez que la CSP de la page autorise
+                l'iframe d'OOTS-France (<code>frame-src</code>), et qu'OOTS-France répond.
+              token_route_failed_html: >-
+                Votre route de jeton n'a pas renvoyé de jeton. Vérifiez qu'elle répond
+                <code>200</code> et <code>{ "token": … }</code> quand la session de l'usager est ouverte.
+              request_refused_html: >-
+                Le contrat requêteur a refusé la demande, ou n'a pas pu être joint. S'il l'a refusée,
+                vérifiez le jeton du bénéficiaire que génère votre route : la clé de signature, les
+                claims, l'expiration.
+              exchange_unreadable_html: >-
+                L'état de l'échange n'a pas pu être lu. Vérifiez le jeton d'appel que génère votre route
+                pour cet échange.
+              gave_up_waiting_html: La carte a cessé d'attendre la réponse. L'échange continue, et votre serveur peut encore lire son état.
+              preview_unconfirmed_html: >-
+                La confirmation de la prévisualisation a échoué. Vérifiez le jeton du bénéficiaire que
+                génère votre route.
+              preview_unpresentable_html: L'espace de prévisualisation de l'administration étrangère ne peut pas être proposé à l'usager. Rien à corriger de votre côté.
+              exchange_failed_html: L'échange a échoué sans code d'erreur de l'administration étrangère. Rien à corriger de votre côté.
+              rate_limited_html: La carte a fait trop d'appels depuis ce navigateur. Attendez une minute avant de la recharger.
+              resume_failed_html: >-
+                La carte n'a pas pu reprendre les échanges de l'attribut <code>exchange</code>.
+                Vérifiez les jetons d'appel que génère votre route pour ces échanges.
           # Le chapitre 1 §2, exigence 25, veut l'explication sans en fixer le
           # texte : les deux versions sont rédigées ici, chacune dans sa langue,
           # et se lisent telles quelles sur la page anglaise comme sur la

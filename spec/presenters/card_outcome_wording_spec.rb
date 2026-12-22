@@ -312,4 +312,53 @@ RSpec.describe CardOutcomeWording do
       expect(wording).to be_unreadable
     end
   end
+
+  # OOTS-499 RG1, CA6: why an ending is `unavailable`, and nothing for another.
+  describe '#reason' do
+    it 'names an exchange that failed with no code' do
+      payload['status'] = 'failed'
+
+      expect(wording.reason).to eq('exchange_failed')
+    end
+
+    it 'names a wait the card gave up on' do
+      request.created_at = 1.hour.ago
+
+      expect(wording.reason).to eq('gave_up_waiting')
+    end
+
+    it 'names a confirmation that failed' do
+      payload['status'] = 'preview_required'
+      wording = described_class.new(answer:, request:, unconfirmed: { key: :demo_preview_unconfirmed, errors: [] })
+
+      expect(wording.reason).to eq('preview_unconfirmed')
+    end
+
+    it 'names a preview the card cannot present' do
+      request.preview_address = 'https://ap.example/preview'
+      request.preview_method = 'PUT'
+
+      expect(wording.reason).to eq('preview_unpresentable')
+    end
+
+    it 'names an exchange the contract would not read' do
+      allow(answer).to receive(:status).and_return(404)
+
+      expect(wording.reason).to eq('exchange_unreadable')
+    end
+
+    it 'names a reading made without a call token' do
+      refused = Demo::ContractAnswer.new(status: 401)
+
+      expect(described_class.new(answer: refused, request:, tokenless: true).reason).to eq('token_route_failed')
+    end
+
+    %w[declined failed unmatched deferred sent delivered].each do |status|
+      it "is nothing for a `#{status}` the correspondent or the user decided, or still under way" do
+        payload.merge!('status' => status, 'edmErrorCode' => 'EDM:ERR:0004')
+
+        expect(wording.reason).to be_nil
+      end
+    end
+  end
 end

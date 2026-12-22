@@ -55,7 +55,7 @@ RSpec.describe 'Developers::Integrations' do
 
     # CA11
     it 'names no attribute of the element but its five, and says the field and the policy' do
-      expect(section('page').css('table tbody th code').map(&:text)).to eq(%w[procedure token-route requirement lang exchange])
+      expect(section('page').css('table').first.css('tbody th code').map(&:text)).to eq(%w[procedure token-route requirement lang exchange])
       expect(main_text).not_to include('country=')
       expect(section('page').css('table code').map(&:text)).not_to include('country')
       expect(section('page').text.squish).to include(
@@ -67,6 +67,17 @@ RSpec.describe 'Developers::Integrations' do
     it 'gives the three events as optional' do
       expect(section('page').text.squish).to include('Facultatif : écouter les événements')
       expect(section('page').css('pre').last.text).to include('oots:state', 'oots:received', 'oots:no-document')
+    end
+
+    # OOTS-499 CA9.
+    it 'names each reason of an unavailable card and the wait for the user, and leaves any other way to the portal' do
+      reasons = section('page').css('table').last.css('tbody th code').map(&:text)
+
+      expect(reasons).to eq(DeveloperGuide::REASONS)
+      expect(reasons.size).to eq(15)
+      expect(section('page').css('pre').last.text).to include('reason', 'awaitingUser')
+      expect(section('page').text.squish).to include('awaitingUser: true', 'en dehors de la carte')
+      expect(section('page').css('a').pluck('href')).to include(DeveloperGuide::CHAPTERS[:general])
     end
 
     # CA4
@@ -144,6 +155,15 @@ RSpec.describe 'Developers::Integrations' do
       expect(page.at_css('html')['lang']).to eq('en')
       expect(main.text.squish).not_to include('démarche', 'justificatif', 'usager', 'Accueil', 'Dans ce guide')
       expect(section('deroule').text).to include('“Open the document” and “Download”')
+    end
+
+    # OOTS-499 CA9.
+    it 'names each reason of an unavailable card in English' do
+      table = section('page').css('table').last
+
+      expect(table.css('tbody th code').map(&:text)).to eq(DeveloperGuide::REASONS)
+      expect(table.text.squish).to include('Cause and fix', 'Your token route returned no token')
+      expect(section('page').text.squish).to include('awaitingUser: true', 'outside the card')
     end
   end
 end

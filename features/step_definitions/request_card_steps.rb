@@ -174,3 +174,34 @@ end
 Alors("la page du portail de test ne reçoit pas l'événement {string}") do |name|
   expect(page).to have_no_css('#evenements li', text: name)
 end
+
+Quand("l'usager ouvre la page du portail de test sous la démarche {string}") do |procedure_code|
+  visit fake_portal_path(procedure: procedure_code)
+end
+
+Alors("la carte de demande n'offre pas de demander le document") do
+  within_card do
+    expect(page).to have_text(I18n.t('components.card_request_zone.unavailable_title'))
+    expect(page).to have_no_button(I18n.t('components.card_request_zone.submit'))
+  end
+end
+
+Étantdonné("le fournisseur qui demande que l'usager voie d'abord le document") do
+  stub_exchange_state(status: 'preview_required', previewLocation: PREVIEW_SPACE)
+  stub_preview_confirmation(previewLocation: PREVIEW_SPACE)
+end
+
+Quand('le fournisseur transmet le document') do
+  stub_exchange_state(status: 'delivered', format: 'application/pdf')
+end
+
+Alors("la page du portail de test reçoit l'événement {string} avec {string} et la cause {string}") do |name, status, reason|
+  expect(page).to have_css('#evenements li',
+    text: /#{Regexp.escape(name)}.*"status":"#{Regexp.escape(status)}","reason":"#{Regexp.escape(reason)}"/)
+end
+
+Alors("la page du portail de test reçoit l'événement {string} avec {string}, sans {string}") do |name, status, field|
+  received = /#{Regexp.escape(name)}.*"#{Regexp.escape(status)}"/
+  expect(page).to have_css('#evenements li', text: received)
+  expect(all('#evenements li', text: received).map(&:text).grep(/#{Regexp.escape(field)}/)).to be_empty
+end

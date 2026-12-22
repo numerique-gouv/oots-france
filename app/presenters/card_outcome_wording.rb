@@ -43,6 +43,14 @@ class CardOutcomeWording
     'deferred' => :deferred,
   }.freeze
 
+  # Why an ending is `unavailable`, which `oots:no-document` carries beside it
+  # (OOTS-499 RG1), by outcome; an exchange the contract would not read is
+  # `exchange_unreadable`.
+  REASONS = {
+    expired: 'gave_up_waiting', unconfirmed: 'preview_unconfirmed', unpresentable: 'preview_unpresentable',
+    unavailable: 'exchange_failed',
+  }.freeze
+
   # The verbs a departure page can follow the link with: a link, or a form. A
   # `PUT`, which chapter 4.9 v1.2.3 §5 allows a correspondent, is one no HTML
   # form sends.
@@ -75,10 +83,13 @@ class CardOutcomeWording
 
   # `unconfirmed`: the failure of the confirmation this reading led to, if it
   # failed — `Card::PreviewConfirmationsController` says when one is made.
-  def initialize(answer:, request:, unconfirmed: nil, clock: Clock.new)
+  # `tokenless`: the exchange was read with no call token, the portal's token
+  # route having given none.
+  def initialize(answer:, request:, unconfirmed: nil, tokenless: false, clock: Clock.new)
     @answer = answer
     @request = request
     @unconfirmed = unconfirmed
+    @tokenless = tokenless
     @clock = clock
   end
 
@@ -151,6 +162,15 @@ class CardOutcomeWording
     end
   end
 
+  # Why the ending is `unavailable`, and nothing for any other.
+  def reason
+    return unless issue == UNAVAILABLE
+    return 'token_route_failed' if tokenless
+    return 'exchange_unreadable' if unreadable?
+
+    REASONS.fetch(outcome)
+  end
+
   # The departure page is gone once the user came back; a `preview_required`
   # with no link kept is one the card has still to confirm.
   def awaiting_confirmation? = !unreadable? && answer.preview_required? && !request.preview_link?
@@ -189,5 +209,5 @@ class CardOutcomeWording
     request.waiting_since + GIVE_UP_AFTER < clock.now
   end
 
-  attr_reader :answer, :request, :unconfirmed, :clock
+  attr_reader :answer, :request, :unconfirmed, :tokenless, :clock
 end

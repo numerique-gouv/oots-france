@@ -1123,13 +1123,64 @@ en:
             <code>script-src</code>, <code>style-src</code> and <code>frame-src</code>. For its part,
             the card only accepts being embedded by the origins declared in your registration
             (<code>frame-ancestors</code>), and after the preview only sends the user back to the page
-            they came from.
+            they came from. A page of another origin only shows “OOTS is not available”, and receives
+            <code>origin_not_registered</code> at once.
           events:
             title: "Optional: listening to events"
             body: >-
               Nothing above depends on them. The card fires three events on the element, useful to
               track progress or offer something other than the file field.
             example: Your script (optional)
+            awaiting_user_html: >-
+              While the card is waiting for the user's consent on the preview space,
+              <code>oots:state</code> contains <code>awaitingUser: true</code>. When the wait ends, the
+              card sends a new <code>oots:state</code> without this field.
+            alternative_html: >-
+              The card offers no other way to provide the evidence. If you want to offer one to the
+              user, as %{chapter} asks, place it in your page, outside the card.
+            alternative_chapter: chapter 1 of the TDD, requirement 11
+            reasons:
+              intro_html: >-
+                When <code>status</code> is <code>unavailable</code>, <code>reason</code> gives the
+                cause, and the loader also writes it to the browser console.
+              caption: Why the card is unavailable
+              headers:
+                reason_html: Value of <code>reason</code>
+                meaning: Cause and fix
+              no_procedure_html: The element has no <code>procedure</code> attribute. Give it the code of a procedure of your registration.
+              origin_not_registered_html: >-
+                Your registration does not declare the origin of the page for this procedure. Add the
+                origin in the service provider space, or check the <code>procedure</code> attribute.
+              page_outside_origin_html: >-
+                The address of the page does not match its origin, for instance in a
+                <code>srcdoc</code> iframe. Place the card in a page your portal serves.
+              resolution_refused_html: >-
+                OOTS-France could not resolve the procedure or the requirement. Check the
+                <code>procedure</code> and <code>requirement</code> attributes.
+              nothing_to_ask_html: "There is nothing to request in the country shown. Nothing to fix: the content you placed in the element shows in place of the card."
+              not_ready_html: >-
+                The card was not displayed within ten seconds. Check that the CSP of the page allows the
+                OOTS-France iframe (<code>frame-src</code>), and that OOTS-France responds.
+              token_route_failed_html: >-
+                Your token route returned no token. Check that it answers <code>200</code> and
+                <code>{ "token": … }</code> while the user's session is open.
+              request_refused_html: >-
+                The requester contract refused the request, or could not be reached. If it refused it,
+                check the beneficiary token your route generates: the signing key, the claims, the
+                expiry.
+              exchange_unreadable_html: >-
+                The state of the exchange could not be read. Check the call token your route generates
+                for this exchange.
+              gave_up_waiting_html: The card stopped waiting for the answer. The exchange goes on, and your server can still read its state.
+              preview_unconfirmed_html: >-
+                The confirmation of the preview failed. Check the beneficiary token your route
+                generates.
+              preview_unpresentable_html: The preview space of the foreign administration cannot be offered to the user. Nothing to fix on your side.
+              exchange_failed_html: The exchange failed with no error code from the foreign administration. Nothing to fix on your side.
+              rate_limited_html: The card made too many calls from this browser. Wait a minute before loading it again.
+              resume_failed_html: >-
+                The card could not resume the exchanges of the <code>exchange</code> attribute. Check
+                the call tokens your route generates for them.
           explanation:
             title: The text that explains OOTS to the user
             body_html: >-

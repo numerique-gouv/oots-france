@@ -59,7 +59,7 @@ RSpec.describe 'The click on the request card' do
 
     expect(contract_demands).to be_empty
     expect(response.parsed_body.text).to include("OOTS n'est pas disponible")
-    expect(response.body).to include('data-issue="unavailable"')
+    expect(response.body).to include('data-issue="unavailable"', 'data-reason="token_route_failed"')
   end
 
   it 'keeps nothing of a request the contract refused, and says OOTS unavailable (OOTS-351 RG23, RG44)' do
@@ -69,7 +69,7 @@ RSpec.describe 'The click on the request card' do
 
     expect(Card::Request.count).to eq(0)
     expect(response.parsed_body.text).to include("OOTS n'est pas disponible")
-    expect(response.body).to include('data-issue="unavailable"')
+    expect(response.body).to include('data-issue="unavailable"', 'data-reason="request_refused"')
   end
 
   [422, 501].each do |status|
