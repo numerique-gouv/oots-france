@@ -48,4 +48,11 @@ RSpec.describe SearchFieldComponent, type: :component do
     expect(page).to have_no_css('input[data-filter-tally-value]')
     expect(page).to have_no_css('input[data-filter-empty-value]')
   end
+
+  it 'spans its container when asked to, outside the grid of the listings' do
+    render_inline(described_class.new(label: 'Filtrer', id: 'filtre', entries: '#liste > *', wide: true))
+
+    expect(page).to have_no_css('.fr-grid-row')
+    expect(page).to have_css('.search-field input#filtre')
+  end
 end

@@ -4247,10 +4247,31 @@ fr:
         form:
           refused: Le formulaire n'est pas enregistré
           code_hint: Le code de la démarche européenne à laquelle elle correspond, ou 00 pour une démarche d'essai.
-          choose: Choisir un code
+          # Le champ du code : on y tape un code ou un mot de son intitulé.
+          code:
+            placeholder: "Code ou mot de l'intitulé : V5, naissance, permis…"
+            toggle: Afficher tous les codes
+            list: Codes de démarche
+            empty: Aucune démarche ne correspond à cette recherche.
           # `00` n'est pas dans la liste `Procedures` : R-EB-SUB-C023 le réserve aux essais.
-          test_code: 00 — Démarche d'essai
-          search: Rechercher une exigence
+          test_name: Démarche d'essai
+          # Sous un intitulé que le choix du code vient de remplir : la vue y met
+          # le mot CODE, que le navigateur remplace par le code choisi.
+          filled_hint: Repris de la liste des démarches pour %{code} ; vous pouvez le changer.
+          search: Filtrer les exigences
+          # Le cadre des exigences. `chosen` n'est annoncé qu'aux lecteurs d'écran.
+          requirements:
+            whole: "%{count} exigences"
+            filtered:
+              zero: Aucune exigence sur %{total}
+              one: 1 exigence sur %{total}
+              other: "%{count} exigences sur %{total}"
+            chosen:
+              zero: Aucune exigence choisie
+              one: 1 exigence choisie
+              other: "%{count} exigences choisies"
+            remove: Retirer %{name}
+            empty: Aucune exigence ne correspond. Les noms viennent de l'annuaire européen, en anglais.
           save: Enregistrer et publier
           cancel: Annuler
       # L'alerte au-dessus de la liste et du formulaire ; le lien n'est offert

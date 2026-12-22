@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { words, matches } from "controllers/words"
+import { say } from "controllers/tally"
 
 // A client-side filter: the page renders everything the directory answered,
 // and the field hides the entries that do not match what is typed.
@@ -24,8 +25,6 @@ const chosen = (element, value) =>
 // A box the reader ticked stays in sight whatever is typed: hidden, it would
 // still be sent, and nothing on screen would say so.
 const ticked = (element) => element.querySelector('input[type="checkbox"]:checked') !== null
-
-const say = (forms, count) => (forms[count] || forms.other).replace('COUNT', count)
 
 // An entry weighs what it holds — a providing country counts for its evidence
 // types — and one for itself failing that.
@@ -98,8 +97,10 @@ export default class extends Controller {
     })
 
     if (this.tally) {
+      // A tally may say the whole in words of its own while nothing is typed.
+      const whole = terms.length === 0 && this.tally.dataset.tallyWhole
       const tally = say(this.forms, counted)
-      this.tally.textContent = this.partForms ? tally.replace('PART', say(this.partForms, part)) : tally
+      this.tally.textContent = whole || (this.partForms ? tally.replace('PART', say(this.partForms, part)) : tally)
     }
     // The empty state answers « is anything left on screen », which is not what
     // the tally counts: an entry can be shown and weigh nothing, a country

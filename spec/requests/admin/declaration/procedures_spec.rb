@@ -39,6 +39,12 @@ RSpec.describe 'Admin::Declaration::Procedures' do
 
   def checked = form.css("input[name='procedure[requirements][]'][checked]").pluck('value')
 
+  def code_options = form.css('#procedure_procedure_code-list [role="option"]')
+
+  def code_option(code) = code_options.find { |option| option['data-value'] == code }
+
+  def titles = JSON.parse(form['data-procedure-titles-titles-value'])
+
   describe 'GET /admin/declaration/demarches' do
     # CA2 of OOTS-440.
     it 'shows one card per French procedure declaration, named by its code, with its titles and requirements' do
@@ -115,11 +121,52 @@ RSpec.describe 'Admin::Declaration::Procedures' do
       expect(response).to have_http_status(:ok)
       names = form.css('input, select, textarea').pluck('name').compact.uniq - %w[authenticity_token _method commit]
       expect(names).to contain_exactly('procedure[procedure_code]', 'procedure[title_en]', 'procedure[title_fr]', 'procedure[requirements][]')
-      expect(form.css('#procedure_procedure_code option').pluck('value').compact_blank).to eq(%w[00 T1])
-      expect(form.at_css('#procedure_procedure_code option[value="T1"]').text).to start_with('T1 — Demander')
-      expect(form.at_css('#procedure_procedure_code option[value="00"]').text).to eq("00 — Démarche d'essai")
+      expect(code_options.pluck('data-value')).to eq(%w[00 T1])
+      expect(form.at_css('select')).to be_nil
       expect(form.css("input[name='procedure[requirements][]']").size).to eq(53)
       expect(checked).to be_empty
+    end
+
+    # RG3 and RG8 of OOTS-489.
+    it 'offers each code in bold with its whole name, and says the text the field shows once it is chosen' do
+      get new_admin_declaration_procedure_path
+
+      expect(code_option('T1').at_css('.combobox__code').text).to eq('T1')
+      expect(code_option('T1').text).to include(CodeListStubs::STUDY_FINANCING_LABEL)
+      expect(code_option('T1')['data-label']).to eq("T1 — #{CodeListStubs::STUDY_FINANCING_LABEL}")
+      expect(code_option('00')['data-label']).to eq("00 — Démarche d'essai")
+    end
+
+    # RG18, RG21, RG24 and RG25 of OOTS-489.
+    it 'frames the requirements with the field that filters them, a tally of the catalogue, and the count of those ticked for screen readers' do
+      get new_admin_declaration_procedure_path
+
+      frame = form.at_css('fieldset.requirements-frame')
+      expect(frame.at_css('legend').text).to eq('Exigences de la démarche *')
+      expect(frame.at_css('input[type="search"]')['placeholder']).to eq('Filtrer les exigences')
+      expect(frame.at_css('#decompte-exigences-demarche').text).to eq('53 exigences')
+      expect(frame.at_css('#decompte-exigences-demarche')['aria-live']).to eq('polite')
+      expect(JSON.parse(frame.at_css('#decompte-exigences-demarche')['data-tally'])['other']).to eq('COUNT exigences sur 53')
+      expect(frame.at_css('.fr-sr-only[aria-live]').text).to eq('Aucune exigence choisie')
+      expect(frame.at_css('#aucune-exigence-de-la-demarche').text).to include("Les noms viennent de l'annuaire européen")
+    end
+
+    # CA32 of OOTS-489.
+    it 'says what the code is under its label' do
+      get new_admin_declaration_procedure_path
+
+      expect(form.at_css('label[for="procedure_procedure_code"]').text.squish).to eq(
+        "Code de démarche * Le code de la démarche européenne à laquelle elle correspond, ou 00 pour une démarche d'essai.",
+      )
+    end
+
+    # RG14 of OOTS-489: both languages, whichever the reader chose.
+    it 'hands the browser the two titles the list gives each code, and none for 00' do
+      cookies[:locale] = 'en'
+      get new_admin_declaration_procedure_path
+
+      expect(titles).to eq('T1' => { 'en' => CodeListStubs::STUDY_FINANCING_NAME, 'fr' => CodeListStubs::STUDY_FINANCING_LABEL })
+      expect(code_option('T1').text).to include(CodeListStubs::STUDY_FINANCING_NAME)
     end
   end
 
@@ -128,16 +175,18 @@ RSpec.describe 'Admin::Declaration::Procedures' do
     it 'fills the form with what the Evidence Broker publishes of the declaration' do
       get edit_admin_declaration_procedure_path(t1)
 
-      expect(form.at_css('#procedure_procedure_code option[selected]')['value']).to eq('T1')
+      expect(form.at_css('input[name="procedure[procedure_code]"]')['value']).to eq('T1')
+      expect(form.at_css('#procedure_procedure_code')['value']).to eq("T1 — #{CodeListStubs::STUDY_FINANCING_LABEL}")
       expect(form.at_css('#procedure_title_en')['value']).to start_with('Applying for a tertiary education')
       expect(form.at_css('#procedure_title_fr')['value']).to be_nil
       expect(checked).to eq([enrolment])
     end
 
-    it 'ticks every requirement a declaration rests on' do
+    it 'ticks every requirement a declaration rests on, and says how many to screen readers' do
       get edit_admin_declaration_procedure_path('dcdb1f4a-79b1-4478-85ca-4f4a691a3755')
 
       expect(checked.size).to eq(5)
+      expect(form.at_css('.requirements-frame .fr-sr-only[aria-live]').text).to eq('5 exigences choisies')
     end
 
     it 'offers the published code alone beside 00 when the list of procedures cannot be read' do
@@ -145,7 +194,10 @@ RSpec.describe 'Admin::Declaration::Procedures' do
 
       get edit_admin_declaration_procedure_path('dcdb1f4a-79b1-4478-85ca-4f4a691a3755')
 
-      expect(form.css('#procedure_procedure_code option').pluck('value').compact_blank).to eq(%w[00 V2])
+      expect(code_options.pluck('data-value')).to eq(%w[00 V2])
+      expect(code_option('V2').text).to eq('V2')
+      expect(form.at_css('#procedure_procedure_code')['value']).to eq('V2')
+      expect(titles).to be_empty
     end
 
     it 'answers 404 for a declaration France does not publish' do
@@ -182,6 +234,8 @@ RSpec.describe 'Admin::Declaration::Procedures' do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page.css('.fr-error-text').text).to include('Code de démarche', 'Intitulé en anglais', 'Exigences de la démarche')
+      expect(page.at_css('.combobox.fr-select-group--error .fr-error-text').text).to include('Code de démarche')
+      expect(form.at_css('fieldset.requirements-frame.fr-fieldset--error > *:last-child').text).to include('Exigences de la démarche')
       expect(form.at_css('#procedure_title_fr')['value']).to eq('Essai')
       expect(LcmSubmission.count).to eq(0)
       expect(PublishRevisionJob).not_to have_been_enqueued

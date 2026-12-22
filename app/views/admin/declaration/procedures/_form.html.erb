@@ -5,46 +5,62 @@
 <% end %>
 <%= render 'admin/errors', errors: @form.errors, title: t('admin.declaration.procedures.form.refused') %>
 
-<%= form_with model: @form, scope: :procedure, url:, method:, class: 'fr-col-12 fr-col-md-8' do |form| %>
-  <% code_errors = @form.errors.full_messages_for(:procedure_code) %>
-  <div class="fr-select-group <%= 'fr-select-group--error' if code_errors.any? %>">
-    <%= form.label :procedure_code, class: 'fr-label' do %>
-      <%= ProcedureForm.human_attribute_name(:procedure_code) %> *
-      <span class="fr-hint-text"><%= t('admin.declaration.procedures.form.code_hint') %></span>
-    <% end %>
-    <%= form.select :procedure_code, code_options, { include_blank: t('admin.declaration.procedures.form.choose') },
-          class: 'fr-select', required: true %>
-    <% code_errors.each do |message| %>
-      <p class="fr-error-text"><%= message %></p>
-    <% end %>
-  </div>
+<%= form_with model: @form, scope: :procedure, url:, method:, class: 'fr-col-12 fr-col-md-8',
+      data: { controller: 'procedure-titles', procedure_titles_titles_value: code_titles.to_json, procedure_titles_code_value: @form.procedure_code,
+              action: 'combobox:change->procedure-titles#choose input->procedure-titles#typed' } do |form| %>
+  <%= render ComboboxComponent.new(id: 'procedure_procedure_code', name: 'procedure[procedure_code]',
+        label: "#{ProcedureForm.human_attribute_name(:procedure_code)} *", hint: t('admin.declaration.procedures.form.code_hint'),
+        options: code_options, selected: @form.procedure_code, errors: @form.errors.full_messages_for(:procedure_code),
+        placeholder: t('admin.declaration.procedures.form.code.placeholder'),
+        toggle: t('admin.declaration.procedures.form.code.toggle'),
+        list: t('admin.declaration.procedures.form.code.list'),
+        empty: t('admin.declaration.procedures.form.code.empty')) %>
 
-  <%= render 'admin/declaration/field', form:, attribute: :title_en, required: true %>
-  <%= render 'admin/declaration/field', form:, attribute: :title_fr %>
+  <% filled_hint = t('admin.declaration.procedures.form.filled_hint', code: 'CODE') %>
+  <%= render 'admin/declaration/field', form:, attribute: :title_en, required: true, filled_hint:,
+        data: { procedure_titles_target: 'title', lang: 'en' } %>
+  <%= render 'admin/declaration/field', form:, attribute: :title_fr, filled_hint:,
+        data: { procedure_titles_target: 'title', lang: 'fr' } %>
 
+  <%# The requirements in a frame with the field that filters them, the tags
+      of those ticked under that field, and a list that scrolls beneath. %>
   <% requirement_errors = @form.errors.full_messages_for(:requirements) %>
-  <fieldset class="fr-fieldset <%= 'fr-fieldset--error' if requirement_errors.any? %>">
+  <% total = offered_requirements.size %>
+  <fieldset class="fr-fieldset requirements-frame <%= 'fr-fieldset--error' if requirement_errors.any? %>"
+            data-controller="chosen" data-action="change->chosen#render"
+            data-chosen-forms-value="<%= tally_forms('admin.declaration.procedures.form.requirements.chosen') %>"
+            data-chosen-remove-value="<%= t('admin.declaration.procedures.form.requirements.remove', name: 'NAME') %>">
     <legend class="fr-fieldset__legend"><%= ProcedureForm.human_attribute_name(:requirements) %> *</legend>
-    <div class="fr-fieldset__element">
-      <%= render SearchFieldComponent.new(
-            label: t('admin.declaration.procedures.form.search'),
-            id: 'recherche-exigence-demarche',
-            entries: '#exigences-de-la-demarche > *',
-            empty: '#aucune-exigence-de-la-demarche',
-          ) %>
+    <%= render SearchFieldComponent.new(
+          label: t('admin.declaration.procedures.form.search'),
+          id: 'recherche-exigence-demarche',
+          entries: '#exigences-de-la-demarche > *',
+          tally: '#decompte-exigences-demarche',
+          empty: '#aucune-exigence-de-la-demarche',
+          wide: true,
+        ) %>
+    <div class="requirements-frame__chosen" hidden data-chosen-target="chosen">
+      <ul class="fr-tags-group" data-chosen-target="tags" data-action="click->chosen#remove:capture"></ul>
     </div>
-    <div id="exigences-de-la-demarche" class="fr-fieldset__element">
+    <p class="fr-sr-only" aria-live="polite" data-chosen-target="count"><%= t('admin.declaration.procedures.form.requirements.chosen', count: @form.requirements.size) %></p>
+    <template data-chosen-target="template">
+      <li><button type="button" class="fr-tag fr-tag--sm fr-tag--dismiss"></button></li>
+    </template>
+    <% whole = t('admin.declaration.procedures.form.requirements.whole', count: total) %>
+    <%= tag.p(whole, id: 'decompte-exigences-demarche', class: 'requirements-frame__tally', aria: { live: 'polite' },
+          data: { tally: tally_forms('admin.declaration.procedures.form.requirements.filtered', total:), tally_whole: whole }) %>
+    <div id="exigences-de-la-demarche" class="requirements-frame__list">
       <% offered_requirements.each do |requirement| %>
-        <div class="fr-checkbox-group fr-mt-1w">
+        <div class="fr-checkbox-group">
           <% id = "procedure-requirement-#{requirement.uuid}" %>
           <%= check_box_tag 'procedure[requirements][]', requirement.id, @form.requirements.include?(requirement.id), id: %>
           <label class="fr-label" for="<%= id %>"><%= requirement.display_name %></label>
         </div>
       <% end %>
     </div>
-    <p id="aucune-exigence-de-la-demarche" class="fr-fieldset__element" hidden><%= t('admin.common_services.requirements.empty') %></p>
+    <p id="aucune-exigence-de-la-demarche" class="requirements-frame__empty" hidden><%= t('admin.declaration.procedures.form.requirements.empty') %></p>
     <% requirement_errors.each do |message| %>
-      <p class="fr-error-text fr-fieldset__element"><%= message %></p>
+      <p class="fr-error-text requirements-frame__error"><%= message %></p>
     <% end %>
   </fieldset>
 

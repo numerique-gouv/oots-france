@@ -3188,9 +3188,26 @@ en:
         form:
           refused: The form was not saved
           code_hint: The code of the European procedure it matches, or 00 for a test procedure.
-          choose: Choose a code
-          test_code: 00 — Test procedure
-          search: Search for a requirement
+          code:
+            placeholder: "Code or word of the title: V5, birth, licence…"
+            toggle: Show every code
+            list: Procedure codes
+            empty: No procedure matches this search.
+          test_name: Test procedure
+          filled_hint: Taken from the list of procedures for %{code}; you can change it.
+          search: Filter the requirements
+          requirements:
+            whole: "%{count} requirements"
+            filtered:
+              zero: No requirement out of %{total}
+              one: 1 requirement out of %{total}
+              other: "%{count} requirements out of %{total}"
+            chosen:
+              zero: No requirement chosen
+              one: 1 requirement chosen
+              other: "%{count} requirements chosen"
+            remove: Remove %{name}
+            empty: No requirement matches. The names come from the European directory, in English.
           save: Save and publish
           cancel: Cancel
       submission_status:

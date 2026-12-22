@@ -148,6 +148,10 @@ ignore_unused:
   # sentence per way round, and the scanner sees only the interpolation.
   - models.exchange.expired.{incoming,outgoing}
   - models.strict_validation.subjects.*
+  # The tally of the requirements while a filter narrows them: `tally_forms`
+  # renders its plural forms for the browser to choose from, and no `t()`
+  # names the key.
+  - admin.declaration.procedures.form.requirements.filtered.{zero,one,other}
   # The refusals `translating` receives as a key, and composes only once a
   # directory has refused.
   - gateways.directories.common_services.{no_evidence_type,no_provider,unknown_requirement,no_evidence_for_requirement}
