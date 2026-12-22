@@ -270,3 +270,39 @@
   .public-site-diagram__party--abroad-top { grid-area: 2 / 7; }
   .public-site-diagram__party--abroad-bottom { grid-area: 3 / 7; }
 }
+
+/* The example procedures of /demonstration: a thin line in the colours of the
+   country each portal stands for, along the top of its card, and a rule of the
+   DSFR's grey under it, which keeps the white of the French flag apart from
+   the card's. Drawn above the card's content, which the DSFR greys on hover,
+   and by an empty pseudo-element, which no screen reader reads. */
+.example-procedure-card--fr {
+  --example-procedure-flag: linear-gradient(90deg, #000091 33.33%, #fff 33.33% 66.66%, #e1000f 66.66%);
+}
+
+.example-procedure-card--be {
+  --example-procedure-flag: linear-gradient(90deg, #000 33.33%, #fdda24 33.33% 66.66%, #ef3340 66.66%);
+}
+
+.example-procedure-card .fr-card {
+  position: relative;
+}
+
+.example-procedure-card .fr-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  box-sizing: content-box;
+  height: 0.25rem;
+  border-bottom: 1px solid var(--border-default-grey);
+  background: var(--example-procedure-flag);
+  pointer-events: none;
+}
+
+/* The DSFR tints a link's background while it is pressed — `a[href]:active` —,
+   which on these cards flashes behind the title at each click. The keyboard's
+   focus ring is the outline, and stays. */
+.example-procedure-card .fr-card__title a:active {
+  background-color: transparent;
+}
