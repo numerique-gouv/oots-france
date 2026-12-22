@@ -184,11 +184,12 @@ jobs:
           timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:'"$PORT_OOTS_FRANCE"'/up; do sleep 2; done'
           timeout 60 sh -c 'until curl -sf -o /dev/null http://localhost:3100/api/v2/.well-known/openid-configuration; do sleep 2; done'
 
-      - name: Démarre les deux serveurs d'exemple du kit serveur Node
-        # In `web`'s network namespace, so started after it; each draws its key
-        # at its first start. `features/kit_node.feature` waits for them to
-        # answer before registering them.
-        run: docker compose up --detach kit-node-with-the-kit kit-node-without-the-kit
+      - name: Démarre les serveurs d'exemple du kit serveur Node
+        # In `web`'s network namespace, so started after it; the two the
+        # scenarios register draw their key at their first start, the third
+        # takes the test service provider's. `features/kit_node.feature` waits
+        # for them to answer, and registers the first two.
+        run: docker compose up --detach kit-node-with-the-kit kit-node-without-the-kit kit-node-test-requester
 
       - name: Joue le test e2e
         run: make e2e
@@ -243,7 +244,7 @@ jobs:
 
       - name: Logs de l'application en cas d'échec
         if: failure()
-        run: docker compose logs web fake-france-connect kit-node-with-the-kit kit-node-without-the-kit || true
+        run: docker compose logs web fake-france-connect kit-node-with-the-kit kit-node-without-the-kit kit-node-test-requester || true
 
       - name: Arrête la pile
         if: always()

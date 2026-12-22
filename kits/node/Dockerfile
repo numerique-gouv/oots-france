@@ -1,4 +1,4 @@
-# The image the end-to-end suite runs the kit's two example servers in — a
+# The image the end-to-end suite runs the kit's example servers in — a
 # Node image of its own: neither Node nor npm enters the application's image.
 FROM node:24-slim
 

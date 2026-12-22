@@ -7,8 +7,8 @@ x-domibus-database: &domibus-database
   MYSQL_USER: domibus
   DB_USER: domibus
 
-# The part the two example servers of the Node kit share, described where
-# they are declared.
+# The part the example servers of the Node kit share, described where they
+# are declared.
 x-kit-node: &kit-node
   build: ./kits/node
   image: oots-france-kit-node-${COMPOSE_PROJECT_NAME}
@@ -163,7 +163,8 @@ services:
       - web
 
   # The two example servers of the Node kit, `kits/node/examples/`, which the
-  # end-to-end suite registers as French service providers. Under a profile of
+  # end-to-end suite registers as French service providers, and a third
+  # playing the test service provider. Under a profile of
   # their own: `make up` does not start them, `e2e.yml` names them.
   #
   # They share `web`'s network namespace, as the fake FranceConnect+ does, and
@@ -171,8 +172,9 @@ services:
   # they reach OOTS-France at and the `aud` it expects — and `web:4100` and
   # `web:4200` the addresses the worker delivers to.
   #
-  # Each draws its key with `oots-france key` at its first start, into a `.env`
-  # inside the container: stable for the container's life, gone with it.
+  # Each of the first two draws its key with `oots-france key` at its first
+  # start, into a `.env` inside the container: stable for the container's life,
+  # gone with it.
   kit-node-with-the-kit:
     <<: *kit-node
     working_dir: /kit/examples/with-the-kit
@@ -188,6 +190,17 @@ services:
       OOTS_FRANCE_URL: http://localhost:${PORT_OOTS_FRANCE}
       OOTS_SIRET: "00000000000006"
       PORT: "4200"
+
+  # The example with the kit again, under the identifier and the key of the
+  # test service provider, which no registration holds: it draws no key.
+  kit-node-test-requester:
+    <<: *kit-node
+    working_dir: /kit/examples/with-the-kit
+    env_file: ./kits/node/examples/test-requester.env
+    environment:
+      OOTS_FRANCE_URL: http://localhost:${PORT_OOTS_FRANCE}
+      PORT: "4300"
+    command: "node server.js"
 
   # The worker runs in a process of its own: that is what makes the state of the
   # conversations have to be shared and persistent.

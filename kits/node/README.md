@@ -72,3 +72,12 @@ Protégez la route de jeton par la session de votre portail : c'est ce qui empê
 ```sh
 npm ci && npm test   # contre un faux OOTS-France en node:http, exemples compris
 ```
+
+Pour essayer l'un ou l'autre contre l'acceptation sans inscription, lancez-le avec l'identifiant et la clé du fournisseur de service de test, que [`examples/test-requester.env`](examples/test-requester.env) contient et que `/developpeurs` publie. OOTS-France les connaît hors production, sous la démarche de test `00` seulement, et affiche alors la carte dans une page servie par `http://localhost` ou `http://127.0.0.1`, quel que soit le port :
+
+```sh
+cd examples/with-the-kit
+OOTS_FRANCE_URL=<adresse de l'acceptation> node --env-file=../test-requester.env server.js
+```
+
+Une variable déjà dans l'environnement l'emporte sur le fichier.

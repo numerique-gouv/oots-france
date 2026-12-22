@@ -25,6 +25,15 @@ RSpec.describe TestRequester do
     expect(described_class.key_set[:keys].sole.keys).not_to include(*PublicKeySet::SECRET_MEMBERS)
   end
 
+  # RG7: the image leaves `kits/` out, so the kit's examples read a copy.
+  it 'publishes the same identifier and key to the examples of the kit' do
+    file = Rails.root.join('kits/node/examples/test-requester.env').read
+    variables = file.scan(/^(\w+)=(.*)$/).to_h.transform_values { |value| value.delete_prefix("'").delete_suffix("'") }
+
+    expect(variables.fetch('OOTS_SIRET')).to eq(described_class::ID)
+    expect(JSON.parse(variables.fetch('OOTS_SIGNING_KEY'))).to eq(described_class::SIGNING_KEY)
+  end
+
   describe 'the pages that may frame the card' do
     # RG3.
     it 'admits a page of the workstation under 00, whatever its port' do

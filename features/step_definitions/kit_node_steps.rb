@@ -7,10 +7,21 @@ KIT_NODE_SERVERS = {
   'sans le kit' => { url: 'http://web:4200', siret: '00000000000006' },
 }.freeze
 
+# The example with the kit, started under the test service provider's
+# identifier and key, which nobody registers.
+KIT_NODE_TEST_REQUESTER = { url: 'http://web:4300' }.freeze
+
 # What FranceConnect+ returns in its ID Token and UserInfo, which the portal
 # hands the kit as it received it.
 KIT_NODE_IDENTITY = { 'family_name' => 'Dupont', 'given_name' => 'Sophie', 'birthdate' => '1965-11-25',
                       'gender' => 'female', 'birthplace' => 'Nantes' }.freeze
+
+# The test identities of the fake FranceConnect+ the preview space confirms,
+# as FranceConnect+ would return them to the portal.
+KIT_NODE_TEST_IDENTITIES = {
+  'dk-substantial' => { 'family_name' => 'Sørensen', 'given_name' => 'Freja Marie', 'birthdate' => '2001-04-17',
+                        'gender' => 'female', 'birthplace' => 'Aarhus' },
+}.freeze
 
 KIT_NODE_DELIVERIES = {
   'sans adresse de réception' => :withdrawn,
@@ -32,6 +43,41 @@ end
   'un usager connecté sur ce portail sous une identité FranceConnect+ de niveau {string}, pour le dossier {string}',
 ) do |acr, reference|
   @kit_session = kit_sign_in(acr, reference)
+end
+
+Étantdonné(
+  'un portail de démarche français bâti avec le kit, lancé avec l\'identifiant et la clé du fournisseur de service de test',
+) do
+  @kit_server = KIT_NODE_TEST_REQUESTER
+  poll_until('le serveur lancé avec la clé de test réponde') { kit_server_answers? }
+end
+
+Étantdonné(
+  'un usager connecté sur ce portail sous l\'identité de test {string} du faux FranceConnect+, pour le dossier {string}',
+) do |key, reference|
+  @kit_session = kit_sign_in('eidas2', reference, identity: KIT_NODE_TEST_IDENTITIES.fetch(key))
+end
+
+Quand(
+  'le portail demande pour l\'usager un justificatif pour la démarche {string}, en acceptant que l\'usager le voie d\'abord',
+) do |procedure|
+  @response = kit_present(kit_seal({}, @kit_session), procedure, preview: true)
+  expect(@response.status).to eq(202)
+  @exchange_id = JSON.parse(@response.body)['exchange']
+end
+
+# What the request card does in the user's browser, under a fresh beneficiary
+# token the portal generates.
+Quand('le portail confirme la prévisualisation avec un nouveau jeton de l\'usager') do
+  poll_until('l\'échange attende la prévisualisation') do
+    JSON.parse(kit_get("/exchanges/#{@exchange_id}", @kit_session).body)['status'] == 'preview_required'
+  end
+
+  answer = Faraday.post("#{oots_france_url}/api/v1/evidence_requests/#{@exchange_id}/preview",
+    { returnUrl: "#{@kit_server[:url]}/" }.to_json,
+    'Content-Type' => 'application/json', 'Authorization' => "Bearer #{kit_seal({}, @kit_session)}")
+  expect(answer.status).to eq(202)
+  @confirmation = JSON.parse(answer.body)
 end
 
 Quand('le portail génère le jeton de l\'usager') do
@@ -162,9 +208,9 @@ rescue Faraday::ConnectionFailed
 end
 
 # Stands for the return from FranceConnect+, which stays the portal's own.
-def kit_sign_in(acr, reference)
+def kit_sign_in(acr, reference, identity: KIT_NODE_IDENTITY)
   answer = Faraday.post("#{@kit_server[:url]}/login",
-    { identity: KIT_NODE_IDENTITY.merge('acr' => acr), reference: }.to_json, 'Content-Type' => 'application/json')
+    { identity: identity.merge('acr' => acr), reference: }.to_json, 'Content-Type' => 'application/json')
   expect(answer.status).to eq(204)
 
   answer.headers['set-cookie'].split(';').first
@@ -184,9 +230,9 @@ end
 
 def kit_get(path, cookie) = Faraday.get("#{@kit_server[:url]}#{path}", nil, 'Cookie' => cookie)
 
-def kit_present(token, procedure)
+def kit_present(token, procedure, preview: false)
   Faraday.post("#{oots_france_url}/api/v1/evidence_requests", {
-    procedureCode: procedure, countryCode: 'FR', preview: false,
+    procedureCode: procedure, countryCode: 'FR', preview:,
     requirementId: (REQUESTED_REQUIREMENT if procedure == ProcedureCode::SYSTEM_CHECK),
   }.compact.to_json, 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{token}")
 end
