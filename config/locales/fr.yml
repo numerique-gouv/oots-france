@@ -1336,7 +1336,6 @@ fr:
             received_html: "<code>received</code> : dit si le dossier d'une référence a déjà reçu le justificatif d'un échange."
             digest_of_html: "<code>digestOf</code> : calcule l'empreinte SHA-256 d'un contenu, en hexadécimal."
         kit:
-          badge: Option
           names:
             intro: "Les autres noms des extraits sont ceux de la section précédente, à une exception près :"
             sessions_html: "<code>sessions</code> : les sessions ouvertes, rangées par cookie, gardées en mémoire dans l'exemple."

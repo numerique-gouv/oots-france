@@ -29,7 +29,6 @@ RSpec.describe 'Developers::Integrations' do
         %w[#erreurs Erreurs], ['#detention', 'Qui détient quoi'],
       ])
       expect(entries.reject { |href, _| section(href.delete_prefix('#')) }).to be_empty
-      expect(section('kit').at_css('.fr-badge').text).to eq('Option')
     end
 
     # CA7 of OOTS-496

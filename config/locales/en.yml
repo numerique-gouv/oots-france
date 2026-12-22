@@ -1213,7 +1213,6 @@ en:
             received_html: "<code>received</code>: says whether the case of a reference already received the evidence of an exchange."
             digest_of_html: "<code>digestOf</code>: computes the SHA-256 digest of a content, in hexadecimal."
         kit:
-          badge: Option
           names:
             intro: "The other names of the excerpts are those of the previous section, with one exception:"
             sessions_html: "<code>sessions</code>: the open sessions, by cookie, kept in memory in the example."
