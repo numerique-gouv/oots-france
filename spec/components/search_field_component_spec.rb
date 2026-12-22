@@ -49,6 +49,12 @@ RSpec.describe SearchFieldComponent, type: :component do
     expect(page).to have_no_css('input[data-filter-empty-value]')
   end
 
+  it 'takes half the page by default' do
+    render_inline(field)
+
+    expect(page).to have_css('.fr-col-12.fr-col-md-6 #recherche-pays')
+  end
+
   it 'spans its container when asked to, outside the grid of the listings' do
     render_inline(described_class.new(label: 'Filtrer', id: 'filtre', entries: '#liste > *', wide: true))
 

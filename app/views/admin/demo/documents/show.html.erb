@@ -71,6 +71,7 @@
               entries: '#exigences-a-ajouter > li:not([data-carried])',
               tally: '#decompte-exigences',
               empty: '#aucune-exigence',
+              wide: true,
             ) %>
 
         <%= render 'admin/common_services/results_count', id: 'decompte-exigences', count: @addable.count { |requirement| !requirement.carried } %>
