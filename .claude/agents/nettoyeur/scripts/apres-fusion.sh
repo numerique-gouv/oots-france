@@ -2,7 +2,8 @@
 # Range un ticket après la fusion de sa PR : les gestes d'après-merge de
 # CLAUDE.md § Git conventions, chacun vérifié, dans cet ordre :
 #
-#   1. la PR est MERGED, sa branche est celle du ticket, sa tête est dans origin/main ;
+#   1. la PR est MERGED, chaque check de sa tête est vert, sa branche est
+#      celle du ticket, sa tête est dans origin/main ;
 #   2. le worktree de la branche, s'il est sous .worktrees/ : rien de non
 #      commité, rien qui ne soit fusionné, config/master.key et les clés de
 #      config/credentials recopiées au checkout principal, la pile arrêtée avec
@@ -60,6 +61,17 @@ RESTE=${INFO#*"$TAB"}
 BRANCHE=${RESTE%%"$TAB"*}
 TETE=${RESTE#*"$TAB"}
 [ "$ETAT" = MERGED ] || ecart "la PR #$PR est $ETAT, pas MERGED : rien n'est rangé"
+# Toute PR attend sa CI verte (CLAUDE.md § Git conventions) : une CI rouge,
+# absente ou encore en cours au moment où le script tourne se voit ici au lieu
+# de se ranger.
+ROUGES=$(gh pr view "$PR" --json statusCheckRollup --jq '
+  if (.statusCheckRollup | length) == 0 then "aucun check"
+  else [.statusCheckRollup[]
+        | ((.conclusion // "") as $c | if $c == "" then (.state // .status // "?") else $c end) as $e
+        | select(["SUCCESS", "NEUTRAL", "SKIPPED"] | index($e) | not)
+        | "\(.name // .context) : \($e)"] | join(", ")
+  end') || ecart "gh pr view $PR a échoué"
+[ -z "$ROUGES" ] || ecart "la PR #$PR a été fusionnée sans CI verte ($ROUGES) : rien n'est rangé. Une CI encore en cours se rattend, puis relancer ; un check rouge est entré dans main et revient à l'utilisateur"
 case $BRANCHE in
   oots-"$N"-*) ;;
   *) ecart "la branche de la PR #$PR, $BRANCHE, n'est pas une branche de $TICKET (oots-$N-…)" ;;

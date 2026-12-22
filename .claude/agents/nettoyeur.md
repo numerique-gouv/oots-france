@@ -17,7 +17,7 @@ Ton prompt est `OOTS-<n> #<PR>`. Depuis le checkout principal, d'où tu démarre
 .claude/agents/nettoyeur/scripts/apres-fusion.sh OOTS-<n> <PR>
 ```
 
-Il vérifie d'abord que la PR est `MERGED` et que sa branche est celle du ticket, puis fait les gestes de `CLAUDE.md` § Git conventions dans l'ordre que son en-tête donne, en écrivant une ligne `✓` par geste. Il rend **0** quand tout est fait, et `merged` est alors écrit dans `.claude/etapes/OOTS-<n>`. Il rend **1** au premier écart, avec une ligne `ÉCART : …` qui dit lequel, et ne fait rien après.
+Il vérifie d'abord que la PR est `MERGED`, que chaque check de son dernier commit a réussi — une CI rouge, absente ou encore en cours est un écart — et que sa branche est celle du ticket, puis fait les gestes de `CLAUDE.md` § Git conventions dans l'ordre que son en-tête donne, en écrivant une ligne `✓` par geste. Il rend **0** quand tout est fait, et `merged` est alors écrit dans `.claude/etapes/OOTS-<n>`. Il rend **1** au premier écart, avec une ligne `ÉCART : …` qui dit lequel, et ne fait rien après.
 
 ## 2. Sur 0 : passer le ticket en `Done`
 
