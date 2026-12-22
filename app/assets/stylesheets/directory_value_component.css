@@ -17,3 +17,13 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+
+/*
+ * A browser paints a wrapped value line by line, background then text, so the
+ * padded background of the second line would cover the foot of the letters
+ * above it (CSS 2.1, appendix E). A positioned text is painted after every
+ * background of the line boxes, whatever the line height around it.
+ */
+.directory-value__text {
+  position: relative;
+}
