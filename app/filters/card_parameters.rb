@@ -78,16 +78,16 @@ class CardParameters
   def position = named_types.index(evidence_type).to_i + 1
 
   def framing_origins
-    @framing_origins ||= RequesterRegistration.framing_origins(procedure_code)
+    @framing_origins ||= registered_origins + TestRequester.framing_sources(procedure_code)
   end
 
-  # The page must be one of the origin, and the origin one the procedure's registrations declare:
+  # The page must be one of the origin, and the origin one the card may be framed by:
   # the card posts to that origin alone, and brings the user back to that page alone.
   def framed? = unframed_reason.nil?
 
   def unframed_reason
     if procedure_code.blank? then :no_procedure
-    elsif framing_origins.exclude?(origin) then :origin_not_registered
+    elsif !admitted_origin? then :origin_not_registered
     elsif !same_origin?(page, origin) then :page_outside_origin
     end
   end
@@ -95,6 +95,10 @@ class CardParameters
   private
 
   attr_reader :params
+
+  def registered_origins = @registered_origins ||= RequesterRegistration.framing_origins(procedure_code)
+
+  def admitted_origin? = registered_origins.include?(origin) || TestRequester.frames?(procedure_code, origin)
 
   def default_country
     code = text(:defaultCountry).upcase

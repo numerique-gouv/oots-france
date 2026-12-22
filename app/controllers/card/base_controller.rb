@@ -3,7 +3,8 @@ module Card
   # third-party cookie, and nothing here acts on an authority the browser carries — a request
   # leaves only under the beneficiary token the portal seals for it.
   #
-  # Framed only by the origins the registrations carrying the procedure declare (OOTS-351 RG2):
+  # Framed only by the origins the registrations carrying the procedure declare (OOTS-351 RG2),
+  # and outside production under `00` by the pages of the workstation (`TestRequester`):
   # `frame-ancestors`, and no `X-Frame-Options`, which would forbid any framing whatever the
   # policy says. A page the loader did not place from such an origin may be framed by any origin
   # (OOTS-499 RG2): it says only that OOTS is unavailable and why, and the fragments answer it

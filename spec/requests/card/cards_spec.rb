@@ -32,6 +32,39 @@ RSpec.describe 'The page of the request card' do
       expect(response.body).not_to include(%(action="#{card_request_path}"))
     end
 
+    # OOTS-500 CA2, CA3, CA6: a page of the workstation, under `00` alone.
+    describe 'a page of the workstation' do
+      let(:local) { { procedure: '00', origin: 'http://localhost:8080', page: 'http://localhost:8080/dossier' } }
+
+      it 'is framed under 00, whatever its port, with no registration declaring it' do
+        stub_resolution
+
+        get card_path(card_parameters(**local))
+        expect(response.headers['Content-Security-Policy']).to include('frame-ancestors http://localhost:* http://127.0.0.1:*')
+        expect(response.body).not_to include('data-card-reason')
+
+        get card_path(card_parameters(procedure: '00', origin: 'http://127.0.0.1:3999', page: 'http://127.0.0.1:3999/'))
+        expect(response.body).not_to include('data-card-reason')
+      end
+
+      it 'is refused under another procedure' do
+        get card_path(card_parameters(**local, procedure: 'T1'))
+
+        expect(response.body).to include('data-card-reason="origin_not_registered"')
+      end
+
+      {
+        'joins the directories of production' => { 'COMMON_SERVICES_ENVIRONMENT' => 'prod' },
+        'joins an API Particulier other than its staging' => { 'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr' },
+      }.each do |what, environment|
+        it "is refused where the deployment #{what}" do
+          with_environment(environment) { get card_path(card_parameters(**local)) }
+
+          expect(response.body).to include('data-card-reason="origin_not_registered"')
+        end
+      end
+    end
+
     it 'refuses a page of another origin than the one the loader names' do
       get card_path(card_parameters(page: 'https://ailleurs.exemple.fr/retour'))
 
