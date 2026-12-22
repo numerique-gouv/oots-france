@@ -68,8 +68,10 @@ RSpec.describe 'Developers' do
       allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
       get developers_path
 
-      expect(section('environnements').at_css('tbody tr').css('th, td').map { it.text.squish }.first(2))
-        .to eq(['Acceptation', 'https://oots.exemple.fr'])
+      name, address = section('environnements').at_css('tbody tr').css('th, td').map { it.text.squish }
+
+      expect(name).to start_with('Acceptation')
+      expect(address).to eq('https://oots.exemple.fr')
     end
 
     # CA7
@@ -84,13 +86,39 @@ RSpec.describe 'Developers' do
       acceptance = section('environnements').at_css('tbody tr').text.squish
 
       expect(first_step.css('a').pluck('href')).to include(ApplicationHelper::TEAM_MAIL_ADDRESS, provider_space_root_path)
-      expect(first_step.text.squish).to include("La démarche de test 00 est inscrite d'office", "inscrite d'office pour tous les fournisseurs de service", '403 unknown_requester')
+      expect(first_step.text.squish).to include('403 unknown_requester', 'la démarche de test 00')
       expect(fourth_step).to include(
         'FR - Test with preview, without reauthentication', 'preview à false', 'dispense de prévisualisation',
         '(TEST) Test Requirement', 'la démarche 00'
       )
       expect(fourth_step.index('génère lui-même le jeton du bénéficiaire avec une identité de test')).to be < fourth_step.index('bac à sable')
       expect(acceptance.index('identité de test générée par votre serveur')).to be < acceptance.index('bac à sable')
+    end
+
+    # OOTS-497 CA1, CA2, CA3
+    it 'says the refusal before 00, and asks for the origin of each page and a key served over public HTTPS' do
+      first_step = section('demarrage').css('ol.public-site-steps > li')[0].text.squish
+
+      expect(first_step).to include("l'origine de chaque page qui affichera la carte", 'HTTPS depuis Internet')
+      expect(first_step.index('403 unknown_requester')).to be < first_step.index('la démarche de test 00')
+      expect(main_text).not_to include("d'office")
+    end
+
+    # OOTS-497 CA4
+    it 'names the requirement to give the card, and where to read its identifier' do
+      fourth_step = section('demarrage').css('ol.public-site-steps > li')[3]
+
+      expect(fourth_step.text.squish).to include('requirement', '(TEST) Test Requirement', 'GET /api/v1/resolution')
+      expect(fourth_step.css('a').pluck('href')).to include(api_documentation_path)
+    end
+
+    # OOTS-497 CA12, CA13
+    it 'names the acceptance as the header does, and says where to read what the directories publish' do
+      environments = section('environnements')
+
+      expect(environments.at_css('tbody tr th').text.squish).to include("« #{I18n.t('layouts.header.badge')} »")
+      expect(environments.css('a').pluck('href')).to include(available_evidence_index_path)
+      expect(environments.text.squish).to include('annuaires de production', 'GET /api/v1/resolution')
     end
 
     it 'says nothing the repository does not establish' do
@@ -126,6 +154,12 @@ RSpec.describe 'Developers' do
       main.css('pre, code').each(&:remove)
 
       expect(main.text.squish).not_to include('démarche', 'justificatif', 'acceptation', 'usager', 'Accueil')
+    end
+
+    # OOTS-497 CA15
+    it 'says the origin of the pages and the name the header gives the acceptance, in English' do
+      expect(section('demarrage').text.squish).to include('the origin of each page that will show the card')
+      expect(section('environnements').at_css('tbody tr th').text.squish).to include('“Pre-production”')
     end
   end
 end

@@ -1,6 +1,7 @@
 <% content_for :title, t('developers.integrations.show.title') %>
 <% sections = { deroule: :flow, page: :page, serveur: :server, kit: :kit, api: :api,
                 previsualisation: :preview, erreurs: :errors, detention: :custody } %>
+<% procedures = new_window_link('Procedures', DeveloperGuide::PROCEDURES_LIST) %>
 <% card_links = { open: t('components.card_request_zone.open'), download: t('components.card_request.download') } %>
 <% chapters = { request: new_window_link(t('developers.integrations.show.preview.request'), @guide.chapter(:request)),
                 flow: new_window_link(t('developers.integrations.show.preview.flow'), @guide.chapter(:preview)) } %>
@@ -51,6 +52,7 @@
       <%= render 'developers/code', caption: t('developers.integrations.show.page.example'), code: @guide.page_example %>
       <p><strong><%= t('developers.integrations.show.page.no_script') %></strong></p>
       <p><%= t('developers.integrations.show.page.loader_html', version: @guide.loader_version) %></p>
+      <p><%= t('developers.integrations.show.page.required_html') %></p>
       <p><%= t('developers.integrations.show.page.exchanges_html') %></p>
 
       <div class="fr-table">
@@ -68,7 +70,7 @@
               <tr>
                 <th scope="row"><code><%= name %></code></th>
                 <td><%= t("developers.integrations.show.page.attributes.#{required ? 'yes' : 'no'}") %></td>
-                <td><%= t("developers.integrations.show.page.attributes.#{name.underscore}_html") %></td>
+                <td><%= t("developers.integrations.show.page.attributes.#{name.underscore}_html", procedures:) %></td>
               </tr>
             <% end %>
           </tbody>
@@ -131,6 +133,10 @@
 
       <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.tokens.title') %></h3>
       <p><%= t('developers.integrations.show.server.tokens.body_html') %></p>
+      <p>
+        <%= t('developers.integrations.show.server.tokens.eidas_identifier_html',
+              contract: link_to(t('developers.integrations.show.server.tokens.contract'), api_documentation_path)) %>
+      </p>
       <%= render 'developers/code', code: @guide.excerpt(:bare_tokens) %>
 
       <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.token_route.title') %></h3>

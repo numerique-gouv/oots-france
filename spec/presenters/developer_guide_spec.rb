@@ -56,7 +56,7 @@ RSpec.describe DeveloperGuide do
     expect(guide.refusals).to eq([
       ['invalid_token', 401], ['unknown_requester', 403], ['procedure_not_registered', 403],
       ['exemption_not_declared', 422], ['unknown_evidence_type', 422], ['evidence_erased', 410],
-      ['common_services_refused', 502],
+      ['requester_keys_unreachable', 502], ['common_services_refused', 502],
     ])
   end
 end

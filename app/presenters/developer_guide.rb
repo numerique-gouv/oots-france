@@ -26,6 +26,7 @@ class DeveloperGuide
     npm install --install-links ../oots-france/kits/node
   SH
   JOSE = 'https://github.com/panva/jose'.freeze
+  PROCEDURES_LIST = 'https://code.europa.eu/oots/tdd/tdd_chapters/-/blob/2.0.1/OOTS-EDM/codelists/OOTS/Procedures-CodeList.gc'.freeze
   FRANCE_CONNECT_SANDBOX = 'https://docs.partenaires.franceconnect.gouv.fr/fs/devenir-fs/projet-bac-a-sable-fcplus/'.freeze
 
   TDD = 'https://ec.europa.eu/digital-building-blocks/sites/spaces/TDD/pages'.freeze
@@ -34,7 +35,7 @@ class DeveloperGuide
 
   # The refusals the guide names, among those the contract renders.
   REFUSALS = %i[invalid_token unknown_requester procedure_not_registered exemption_not_declared
-                unknown_evidence_type evidence_erased common_services_refused].freeze
+                unknown_evidence_type evidence_erased requester_keys_unreachable common_services_refused].freeze
 
   # The values of `reason` beside an `unavailable`, in the order a portal meets
   # them (OOTS-499 RG1, RG6).

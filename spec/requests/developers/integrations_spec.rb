@@ -136,6 +136,30 @@ RSpec.describe 'Developers::Integrations' do
       expect(main_text).not_to match(/\bnpx (?!--no )|\bnpm (?:install|i) (?!--install-links )/)
     end
 
+    # OOTS-497 CA5, CA6
+    it 'leads the procedure to the list of the TDD, and warns against a required field in the card' do
+      procedure = section('page').css('table').first.css('tbody tr').first
+
+      expect(procedure.css('a').pluck('href')).to eq([DeveloperGuide::PROCEDURES_LIST])
+      expect(procedure.text.squish).to include('00')
+      expect(section('page').text.squish).to include('Ne mettez pas required')
+    end
+
+    # OOTS-497 CA7, CA9, CA11
+    it 'says the polling of the card, why the example sends no eIDAS identifier, and an exchange still running' do
+      server = section('serveur')
+
+      expect(server.text.squish).to include('toutes les deux secondes', 'eidasIdentifier', "Un échange encore en cours à l'envoi")
+      expect(server.css('a').pluck('href')).to include(api_documentation_path)
+    end
+
+    # OOTS-497 CA8
+    it 'names an unreachable key set among the refusals' do
+      rows = section('erreurs').css('tbody tr').map { it.css('td').first(2).map { |cell| cell.text.squish } }
+
+      expect(rows).to include(%w[502 requester_keys_unreachable])
+    end
+
     it 'shows how to install the kit before its excerpts' do
       expect(section('kit').css('code').first.text).to eq(DeveloperGuide::KIT_INSTALLATION)
     end
@@ -155,6 +179,12 @@ RSpec.describe 'Developers::Integrations' do
       expect(page.at_css('html')['lang']).to eq('en')
       expect(main.text.squish).not_to include('démarche', 'justificatif', 'usager', 'Accueil', 'Dans ce guide')
       expect(section('deroule').text).to include('“Open the document” and “Download”')
+    end
+
+    # OOTS-497 CA15
+    it 'warns against a required field and names an unreachable key set, in English' do
+      expect(section('page').text.squish).to include('Do not put required')
+      expect(section('erreurs').text.squish).to include('cannot read your public key')
     end
 
     # OOTS-499 CA9.
