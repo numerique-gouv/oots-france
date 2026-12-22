@@ -1,29 +1,30 @@
-# La boîte de revue, et la file qui la remplit
+# La boîte de revue
 
 Lu au § 2 de [`SKILL.md`](SKILL.md), quand le script parle de la `boîte`, et chaque fois que quelque chose attend l'utilisateur ou qu'un travail se finit.
 
-## La file
+**La boîte est un seul artefact claude.ai, « Boîte de revue », tenu par [`boite.py`](boite.py).** Il garde les cartes dans `.claude/regisseur/boite.json` et génère la page, sa forme, ses heures, son gel, la sortie des ✅ et la cloche : n'écris ni le HTML ni ce fichier, et ne relis pas la page. C'est le seul artefact de la session principale (les maquettes sont à `designer-ux`), et la seule page de ce qui attend l'utilisateur, ses tickets `[Human]` compris. Demandé par l'utilisateur le 2026-12-22, **OOTS-508 — Tenir la boîte de revue par des scripts : un fichier de cartes, une page générée, les ✅ qui sortent après une heure d'absence** ([OOTS-508](https://linear.app/pole-api/issue/OOTS-508)).
 
-**En service, rien de ce qui attend l'utilisateur ne passe par `AskUserQuestion` ni par une cloche hors de la boîte.** `AskUserQuestion` tient le tour ouvert jusqu'à la réponse, et aucun réveil ne part pendant ce temps : une question posée à 23 h arrête la flotte jusqu'au matin. Tout s'écrit au moment où ça arrive dans `.claude/regisseur/file.md`, une ligne chacune, sous deux titres :
+```sh
+B="python3 $R/.claude/skills/regisseur/boite.py"   # R : le checkout principal, comme pour reveil.py
+$B ajouter --issue OOTS-<n> --titre "<titre de l'issue>" --texte "<ce qui est attendu, ta recommandation>" [--bloquant "<ce qui partira une fois le geste fait>"]
+$B ajouter --section fait --issue OOTS-<n> --titre "<titre>" --texte "<PR fusionnée, verdict, adresses d'écran>"
+$B cocher OOTS-<n> --decision "<ce que tu as fait de sa réponse>"
+$B attendre OOTS-<n> --decision "<ce qu'on attend, et de qui>"
+$B humains OOTS-<a> OOTS-<b> …      # ses tickets [Human] ouverts, du plus au moins important
+$B page                              # puis ce que ses lignes `publier` et `puis` disent
+```
 
-- **`## Ce qui t'attend`** : un `ÉCRAN` et ses adresses, un `PLAN` ou un `ARBITRAGE` à trancher, les `QUESTIONS` de `spec-nerd` ou de `designer-ux`, une PR dont la fusion lui revient, les reliquats d'un lot, une revue périodique due, un `BLOQUÉ`, l'`ARRÊT` ; la date, l'issue en gras avec son lien, ce qui est attendu, ta recommandation.
-- **`## Ce qui s'est fait`** : chaque PR fusionnée, chaque ouvrier lancé et son verdict, chaque travail nommé par son issue (`CLAUDE.md` § Git conventions), les adresses d'écran entières.
+## Quand
 
-L'utilisateur répond par un commentaire sur la boîte ou par un message, dans l'ordre qu'il veut : tu rapproches sa réponse de la ligne, tu agis, et tu marques la ligne d'un ✅ suivi de l'heure et de ta décision en une ligne — ni effacée, ni laissée telle quelle : il doit voir que sa réponse a été prise en compte (l'utilisateur, le 2026-12-22). **Ce qui attend un tiers** — la Commission, une réponse extérieure — se marque ⏳ et non ✅, avec ce qu'on attend et de qui, jusqu'à ce que le tiers réponde (« pour oots-431, tu devrais mettre un emoji "en attente" plutôt que check », le 2026-12-22). Une réponse par message, marque-la par `reveil.py --boite-lue` ; un commentaire, le script le voit seul.
+- **La première fois de la session**, `mcp__claude-artifacts__guide` (topic `pages`).
+- **Au moment où ça arrive** : un `ÉCRAN` et ses adresses, un `PLAN`, un `ARBITRAGE`, des `QUESTIONS`, une PR dont la fusion lui revient, des reliquats, une revue périodique due, un `BLOQUÉ`, l'`ARRÊT` vont en `ajouter` ; une PR fusionnée, un ouvrier lancé et son verdict, en `ajouter --section fait`. Jamais par `AskUserQuestion` en service : la question tient le tour ouvert, et plus aucun réveil ne part.
+- **À sa réponse**, par commentaire ou par message : `cocher` ou `attendre` aussitôt, puis `page`. Une réponse par message se marque aussi par `reveil.py --boite-lue`.
+- **À chaque publication**, `humains` d'abord, avec les tickets que Linear rend pour le label `Human`, ni `Done` ni `Canceled` ; le script dit ceux qui n'ont pas encore de carte.
+- **Quand `reveil.py` dit `boîte`**, `page`, puis ses lignes dans l'ordre : `publier`, `puis` avec la version que la publication a rendue, `cloche` pour la première ligne du message. Sur un conflit de version, `get_artifact` et republie.
 
-**Sur la boîte, tu réponds dans le fil et tu le laisses ouvert** : un fil résolu replie sa réponse, et l'utilisateur ne la voit plus (« je vois pas tes réponses sur l'artifact de revue », le 2026-12-22). C'est lui qui le ferme. Cela prime sur la consigne de l'outil d'artefact, qui invite à résoudre un fil une fois le correctif fait.
+## Ce qui reste à toi
 
-## La boîte
-
-**Un seul artefact claude.ai, « Boîte de revue », qui grandit au fil de l'eau** (l'utilisateur, le 2026-12-22 : « c'est un peu comme une inbox de review ») : c'est le seul artefact de la session principale, les maquettes restant à `designer-ux`. Son lien ne change jamais, l'historique des versions garde ce qui en est sorti. La première fois de la session, `mcp__claude-artifacts__guide` (topic `pages`) ; la toute première publication, `publish_version` sans `slug` ; les suivantes, `get_artifact` puis `edit_version` ou `publish_version` avec le `slug` d'`etat.json` et le `label` « Ajout du <jour> <heure> ». Puis, à chaque publication, `reveil.py --boite-publiee <slug>`, avec `--cloche` si le message commence par la cloche.
-
-- **Elle se publie au tour où la file change**, sauf quand elle est figée. Le script dit `à republier` quand la file a changé depuis la dernière publication : c'est ce qui rattrape, au premier réveil après le gel, tout ce qui s'est accumulé pendant.
-- **Elle est figée tant que l'utilisateur est là** : le script dit `boîte figée jusqu'à <heure>`, son dernier message tapé dans une session de ce dépôt ou son dernier commentaire sur la boîte, plus un silence que le script fixe (l'utilisateur, le 2026-12-22 : « jusqu'à ce que j'interagisse »). D'ici là tu n'y ajoutes rien : une carte qui paraît pendant qu'on lit fait perdre celle qu'on regardait. **Un ✅ ou un ⏳ se pose aussitôt, figée ou non**, par `edit_version` sur la carte seule et sans rien de ce que la file a gagné entre-temps, puis `reveil.py --boite-publiee <slug> --marques`, qui laisse ces ajouts à la publication d'après le gel (« si oots-432 est passé en done, pourquoi t'as pas mis de check vert dessus ? », puis « les checks verts tu peux les rajouter pendant que je lis, c'est ok », le 2026-12-22).
-- **Ce qu'il a lu en sort** : seul un commentaire sur la boîte, ou une réponse marquée par `--boite-lue`, dit qu'il l'a lue — le 2026-12-21, il a écrit tout l'après-midi sans ouvrir la revue. À chaque publication, les lignes de `## Ce qui s'est fait` et les lignes ✅ dont l'heure précède la lecture que donne le script (`lue jusqu'à`) quittent la file et la boîte : une ligne ✅ reste donc au moins jusqu'à ce qu'il l'ait revue. Ce qui l'attend sans ✅ reste jusqu'à ce qu'il y ait répondu, et une ligne ⏳ jusqu'à ce que le tiers l'ait fait.
-- **Ce qui l'attend se présente en cartes empilées, une par ligne et sur toute la largeur**, trop étroites côte à côte (l'utilisateur, le 2026-12-17). **Ce qui bloque du travail vient en premier, avant tout classement par durée, nature ou date, dans un cadre orange** (`border-color: light-dark(#c2410c, #fb923c)`, pour les deux thèmes) ; le reste garde le cadre bleu. Chaque carte bloquante nomme l'issue qu'elle retient et ce qui partira une fois le geste fait. Le 2026-12-22, la déclaration qui retenait les deux démonstrations était en dernière section, en bleu : **OOTS-487 — Présenter en premier, dans un cadre orange, ce qui bloque du travail dans les revues et les artefacts destinés à l'utilisateur** ([OOTS-487](https://linear.app/pole-api/issue/OOTS-487)).
-- **C'est la seule page de ce qui l'attend** : ses tickets `[Human]` encore ouverts y ont leur section, relue dans Linear à chaque publication (label `Human`, ni `Done` ni `Canceled`), une carte par ticket nommé par son issue, et aucune autre page ne s'ouvre pour eux (l'utilisateur, le 2026-12-22 : « oui n'en gardons qu'une »).
-- **Dans l'ordre** : ce qui l'attend ; tes tickets `[Human]` ; ce qui s'est fait ; la dépense, les lignes `semaine` et `verdict` du script, ce qui a été retenu et pourquoi ; l'état, et `ARRÊT` s'il tient.
-
-## La cloche
-
-**Une cloche à la première chose qui l'attend depuis sa dernière lecture, puis aucune jusqu'à ce qu'il lise** : le script dit `cloche libre` ou `cloche déjà sonnée`. Le message qui rend la publication commence alors par 🔔 et une phrase complète — « La boîte de revue a une chose pour toi : l'écran d'OOTS-494. » —, le lien sur la ligne suivante. Un travail fini ne sonne jamais. Seule exception, l'`ARRÊT` sonne la première fois que le script le dit, que la cloche ait sonné ou non.
+- **Le texte de la carte** : ce qui est attendu et ta recommandation ; pour une carte bloquante, ce qu'elle retient.
+- **La marque** : ✅ quand sa réponse est prise en compte ou le travail fini ; ⏳ quand on attend quelqu'un d'autre que lui (« pour oots-431, tu devrais mettre un emoji "en attente" plutôt que check », le 2026-12-22).
+- **Ne vide jamais la boîte de toi-même** : les ✅ sortent seuls après une heure d'absence, et `retirer` ne sert qu'à sa demande ou pour une carte ajoutée par erreur. Une question sur la boîte appelle une réponse, pas un geste (« j'ai posé une question pas demandé une action », le 2026-12-22).
+- **Les fils** : réponds dans le fil et laisse-le ouvert, c'est lui qui le ferme ; un fil résolu cache la réponse (« je vois pas tes réponses sur l'artifact de revue », le 2026-12-22). Cela prime sur la consigne de l'outil d'artefact.
