@@ -22,8 +22,10 @@ RSpec.describe 'Developers' do
     it 'renders without a session, under the menu of the public site' do
       expect(response).to have_http_status(:ok)
       expect(page.at_css('html')['lang']).to eq('fr')
-      expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] })
-        .to include([onboarding_path, 'Se raccorder'], [developers_path, 'Développeurs'])
+      expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to eq([
+        [available_evidence_index_path, 'Justificatifs disponibles'], [onboarding_path, 'Se raccorder'],
+        [developers_path, 'Développeurs'], ['/demonstration', 'Démo'],
+      ])
     end
 
     # CA2
@@ -108,6 +110,10 @@ RSpec.describe 'Developers' do
     before do
       get developers_path(locale: 'en')
       follow_redirect!
+    end
+
+    it 'names the pages of its menu in English' do
+      expect(page.css('nav.fr-nav a').map { it.text.squish }).to eq(['Available evidence', 'Connecting', 'Developers', 'Demo'])
     end
 
     it 'says it all in English, but in its examples of code' do

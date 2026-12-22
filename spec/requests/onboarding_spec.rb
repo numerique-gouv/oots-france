@@ -14,9 +14,7 @@ RSpec.describe 'Onboarding' do
     it 'renders without a session, under the header and the footer of the public site' do
       expect(response).to have_http_status(:ok)
       expect(page.at_css('html')['lang']).to eq('fr')
-      expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to include(
-        ['/#comprendre', 'OOTS en bref'], [onboarding_path, 'Se raccorder'], ['/#faq', 'Questions fréquentes']
-      )
+      expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to include([onboarding_path, 'Se raccorder'])
       expect(page.at_css('footer').text).to include('Service opéré par la direction interministérielle du numérique')
     end
 

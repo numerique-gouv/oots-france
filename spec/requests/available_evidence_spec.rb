@@ -96,10 +96,8 @@ RSpec.describe 'AvailableEvidence' do
         expect(page.css('.fr-breadcrumb a').map { [it.text.squish, it['href']] })
           .to eq([['Accueil', root_path], ['Justificatifs disponibles', nil]])
         expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to eq([
-          ['/#comprendre', 'OOTS en bref'], ['/#fonctionnement', 'Comment ça marche'],
-          ['/#concerne', 'Êtes-vous concerné ?'], [available_evidence_index_path, 'Justificatifs disponibles'],
-          ['/raccorder', 'Se raccorder'], ['/developpeurs', 'Développeurs'], ['/#faq', 'Questions fréquentes'],
-          ['/demonstration', 'Démo'],
+          [available_evidence_index_path, 'Justificatifs disponibles'], ['/raccorder', 'Se raccorder'],
+          ['/developpeurs', 'Développeurs'], ['/demonstration', 'Démo'],
         ])
       end
 
