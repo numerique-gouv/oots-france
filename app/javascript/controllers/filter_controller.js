@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { words, matches } from "controllers/words"
 
 // A client-side filter: the page renders everything the directory answered,
 // and the field hides the entries that do not match what is typed.
@@ -15,19 +16,6 @@ import { Controller } from "@hotwired/stimulus"
 // narrowed, what tallies it, what is said when nothing is left and the list
 // that narrows beside the field are four parts of a page, and
 // `SearchFieldComponent` says why it does not reach into them.
-
-const flatten = (text) =>
-  text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
-
-// The words of an entry: anything that is neither letter nor digit separates,
-// so a code in brackets — « (AT) » — is searched for as a word.
-const words = (text) => flatten(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-
-// Each term typed must begin a word of the entry. Searched anywhere in the
-// text, the two letters of a country code would turn up in half the wordings —
-// « AT » inside « certificat ».
-const matches = (found, terms) =>
-  terms.every((term) => found.some((word) => word.startsWith(term)))
 
 // Nothing chosen keeps everything.
 const chosen = (element, value) =>

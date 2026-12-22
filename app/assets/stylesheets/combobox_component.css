@@ -1,0 +1,72 @@
+/* The magnifier is the one of `search_field.css`. */
+.combobox__anchor {
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+.combobox__field .fr-input {
+  padding-right: 3rem;
+}
+
+.combobox__toggle {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  width: 2.5rem;
+  height: 2rem;
+  border: 0;
+  background: none;
+  color: var(--text-title-grey);
+  cursor: pointer;
+}
+
+.combobox__toggle::before {
+  --icon-size: 1.25rem;
+}
+
+.combobox__panel {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  max-height: 22rem;
+  overflow-y: auto;
+  background: var(--background-overlap-grey);
+  border: 1px solid var(--border-default-grey);
+  box-shadow: 0 6px 18px 0 rgba(0, 0, 18, 0.16);
+}
+
+.combobox__panel[hidden],
+.combobox__option[hidden] {
+  display: none;
+}
+
+.combobox__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+}
+
+.combobox__option {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  line-height: 1.5rem;
+  cursor: pointer;
+}
+
+.combobox__option:hover,
+.combobox__option.is-active {
+  background: var(--background-alt-grey);
+}
+
+.combobox__option[aria-selected="true"] {
+  background: var(--background-action-low-blue-france);
+  box-shadow: inset 3px 0 0 var(--border-active-blue-france);
+}
+
+.combobox__empty {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  color: var(--text-mention-grey);
+}

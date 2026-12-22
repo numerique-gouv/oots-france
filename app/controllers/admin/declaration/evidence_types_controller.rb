@@ -7,7 +7,9 @@ module Admin
     # (chapter 3.6.3 §3.1).
     #
     # The form is filled from what the directories publish, read through the
-    # cache; the job reads them again past it.
+    # cache; the job reads them again past it. Adding offers, by default, the
+    # types France already publishes, read as the list of requirements reads
+    # them (`declared_by`).
     class EvidenceTypesController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
       include PublishesRevision
@@ -16,7 +18,7 @@ module Admin
 
       def new
         refuse_no_match
-        @form = drafted(published: []) || EvidenceTypeForm.new
+        @form = drafted(published: [], offered:) || EvidenceTypeForm.new(offered:, choice: (EvidenceTypeForm::REUSE if offered.any?))
       end
 
       def edit
@@ -25,8 +27,9 @@ module Admin
 
       def create
         refuse_no_match
-        @form = EvidenceTypeForm.new(**form_params)
-        publish(:new, target: { requirement_id: requirement.id }) do |submission|
+        @form = EvidenceTypeForm.new(offered:, **form_params)
+        target = { requirement_id: requirement.id, reused: @form.reused_type, reused_name: @form.reused_name }.compact
+        publish(:new, target:) do |submission|
           new_admin_declaration_requirement_evidence_type_path(requirement.uuid, brouillon: submission.id)
         end
       end
@@ -40,7 +43,7 @@ module Admin
 
       private
 
-      helper_method :evidence_type
+      helper_method :evidence_type, :offered_types, :unoffered_types
 
       def origin = LcmSubmission::EVIDENCE_TYPE
 
@@ -69,14 +72,29 @@ module Admin
         end
       end
 
+      def french_lists
+        @french_lists ||= scope_to_country(::Declaration::COUNTRY).declared_by(::Declaration::COUNTRY)
+      end
+
+      def requirement_lists = french_lists.find { |found, _| found.uuid == requirement.uuid }&.last || []
+
+      def offered_types
+        @offered_types ||= ::EvidenceTypeList.reusable(french_lists.flat_map(&:last), beside: requirement_lists)
+      end
+
+      def unoffered_types = @unoffered_types ||= ::EvidenceTypeList.alone_in(requirement_lists)
+
+      def offered = @offered ||= offered_types.to_h { |type| [type.id, type.display_name] }
+
       def form_params
-        params.expect(evidence_type: [:title_en, :title_fr, :description_en, :description_fr, :level_of_assurance, { formats: [] }])
+        params.expect(evidence_type: [:title_en, :title_fr, :description_en, :description_fr, :level_of_assurance, :choice, :reused,
+                                      { formats: [] }])
           .to_h.symbolize_keys
       end
 
-      def drafted(published:)
+      def drafted(**)
         attributes = drafted_attributes
-        attributes && EvidenceTypeForm.new(published:, **attributes)
+        attributes && EvidenceTypeForm.new(**, **attributes)
       end
     end
   end

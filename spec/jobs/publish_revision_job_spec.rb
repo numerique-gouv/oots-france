@@ -35,6 +35,64 @@ RSpec.describe PublishRevisionJob do
     expect(LcmSubmission.count).to eq(1)
   end
 
+  # CA2 and CA10 of OOTS-488: the requirement is read from the catalogue, France publishing nothing for it.
+  context 'when a published type is taken up for another requirement' do
+    subject(:perform) do
+      described_class.perform_now(submission, {},
+        { requirement_id: FrenchDeclarationAnswers::OTHER_REQUIREMENT, reused: FrenchDeclarationAnswers::ATTESTATION, reused_name: 'Attestation' })
+    end
+
+    let(:answers) do
+      french_answers.merge({ 'requirement-id' => FrenchDeclarationAnswers::OTHER_REQUIREMENT } =>
+        answer('Requirement', requirement(FrenchDeclarationAnswers::OTHER_REQUIREMENT)))
+    end
+
+    it 'submits one combination more, naming the type already published, and the requirement' do
+      perform
+
+      expect(submission.reload).to have_attributes(state: 'pending')
+      message = Nokogiri::XML(submission.message)
+      expect(message.xpath('//sdg:EvidenceTypeList', namespaces).size).to eq(2)
+      expect(message.xpath("//sdg:EvidenceType[sdg:EvidenceTypeClassification='#{FrenchDeclarationAnswers::ATTESTATION}']", namespaces).size).to eq(1)
+      expect(message.xpath("//sdg:Requirement[sdg:Identifier='#{FrenchDeclarationAnswers::OTHER_REQUIREMENT}']", namespaces).size).to eq(1)
+    end
+  end
+
+  context 'when the directories, read again, already publish the type alone for the requirement' do
+    subject(:perform) do
+      described_class.perform_now(submission, {},
+        { requirement_id: FrenchDeclarationAnswers::REQUIREMENT, reused: FrenchDeclarationAnswers::ATTESTATION, reused_name: 'Attestation' })
+    end
+
+    let(:answers) do
+      alone = evidence_type_list(identifier: 'eeeeeeee-0000-4000-8000-000000000099', types: [attestation_type])
+      french_answers.merge({ 'requirement-id' => FrenchDeclarationAnswers::REQUIREMENT, 'country-code' => 'FR' } =>
+        answer('Requirement', requirement(FrenchDeclarationAnswers::REQUIREMENT, lists: [evidence_type_list, alone])))
+    end
+
+    it 'sends nothing, and names the type' do
+      perform
+
+      expect(submission.reload).to have_attributes(state: 'not_sent', failure: 'evidence_type_already_alone', failure_details: ['Attestation'])
+      expect(gateway).not_to have_received(:submit)
+    end
+  end
+
+  # CA9 of OOTS-488.
+  context 'when the type taken up is no longer published, read again' do
+    subject(:perform) do
+      described_class.perform_now(submission, {},
+        { requirement_id: FrenchDeclarationAnswers::REQUIREMENT, reused: "#{FrenchDeclarationAnswers::ATTESTATION}0", reused_name: 'Attestation' })
+    end
+
+    it 'sends nothing, and names the type' do
+      perform
+
+      expect(submission.reload).to have_attributes(state: 'not_sent', failure: 'evidence_type_unpublished', failure_details: ['Attestation'])
+      expect(gateway).not_to have_received(:submit)
+    end
+  end
+
   # CA7 of OOTS-397.
   context 'when the Evidence Broker does not answer' do
     let(:answers) { super().merge({} => CommonServicesError.new('injoignable')) }

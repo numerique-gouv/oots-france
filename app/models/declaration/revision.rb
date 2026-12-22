@@ -34,7 +34,8 @@ class Declaration
     end
 
     # `wording` is `{ titles:, descriptions:, formats:, level_of_assurance: }`,
-    # the titles and descriptions by language, a blank one removing it.
+    # the titles and descriptions by language, a blank one removing it; empty
+    # for a type taken up as published.
     def initialize(wording:, uuid:, semantic_repository:)
       @titles, @descriptions, @formats, @level_of_assurance =
         wording.values_at(:titles, :descriptions, :formats, :level_of_assurance)
@@ -67,16 +68,35 @@ class Declaration
       declaration.with(
         evidence_types: [*declaration.evidence_types, new_type(classification)],
         data_services: [*declaration.data_services, new_service(classification, provider, access_service)],
-        evidence_type_lists: [*declaration.evidence_type_lists, new_list(classification, requirement)],
-        requirements: declaration.requirements.any? { |found| found.key == requirement.key } ? declaration.requirements : [*declaration.requirements, requirement],
+        evidence_type_lists: [*declaration.evidence_type_lists, new_list(classification, { 'EN' => @titles['EN'] }, requirement)],
+        requirements: with_requirement(declaration, requirement),
+      )
+    end
+
+    # A type France already publishes, meeting `requirement` alone in a
+    # combination of its own, beside those France already publishes for it.
+    # The combination names the type without containing it (chapter 3.2.5
+    # §5.2.2), and nothing in the chapter keeps two combinations from naming
+    # the same type: only the combination is added, the type and its services
+    # leave as read, once each. `name` is the one the form showed, for a
+    # refusal to quote.
+    def reuse(declaration, requirement, classification, name: nil)
+      refuse_no_match(declaration, requirement)
+      quoted = name.presence || classification
+      type = published_type(declaration, classification, quoted:)
+      refuse_already_alone(declaration, requirement, classification, quoted)
+
+      declaration.with(
+        evidence_type_lists: [*declaration.evidence_type_lists, reused_list(type, requirement)],
+        requirements: with_requirement(declaration, requirement),
       )
     end
 
     private
 
-    def published_type(declaration, classification)
+    def published_type(declaration, classification, quoted: classification)
       type = declaration.evidence_types.find { |found| found.key == classification }
-      raise Refusal.new(:evidence_type_unpublished, [classification]) if type.nil?
+      raise Refusal.new(:evidence_type_unpublished, [quoted]) if type.nil?
 
       type
     end
@@ -96,6 +116,15 @@ class Declaration
       return unless declaration.evidence_type_lists.any? { |list| list.requirement == requirement.key && list.evidence_types.empty? }
 
       raise Refusal.new(:requirement_no_match, [requirement.key])
+    end
+
+    # The form does not offer a type already alone in a combination of the
+    # requirement, but it reads the directories through the cache: read past
+    # it, they may have published that alternative since.
+    def refuse_already_alone(declaration, requirement, classification, quoted)
+      return unless declaration.evidence_type_lists.any? { |list| list.requirement == requirement.key && list.evidence_types == [classification] }
+
+      raise Refusal.new(:evidence_type_already_alone, [quoted])
     end
 
     # A submission names an access point only through a data service, so a new
@@ -120,9 +149,21 @@ class Declaration
         notes: {}, evidence_provider: provider, access_service:)
     end
 
-    def new_list(classification, requirement)
-      EvidenceTypeList.new(identifier: @uuid.next, names: { 'EN' => @titles['EN'] }, match_type: nil, match_descriptions: {},
+    def new_list(classification, names, requirement)
+      EvidenceTypeList.new(identifier: @uuid.next, names:, match_type: nil, match_descriptions: {},
         country: Declaration::COUNTRY, requirement: requirement.key, evidence_types: [classification])
+    end
+
+    # Named after the type's English title, which `R-EB-SUB-C003` requires; a
+    # type published without one keeps its first title, in its own language.
+    def reused_list(type, requirement)
+      new_list(type.key, type.titles.slice('EN').presence || type.titles.first(1).to_h, requirement)
+    end
+
+    def with_requirement(declaration, requirement)
+      return declaration.requirements if declaration.requirements.any? { |found| found.key == requirement.key }
+
+      [*declaration.requirements, requirement]
     end
 
     def reworded(type) = type.with(titles: worded(type.titles, @titles), descriptions: worded(type.descriptions, @descriptions))

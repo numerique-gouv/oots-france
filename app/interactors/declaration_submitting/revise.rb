@@ -5,7 +5,9 @@ module DeclarationSubmitting
   # leaves inside the rest, as the directories hold it at this instant.
   #
   # `classification` names the type to change; without it, `requirement_id`
-  # names the requirement a new type meets alone.
+  # names the requirement a type meets alone: the type France already
+  # publishes that `reused` names (`reused_name` is what a refusal quotes of
+  # it), or a new one.
   class Revise < ApplicationInteractor
     include RevisesFrenchDeclaration
 
@@ -14,7 +16,13 @@ module DeclarationSubmitting
     def revised(declaration)
       return revision.change(declaration, context.classification) if context.classification
 
-      revision.add(declaration, published_requirement(declaration, context.requirement_id))
+      added(declaration, published_requirement(declaration, context.requirement_id))
+    end
+
+    def added(declaration, requirement)
+      return revision.reuse(declaration, requirement, context.reused, name: context.reused_name) if context.reused
+
+      revision.add(declaration, requirement)
     end
 
     def revision

@@ -111,6 +111,7 @@ en:
         description_fr: Description in French
         formats: Formats delivered
         level_of_assurance: Level of assurance
+        reused: Evidence type already published
       procedure_form:
         procedure_code: Procedure code
         title_en: Title in English
@@ -213,6 +214,8 @@ en:
             formats:
               structured_alone: "cannot be JSON or XML alone without a data model; add a PDF or an image (%{rules})"
               modelled_withdrawn: "cannot lose %{formats} here, published with a data model"
+            reused:
+              inclusion: must be one of the evidence types offered
   home:
     index:
       hero:
@@ -2592,6 +2595,7 @@ en:
       lcm_submission_interrupted: Preparing the publication stopped on an unforeseen error, nothing was sent
       lcm_submission_waiting: A publication to the directories is under way, no other is sent before its outcome or its deadline
       evidence_type_unpublished: The directories no longer publish this evidence type for France; nothing was sent
+      evidence_type_already_alone: The directories already publish this evidence type alone for this requirement; nothing was sent
       procedure_unpublished: The directories no longer publish this procedure for France; nothing was sent
       evidence_type_services: This evidence type is not published under a single data service; nothing was sent
       french_parties: The directories do not publish a single provider and a single access point for France; nothing was sent
@@ -3031,6 +3035,21 @@ en:
             one: "%{count} character at most."
             other: "%{count} characters at most."
           formats_hint: The formats the data service delivers this evidence in.
+          choice: Evidence type
+          choices:
+            reuse: Take up an evidence type France already publishes
+            create: Create a new evidence type
+          reused:
+            placeholder:
+              one: Search the evidence type
+              other: Search among the %{count} evidence types
+            toggle: Show all evidence types
+            list: Evidence types already published
+            empty: No evidence type matches this search.
+          unoffered_html:
+            one: "Not offered: %{types}, already alone in a combination of this requirement."
+            other: "Not offered: %{types}, each already alone in a combination of this requirement."
+          unoffered_separator: ", "
           levels:
             Low: Low
             Substantial: Substantial

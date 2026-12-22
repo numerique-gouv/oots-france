@@ -98,9 +98,10 @@ ignore_unused:
   - activemodel.errors.models.test_run.{attributes.test_case.format,attributes.run.format,unreadable}
   - activemodel.errors.models.demo/user_identity.attributes.{birthdate,eidas_identifier}.format
   - activemodel.errors.models.demo/user_identity.attributes.{level_of_assurance,gender}.inclusion
-  - activemodel.attributes.evidence_type_form.{title_en,title_fr,description_en,description_fr,formats,level_of_assurance}
+  - activemodel.attributes.evidence_type_form.{title_en,title_fr,description_en,description_fr,formats,level_of_assurance,reused}
   - activemodel.attributes.procedure_form.{procedure_code,title_en,title_fr,requirements}
   - activemodel.errors.models.evidence_type_form.attributes.formats.{structured_alone,modelled_withdrawn}
+  - activemodel.errors.models.evidence_type_form.attributes.reused.inclusion
   # Composed at run time, out of the reach of `strict: false`, which infers only
   # from a key written in the call itself, interpolated or ending on a dot. One
   # line per set.

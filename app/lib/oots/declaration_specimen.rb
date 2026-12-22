@@ -6,6 +6,10 @@ module Oots
   # service per evidence type — one delivering a structured format and a PDF,
   # one a PDF alone.
   #
+  # The second type sits in both combinations, once in the message: what the
+  # console publishes when it takes up a type France already publishes, and
+  # what the rules must let through.
+  #
   # The test requirement is met by a combination and declared by no procedure,
   # so that removing it from the message leaves one association dangling and no
   # other: what the refused specimen needs.

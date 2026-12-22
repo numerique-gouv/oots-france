@@ -6,49 +6,45 @@
 <%= render 'admin/errors', errors: @form.errors, title: t('admin.declaration.evidence_types.form.refused') %>
 
 <%= form_with model: @form, scope: :evidence_type, url:, method:, class: 'fr-col-12 fr-col-md-8' do |form| %>
-  <% limit = EvidenceTypeForm::DESCRIPTION_LIMIT %>
-  <%= render 'admin/declaration/field', form:, attribute: :title_en, required: true %>
-  <%= render 'admin/declaration/field', form:, attribute: :title_fr %>
-  <%= render 'admin/declaration/field', form:, attribute: :description_en, multiline: true,
-        hint: t('admin.declaration.evidence_types.form.limit', count: limit) %>
-  <%= render 'admin/declaration/field', form:, attribute: :description_fr, multiline: true,
-        hint: t('admin.declaration.evidence_types.form.limit', count: limit) %>
+  <% if @form.offered.any? %>
+    <div data-controller="choice">
+      <fieldset class="fr-fieldset">
+        <legend class="fr-fieldset__legend"><%= t('admin.declaration.evidence_types.form.choice') %> *</legend>
+        <% [EvidenceTypeForm::REUSE, EvidenceTypeForm::CREATE].each do |choice| %>
+          <div class="fr-fieldset__element">
+            <div class="fr-radio-group">
+              <% id = "evidence_type-choice-#{choice}" %>
+              <%= radio_button_tag 'evidence_type[choice]', choice, @form.choice == choice, id:, data: { choice_target: 'radio', action: 'choice#show' } %>
+              <label class="fr-label" for="<%= id %>"><%= t("admin.declaration.evidence_types.form.choices.#{choice}") %></label>
+            </div>
+          </div>
+        <% end %>
+      </fieldset>
 
-  <% format_errors = @form.errors.full_messages_for(:formats) %>
-  <fieldset class="fr-fieldset <%= 'fr-fieldset--error' if format_errors.any? %>">
-    <legend class="fr-fieldset__legend"><%= EvidenceTypeForm.human_attribute_name(:formats) %> *
-      <span class="fr-hint-text"><%= t('admin.declaration.evidence_types.form.formats_hint') %></span>
-    </legend>
-    <% EvidenceTypeForm::FORMATS.each do |format| %>
-      <div class="fr-fieldset__element fr-fieldset__element--inline">
-        <div class="fr-checkbox-group">
-          <% id = "evidence_type-format-#{format.parameterize}" %>
-          <%= check_box_tag 'evidence_type[formats][]', format, @form.formats.include?(format), id: %>
-          <label class="fr-label" for="<%= id %>"><%= OotsMediaType::EXTENSIONS.fetch(format).upcase %></label>
-        </div>
+      <div class="fr-mb-3w" data-choice-target="block" data-choice="<%= EvidenceTypeForm::REUSE %>">
+        <%= render ComboboxComponent.new(id: 'evidence_type_reused', name: 'evidence_type[reused]',
+              label: "#{EvidenceTypeForm.human_attribute_name(:reused)} *", selected: @form.reused,
+              options: offered_types.map { |type| ComboboxComponent::Option.new(value: type.id, name: type.display_name, lang: type.label_language&.downcase) },
+              errors: @form.errors.full_messages_for(:reused),
+              placeholder: t('admin.declaration.evidence_types.form.reused.placeholder', count: offered_types.size),
+              toggle: t('admin.declaration.evidence_types.form.reused.toggle'),
+              list: t('admin.declaration.evidence_types.form.reused.list'),
+              empty: t('admin.declaration.evidence_types.form.reused.empty')) %>
+        <% if unoffered_types.any? %>
+          <p class="fr-hint-text fr-mt-1w">
+            <%= t('admin.declaration.evidence_types.form.unoffered_html', count: unoffered_types.size,
+                  types: safe_join(unoffered_types.map { |type| tag.span(type.display_name, lang: type.label_language&.downcase) }, t('admin.declaration.evidence_types.form.unoffered_separator'))) %>
+          </p>
+        <% end %>
       </div>
-    <% end %>
-    <% format_errors.each do |message| %>
-      <p class="fr-error-text fr-fieldset__element"><%= message %></p>
-    <% end %>
-  </fieldset>
 
-  <% level_errors = @form.errors.full_messages_for(:level_of_assurance) %>
-  <fieldset class="fr-fieldset <%= 'fr-fieldset--error' if level_errors.any? %>">
-    <legend class="fr-fieldset__legend"><%= EvidenceTypeForm.human_attribute_name(:level_of_assurance) %> *</legend>
-    <% NaturalPerson::LEVELS_OF_ASSURANCE.each do |level| %>
-      <div class="fr-fieldset__element fr-fieldset__element--inline">
-        <div class="fr-radio-group">
-          <% id = "evidence_type-level-#{level.downcase}" %>
-          <%= radio_button_tag 'evidence_type[level_of_assurance]', level, @form.level_of_assurance == level, id: %>
-          <label class="fr-label" for="<%= id %>"><%= t("admin.declaration.evidence_types.form.levels.#{level}") %></label>
-        </div>
+      <div data-choice-target="block" data-choice="<%= EvidenceTypeForm::CREATE %>">
+        <%= render 'wording_fields', form: %>
       </div>
-    <% end %>
-    <% level_errors.each do |message| %>
-      <p class="fr-error-text fr-fieldset__element"><%= message %></p>
-    <% end %>
-  </fieldset>
+    </div>
+  <% else %>
+    <%= render 'wording_fields', form: %>
+  <% end %>
 
   <ul class="fr-btns-group fr-btns-group--inline-md">
     <li><%= form.submit t('admin.declaration.evidence_types.form.save'), class: 'fr-btn' %></li>
