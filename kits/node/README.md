@@ -67,7 +67,7 @@ Protégez la route de jeton par la session de votre portail : c'est ce qui empê
 
 ## Les exemples et les tests
 
-[`examples/with-the-kit`](examples/with-the-kit/server.js) et [`examples/without-the-kit`](examples/without-the-kit/server.js) sont deux serveurs Express aux mêmes routes. Dans les deux, `/login` remplace le retour de FranceConnect+. `POST /case`, la soumission du formulaire, relit l'état de chaque échange listé dans `oots_exchange` et vérifie qu'il appartient au dossier de la session. Si l'état contient `heldUntil` et que le justificatif n'est pas arrivé à l'adresse de réception du serveur, la route le récupère. La CI les lance contre la pile entière ([`docs/test_e2e.md`](../../docs/test_e2e.md)).
+[`examples/with-the-kit`](examples/with-the-kit/server.js) et [`examples/without-the-kit`](examples/without-the-kit/server.js) sont deux serveurs Express aux mêmes routes. Dans les deux, `/login` remplace le retour de FranceConnect+. `POST /case` lit le formulaire du dossier, envoyé en `multipart/form-data`. Chaque carte y ajoute un champ `oots_exchange`, qui contient ses échanges séparés par une espace. La route relit l'état de chacun et vérifie qu'il appartient au dossier de la session, puis récupère les justificatifs une fois tous les échanges vérifiés. Si l'état contient `heldUntil` et que le justificatif n'est pas arrivé à l'adresse de réception du serveur, la route le récupère. La CI les lance contre la pile entière ([`docs/test_e2e.md`](../../docs/test_e2e.md)).
 
 ```sh
 npm ci && npm test   # contre un faux OOTS-France en node:http, exemples compris

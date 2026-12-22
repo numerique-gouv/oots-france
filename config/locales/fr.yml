@@ -1314,8 +1314,31 @@ fr:
               formulaire, jamais depuis la page : pour chaque échange de <code>oots_exchange</code>, il
               relit l'état, vérifie que l'échange appartient au dossier de la session, puis récupère
               le justificatif.
+          names:
+            intro: "Les extraits utilisent aussi des noms que le serveur d'exemple définit ailleurs :"
+            oots_html: "<code>OOTS</code> : l'adresse d'OOTS-France, lue dans <code>OOTS_FRANCE_URL</code>, sans barre oblique finale."
+            siret_html: "<code>SIRET</code> : le SIRET de votre organisme, lu dans <code>OOTS_SIRET</code>, qui est l'émetteur de vos jetons."
+            timeout_html: "<code>TIMEOUT</code> : le délai d'attente de chaque appel à OOTS-France, dix secondes."
+            kid_html: "<code>kid</code> : l'empreinte de votre clé publique, qui l'identifie auprès d'OOTS-France."
+            signing_key_html: "<code>signingKey</code> : votre clé privée P-256, lue dans <code>OOTS_SIGNING_KEY</code>, qui signe vos jetons."
+            oots_key_html: >-
+              <code>ootsKey</code> : donne la clé publiée par OOTS-France pour un usage (<code>enc</code>
+              ou <code>sig</code>), mise en cache cinq minutes.
+            unreadable_key_set_html: "<code>UnreadableKeySet</code> : l'erreur levée quand le jeu de clés d'OOTS-France est illisible."
+            state_html: >-
+              <code>state</code> : lit l'état d'un échange sous un jeton d'appel sans <code>exchange</code>, et
+              donne le statut HTTP et le corps de la réponse.
+            app_html: "<code>app</code> : l'application Express de votre serveur."
+            session_html: "<code>session</code> : donne la session de l'usager d'après le cookie de la requête, ou rien s'il n'est pas connecté."
+            delivery_limit_html: "<code>deliveryLimit</code> : limite les appels à l'adresse de réception à 120 par minute."
+            cases_html: "<code>cases</code> : les dossiers, rangés par référence, avec les justificatifs reçus ou récupérés pour chacun."
+            attach_html: "<code>attach</code> : ajoute un justificatif au dossier d'une référence."
+            received_html: "<code>received</code> : dit si le dossier d'une référence a déjà reçu le justificatif d'un échange."
+            digest_of_html: "<code>digestOf</code> : calcule l'empreinte SHA-256 d'un contenu, en hexadécimal."
         kit:
-          badge: Option
+          names:
+            intro: "Les autres noms des extraits sont ceux de la section précédente, à une exception près :"
+            sessions_html: "<code>sessions</code> : les sessions ouvertes, rangées par cookie, gardées en mémoire dans l'exemple."
           body_html: >-
             Si votre serveur est en Node, le kit fait tout cela pour vous. Il n'est pas encore publié
             sur npm et son nom peut changer : installez-le depuis le dossier %{directory} du dépôt,

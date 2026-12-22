@@ -122,11 +122,16 @@
       <p><%= t('developers.integrations.show.server.withdrawal.body_html') %></p>
       <%= render 'developers/code', code: @guide.excerpt(:bare_withdrawal) %>
       <%= render 'developers/code', code: @guide.excerpt(:bare_submission) %>
+      <p class="fr-mt-4w"><%= t('developers.integrations.show.server.names.intro') %></p>
+      <ul>
+        <% @guide.names(:server).each do |name| %>
+          <li><%= t("developers.integrations.show.server.names.#{name.underscore}_html") %></li>
+        <% end %>
+      </ul>
     </section>
 
     <section class="fr-mt-6w" id="kit" aria-labelledby="titre-kit">
       <h2 id="titre-kit"><%= t('developers.integrations.show.sections.kit') %></h2>
-      <p class="fr-badge fr-badge--blue-ecume"><%= t('developers.integrations.show.kit.badge') %></p>
       <p>
         <%= t('developers.integrations.show.kit.body_html',
               directory: new_window_link('kits/node', DeveloperGuide::KIT_DIRECTORY)) %>
@@ -134,6 +139,12 @@
       <%= render 'developers/code', code: DeveloperGuide::KIT_INSTALLATION %>
       <%= render 'developers/code', code: @guide.excerpt(:kit_configuration) %>
       <%= render 'developers/code', code: @guide.excerpt(:kit_routes) %>
+      <p class="fr-mt-4w"><%= t('developers.integrations.show.kit.names.intro') %></p>
+      <ul>
+        <% @guide.names(:kit).each do |name| %>
+          <li><%= t("developers.integrations.show.kit.names.#{name.underscore}_html") %></li>
+        <% end %>
+      </ul>
     </section>
 
     <section class="fr-mt-6w" id="api" aria-labelledby="titre-api">

@@ -150,3 +150,14 @@ export async function post(url, body, headers = {}) {
   })
   return { status: response.status, body: await response.json().catch(() => null) }
 }
+
+// The case form of the integration guide, as a browser sends it: in
+// `multipart/form-data`, with the empty file field the user left, and one
+// `oots_exchange` field per card.
+export async function submit(url, exchanges, headers = {}) {
+  const form = new FormData()
+  form.append('diploma', new Blob([]), '')
+  for (const field of exchanges) form.append('oots_exchange', field)
+  const response = await fetch(url, { method: 'POST', headers, body: form })
+  return { status: response.status, body: await response.json().catch(() => null) }
+}

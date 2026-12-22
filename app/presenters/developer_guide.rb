@@ -8,6 +8,15 @@
 class DeveloperGuide
   EXCERPTS = Rails.root.join('app/presenters/developer_guide')
 
+  # By section, the names its excerpts use that none of them defines, imports
+  # and Node globals aside: the example server defines them, the guide explains
+  # each. The kit section leaves out those the server section explains.
+  NAMES = {
+    server: %w[OOTS SIRET TIMEOUT kid signingKey ootsKey UnreadableKeySet state app session deliveryLimit cases attach
+               received digestOf],
+    kit: %w[sessions],
+  }.freeze
+
   KIT_DIRECTORY = "#{ApplicationHelper::REPOSITORY_ADDRESS}/tree/main/kits/node".freeze
   BARE_EXAMPLE = "#{ApplicationHelper::REPOSITORY_ADDRESS}/blob/main/kits/node/examples/without-the-kit/server.js".freeze
   # The kit is not on npm. npm only links a folder outside the project and leaves
@@ -44,6 +53,8 @@ class DeveloperGuide
   def loader_integrity(extension) = Card::LoaderEndpoint.integrity(loader_version, extension)
 
   def excerpt(name) = EXCERPTS.join("#{name}.js").read
+
+  def names(section) = NAMES.fetch(section)
 
   # Each refusal by its code and its status, as the contract renders it.
   def refusals

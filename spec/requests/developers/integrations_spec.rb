@@ -29,7 +29,12 @@ RSpec.describe 'Developers::Integrations' do
         %w[#erreurs Erreurs], ['#detention', 'Qui détient quoi'],
       ])
       expect(entries.reject { |href, _| section(href.delete_prefix('#')) }).to be_empty
-      expect(section('kit').at_css('.fr-badge').text).to eq('Option')
+    end
+
+    # CA7 of OOTS-496
+    it 'explains under each excerpt section the names its excerpts do not define' do
+      expect(section('serveur').css('li code:first-child').map(&:text)).to eq(DeveloperGuide::NAMES[:server])
+      expect(section('kit').css('li code:first-child').map(&:text)).to eq(DeveloperGuide::NAMES[:kit])
     end
 
     # CA3, CA11

@@ -96,13 +96,17 @@ Alors('l\'état de l\'échange, lu par le portail, contient l\'instant avant leq
   end
 end
 
+# As the browser sends the form of the integration guide: `multipart/form-data`,
+# the file field left empty. Net::HTTP builds it; Faraday 2 would need faraday-multipart.
 Quand('l\'usager envoie son dossier au portail') do
-  @submission = Faraday.post("#{@kit_server[:url]}/case", { oots_exchange: [@exchange_id] }.to_json,
-    'Content-Type' => 'application/json', 'Cookie' => @kit_session)
+  address = URI("#{@kit_server[:url]}/case")
+  form = Net::HTTP::Post.new(address, 'Cookie' => @kit_session)
+  form.set_form([['diploma', StringIO.new, { filename: '' }], ['oots_exchange', @exchange_id]], 'multipart/form-data')
+  @submission = Net::HTTP.start(address.hostname, address.port) { it.request(form) }
 end
 
 Alors('le portail a récupéré le justificatif pour le dossier de l\'usager') do
-  expect(@submission.status).to eq(200)
+  expect(@submission.code).to eq('200'), "#{@submission.code} : #{@submission.body}"
   expect(JSON.parse(@submission.body)).to include(include('exchange' => @exchange_id, 'format' => 'application/pdf'))
 end
 
@@ -116,7 +120,7 @@ end
 # Delivered to the reception address, the evidence is not withdrawn a second
 # time, though France still holds it.
 Alors('le dossier de l\'usager contient le justificatif une seule fois') do
-  expect(@submission.status).to eq(200)
+  expect(@submission.code).to eq('200'), "#{@submission.code} : #{@submission.body}"
   expect(JSON.parse(@submission.body).count { |received| received['exchange'] == @exchange_id }).to eq(1)
 end
 
