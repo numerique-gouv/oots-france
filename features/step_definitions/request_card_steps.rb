@@ -159,7 +159,7 @@ end
 Alors('la carte de demande annonce le message sans ôter le focus du lien choisi') do
   within_card do
     expect(page).to have_css('[aria-live] [data-card-request-target="unloaded"]', text: unloaded_message)
-    expect(page.evaluate_script('document.activeElement.textContent').strip).to eq(@chosen_link)
+    expect(page.evaluate_script('document.activeElement.textContent').strip).to start_with(@chosen_link)
   end
 end
 

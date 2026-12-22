@@ -90,6 +90,8 @@ class CardRequestComponent < ViewComponent::Base
     "#{evidence_type.name.gsub(UNSAFE_IN_FILE_NAME, ' ').squish}.#{extension}"
   end
 
+  def evidence_download_label = t('components.card_request.download_file', file: evidence_download_name)
+
   # The frame reloaded on the exchanges the zone follows, as the portal's page
   # reloads it: a reload resumes them, and never offers to ask a second time.
   def reload_path = helpers.card_path(carried.base.merge(exchange: carried.exchanges).compact)

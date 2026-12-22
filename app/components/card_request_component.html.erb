@@ -31,8 +31,10 @@
       <div class="card-request__actions">
         <%= helpers.new_window_link t('components.card_request_zone.open'), evidence_path,
               class: 'fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-attachment-line', data: { action: 'card-request#open' } %>
-        <%= link_to t('components.card_request.download'), evidence_path, download: evidence_download_name,
-              class: 'fr-btn fr-btn--tertiary fr-btn--icon-left fr-icon-download-line',
+        <%# The DSFR's icon-only button: the text stays as the accessible name, and the
+            title says it on hover (RGAA 6.1). %>
+        <%= link_to evidence_download_label, evidence_path, download: evidence_download_name, title: evidence_download_label,
+              class: 'fr-btn fr-btn--tertiary fr-icon-download-line',
               data: { action: 'card-request#download' } %>
       </div>
     <% elsif evidence_path %>
