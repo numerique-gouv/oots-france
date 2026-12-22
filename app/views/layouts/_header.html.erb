@@ -6,12 +6,14 @@
       href: root_path,
     ) do |header| %>
   <% if presentation_page? %>
-    <% { available_evidence: available_evidence_index_path, connecting: onboarding_path,
+    <% { about: root_path, available_evidence: available_evidence_index_path, connecting: onboarding_path,
          developers: developers_path }.each do |section, path| %>
-      <% header.with_direct_link_simple(title: t("layouts.header.navigation.#{section}"), path:) %>
+      <% header.with_direct_link_simple(title: t("layouts.header.navigation.#{section}"), path:,
+           active: current_page?(path)) %>
     <% end %>
     <% if Demo::Entrance::PUBLIC.open? %>
-      <% header.with_direct_link_simple(title: t('layouts.header.navigation.demo'), path: demonstration_root_path) %>
+      <% header.with_direct_link_simple(title: t('layouts.header.navigation.demo'), path: demonstration_root_path,
+           active: current_page?(demonstration_root_path)) %>
     <% end %>
   <% end %>
   <%# The tools of the public site, and of the service provider's space until

@@ -1443,6 +1443,7 @@ fr:
       # Le menu du site public : ses pages, qui ont toutes cet entête. Les
       # sections de la page d'accueil n'y sont pas.
       navigation:
+        about: Présentation d'OOTS
         available_evidence: Justificatifs disponibles
         connecting: Se raccorder
         developers: Développeurs

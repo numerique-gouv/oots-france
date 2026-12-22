@@ -23,9 +23,10 @@ RSpec.describe 'Developers' do
       expect(response).to have_http_status(:ok)
       expect(page.at_css('html')['lang']).to eq('fr')
       expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to eq([
-        [available_evidence_index_path, 'Justificatifs disponibles'], [onboarding_path, 'Se raccorder'],
-        [developers_path, 'Développeurs'], ['/demonstration', 'Démo'],
+        [root_path, "Présentation d'OOTS"], [available_evidence_index_path, 'Justificatifs disponibles'],
+        [onboarding_path, 'Se raccorder'], [developers_path, 'Développeurs'], ['/demonstration', 'Démo'],
       ])
+      expect(page.css('nav.fr-nav a[aria-current="page"]').map { it.text.squish }).to eq(['Développeurs'])
     end
 
     # CA2
@@ -113,7 +114,7 @@ RSpec.describe 'Developers' do
     end
 
     it 'names the pages of its menu in English' do
-      expect(page.css('nav.fr-nav a').map { it.text.squish }).to eq(['Available evidence', 'Connecting', 'Developers', 'Demo'])
+      expect(page.css('nav.fr-nav a').map { it.text.squish }).to eq(['About OOTS', 'Available evidence', 'Connecting', 'Developers', 'Demo'])
     end
 
     it 'says it all in English, but in its examples of code' do

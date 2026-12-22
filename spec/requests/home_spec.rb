@@ -58,9 +58,10 @@ RSpec.describe 'Home' do
     # CA2
     it 'leads from its header to the pages of the site, its contact and the administration space' do
       expect(page.css('nav.fr-nav a').map { [it['href'], it.text.squish] }).to eq([
-        [available_evidence_index_path, 'Justificatifs disponibles'], [onboarding_path, 'Se raccorder'],
-        [developers_path, 'Développeurs'], ['/demonstration', 'Démo'],
+        [root_path, "Présentation d'OOTS"], [available_evidence_index_path, 'Justificatifs disponibles'],
+        [onboarding_path, 'Se raccorder'], [developers_path, 'Développeurs'], ['/demonstration', 'Démo'],
       ])
+      expect(page.css('nav.fr-nav a[aria-current="page"]').map { it.text.squish }).to eq(["Présentation d'OOTS"])
       expect(page.css('.fr-header__tools-links .fr-btns-group a').map { [it['href'], it.text.squish] })
         .to eq([[ApplicationHelper::TEAM_MAIL_ADDRESS, 'Contact'], [provider_space_root_path, 'Espace fournisseur'],
                 [admin_root_path, 'Administration']])
@@ -299,7 +300,7 @@ RSpec.describe 'Home' do
     it 'says the same things in English, navigation included' do
       expect(page.at_css('html')['lang']).to eq('en')
       expect(page.css('nav.fr-nav a').map { it.text.squish })
-        .to eq(['Available evidence', 'Connecting', 'Developers', 'Demo'])
+        .to eq(['About OOTS', 'Available evidence', 'Connecting', 'Developers', 'Demo'])
       expect(text_of('.fr-header__service-title')).to eq('OOTS-France Pre-production')
       expect(section('fonctionnement').text.squish).to include(
         'at the provider that issues it', 'For each request of a French procedure, OOTS-France reads'
