@@ -1,7 +1,7 @@
 # Reads the key sets this deployment reads on itself once the server has
-# booted, then every `INTERVAL` for as long as it runs: the demonstration's
-# requester keys, which open its call tokens, and its own, against which its
-# token route encrypts each beneficiary token. Over HTTP and into the cache
+# booted, then every `INTERVAL` for as long as it runs: the requester keys of
+# the entrances of `Demo::Entrance`, which open their call tokens, and its own,
+# against which their token routes encrypt each beneficiary token. Over HTTP and into the cache
 # every request reads, as for any requester. Held before they expire, they are
 # never read by a request: as many cards as the server has threads, asking for
 # their tokens together right after a start or after an idle spell, would
@@ -36,13 +36,13 @@ module KeySetWarmer
     sets.each { |url, public_hosts_only| warm(url) { key_fetcher.refresh(url, public_hosts_only:) } }
   end
 
-  # The two entrances declare the same set: read once.
+  # The entrances declare the same set: read once.
   def key_sets(requesters)
-    demonstration = Demo::Entrance::ALL.filter_map do |entrance|
+    entrance_requesters = Demo::Entrance::ALL.filter_map do |entrance|
       warm(entrance.requester_id) { requesters.find(entrance.requester_id) }
     end
 
-    demonstration.to_h { |requester| [requester.jwks_url, requester.public_hosts_only] }
+    entrance_requesters.to_h { |requester| [requester.jwks_url, requester.public_hosts_only] }
       .merge(PublicAddress.key_set => false)
   end
 

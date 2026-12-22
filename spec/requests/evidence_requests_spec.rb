@@ -1313,6 +1313,21 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
       expect(response.parsed_body['code']).to eq('procedure_not_registered')
     end
 
+    # OOTS-408 CA18: the example procedure registers `AM1` alone.
+    context 'with the registration `rails demo:register` writes for the example procedure' do
+      let(:requester) do
+        Demo::Registrations.register!(**PublicAddress.demo_registration(Demo::Registrations.address))
+        Directories::EvidenceRequesters.new.find(Demo::Entrance::EXAMPLE.requester_id)
+      end
+
+      it 'refuses the procedure of the demonstration it does not play' do
+        demand(parameters.merge(procedureCode: 'T1'))
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body['code']).to eq('procedure_not_registered')
+      end
+    end
+
     it 'refuses to waive the preview under a procedure that declares no exemption, and sends nothing' do
       demand(parameters.merge(procedureCode: 'T1', preview: false))
 
