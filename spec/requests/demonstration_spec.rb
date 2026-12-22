@@ -49,15 +49,22 @@ RSpec.describe 'The public demonstration' do
     end
   end
 
-  # OOTS-408 CA1, CA2: the example procedures first, the line of the walk below.
+  # OOTS-408 CA1, CA2: the example procedures first, the line of the walk
+  # below; OOTS-409 CA1: the simulated Belgian portal after the delivered one.
   it 'opens on the example procedures, the technical demonstrations below them' do
     get '/demonstration'
 
     expect(seen(page.at_css('h1'))).to eq('Démonstration')
-    expect(page.css('h2').map { seen(it) }).to eq(["Démarches d'exemple", 'Démonstrations techniques'])
-    example = page.at_css('.fr-card__title a')
-    expect(seen(example)).to eq("Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale")
-    expect(example['href']).to eq('/demonstration/diplome-etranger')
+    expect(page.css('h2').map { seen(it) }).to eq(['Exemples de démarches', 'Démonstrations techniques'])
+    examples = page.css('.fr-card')
+    expect(examples.map { [seen(it.at_css('.fr-card__title a')), it.at_css('.fr-card__title a')['href']] }.first(2)).to eq([
+      ["Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale",
+       '/demonstration/diplome-etranger'],
+      ['Je suis diplômé en France et je souhaite exercer en Belgique une profession paramédicale',
+       '/demonstration/diplome-francais'],
+    ])
+    expect(seen(examples[1].at_css('.fr-card__desc')))
+      .to eq('Demande de reconnaissance des qualifications professionnelles en Belgique')
   end
 
   it 'keeps the first screen of the console to the walk alone' do
@@ -65,7 +72,7 @@ RSpec.describe 'The public demonstration' do
     get '/admin/demo'
 
     expect(seen(page.at_css('h1'))).to eq("Choisir la version d'OOTS")
-    expect(page.text).not_to include("Démarches d'exemple")
+    expect(page.text).not_to include('Exemples de démarches')
   end
 
   describe 'what every screen carries' do

@@ -1,33 +1,33 @@
-<% content_for :title, t('demonstration.example.title') %>
+<% content_for :title, t("demonstration.#{demo_entrance.name}.title") %>
 
 <% content_for :head do %>
   <%= render 'demo/card_loader' %>
 <% end %>
 
-<h1><%= t('demonstration.example.title') %></h1>
+<h1><%= t("demonstration.#{demo_entrance.name}.title") %></h1>
 
 <%# The card's element, with the attributes a portal gives it: neither
     `specification` nor `requirement-outside-procedure`, which only the
     demonstration procedure uses (OOTS-408 RG20). `exchange` resumes the card
     on what it asked before the preview space. %>
 <% card = capture do %>
-  <%= content_tag 'oots-request-card', nil, procedure: Demonstration::Example::BaseController::PROCEDURE,
-        requirement: requirement_url, 'token-route': demonstration_example_card_token_path, lang: I18n.locale,
+  <%= content_tag 'oots-request-card', nil, procedure:,
+        requirement: requirement_url, 'token-route': demo_path(:card_token), lang: I18n.locale,
         exchange: @form.exchange_ids.join(' ').presence %>
 <% end %>
 
 <%# Rendered empty and away from the form below: a form cannot hold another,
     and the button of the identity card submits this one by its `form`. %>
-<%= form_with url: demonstration_example_identification_path, method: :delete, id: 'deconnexion-demarche' do %><% end %>
+<%= form_with url: demo_path(:identification), method: :delete, id: 'deconnexion-demarche' do %><% end %>
 
-<%= form_with model: @form, url: demonstration_example_application_path, method: :post, class: 'fr-mt-4w',
-      data: { controller: 'example-application', action: 'submit->example-application#forget' } do |form| %>
+<%= form_with model: @form, url: demo_path(:application), method: :post, class: 'fr-mt-4w',
+      data: { controller: 'example-application', action: 'submit->example-application#forget',
+              example_application_storage_key_value: "oots-#{demo_entrance.name}-application" } do |form| %>
   <p class="fr-hint-text fr-mb-4w"><%= t('demonstration.example.applications.show.required') %></p>
 
   <fieldset class="fr-fieldset" aria-labelledby="identite-legende">
-    <legend class="fr-fieldset__legend" id="identite-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.identity.heading') %></h2></legend>
+    <legend class="fr-fieldset__legend" id="identite-legende"><h2 class="fr-h4 fr-mb-2w"><%= t('demonstration.example.applications.show.identity.heading') %></h2></legend>
     <div class="fr-fieldset__element">
-      <p class="fr-mb-2w"><%= t('demonstration.example.applications.show.identity.lead') %></p>
       <%= render IdentityCardComponent.new(identity: @identity, full_width: true) do %>
         <%= tag.button t('admin.demo.documents.show.sign_out'), type: 'submit', form: 'deconnexion-demarche',
               class: 'fr-btn fr-btn--sm fr-btn--tertiary fr-icon-logout-box-r-line',
@@ -40,12 +40,12 @@
     <legend class="fr-fieldset__legend" id="demande-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.request.heading') %></h2></legend>
     <div class="fr-fieldset__element">
       <%= render 'demonstration/example/applications/select', form:, attribute: :profession,
-            options: ExampleApplicationForm::PROFESSIONS.map { [t("demonstration.example.professions.#{it}"), it] } %>
+            options: example_form_class::PROFESSIONS.map { [t("demonstration.#{demo_entrance.name}.professions.#{it}"), it] } %>
     </div>
   </fieldset>
 
   <fieldset class="fr-fieldset fr-mt-4w" aria-labelledby="adresse-legende">
-    <legend class="fr-fieldset__legend" id="adresse-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.address.heading') %></h2></legend>
+    <legend class="fr-fieldset__legend" id="adresse-legende"><h2 class="fr-h4 fr-mb-0"><%= t("demonstration.#{demo_entrance.name}.applications.show.address.heading") %></h2></legend>
     <% %i[street postal_code city].each do |attribute| %>
       <div class="fr-fieldset__element">
         <% messages = @form.errors.messages_for(attribute) %>
@@ -95,7 +95,7 @@
       <div class="fr-upload-group">
         <label class="fr-label" for="diploma_file"><%= t('demonstration.example.applications.show.diploma.file') %> *
           <span class="fr-hint-text"><%= t('demonstration.example.applications.show.diploma.file_hint') %></span></label>
-        <%= tag.input type: 'file', class: 'fr-upload', id: 'diploma_file', name: 'example_application_form[diploma_file]',
+        <%= tag.input type: 'file', class: 'fr-upload', id: 'diploma_file', name: "#{form.object_name}[diploma_file]",
               accept: '.pdf,.jpg,.jpeg,.png', required: @form.upload?, disabled: !@form.upload? %>
       </div>
     <% end %>

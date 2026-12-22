@@ -130,6 +130,12 @@ fr:
         requirements: Exigences de la démarche
     errors:
       models:
+        # Le portail belge simulé (OOTS-409) : un code postal belge a quatre
+        # chiffres. Les autres messages sont ceux de `example_application_form`.
+        belgian_example_application_form:
+          attributes:
+            postal_code:
+              invalid: Saisissez un code postal à quatre chiffres.
         example_application_form:
           attributes:
             profession:
@@ -1520,10 +1526,21 @@ fr:
     application_helper:
       new_window: "%{link} - nouvelle fenêtre"
   layouts:
+    # Le portail belge simulé (OOTS-409), qui a son propre entête, sans
+    # bloc-marque, et son propre pied de page.
+    belgian_example_procedure:
+      service: Administration belge de démonstration (OOTS-France)
+      name: Administration belge de démonstration
+      origin: (OOTS-France)
+      banner_html: "<strong>Démonstration — données fictives.</strong> Portail belge simulé : la demande part d'OOTS-France."
+      footer:
+        about: Administration belge de démonstration (OOTS-France) — portail simulé par OOTS-France pour sa démonstration publique.
     # Le portail de la démarche d'exemple (OOTS-408), qui a son propre entête
     # et son propre pied de page.
     example_procedure:
       service: DREETS de démonstration (OOTS-France)
+      # Le lien du bandeau de démonstration, sur les deux portails.
+      back_to_site: Revenir sur OOTS-France
       footer:
         about: Démarche d'exemple servie par OOTS-France pour sa démonstration publique.
         back: Revenir à la démonstration
@@ -3908,6 +3925,27 @@ fr:
   # La démarche d'exemple de la démonstration publique (OOTS-408) : le
   # portail d'une DREETS fictive.
   demonstration:
+    # Ce qui diffère sur le portail belge simulé (OOTS-409) ; le reste de ses
+    # pages reprend les clés de `demonstration.example`.
+    belgian_example:
+      title: Faire reconnaître un diplôme paramédical obtenu dans l'Union européenne
+      professions:
+        nurse: Infirmier responsable de soins généraux
+        physiotherapist: Kinésithérapeute
+        speech_therapist: Logopède
+        occupational_therapist: Ergothérapeute
+        dietitian: Diététicien
+        podiatrist: Podologue
+        audiologist: Audiologue
+        medical_laboratory_technician: Technologue de laboratoire médical
+      home:
+        show:
+          purpose:
+            text: Faire reconnaître en Belgique un diplôme paramédical obtenu dans un autre pays de l'Union européenne, pour y exercer votre profession (directive 2005/36/CE).
+      applications:
+        show:
+          address:
+            heading: Votre adresse en Belgique
     example:
       title: Demande de reconnaissance des qualifications professionnelles
       professions:
@@ -3939,7 +3977,6 @@ fr:
           choose: Sélectionnez une option
           identity:
             heading: Votre identité
-            lead: Transmise par FranceConnect+, elle ne peut pas être modifiée.
           request:
             heading: Votre demande
           address:
@@ -3952,7 +3989,7 @@ fr:
           diploma:
             heading: Votre diplôme
             # Chapitre 1 §2, exigence 25 : le portail explique ce qu'OOTS permet.
-            explanation: Votre diplôme a été délivré dans un pays de l'Union européenne ? Nous pouvons le demander directement à l'administration qui le détient, par OOTS, le système européen d'échange de justificatifs. Rien n'est demandé sans votre accord explicite.
+            explanation: Nous pouvons demander votre diplôme directement à l'administration qui le détient, via OOTS, le système européen d'échange de justificatifs.
             question: Comment souhaitez-vous fournir votre diplôme ?
             sources:
               upload:
@@ -3960,7 +3997,7 @@ fr:
                 hint: Fichier PDF, JPG ou PNG
               retrieve:
                 label: Je le récupère auprès d'un pays de l'Union européenne
-                hint: Par OOTS, avec votre accord
+                hint: Via OOTS, avec votre accord
             file: Diplôme, certificat ou titre de formation
             file_hint: "Formats acceptés : PDF, JPG, PNG."
           submit: Déposer le dossier
@@ -3973,7 +4010,7 @@ fr:
           address: Adresse
           diploma: Diplôme
           # Le contrat ne donne pas au portail le pays choisi sur la carte (OOTS-408, Contexte).
-          retrieved: Récupéré par OOTS
+          retrieved: Récupéré via OOTS
           exchange: "Identifiant de l'échange reçu de la carte :"
           open_diploma: Ouvrir le diplôme récupéré
           open_diploma_title: Ouvrir le diplôme récupéré - nouvelle fenêtre
@@ -4409,10 +4446,13 @@ fr:
             title: Démonstration
             lead: Simulez le rôle d'un usager qui fournit un justificatif à une démarche, avec des données fictives.
             examples:
-              heading: Démarches d'exemple
+              heading: Exemples de démarches
               foreign_graduate:
                 title: Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale
-                description: Demande de reconnaissance des qualifications professionnelles
+                description: Demande de reconnaissance des qualifications professionnelles en France
+              french_graduate:
+                title: Je suis diplômé en France et je souhaite exercer en Belgique une profession paramédicale
+                description: Demande de reconnaissance des qualifications professionnelles en Belgique
             technical:
               heading: Démonstrations techniques
               lead: Choisissez une version d'OOTS, puis n'importe quelle démarche européenne. Chaque justificatif est demandé dans cette version jusqu'à la prochaine connexion.

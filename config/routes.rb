@@ -143,6 +143,18 @@ Rails.application.routes.draw do
   # authenticated.
   post '/domibus/notifications', to: 'domibus_notifications#create'
 
+  # Every page of an example procedure, drawn once per portal.
+  concern :example_portal do
+    root to: 'home#show'
+    resource :identification, only: %i[create destroy]
+    resource :application, only: %i[show create], path: 'formulaire'
+    get 'dossier-depose', to: 'applications#submitted', as: :submitted_application
+    get 'dossier-depose/diplome/:exchange', to: 'diplomas#show', as: :retrieved_diploma,
+      constraints: { exchange: /[\w-]+/ }, format: false
+    # Read by the loader alone, and so in English.
+    post 'card/token', to: 'tokens#create', as: :card_token
+  end
+
   # Every page of the demonstration procedure, drawn twice: under the console,
   # for every admitted agent, and on the public site, for anyone.
   # `Demo::Entrance` says what tells the two apart.
@@ -198,19 +210,16 @@ Rails.application.routes.draw do
     namespace :demonstration do
       concerns :demo_walk
 
-      # The example procedure: the portal of a fictitious French authority,
-      # under a registration of its own (OOTS-408), where a graduate of
-      # another member state asks for the recognition of their qualifications.
-      # `diplome-etranger` is no line of the walk, whose segments are constrained.
+      # The example procedures, each a portal under a registration of its own:
+      # that of a fictitious French authority (OOTS-408), where a graduate of
+      # another member state asks for the recognition of their qualifications,
+      # and a simulated Belgian one (OOTS-409), where a French graduate does.
+      # Neither segment is a line of the walk, whose segments are constrained.
       scope 'diplome-etranger', module: :example, as: :example do
-        root to: 'home#show'
-        resource :identification, only: %i[create destroy]
-        resource :application, only: %i[show create], path: 'formulaire'
-        get 'dossier-depose', to: 'applications#submitted', as: :submitted_application
-        get 'dossier-depose/diplome/:exchange', to: 'diplomas#show', as: :retrieved_diploma,
-          constraints: { exchange: /[\w-]+/ }, format: false
-        # Read by the loader alone, and so in English.
-        post 'card/token', to: 'tokens#create', as: :card_token
+        concerns :example_portal
+      end
+      scope 'diplome-francais', module: :belgian_example, as: :belgian_example do
+        concerns :example_portal
       end
     end
   end

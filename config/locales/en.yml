@@ -119,6 +119,10 @@ en:
         requirements: Procedure requirements
     errors:
       models:
+        belgian_example_application_form:
+          attributes:
+            postal_code:
+              invalid: Enter a four-digit postcode.
         example_application_form:
           attributes:
             profession:
@@ -1383,8 +1387,16 @@ en:
     application_helper:
       new_window: "%{link} - new window"
   layouts:
+    belgian_example_procedure:
+      service: Belgian demonstration administration (OOTS-France)
+      name: Belgian demonstration administration
+      origin: (OOTS-France)
+      banner_html: "<strong>Demonstration — fictitious data.</strong> Simulated Belgian portal: the request comes from OOTS-France."
+      footer:
+        about: Belgian demonstration administration (OOTS-France) — portal simulated by OOTS-France for its public demonstration.
     example_procedure:
       service: Demonstration DREETS (OOTS-France)
+      back_to_site: Back to OOTS-France
       footer:
         about: Example procedure served by OOTS-France for its public demonstration.
         back: Back to the demonstration
@@ -2933,6 +2945,25 @@ en:
       submitted: What the form sent
       events: The events of the card
   demonstration:
+    belgian_example:
+      title: Have a paramedical diploma obtained in the European Union recognised
+      professions:
+        nurse: Nurse responsible for general care
+        physiotherapist: Physiotherapist
+        speech_therapist: Speech therapist
+        occupational_therapist: Occupational therapist
+        dietitian: Dietitian
+        podiatrist: Podiatrist
+        audiologist: Audiologist
+        medical_laboratory_technician: Medical laboratory technologist
+      home:
+        show:
+          purpose:
+            text: To have a paramedical diploma obtained in another country of the European Union recognised in Belgium, so that you can practise your profession there (Directive 2005/36/EC).
+      applications:
+        show:
+          address:
+            heading: Your address in Belgium
     example:
       title: Application for the recognition of professional qualifications
       professions:
@@ -2964,7 +2995,6 @@ en:
           choose: Select an option
           identity:
             heading: Your identity
-            lead: Provided by FranceConnect+, it cannot be changed.
           request:
             heading: Your application
           address:
@@ -2976,7 +3006,7 @@ en:
             city: Town or city
           diploma:
             heading: Your diploma
-            explanation: Was your diploma issued in a country of the European Union? We can request it directly from the administration that holds it, through OOTS, the European system for exchanging documents. Nothing is requested without your explicit consent.
+            explanation: We can request your diploma directly from the administration that holds it, via OOTS, the European system for exchanging documents.
             question: How do you want to provide your diploma?
             sources:
               upload:
@@ -2984,7 +3014,7 @@ en:
                 hint: PDF, JPG or PNG file
               retrieve:
                 label: I retrieve it from a country of the European Union
-                hint: Through OOTS, with your consent
+                hint: Via OOTS, with your consent
             file: Diploma, certificate or qualification
             file_hint: "Accepted formats: PDF, JPG, PNG."
           submit: Submit the application
@@ -2996,7 +3026,7 @@ en:
           profession: Profession
           address: Address
           diploma: Diploma
-          retrieved: Retrieved through OOTS
+          retrieved: Retrieved via OOTS
           exchange: "Identifier of the exchange received from the card:"
           open_diploma: Open the retrieved diploma
           open_diploma_title: Open the retrieved diploma - new window
@@ -3324,10 +3354,13 @@ en:
             title: Demonstration
             lead: Simulate the role of a user who provides a document to a procedure, with fictitious data.
             examples:
-              heading: Example procedures
+              heading: Sample procedures
               foreign_graduate:
                 title: I graduated abroad and want to practise a paramedical profession in France
-                description: Application for recognition of professional qualifications
+                description: Application for recognition of professional qualifications in France
+              french_graduate:
+                title: I graduated in France and want to practise a paramedical profession in Belgium
+                description: Application for recognition of professional qualifications in Belgium
             technical:
               heading: Technical demonstrations
               lead: Choose an OOTS version, then any European procedure. Every document is requested in that version until the next sign-in.

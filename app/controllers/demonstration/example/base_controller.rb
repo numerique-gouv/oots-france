@@ -9,11 +9,14 @@ module Demonstration
     #
     # Its own header and footer, where the walk of the demonstration has the
     # public site's: what a visitor sees is a procedure, not OOTS-France.
+    #
+    # What must differ from one portal to the other is asked of
+    # `demo_entrance`, `example_form_class` or `demo_path`, never named: the
+    # simulated Belgian portal (OOTS-409) is these controllers under another
+    # entrance.
     class BaseController < ApplicationController
       include ChosenLanguage
       include ReadsDemoJourney
-
-      PROCEDURE = ::Demo::Entrance::EXAMPLE.procedure_codes.sole
 
       # « Proof of tertiary education qualification », which France declares
       # under `AM1` (OOTS-433). The same identifier in every environment of
@@ -22,19 +25,25 @@ module Demonstration
 
       layout 'example_procedure'
 
+      helper_method :example_form_class, :procedure
+
       private
 
       def demo_entrance = ::Demo::Entrance::EXAMPLE
 
+      def example_form_class = ExampleApplicationForm
+
+      def procedure = demo_entrance.procedure_codes.sole
+
       # The journey opened by the identification of this portal plays its
       # procedure, and no line the visitor chose.
-      def walked_line? = journey.procedure_code == PROCEDURE
+      def walked_line? = journey.procedure_code == procedure
 
       def require_journey
-        redirect_to demonstration_example_root_path unless journey_held? && walked_line?
+        redirect_to demo_path(:root) unless journey_held? && walked_line?
       end
 
-      def demo_sign_out_path = (demonstration_example_identification_path if journey_held? && walked_line?)
+      def demo_sign_out_path = (demo_path(:identification) if journey_held? && walked_line?)
 
       # The address of the requirement as the Evidence Broker publishes it,
       # which the contract wants whole (`requirementId`).

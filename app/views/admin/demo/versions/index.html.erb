@@ -30,10 +30,16 @@
 
     <h2 class="fr-mt-6w"><%= t('admin.demo.versions.index.public.examples.heading') %></h2>
     <div class="fr-grid-row fr-grid-row--gutters">
-      <div class="fr-col-12 fr-col-md-6">
+      <div class="fr-col-12 fr-col-md-6 example-procedure-card example-procedure-card--fr">
         <%= render CardComponent.new(title: t('admin.demo.versions.index.public.examples.foreign_graduate.title'),
               href: demonstration_example_root_path, clickable: true, heading_level: 3) do %>
           <%= t('admin.demo.versions.index.public.examples.foreign_graduate.description') %>
+        <% end %>
+      </div>
+      <div class="fr-col-12 fr-col-md-6 example-procedure-card example-procedure-card--be">
+        <%= render CardComponent.new(title: t('admin.demo.versions.index.public.examples.french_graduate.title'),
+              href: demonstration_belgian_example_root_path, clickable: true, heading_level: 3) do %>
+          <%= t('admin.demo.versions.index.public.examples.french_graduate.description') %>
         <% end %>
       </div>
     </div>

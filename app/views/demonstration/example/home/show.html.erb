@@ -1,9 +1,9 @@
-<% content_for :title, t('demonstration.example.title') %>
+<% content_for :title, t("demonstration.#{demo_entrance.name}.title") %>
 
-<h1><%= t('demonstration.example.title') %></h1>
+<h1><%= t("demonstration.#{demo_entrance.name}.title") %></h1>
 
 <h2 class="fr-h4 fr-mt-6w"><%= t('demonstration.example.home.show.purpose.heading') %></h2>
-<p><%= t('demonstration.example.home.show.purpose.text') %></p>
+<p><%= t("demonstration.#{demo_entrance.name}.home.show.purpose.text") %></p>
 
 <h2 class="fr-h4 fr-mt-4w"><%= t('demonstration.example.home.show.evidence.heading') %></h2>
 <ul>
@@ -18,7 +18,7 @@
   <% @france_connect_instances.each do |instance| %>
     <li>
       <%= button_to t("admin.demo.home.show.france_connect.#{instance.name}.button"),
-            demonstration_example_identification_path, params: { france_connect: instance.name },
+            demo_path(:identification), params: { france_connect: instance.name },
             class: instance.name == 'real' ? 'fr-btn fr-btn--secondary' : 'fr-btn fr-btn--tertiary' %>
     </li>
   <% end %>

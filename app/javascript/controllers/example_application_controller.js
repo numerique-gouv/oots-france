@@ -12,15 +12,20 @@ import { Controller } from "@hotwired/stimulus"
 // back when the address carries `oots_exchange` (RG22). What the server
 // rendered is kept too, so that a form refused by the server and left for the
 // card comes back filled. It never leaves the browser, and is forgotten when
-// the application is submitted or the visitor signs out.
-const STORAGE_KEY = "oots-example-application"
+// the application is submitted or the visitor signs out. Each portal keeps it
+// under a key of its own, `storageKey`: their lists of professions differ.
 const RETURN_PARAMETER = "oots_exchange"
 
 export default class extends Controller {
   static targets = ["upload", "card", "slot", "kept"]
+  static values = { storageKey: String }
 
   connect() {
-    if (new URL(window.location.href).searchParams.has(RETURN_PARAMETER)) this.restore()
+    if (new URL(window.location.href).searchParams.has(RETURN_PARAMETER)) {
+      this.restore()
+      // The page opens on the card, the part that changed.
+      this.slotTarget.scrollIntoView({ block: "start" })
+    }
     this.keep()
   }
 
@@ -41,18 +46,18 @@ export default class extends Controller {
 
   keep() {
     const values = Object.fromEntries(this.keptTargets.map((field) => [field.name, field.value]))
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(values))
+    sessionStorage.setItem(this.storageKeyValue, JSON.stringify(values))
   }
 
   forget() {
-    sessionStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(this.storageKeyValue)
   }
 
   // Only into a field left empty: what the server rendered comes first.
   restore() {
     let values
     try {
-      values = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}")
+      values = JSON.parse(sessionStorage.getItem(this.storageKeyValue) || "{}")
     } catch {
       return
     }

@@ -59,6 +59,8 @@ RSpec.describe 'The example procedure' do
       expect(links.pluck('href')).to eq(['/demonstration/diplome-etranger'])
       expect(page.at_css('.fr-translate')).to be_present
       expect(seen(page.at_css('.fr-notice__title'))).to eq('Démonstration — données fictives')
+      expect([seen(page.at_css('.fr-notice__link')), page.at_css('.fr-notice__link')['href']])
+        .to eq(['Revenir sur OOTS-France', '/demonstration'])
       expect(seen(page.at_css('h1'))).to eq('Demande de reconnaissance des qualifications professionnelles')
       expect(page.css('h2').map { seen(it) }).to include("Quel est l'objet de la démarche ?",
         'Quelles sont les pièces justificatives à fournir ?', 'Commencer la démarche')
@@ -153,7 +155,7 @@ RSpec.describe 'The example procedure' do
 
       diploma = page.css('form > fieldset')[3]
       text = seen(diploma)
-      expect(text.index('par OOTS')).to be < text.index('Comment souhaitez-vous fournir votre diplôme ?')
+      expect(text.index('via OOTS')).to be < text.index('Comment souhaitez-vous fournir votre diplôme ?')
     end
 
     # CA12, CA13: the card waits in a template, the form is not multipart.
@@ -257,7 +259,7 @@ RSpec.describe 'The example procedure' do
       expect(seen(page.at_css('.fr-alert--success'))).to include('Votre dossier a été déposé', 'rien n\'est conservé')
       summary = seen(page.at_css('dl.example-summary'))
       expect(summary).to include('Freja Marie Sørensen', '17 avril 2001', 'Infirmier', '20 avenue de Ségur, 75007 Paris',
-        'Récupéré par OOTS', exchange)
+        'Récupéré via OOTS', exchange)
       expect(state_read_under(entrance.requester_id, exchange)).to have_been_made.at_least_once
       expect(page.at_css('dl.example-summary a.fr-link')['href'])
         .to eq("/demonstration/diplome-etranger/dossier-depose/diplome/#{exchange}")

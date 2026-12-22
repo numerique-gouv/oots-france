@@ -27,3 +27,10 @@
     margin-bottom: 0.75rem;
   }
 }
+
+/* The banner of the demonstration: the way back to OOTS-France stands at its
+   right, and goes under the text where the line is too short for both. */
+.example-procedure-notice .fr-notice__body {
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}

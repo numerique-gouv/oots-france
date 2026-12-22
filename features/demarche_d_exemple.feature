@@ -30,6 +30,7 @@ Fonctionnalité: Fournir son diplôme sur le formulaire de la démarche d'exempl
     Et que le visiteur revient de l'espace de prévisualisation sur le formulaire
     Alors le formulaire a toujours sa profession et son adresse
     Et la récupération par OOTS est choisie
+    Et la page s'ouvre sur la carte de demande
 
   Scénario: refusé faute de diplôme récupéré, le visiteur retrouve sa saisie au retour de l'espace de prévisualisation
     Quand le visiteur remplit sa profession et son adresse
