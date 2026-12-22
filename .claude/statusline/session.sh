@@ -2,18 +2,11 @@
 # Déclarée par `.claude/settings.json`.
 #
 # Statusline : une ligne disant ce que la session fait, indices du pied de
-# page compris — et une seconde, seulement quand des ouvriers dorment.
-#
-# Le panneau d'agents masque une ligne inactive 30 s après que *tout* le
-# panneau s'est endormi, et un ouvrier passe l'essentiel d'une passe de revue
-# endormi à attendre ses relecteurs. Cette ligne-là, elle, ne se cache jamais.
-#
-# Les ouvriers et leur état, `ouvriers.sh` les lit ; cette ligne-ci ne fait
-# que les mettre en forme.
+# page compris.
 
 # Une statusline personnalisée éteint les indices du pied de page (`esc to
 # interrupt`, `? for shortcuts`…) et aucun réglage ne les rallume : on les
-# réimprime donc soi-même, au bout de la première ligne. Libellés verbatim,
+# réimprime donc soi-même, au bout de la ligne. Libellés verbatim,
 # ce sont ceux que Claude Code affiche — à éditer ici pour en ajouter ou en
 # retirer (`shift+tab for permission modes` est le troisième).
 INDICES='? for shortcuts · esc to interrupt'
@@ -33,7 +26,6 @@ lire_pourcent() { printf '%s' "$ENTREE" | jq -r "($1 // empty) | round" 2>/dev/n
 
 MODELE=$(lire '.model.display_name')
 CONTEXTE=$(lire_pourcent '.context_window.used_percentage')
-TRANSCRIPT=$(lire '.transcript_path')
 RACINE=$(lire '.workspace.current_dir')
 SEMAINE=$(lire_pourcent '.rate_limits.seven_day.used_percentage')
 REMISE_A=$(lire '.rate_limits.seven_day.resets_at')
@@ -42,7 +34,7 @@ FENETRE_REMISE_A=$(lire '.rate_limits.five_hour.resets_at')
 
 BRANCHE=$(git -C "${RACINE:-.}" branch --show-current 2>/dev/null)
 
-# --- première ligne : où l'on est ---
+# --- la ligne : où l'on est ---
 LIGNE1="${MODELE:-?}"
 [ -n "$BRANCHE" ] && LIGNE1="$LIGNE1 · $BRANCHE"
 [ -n "$CONTEXTE" ] && LIGNE1="$LIGNE1 · ${CONTEXTE}% context"

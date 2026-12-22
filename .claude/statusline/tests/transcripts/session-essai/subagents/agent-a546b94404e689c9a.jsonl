@@ -1,0 +1,7 @@
+{"type":"user","timestamp":"2026-12-22T08:45:39.328Z","message":{"content":"OOTS-486."}}
+{"type":"assistant","timestamp":"2026-12-22T08:50:15.241Z","message":{"content":[{"type":"text","text":"INTERROMPU"}]}}
+{"type":"user","timestamp":"2026-12-22T08:50:15.319Z","message":{"content":"The coordinator sent a message while you were working:"}}
+{"type":"assistant","timestamp":"2026-12-22T08:50:16.425Z","message":{"content":[{"type":"thinking"}]}}
+{"type":"assistant","timestamp":"2026-12-22T08:50:18.458Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"description":"Tear down stack, remove worktree and branch"}}]}}
+{"type":"user","timestamp":"2026-12-22T08:50:25.089Z","message":{"content":[{"type":"tool_result"}]}}
+{"type":"assistant","timestamp":"2026-12-22T08:50:25.975Z","message":{"content":[{"type":"text","text":"Rangé."}]}}
