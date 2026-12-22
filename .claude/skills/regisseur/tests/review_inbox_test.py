@@ -203,15 +203,52 @@ class TestMarquer(Base):
     def test_cocher_marque_fait_avec_la_decision_et_l_heure(self):
         self.b.ecrire_cartes(carte("OOTS-5"))
         lignes = self.b.jouer("cocher", "OOTS-5", "--decision", "pris en compte")
-        self.assertEqual(lignes, ["revues   ✅ OOTS-5 à 10 h 00"])
+        self.assertEqual(lignes, ["revues   ✅ OOTS-5 à 10 h 00 : n'est plus à faire pour l'utilisateur (`ajouter --section attend --issue OOTS-5 --titre … --texte …` la lui rouvre)"])
         c = self.b.carte("OOTS-5")
         self.assertEqual((c["etat"], c["decision"], c["marquee"]), ("fait", "pris en compte", NOW))
 
-    def test_attendre_marque_en_attente(self):
+    def test_attendre_tiers_marque_en_attente_et_dit_de_qui_et_comment_rouvrir(self):
         self.b.ecrire_cartes(carte("OOTS-5"))
-        lignes = self.b.jouer("attendre", "OOTS-5", "--decision", "la CI")
-        self.assertEqual(lignes, ["revues   ⏳ OOTS-5 à 10 h 00"])
-        self.assertEqual(self.b.carte("OOTS-5")["etat"], "attente")
+        lignes = self.b.jouer("attendre-tiers", "OOTS-5", "--qui", "la CI", "--decision", "le vert")
+        self.assertEqual(lignes, ["revues   ⏳ OOTS-5 à 10 h 00, attend la CI : n'est plus à faire pour l'utilisateur (`ajouter --section attend --issue OOTS-5 --titre … --texte …` la lui rouvre)"])
+        c = self.b.carte("OOTS-5")
+        self.assertEqual((c["etat"], c["qui"], c["decision"]), ("attente", "la CI", "le vert"))
+
+    def test_une_carte_sans_issue_se_rouvre_par_son_id(self):
+        self.b.ecrire_cartes(carte("arret", issue=None))
+        lignes = self.b.jouer("attendre-tiers", "arret", "--qui", "l'ouvrier", "--decision", "d")
+        self.assertTrue(lignes[-1].endswith("(`ajouter --section attend --id arret --titre … --texte …` la lui rouvre)"), lignes)
+
+    def test_une_carte_human_se_rouvre_dans_sa_section(self):
+        self.b.ecrire_cartes(carte("OOTS-6", section="human"))
+        self.assertEqual(self.b.refuse("attendre-tiers", "OOTS-6", "--qui", "l'utilisateur", "--decision", "d"),
+                         "revues   ⏳ attend un tiers, pas l'utilisateur : pour lui remettre OOTS-6 sous les yeux, "
+                         "`review_inbox.py ajouter --section human --issue OOTS-6 --titre … --texte …` la réécrit et la rouvre dans « Tes tickets [Human] »")
+
+    def test_attendre_tiers_refuse_l_utilisateur_et_dit_comment_lui_rouvrir_la_carte(self):
+        for qui in ("l'utilisateur", "les utilisateurs", "l'utilisatrice", "un humain", "toi", "Moi", "ta validation", "ton accord", "votre accord"):
+            with self.subTest(qui=qui):
+                self.b.ecrire_cartes(carte("OOTS-5", etat="fait", marquee=NOW - HEURE, decision="validé"))
+                avant = (self.b.etat_dir / "review_inbox.json").read_bytes()
+                self.assertEqual(self.b.refuse("attendre-tiers", "oots-5", "--qui", qui, "--decision", "à revoir"),
+                                 "revues   ⏳ attend un tiers, pas l'utilisateur : pour lui remettre OOTS-5 sous les yeux, "
+                                 "`review_inbox.py ajouter --section attend --issue OOTS-5 --titre … --texte …` la réécrit et la rouvre dans « Ce qui t'attend »")
+                self.assertEqual((self.b.etat_dir / "review_inbox.json").read_bytes(), avant)
+
+    def test_un_tiers_passe_meme_quand_il_contient_un_mot_de_la_liste(self):
+        for qui in ("Antoine, à la Commission", "l'ouvrier, après sa revue", "l'utilisateur ProConnect du fournisseur", "le Plugin User de Domibus"):
+            with self.subTest(qui=qui):
+                self.b.ecrire_cartes(carte("OOTS-5"))
+                self.b.jouer("attendre-tiers", "OOTS-5", "--qui", qui, "--decision", "d")
+                self.assertEqual(self.b.carte("OOTS-5")["qui"], qui)
+
+    def test_attendre_tiers_exige_de_dire_qui(self):
+        self.b.ecrire_cartes(carte("OOTS-5"))
+        self.assertEqual(self.b.refuse("attendre-tiers", "OOTS-5", "--decision", "d"), 2)
+
+    def test_attendre_seul_n_existe_plus(self):
+        self.b.ecrire_cartes(carte("OOTS-5"))
+        self.assertEqual(self.b.refuse("attendre", "OOTS-5", "--decision", "d"), 2)
 
     def test_l_issue_se_donne_en_minuscules_et_une_carte_sans_issue_par_son_id(self):
         self.b.ecrire_cartes(carte("OOTS-5"), carte("arret", issue=None))
@@ -234,7 +271,7 @@ class TestMarquer(Base):
 
     def test_marquer_une_deuxieme_fois_remplace_la_marque(self):
         self.b.ecrire_cartes(carte("OOTS-5"))
-        self.b.jouer("attendre", "OOTS-5", "--decision", "a")
+        self.b.jouer("attendre-tiers", "OOTS-5", "--qui", "la CI", "--decision", "a")
         self.b.jouer("cocher", "OOTS-5", "--decision", "b")
         c = self.b.carte("OOTS-5")
         self.assertEqual((c["etat"], c["decision"]), ("fait", "b"))
@@ -610,6 +647,10 @@ class TestPage(Base):
         h = self.page(carte("OOTS-1", etat="attente", marquee=NOW - 2 * JOUR, decision="la CI"))
         self.assertIn("<h3>⏳ <a ", h)
         self.assertIn("<p>⏳ dim. 20 à 10 h 00 — la CI</p>", h)
+
+    def test_une_carte_en_attente_dit_de_qui(self):
+        h = self.page(carte("OOTS-1", etat="attente", marquee=NOW - 2 * JOUR, qui="l'ouvrier", decision="retire l'onglet"))
+        self.assertIn("<p>⏳ dim. 20 à 10 h 00 — attend l'ouvrier : retire l'onglet</p>", h)
 
     def test_le_titre_d_une_carte_est_un_lien_linear_et_porte_la_duree(self):
         h = self.page(carte("OOTS-12", titre="Un titre", duree="20 min"))

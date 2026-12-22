@@ -22,6 +22,8 @@ ABSENCE_S = 3600  # a ✅ card leaves once the user, seen after its mark, stays 
 LINEAR = "https://linear.app/pole-api/issue/"
 SECTIONS = {"attend": "Ce qui t'attend", "human": "Tes tickets [Human]", "fait": "Ce qui s'est fait"}
 MARKS = {"fait": "✅", "attente": "⏳"}
+# Who designates the user in a --qui; « l'utilisateur ProConnect » is a third party (docs/glossaire.md), « sa revue » may be an agent's.
+THE_USER = re.compile(r"(?i)\b(utilisat(eur|rice)s?(?!\s+ProConnect)|humain|toi|moi|vous|votre|vos|ta|ton|tes)\b")
 MONTHS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 DAYS = "lun. mar. mer. jeu. ven. sam. dim.".split()
 
@@ -169,7 +171,8 @@ def card_html(c, t):
         parts.append(f'<p class="reco">Bloque : {inline(c["bloquant"])}</p>')
     parts += [f"<p>{inline(p)}</p>" for p in c.get("texte", [])]
     if c.get("etat") in MARKS:
-        parts.append(f"<p>{MARKS[c['etat']]} {hour(c['marquee'], t)} — {inline(c['decision'])}</p>")
+        who = f"attend {inline(c['qui'])} : " if c.get("qui") else ""
+        parts.append(f"<p>{MARKS[c['etat']]} {hour(c['marquee'], t)} — {who}{inline(c['decision'])}</p>")
     parts.append("</article>")
     return "\n".join(parts)
 
@@ -274,10 +277,19 @@ def cmd_add(a, box, t):
     print(f"revues   {'carte réécrite, rouverte' if old else 'carte ajoutée'} : {key} ({SECTIONS[a.section]})")
 
 
-def cmd_mark(a, box, t, etat):
+def cmd_mark(a, box, t, etat, qui=None):
     card = find(box, a.carte)
+    name = f"--issue {card['issue']}" if card.get("issue") else f"--id {card['id']}"
+    reopen = f"ajouter --section {card['section']} {name} --titre … --texte …"
+    if qui and THE_USER.search(qui):
+        sys.exit(f"revues   ⏳ attend un tiers, pas l'utilisateur : pour lui remettre {card['id']} sous les yeux, "
+                 f"`review_inbox.py {reopen}` la réécrit et la rouvre dans « {SECTIONS[card['section']]} »")
     card.update(etat=etat, decision=a.decision, marquee=t)
-    print(f"revues   {MARKS[etat]} {card['id']} à {hour(t, t)}")
+    card.pop("qui", None)
+    if qui:
+        card["qui"] = qui
+    who = f", attend {qui}" if qui else ""
+    print(f"revues   {MARKS[etat]} {card['id']} à {hour(t, t)}{who} : n'est plus à faire pour l'utilisateur (`{reopen}` la lui rouvre)")
 
 
 def cmd_remove(a, box, t):
@@ -367,10 +379,12 @@ def main():
     add.add_argument("--bloquant", metavar="CE_QUI_ATTEND", help="ce que la carte retient et ce qui partira une fois le geste fait")
     add.add_argument("--duree", help="pour un ticket [Human] : le temps qu'il demande")
     for name, help_ in (("cocher", "✅ : la réponse est prise en compte, ou le travail est fini"),
-                        ("attendre", "⏳ : on attend quelqu'un d'autre que l'utilisateur")):
+                        ("attendre-tiers", "⏳ : on attend quelqu'un d'autre que l'utilisateur ; ce qui attend l'utilisateur se rouvre par `ajouter`")):
         m = sub.add_parser(name, help=help_)
         m.add_argument("carte", help="OOTS-<n> ou l'--id de la carte")
-        m.add_argument("--decision", required=True, help="en une ligne : ce que tu as fait, ou ce qu'on attend et de qui")
+        if name == "attendre-tiers":
+            m.add_argument("--qui", required=True, help="de qui on attend : l'ouvrier, la CI, la Commission… ; jamais l'utilisateur")
+        m.add_argument("--decision", required=True, help="en une ligne : ce que tu as fait, ou ce qu'on attend")
     rm = sub.add_parser("retirer", help="retire une carte, seulement à la demande de l'utilisateur ou si elle était une erreur")
     rm.add_argument("carte")
     rm.add_argument("--raison", required=True)
@@ -384,8 +398,8 @@ def main():
     box = load()
     if a.cmd == "ajouter":
         cmd_add(a, box, t)
-    elif a.cmd in ("cocher", "attendre"):
-        cmd_mark(a, box, t, "fait" if a.cmd == "cocher" else "attente")
+    elif a.cmd in ("cocher", "attendre-tiers"):
+        cmd_mark(a, box, t, "fait") if a.cmd == "cocher" else cmd_mark(a, box, t, "attente", a.qui)
     elif a.cmd == "retirer":
         cmd_remove(a, box, t)
     elif a.cmd == "humains":

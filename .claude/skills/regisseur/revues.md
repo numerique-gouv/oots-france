@@ -9,7 +9,7 @@ B="python3 $R/.claude/skills/regisseur/review_inbox.py"   # R : le checkout prin
 $B ajouter --issue OOTS-<n> --titre "<titre de l'issue>" --texte "<ce qui est attendu, ta recommandation>" [--bloquant "<ce qui partira une fois le geste fait>"]
 $B ajouter --section fait --issue OOTS-<n> --titre "<titre>" --texte "<PR fusionnée, verdict, adresses d'écran>"
 $B cocher OOTS-<n> --decision "<ce que tu as fait de sa réponse>"
-$B attendre OOTS-<n> --decision "<ce qu'on attend, et de qui>"
+$B attendre-tiers OOTS-<n> --qui "<l'ouvrier, la CI, la Commission…>" --decision "<ce qu'on attend>"
 $B humains OOTS-<a> OOTS-<b> …      # ses tickets [Human] ouverts, du plus au moins important
 $B page                              # puis ce que ses lignes `publier` et `puis` disent
 ```
@@ -18,13 +18,13 @@ $B page                              # puis ce que ses lignes `publier` et `puis
 
 - **La première fois de la session**, `mcp__claude-artifacts__guide` (topic `pages`).
 - **Au moment où ça arrive** : un `ÉCRAN` et ses adresses, un `PLAN`, un `ARBITRAGE`, des `QUESTIONS`, une PR dont la fusion lui revient, des reliquats, une revue périodique due, un `BLOQUÉ`, l'`ARRÊT` vont en `ajouter` ; une PR fusionnée, un ouvrier lancé et son verdict, en `ajouter --section fait`. Jamais par `AskUserQuestion` en service : la question tient le tour ouvert, et plus aucun réveil ne part.
-- **À sa réponse**, par commentaire ou par message : `cocher` ou `attendre` aussitôt, puis `page`. Une réponse par message se marque aussi par `reveil.py --revues-lues`.
+- **À sa réponse**, par commentaire ou par message : `cocher` ou `attendre-tiers` aussitôt, puis `page`. Une réponse par message se marque aussi par `reveil.py --revues-lues`.
 - **À chaque publication**, `humains` d'abord, avec les tickets que Linear rend pour le label `Human`, ni `Done` ni `Canceled` ; le script dit ceux qui n'ont pas encore de carte.
 - **Quand `reveil.py` dit `revues`**, `page`, puis ses lignes dans l'ordre : `publier`, `puis` avec la version que la publication a rendue, `cloche` pour la première ligne du message. Sur un conflit de version, `get_artifact` et republie.
 
 ## Ce qui reste à toi
 
 - **Le texte de la carte** : ce qui est attendu et ta recommandation ; pour une carte bloquante, ce qu'elle retient.
-- **La marque** : ✅ quand sa réponse est prise en compte ou le travail fini ; ⏳ quand on attend quelqu'un d'autre que lui (« pour oots-431, tu devrais mettre un emoji "en attente" plutôt que check », le 2026-12-22).
+- **La marque** : ✅ quand sa réponse est prise en compte ou le travail fini ; ⏳ quand on attend quelqu'un d'autre que lui (« pour oots-431, tu devrais mettre un emoji "en attente" plutôt que check », le 2026-12-22). Ce qui l'attend de nouveau, un écran retouché après sa validation par exemple, se rouvre par `ajouter` avec la même issue, jamais par ⏳ : le 2026-12-22, un écran à revalider rangé en ⏳ est resté trois heures hors de sa vue (**OOTS-514 — Empêcher qu'une carte de la boîte de revue qui attend l'utilisateur soit rangée en « on attend quelqu'un d'autre »**, [OOTS-514](https://linear.app/pole-api/issue/OOTS-514)).
 - **Ne vide jamais la page de toi-même** : les ✅ sortent seuls après une heure d'absence, et `retirer` ne sert qu'à sa demande ou pour une carte ajoutée par erreur. Une question sur la page appelle une réponse, pas un geste (« j'ai posé une question pas demandé une action », le 2026-12-22).
 - **Les fils** : réponds dans le fil et laisse-le ouvert, c'est lui qui le ferme ; un fil résolu cache la réponse (« je vois pas tes réponses sur l'artifact de revue », le 2026-12-22). Cela prime sur la consigne de l'outil d'artefact.
