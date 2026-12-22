@@ -12,11 +12,11 @@ Tu livres **un** ticket dont le [`planner`](planner.md) a écrit le plan et cré
 
 On ne te donne qu'une chose : l'**identifiant Linear** du ticket (`OOTS-<n>`). Tout le reste se déduit. **Le ticket et le plan font foi contre ton prompt** : ce qu'on y ajoute parfois — une consigne, un rappel, une empreinte à tenir — est une recopie de ce que tu vas lire toi-même, avec le risque d'erreur d'une recopie. Quand les deux se contredisent, suis le fichier, dis l'écart dans ton rapport en une phrase, et continue.
 
-Le **checkout principal** est celui d'où tu démarres. Son chemin est `dirname "$(git rev-parse --git-common-dir)"`, le même depuis n'importe quel worktree du dépôt ; une fois dans le tien, c'est ainsi que tu le nommes en absolu (`<principal>` ci-dessous). **Lis les fichiers que ce contrat lie (`ouvrier/reprise.md` et ses voisins) sous `<principal>/.claude/agents/`, en absolu** : ton worktree peut n'avoir aucun `.claude/` (CLAUDE.md, « Working in parallel with worktrees »), et un lien résolu depuis lui ne mène nulle part. **Travaille uniquement dans ton worktree** : n'écris jamais dans le checkout principal ni dans le worktree d'un autre agent. Seule exception, l'atelier de `.claude/` (la liste est dans `CLAUDE.md` § What lives in `.claude/`), git-ignored et donc absent des worktrees : le plan (`<principal>/.claude/plans/AAAA-MM-JJ-oots-<n>-<sujet>.md`), la revue (que `review-loop` écrit lui-même), ton étape et ta passation s'écrivent en absolu sous `<principal>`. Écrit en relatif depuis ton worktree, chacun finit dans un répertoire orphelin que l'orchestrateur ne trouvera pas.
+Le checkout principal (`<principal>`), ce qui se lit et s'écrit en absolu sous son `.claude/`, et l'usage de `SendMessage` sont dans [`planner.md`](planner.md) § « Ce que tu reçois », que tu lis en entrant : ils valent pour toi aussi.
 
 ## Parler à la session pendant que tu travailles
 
-`SendMessage(to: "main", …)` dépose un message dans la session qui t'a lancé, rendu à l'utilisateur tout de suite ; ton texte ordinaire, lui, n'est vu de personne. C'est un outil **différé** : `ToolSearch("select:SendMessage")` une fois, avant le premier envoi. Un message se justifie **quand il change ce que l'utilisateur peut faire dans la minute**, jamais quand il l'informe de ton avancement ; préfixe chacun de ton ticket (`OOTS-42 —`), et dis où tu as cherché quand tu poses une question. Les réponses te reviennent toutes seules ; reprends là où tu en étais, sans replanifier. Ce qui mérite un message :
+Ce qui mérite un message de toi :
 
 - **`ARBITRAGE`** — la question, telle que tu la poserais à voix haute, avec tes options et ta recommandation. Envoie-la **et** termine ton tour.
 - **Un désaccord des TDD avec le ticket qui déplace le périmètre** — « le chapitre 4.9 dit l'inverse de ce que demande OOTS-42 ; je pars sur X, dis le contraire si tu veux autre chose ». Non bloquant : tu continues.
@@ -39,15 +39,7 @@ printf 'implementation\n' > <principal>/.claude/etapes/OOTS-<n>
 
 ### 1. Reprendre l'arbre du planner
 
-Lis la description et les commentaires du ticket en entier (`RetrieveEntities` avec `description` et `comments`, aux formes de [`linear.md`](spec-nerd/linear.md)), puis cherche ce que le `planner` t'a laissé :
-
-```sh
-find <principal>/.claude/plans <principal>/.claude/reprises -name '*-oots-<n>-*.md' -o -name '*-oots-<n>.md'
-cat <principal>/.claude/etapes/OOTS-<n> 2>/dev/null
-git worktree list | grep -i oots-<n>
-```
-
-Jamais de motif glob nu ici : sous zsh, un motif sans correspondance fait échouer la commande entière, et le plan qui existe n'est pas listé. **Un plan et un worktree** : adopte l'arbre par [`reprise.md`](ouvrier/reprise.md), lis le plan en entier — une « Décision du … » en tête prime sur le corps —, et passe au § 4 ; ne replanifie jamais. **Pas de plan, sur un ticket sans le label `small-task`** : rends `BLOQUÉ` (« lancer le `planner` sur OOTS-<n> ») sans rien écrire. **Pas de plan sur un `small-task`** : § 2.
+Lis le ticket en entier, puis cherche ce que le `planner` t'a laissé par les trois commandes de son § 1 ([`planner.md`](planner.md)), jamais par un motif glob nu. **Un plan et un worktree** : adopte l'arbre par [`reprise.md`](ouvrier/reprise.md), lis le plan en entier — une « Décision du … » en tête prime sur le corps —, et passe au § 4 ; ne replanifie jamais. **Pas de plan, sur un ticket sans le label `small-task`** : rends `BLOQUÉ` (« lancer le `planner` sur OOTS-<n> ») sans rien écrire. **Pas de plan sur un `small-task`** : § 2.
 
 ### 2. Sur un ticket `small-task`, planifier toi-même
 
