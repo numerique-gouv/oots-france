@@ -1,0 +1,28 @@
+<div class="fr-select-group combobox <%= 'fr-select-group--error' if errors.any? %>" data-controller="combobox">
+  <label class="fr-label" for="<%= id %>"><%= label %></label>
+  <div class="combobox__anchor">
+    <div class="combobox__field search-field">
+      <span class="fr-icon-search-line" aria-hidden="true"></span>
+      <input class="fr-input" type="text" id="<%= id %>" role="combobox" autocomplete="off" aria-autocomplete="list"
+             aria-expanded="false" aria-controls="<%= list_id %>" value="<%= selected_option&.name %>" placeholder="<%= texts[:placeholder] %>"
+             data-combobox-target="input"
+             data-action="input->combobox#filter keydown->combobox#navigate focus->combobox#open blur->combobox#leave">
+      <button type="button" class="combobox__toggle fr-icon-arrow-down-s-line" tabindex="-1" aria-label="<%= texts[:toggle] %>"
+              data-action="mousedown->combobox#hold click->combobox#toggle"></button>
+    </div>
+    <input type="hidden" name="<%= name %>" value="<%= selected_option&.value %>" data-combobox-target="value">
+    <div class="combobox__panel" hidden data-combobox-target="panel">
+      <ul class="combobox__list" role="listbox" id="<%= list_id %>" aria-label="<%= texts[:list] %>">
+        <% options.each_with_index do |option, index| %>
+          <%= tag.li(option.name, id: option_id(index), role: 'option', class: 'combobox__option', lang: option.lang,
+                aria: { selected: option == selected_option },
+                data: { value: option.value, combobox_target: 'option', action: 'mousedown->combobox#hold click->combobox#choose' }) %>
+        <% end %>
+      </ul>
+      <p class="combobox__empty" hidden data-combobox-target="empty"><%= texts[:empty] %></p>
+    </div>
+  </div>
+  <% errors.each do |message| %>
+    <p class="fr-error-text"><%= message %></p>
+  <% end %>
+</div>
