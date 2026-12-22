@@ -30,10 +30,9 @@ JEUNE_S = 10 * 60
 # Un agent dont l'arbre n'a rien écrit depuis dix minutes est tenu pour arrêté : 99,5 % des silences entre deux tours
 # d'un même arbre durent moins de 3,1 min (2026-11-16 au 2026-12-17) ; ce qui dépasse est surtout une attente de CI.
 VIVANT_S = 10 * 60
-# Le harnais avertit le lanceur d'un agent dès qu'il s'arrête sans tâche de fond à attendre, et le note dans son transcript
-# (`queue-operation`, `<task-notification>`). Un `end_turn` seul ne le dit pas : un agent qui attend ses sous-agents ou
-# sa CI rend aussi la main. Le 2026-12-21 de 11:24 à 11:34, trois agents finis portaient le rythme dans les dix minutes
-# de VIVANT_S, et le régisseur a retenu tout lancement (« 188 % à la remise ») alors qu'aucun agent ne tournait.
+# Un agent est fini quand le transcript de son lanceur note sa fin (`queue-operation`, `<task-notification>`), jamais sur
+# un `end_turn` seul, que rend aussi un agent qui attend ses sous-agents ou sa CI. Le 2026-12-21 de 11:24 à 11:34, trois
+# agents finis tenus pour vivants ont fait dire « 188 % à la remise » alors qu'aucun agent ne tournait.
 FIN = re.compile(r"<task-id>([0-9a-z]+)</task-id>")
 # Le coût d'un agent se mesure sur la part de la demi-heure qu'il a vécue, et pas avant cinq minutes : divisée par trente
 # minutes, la dépense d'un agent né vingt secondes plus tôt a fait dire « lancer 7 » à 89 % le 2026-12-17.
@@ -182,13 +181,11 @@ def main():
         taille, origine = TAILLE_REPLI_M, f"trop tôt pour l'étalonner à {pct:.0f} %, celle de orchestrateur/couts.md"
     print(f"taille   ≈ {taille:.1f} M de jetons neufs ({origine}), dont {depuis_ouverture:.2f} M dépensés")
 
-    # Le rythme retenu pèse chaque dépense moitié moins par demi-heure écoulée. Rejoué sur les fenêtres du 2026-11-16 au
-    # 2026-12-17, il prévoyait mieux que la moyenne depuis l'ouverture, qui garde le poids d'un lot rendu, et que la seule
-    # dernière demi-heure, qui oublie un lot lancé trente et une minutes plus tôt : 15,3 points d'erreur moyenne contre 16,6 et 16,0.
+    # Rejoué sur les fenêtres du 2026-11-16 au 2026-12-17, le rythme pondéré prévoyait mieux que la moyenne depuis
+    # l'ouverture et que la dernière demi-heure seule : 15,3 points d'erreur moyenne contre 16,6 et 16,0.
     moyenne = pct / (ecoule / 60) if ecoule > 0 else 0.0
-    # Seuls la session principale et les agents vivants se prolongent : la dépense d'un agent arrêté a compté dans le
-    # pourcentage, elle ne compte plus dans le rythme. Rejoué sur le même banc, l'erreur moyenne passe de 14,8 à 13,6 points.
-    # Un agent fini sort dès sa fin ; VIVANT_S ne sert plus qu'à l'agent pendu, qui n'a jamais rendu.
+    # Seuls la session principale et les agents vivants se prolongent ; un agent fini sort dès sa fin, un agent pendu après
+    # VIVANT_S. Sur le même banc, l'erreur moyenne passe de 14,8 à 13,6 points.
     def vivant(role):
         if role[1] == "session":
             return True
