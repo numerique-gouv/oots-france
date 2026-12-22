@@ -6,9 +6,11 @@ import { Controller } from "@hotwired/stimulus"
 // and receives from that window and that origin alone.
 //
 // What it sends: that the card is ready, its height at each change (OOTS-351 RG32),
-// what the card follows and what became of it (OOTS-351 RG29, RG36, RG42), and the
-// tokens it asks for (OOTS-351 RG6, RG7). What it receives: those tokens, or nothing
-// where the portal's route gave none (OOTS-351 RG8).
+// what the card follows and what became of it (OOTS-351 RG29, RG36, RG42), why
+// an ending is `unavailable` and which exchange awaits the user's consent
+// (OOTS-499 RG1, RG4), and the tokens it asks for (OOTS-351 RG6, RG7). What it
+// receives: those tokens, or nothing where the portal's route gave none
+// (OOTS-351 RG8).
 //
 // It writes no word: everything it reports is read off the attributes the
 // server rendered.
@@ -17,6 +19,10 @@ import { Controller } from "@hotwired/stimulus"
 const TOKEN_DEADLINE = 15000
 
 const BLOCK = '[data-card-request-block]'
+
+// The state of a block whose document awaits the user's consent on the
+// preview space, which `CardRequestComponent#state` writes.
+const AWAITING_USER = 'preview'
 
 export default class extends Controller {
   static targets = ["resumed", "resumeFailure"]
@@ -35,7 +41,8 @@ export default class extends Controller {
     this.resizing.observe(content)
     this.watching = new MutationObserver(() => this.report())
     this.watching.observe(this.element, { subtree: true, childList: true, attributes: true,
-      attributeFilter: ['data-state', 'data-status', 'data-issue', 'data-exchange', 'data-card-issue'] })
+      attributeFilter: ['data-state', 'data-status', 'data-issue', 'data-reason', 'data-exchange', 'data-card-issue',
+        'data-card-reason'] })
 
     this.post({ type: 'oots:ready' })
     this.report()
@@ -113,20 +120,26 @@ export default class extends Controller {
       console.error(error)
       this.resumedTarget.hidden = true
       this.resumeFailureTarget.hidden = false
+      this.resumeFailureTarget.dataset.cardReason = 'resume_failed'
       this.resumeFailureTarget.dataset.cardIssue = 'unavailable'
     })
   }
 
   // What the card follows and what became of it, said whenever it changes.
+  // The ending is the card's own where it shows one, the last block's
+  // otherwise, and its reason goes with it.
   report() {
     const blocks = [...this.element.querySelectorAll(BLOCK)]
     const followed = blocks.filter((block) => block.dataset.exchange)
-    const issues = blocks.map((block) => block.dataset.issue).filter(Boolean)
+    const ending = this.element.querySelector('[data-card-issue]:not([hidden])')
+    const ended = blocks.filter((block) => block.dataset.issue).at(-1)
     const state = {
       exchanges: followed.map((block) => block.dataset.exchange),
       blocks: followed.map((block) => ({ exchange: block.dataset.exchange, status: block.dataset.status || null,
-        conversation: block.dataset.conversation || null, format: block.dataset.format || null })),
-      issue: this.element.querySelector('[data-card-issue]:not([hidden])')?.dataset.cardIssue || issues.at(-1) || null,
+        conversation: block.dataset.conversation || null, format: block.dataset.format || null,
+        ...(block.dataset.state === AWAITING_USER ? { awaitingUser: true } : {}) })),
+      issue: ending?.dataset.cardIssue || ended?.dataset.issue || null,
+      reason: (ending ? ending.dataset.cardReason : ended?.dataset.reason) || null,
     }
     const said = JSON.stringify(state)
     if (said === this.said) return
@@ -135,7 +148,16 @@ export default class extends Controller {
     this.post({ type: 'oots:state', ...state })
   }
 
+  // An origin that is no origin — anyone writes the query string of a page
+  // framed by any origin — makes `postMessage` throw: the card then says
+  // nothing, as it would to a page of another origin.
   post(message) {
-    if (window.parent !== window && this.originValue) window.parent.postMessage(message, this.originValue)
+    if (window.parent === window || !this.originValue) return
+
+    try {
+      window.parent.postMessage(message, this.originValue)
+    } catch (error) {
+      console.warn(`card-frame: cannot speak to ${this.originValue}:`, error)
+    }
   }
 }

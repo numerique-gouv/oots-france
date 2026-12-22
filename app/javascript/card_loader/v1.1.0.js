@@ -1,4 +1,4 @@
-// OOTS-France — the loader of the request card, version 1.0.8.
+// OOTS-France — the loader of the request card, version 1.1.0.
 //
 // Defines <oots-request-card>, which places in the portal's page a frame served
 // by OOTS-France, where the card lives, and relays what the card says: its
@@ -21,6 +21,11 @@
 // itself, and shown only at an ending without a document: what `oots:no-document`
 // reports, and a card that never says it is ready.
 //
+// `oots:no-document` carries `status`, and `reason` beside an `unavailable`,
+// which is said in the console too (OOTS-499 RG1, RG3). `oots:state` carries
+// `awaitingUser` while the card shows the document awaiting the user's consent
+// (OOTS-499 RG4).
+//
 // This file never changes: a portal pins it by its digest. A change is a new
 // version, served at its own address.
 (function () {
@@ -35,6 +40,24 @@
   // refused — a page of an origin the registration does not declare, a
   // deployment out of reach — and the portal's field shown.
   var READY_DEADLINE = 10000
+  // What an `unavailable` ending means, said in the portal's console where its
+  // integrator looks first: the cause, and what to correct.
+  var ADVICE = {
+    no_procedure: 'the element has no `procedure` attribute: give it the code of the procedure your registration carries.',
+    page_outside_origin: 'the address of this page is not of its origin: the page cannot be one the user is brought back to.',
+    resolution_refused: 'OOTS-France refused to resolve the procedure or the requirement: check the `procedure` and `requirement` attributes against your registration.',
+    nothing_to_ask: 'the resolution offers nothing to ask in this country: nothing to correct, the content you placed in the element is shown instead.',
+    not_ready: 'the card did not say it was ready within ' + READY_DEADLINE + ' ms: check that the Content-Security-Policy of the page allows a frame of ' + OOTS + ', and that OOTS-France can be reached.',
+    token_route_failed: 'the token route gave no token: check that it answers 200 and `{ "token": … }` to the user\'s session.',
+    request_refused: 'the requester contract refused the request, or could not be reached: if it refused it, check the token your route seals — its key, its claims, its lifetime.',
+    exchange_unreadable: 'the state of the exchange could not be read: check the call token your route seals for it.',
+    gave_up_waiting: 'the card stopped waiting for the answer; the exchange goes on, and its state can still be read.',
+    preview_unconfirmed: 'the confirmation of the preview failed: check the beneficiary token your route seals.',
+    preview_unpresentable: 'the preview space of the correspondent cannot be presented: nothing to correct on the portal.',
+    exchange_failed: 'the exchange failed with no error code from the correspondent: OOTS-France could not complete it.',
+    rate_limited: 'the card made too many calls: wait a minute before loading it again.',
+    resume_failed: 'the card could not resume the exchanges the page named in `exchange`: check the call tokens your route seals for them.',
+  }
   var WAITING = { fr: 'Chargement de la demande du document…', en: 'Loading the document request…' }
   var TITLES = { fr: 'Demander le document à une administration européenne', en: 'Request the document from a European administration' }
 
@@ -56,27 +79,39 @@
 
   class OotsRequestCard extends HTMLElement {
     connectedCallback() {
-      // Moved elsewhere in the page: the frame is there already, and what its
-      // removal took away comes back — the listener, and the deadline of a card
-      // not yet ready.
-      if (this.frame) {
+      // Moved elsewhere in the page: the frame is there already, if any, and
+      // what its removal took away comes back — the listener, and the deadline
+      // of a card not yet ready.
+      if (this.content) {
+        if (!this.frame) return
+
         window.addEventListener('message', this.listener)
         if (!this.ready) this.awaitReady()
         return
       }
 
       this.statuses = {}
+      this.awaiting = {}
       this.known = {}
       this.issue = null
+      this.reason = null
 
       // The portal's own content, hidden until an ending without a document.
       this.content = document.createElement('div')
       this.content.hidden = true
       while (this.firstChild) this.content.appendChild(this.firstChild)
 
+      // Nothing to frame: said at once, after the page's listeners are in place.
+      if (!this.getAttribute('procedure')) {
+        var element = this
+        setTimeout(function () { element.withoutDocument('unavailable', 'no_procedure') }, 0)
+        this.appendChild(this.content)
+        return
+      }
+
       var lang = language(this)
       var query = new URLSearchParams()
-      query.set('procedure', this.getAttribute('procedure') || '')
+      query.set('procedure', this.getAttribute('procedure'))
       if (this.getAttribute('requirement')) query.set('requirement', this.getAttribute('requirement'))
       if (this.getAttribute('exchange')) query.set('exchange', this.getAttribute('exchange'))
       if (this.getAttribute('specification')) query.set('specification', this.getAttribute('specification'))
@@ -114,15 +149,14 @@
     // refused, or a card out of reach, leaves no other trace on its side.
     awaitReady() {
       var element = this
-      this.unready = setTimeout(function () {
-        console.warn('oots-request-card: the card did not say it was ready within ' + READY_DEADLINE + ' ms')
-        element.withoutDocument('unavailable')
-      }, READY_DEADLINE)
+      this.unready = setTimeout(function () { element.withoutDocument('unavailable', 'not_ready') }, READY_DEADLINE)
     }
 
     // Taken out of the page: it stops listening, and a removed element does not
     // tell the portal its field came back.
     disconnectedCallback() {
+      if (!this.frame) return
+
       window.removeEventListener('message', this.listener)
       clearTimeout(this.unready)
     }
@@ -183,21 +217,28 @@
       if (left) {
         this.content.hidden = true
         this.issue = null
+        this.reason = null
       }
 
       ;(Array.isArray(message.blocks) ? message.blocks : []).forEach(function (block) {
-        var before = element.statuses[block.exchange]
-        if (!block.status || before === block.status) return
+        var awaiting = block.awaitingUser === true
+        if (!block.status || (element.statuses[block.exchange] === block.status && element.awaiting[block.exchange] === awaiting)) return
 
+        var changed = element.statuses[block.exchange] !== block.status
         element.statuses[block.exchange] = block.status
-        element.emit('oots:state', { exchange: block.exchange, status: block.status })
-        if (block.status === 'delivered') {
+        element.awaiting[block.exchange] = awaiting
+        var detail = { exchange: block.exchange, status: block.status }
+        if (awaiting) detail.awaitingUser = true
+        element.emit('oots:state', detail)
+        if (changed && block.status === 'delivered') {
           element.emit('oots:received', { exchange: block.exchange, conversation: block.conversation, format: block.format })
         }
       })
 
-      if (message.issue && message.issue !== this.issue) this.withoutDocument(message.issue)
+      var reason = message.reason || null
+      if (message.issue && (message.issue !== this.issue || reason !== this.reason)) this.withoutDocument(message.issue, reason)
       this.issue = message.issue || null
+      this.reason = message.issue ? reason : null
     }
 
     // The card in the placeholder's place, at the height it has just said: the
@@ -210,11 +251,25 @@
     }
 
     // An ending without a document: the portal's field comes back, under the
-    // card.
-    withoutDocument(status) {
+    // card. Its cause, for an `unavailable`, goes with it and to the console.
+    withoutDocument(status, reason) {
       this.loaded()
       this.content.hidden = false
-      this.emit('oots:no-document', { status: status })
+
+      var detail = { status: status }
+      if (status === 'unavailable') {
+        detail.reason = reason
+        console.warn('oots-request-card: OOTS is unavailable (' + reason + '): ' + this.advice(reason))
+      }
+      this.emit('oots:no-document', detail)
+    }
+
+    advice(reason) {
+      if (reason === 'origin_not_registered') {
+        return 'no registration of the procedure ' + JSON.stringify(this.getAttribute('procedure')) + ' declares the origin ' +
+          window.location.origin + ': declare it in the service provider space, or check the `procedure` attribute.'
+      }
+      return ADVICE[reason] || 'the card gave no cause.'
     }
 
     // `oots_exchange` in the form around the element, once a request is made.
