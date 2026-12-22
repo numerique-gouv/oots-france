@@ -12,18 +12,20 @@
 class SearchFieldComponent < ViewComponent::Base
   # `choice` adds a list beside the field, which keeps only the entries whose
   # `data-filter-keys` name the value chosen: `{ id:, label:, all:, options: }`,
-  # the options as `[text, value]` pairs. The two narrow together.
-  def initialize(label:, id:, entries:, tally: nil, empty: nil, choice: nil)
+  # the options as `[text, value]` pairs. The two narrow together. `wide`
+  # spans the field across its container, a frame that holds what it narrows.
+  def initialize(label:, id:, entries:, tally: nil, empty: nil, choice: nil, wide: false)
     @label = label
     @id = id
     @entries = entries
     @tally = tally
     @empty = empty
     @choice = choice
+    @wide = wide
     super()
   end
 
-  attr_reader :label, :id, :choice
+  attr_reader :label, :id, :choice, :wide
 
   # The label doubles as the placeholder: a field whose only label is that
   # placeholder has none left the moment someone types into it.

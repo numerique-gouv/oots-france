@@ -70,3 +70,15 @@
   padding: 0.75rem 1rem;
   color: var(--text-mention-grey);
 }
+
+/* An option that shows its code: the code in a column of its own, the name
+   wrapping beside it rather than under it. */
+.combobox__option--coded {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.combobox__code {
+  font-weight: 700;
+}

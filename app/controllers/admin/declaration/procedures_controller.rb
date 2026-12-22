@@ -14,7 +14,7 @@ module Admin
 
       before_action :require_named_administrator, except: :index
 
-      helper_method :code_options, :offered_requirements, :procedure, :named_code
+      helper_method :code_options, :code_titles, :offered_requirements, :procedure, :named_code
 
       def index
         @declared = declared
@@ -63,8 +63,23 @@ module Admin
       # the list names none — `00` above all, which it does not carry.
       def named_code(code) = procedure_names.key?(code) ? wording.named_procedure(code) : code
 
+      # Each code with its name in the reader's language, which the field
+      # shows after it once chosen; a code the list does not name, alone.
       def code_options
-        codes.map { |code| [code == ProcedureForm::TEST_CODE ? t('admin.declaration.procedures.form.test_code') : named_code(code), code] }
+        codes.map do |code|
+          name = code == ProcedureForm::TEST_CODE ? t('admin.declaration.procedures.form.test_name') : procedure_names[code]
+          ComboboxComponent::Option.new(value: code, code:, name:, label: name ? ProcedureComponent.label(code, name, limit: nil) : code)
+        end
+      end
+
+      # The two titles the `Procedures` list gives each code it names, whatever
+      # language the reader chose: choosing a code writes them into the form.
+      def code_titles
+        @code_titles ||= begin
+          english = code_lists.procedure_names(lang: :en)
+          french = code_lists.procedure_names(lang: :fr)
+          (english.keys | french.keys).index_with { |code| { en: english[code], fr: french[code] }.compact }
+        end
       end
 
       # The requirements of the catalogue, by name.
