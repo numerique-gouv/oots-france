@@ -13,6 +13,12 @@ RSpec.describe DeveloperGuide do
     expect(excerpts.reject { |excerpt| servers.any? { it.include?(excerpt.read) } }).to be_empty
   end
 
+  it 'installs the kit as its README does' do
+    readme = Rails.root.join('kits/node/README.md').read
+
+    expect(described_class::KIT_INSTALLATION.lines(chomp: true)).to all(satisfy { readme.include?(it) })
+  end
+
   it 'takes the current loader, at the address of the deployment' do
     allow(Settings).to receive(:oots_france_url).and_return('https://oots.exemple.fr')
 
