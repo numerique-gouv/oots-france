@@ -126,6 +126,13 @@
   gap: 1rem;
 }
 
+/* A flex item is as wide as its widest line by default: without this, a long
+   line of code in a step widens the whole page instead of scrolling in its
+   block. */
+.public-site-steps > li > * {
+  min-width: 0;
+}
+
 .public-site-handled {
   padding: 2rem;
 }
