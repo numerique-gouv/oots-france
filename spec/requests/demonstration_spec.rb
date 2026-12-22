@@ -55,7 +55,7 @@ RSpec.describe 'The public demonstration' do
     get '/demonstration'
 
     expect(seen(page.at_css('h1'))).to eq('Démonstration')
-    expect(page.css('h2').map { seen(it) }).to eq(["Démarches d'exemple", 'Démonstrations techniques'])
+    expect(page.css('h2').map { seen(it) }).to eq(['Exemples de démarches', 'Démonstrations techniques'])
     examples = page.css('.fr-card')
     expect(examples.map { [seen(it.at_css('.fr-card__title a')), it.at_css('.fr-card__title a')['href']] }.first(2)).to eq([
       ["Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale",
@@ -64,7 +64,7 @@ RSpec.describe 'The public demonstration' do
        '/demonstration/diplome-francais'],
     ])
     expect(seen(examples[1].at_css('.fr-card__desc')))
-      .to eq('Demande de reconnaissance des qualifications professionnelles (portail belge simulé)')
+      .to eq('Demande de reconnaissance des qualifications professionnelles en Belgique')
   end
 
   it 'keeps the first screen of the console to the walk alone' do
@@ -72,7 +72,7 @@ RSpec.describe 'The public demonstration' do
     get '/admin/demo'
 
     expect(seen(page.at_css('h1'))).to eq("Choisir la version d'OOTS")
-    expect(page.text).not_to include("Démarches d'exemple")
+    expect(page.text).not_to include('Exemples de démarches')
   end
 
   describe 'what every screen carries' do

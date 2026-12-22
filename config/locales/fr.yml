@@ -1532,7 +1532,7 @@ fr:
       service: Administration belge de démonstration (OOTS-France)
       name: Administration belge de démonstration
       origin: (OOTS-France)
-      banner_html: "<strong>Démonstration — données fictives.</strong> Portail belge simulé : la demande part d'OOTS-France, et la France répond avec un document de test."
+      banner_html: "<strong>Démonstration — données fictives.</strong> Portail belge simulé : la demande part d'OOTS-France."
       footer:
         about: Administration belge de démonstration (OOTS-France) — portail simulé par OOTS-France pour sa démonstration publique.
     # Le portail de la démarche d'exemple (OOTS-408), qui a son propre entête
@@ -3975,7 +3975,6 @@ fr:
           choose: Sélectionnez une option
           identity:
             heading: Votre identité
-            lead: Transmise par FranceConnect+, elle ne peut pas être modifiée.
           request:
             heading: Votre demande
           address:
@@ -3988,7 +3987,7 @@ fr:
           diploma:
             heading: Votre diplôme
             # Chapitre 1 §2, exigence 25 : le portail explique ce qu'OOTS permet.
-            explanation: Votre diplôme a été délivré dans un pays de l'Union européenne ? Nous pouvons le demander directement à l'administration qui le détient, par OOTS, le système européen d'échange de justificatifs. Rien n'est demandé sans votre accord explicite.
+            explanation: Nous pouvons demander votre diplôme directement à l'administration qui le détient, via OOTS, le système européen d'échange de justificatifs.
             question: Comment souhaitez-vous fournir votre diplôme ?
             sources:
               upload:
@@ -3996,7 +3995,7 @@ fr:
                 hint: Fichier PDF, JPG ou PNG
               retrieve:
                 label: Je le récupère auprès d'un pays de l'Union européenne
-                hint: Par OOTS, avec votre accord
+                hint: Via OOTS, avec votre accord
             file: Diplôme, certificat ou titre de formation
             file_hint: "Formats acceptés : PDF, JPG, PNG."
           submit: Déposer le dossier
@@ -4009,7 +4008,7 @@ fr:
           address: Adresse
           diploma: Diplôme
           # Le contrat ne donne pas au portail le pays choisi sur la carte (OOTS-408, Contexte).
-          retrieved: Récupéré par OOTS
+          retrieved: Récupéré via OOTS
           exchange: "Identifiant de l'échange reçu de la carte :"
           open_diploma: Ouvrir le diplôme récupéré
           open_diploma_title: Ouvrir le diplôme récupéré - nouvelle fenêtre
@@ -4445,13 +4444,13 @@ fr:
             title: Démonstration
             lead: Simulez le rôle d'un usager qui fournit un justificatif à une démarche, avec des données fictives.
             examples:
-              heading: Démarches d'exemple
+              heading: Exemples de démarches
               foreign_graduate:
                 title: Je suis diplômé à l'étranger et je souhaite exercer en France une profession paramédicale
-                description: Demande de reconnaissance des qualifications professionnelles
+                description: Demande de reconnaissance des qualifications professionnelles en France
               french_graduate:
                 title: Je suis diplômé en France et je souhaite exercer en Belgique une profession paramédicale
-                description: Demande de reconnaissance des qualifications professionnelles (portail belge simulé)
+                description: Demande de reconnaissance des qualifications professionnelles en Belgique
             technical:
               heading: Démonstrations techniques
               lead: Choisissez une version d'OOTS, puis n'importe quelle démarche européenne. Chaque justificatif est demandé dans cette version jusqu'à la prochaine connexion.

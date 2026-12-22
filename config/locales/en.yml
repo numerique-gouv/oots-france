@@ -1391,7 +1391,7 @@ en:
       service: Belgian demonstration administration (OOTS-France)
       name: Belgian demonstration administration
       origin: (OOTS-France)
-      banner_html: "<strong>Demonstration — fictitious data.</strong> Simulated Belgian portal: the request comes from OOTS-France, and France answers with a test document."
+      banner_html: "<strong>Demonstration — fictitious data.</strong> Simulated Belgian portal: the request comes from OOTS-France."
       footer:
         about: Belgian demonstration administration (OOTS-France) — portal simulated by OOTS-France for its public demonstration.
     example_procedure:
@@ -2994,7 +2994,6 @@ en:
           choose: Select an option
           identity:
             heading: Your identity
-            lead: Provided by FranceConnect+, it cannot be changed.
           request:
             heading: Your application
           address:
@@ -3006,7 +3005,7 @@ en:
             city: Town or city
           diploma:
             heading: Your diploma
-            explanation: Was your diploma issued in a country of the European Union? We can request it directly from the administration that holds it, through OOTS, the European system for exchanging documents. Nothing is requested without your explicit consent.
+            explanation: We can request your diploma directly from the administration that holds it, via OOTS, the European system for exchanging documents.
             question: How do you want to provide your diploma?
             sources:
               upload:
@@ -3014,7 +3013,7 @@ en:
                 hint: PDF, JPG or PNG file
               retrieve:
                 label: I retrieve it from a country of the European Union
-                hint: Through OOTS, with your consent
+                hint: Via OOTS, with your consent
             file: Diploma, certificate or qualification
             file_hint: "Accepted formats: PDF, JPG, PNG."
           submit: Submit the application
@@ -3026,7 +3025,7 @@ en:
           profession: Profession
           address: Address
           diploma: Diploma
-          retrieved: Retrieved through OOTS
+          retrieved: Retrieved via OOTS
           exchange: "Identifier of the exchange received from the card:"
           open_diploma: Open the retrieved diploma
           open_diploma_title: Open the retrieved diploma - new window
@@ -3354,13 +3353,13 @@ en:
             title: Demonstration
             lead: Simulate the role of a user who provides a document to a procedure, with fictitious data.
             examples:
-              heading: Example procedures
+              heading: Sample procedures
               foreign_graduate:
                 title: I graduated abroad and want to practise a paramedical profession in France
-                description: Application for recognition of professional qualifications
+                description: Application for recognition of professional qualifications in France
               french_graduate:
                 title: I graduated in France and want to practise a paramedical profession in Belgium
-                description: Application for recognition of professional qualifications (simulated Belgian portal)
+                description: Application for recognition of professional qualifications in Belgium
             technical:
               heading: Technical demonstrations
               lead: Choose an OOTS version, then any European procedure. Every document is requested in that version until the next sign-in.

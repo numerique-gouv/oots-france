@@ -26,9 +26,8 @@
   <p class="fr-hint-text fr-mb-4w"><%= t('demonstration.example.applications.show.required') %></p>
 
   <fieldset class="fr-fieldset" aria-labelledby="identite-legende">
-    <legend class="fr-fieldset__legend" id="identite-legende"><h2 class="fr-h4 fr-mb-0"><%= t('demonstration.example.applications.show.identity.heading') %></h2></legend>
+    <legend class="fr-fieldset__legend" id="identite-legende"><h2 class="fr-h4 fr-mb-2w"><%= t('demonstration.example.applications.show.identity.heading') %></h2></legend>
     <div class="fr-fieldset__element">
-      <p class="fr-mb-2w"><%= t('demonstration.example.applications.show.identity.lead') %></p>
       <%= render IdentityCardComponent.new(identity: @identity, full_width: true) do %>
         <%= tag.button t('admin.demo.documents.show.sign_out'), type: 'submit', form: 'deconnexion-demarche',
               class: 'fr-btn fr-btn--sm fr-btn--tertiary fr-icon-logout-box-r-line',

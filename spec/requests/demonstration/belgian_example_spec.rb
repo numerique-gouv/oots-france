@@ -66,8 +66,7 @@ RSpec.describe 'The simulated Belgian portal' do
       expect(page.at_css('.fr-header, .fr-logo')).to be_nil
       expect(page.text).not_to include('République')
       expect(seen(page.at_css('.belgian-portal__banner'))).to eq(
-        "Démonstration — données fictives. Portail belge simulé : la demande part d'OOTS-France, et la France " \
-        'répond avec un document de test.',
+        "Démonstration — données fictives. Portail belge simulé : la demande part d'OOTS-France.",
       )
       expect(seen(page.at_css('h1'))).to eq("Faire reconnaître un diplôme paramédical obtenu dans l'Union européenne")
       expect(seen(page.at_css('main'))).to include('Faire reconnaître en Belgique un diplôme paramédical',
@@ -156,7 +155,7 @@ RSpec.describe 'The simulated Belgian portal' do
                                                   'Technologue de laboratoire médical'])
       expect(page.css('option[selected]')).to be_empty
       expect(page.css('[name*="country"]')).to be_empty
-      expect(seen(page.at_css('.fr-callout'))).to end_with("Rien n'est demandé sans votre accord explicite.")
+      expect(seen(page.at_css('.fr-callout'))).to end_with("via OOTS, le système européen d'échange de justificatifs.")
       expect(page.text).not_to include('laissez la France')
       expect(page.text.downcase).not_to include('traduction')
     end
@@ -227,7 +226,7 @@ RSpec.describe 'The simulated Belgian portal' do
       expect(seen(page.at_css('.fr-alert--success'))).to include('Votre dossier a été déposé')
       summary = seen(page.at_css('dl.example-summary'))
       expect(summary).to include('Camille MARTIN', '4 juillet 1991', 'Logopède', '1 rue de la Loi, 1000 Bruxelles',
-        'Récupéré par OOTS', exchange)
+        'Récupéré via OOTS', exchange)
       expect(summary).not_to include('Belgique')
       expect(state_read_under('00000000000010', exchange)).to have_been_made.at_least_once
       expect(page.at_css('dl.example-summary a.fr-link')['href'])
