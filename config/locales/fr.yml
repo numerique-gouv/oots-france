@@ -945,8 +945,10 @@ fr:
           open:
             title: Ouvrir à vos usagers
             body: >-
-              Votre démarche passe en production quand OOTS-France y est homologué. Vous changez
-              une adresse, rien d'autre.
+              Votre démarche passe en production quand OOTS-France y est homologué. Vous changez alors
+              l'adresse d'OOTS-France, passez du bac à sable FranceConnect+ au FranceConnect+ de
+              production, remplacez la démarche de test 00 par celle de votre portail et, si vous
+              indiquez les exigences à la carte, mettez leurs identifiants de production.
         request_access: Demander l'accès à l'acceptation
         demo: Voir l'usager faire la démarche (démo)
         developer: Transmettre à mon développeur
@@ -1056,12 +1058,15 @@ fr:
         register:
           title: Demandez l'accès à l'acceptation
           body_html: >-
-            %{team} : elle inscrit votre démarche avec l'adresse de votre clé publique et vous
-            communique l'adresse de l'acceptation. La démarche de test <code>00</code> est inscrite
-            d'office pour tous les fournisseurs de service. Sans inscription, vos demandes sont
-            refusées avec <code>403 unknown_requester</code>. Vous pourrez ensuite modifier votre
-            raccordement, par exemple l'adresse de réception (facultative), dans l'%{space}, ouvert
-            aux utilisateurs ProConnect désignés par l'équipe.
+            Sans inscription, vos demandes sont refusées avec <code>403 unknown_requester</code>.
+            %{team} en lui indiquant vos démarches, l'adresse de votre clé publique et l'origine de
+            chaque page qui affichera la carte (par exemple <code>https://portail.example.fr</code>).
+            Demandez-lui d'ajouter la démarche de test <code>00</code> à votre inscription. Votre clé
+            publique doit répondre en HTTPS depuis Internet : OOTS-France n'atteint pas un serveur
+            interne. Sans l'origine d'une page, la carte ne s'y affiche pas. L'équipe vous répond
+            avec l'adresse de l'acceptation. Vous pourrez ensuite
+            modifier votre raccordement, par exemple l'adresse de réception (facultative), dans
+            l'%{space}, ouvert aux utilisateurs ProConnect désignés par l'équipe.
           team: Écrivez à l'équipe OOTS-France
           space: espace du fournisseur de service
         key:
@@ -1089,8 +1094,13 @@ fr:
             France, pour la démarche <code>00</code> et l'exigence « (TEST) Test Requirement » : en
             acceptation, la France se répond à elle-même.
           card_html: >-
-            Avec la carte, choisissez le type « FR - Test with preview, without reauthentication » :
-            la prévisualisation s'ouvre sans que l'usager ait à se réidentifier.
+            Avec la carte, donnez à son attribut <code>requirement</code> l'identifiant de l'exigence
+            « (TEST) Test Requirement » : sans lui, la carte propose la première exigence de
+            <code>00</code>, qui n'offre pas ce justificatif. Lisez cet identifiant dans la réponse de
+            <code>GET /api/v1/resolution</code>, que la %{reference} permet d'essayer sans jeton.
+            Choisissez ensuite le type « FR - Test with preview, without reauthentication » : la
+            prévisualisation s'ouvre sans que l'usager ait à se réidentifier.
+          reference: référence de l'API
           api_html: >-
             Avec l'API seule, demandez un justificatif de test avec <code>preview</code> à
             <code>false</code>. Il faut d'abord déclarer, dans votre espace, une dispense de
@@ -1129,6 +1139,7 @@ fr:
           correspondents: Correspondants
         acceptance:
           name: Acceptation
+          alias: « Préproduction » dans l'en-tête du site
           identities: >-
             D'abord une identité de test générée par votre serveur, puis le bac à sable
             FranceConnect+ de votre habilitation.
@@ -1140,6 +1151,10 @@ fr:
           address: Après homologation
           identities: FranceConnect+ et sa passerelle eIDAS.
           correspondents: Les autres États membres.
+        available_evidence_html: >-
+          La page %{page} liste ce que publient les annuaires de production. En acceptation, lisez
+          ce qu'un pays publie dans la réponse de <code>GET /api/v1/resolution</code>.
+        available_evidence: « Justificatifs disponibles »
       kit:
         title: Ce que fait le kit Node
         items:
@@ -1196,11 +1211,13 @@ fr:
           preview_html: >-
             Si l'administration étrangère veut que l'usager voie d'abord le document, la carte l'y
             redirige ; il valide ou refuse, puis revient sur votre page, où la carte reprend.
-          # Les deux liens de la carte à l'état reçu sont ceux qu'elle affiche :
-          # `components.card_request_zone.open` et `components.card_request.download`.
+          # `%{open}` est le libellé du lien de la carte à l'état reçu
+          # (`components.card_request_zone.open`), `%{download}` le début de l'infobulle de son
+          # bouton de téléchargement (`components.card_request.download`).
           received_html: >-
-            Une fois le justificatif arrivé, la carte propose à l'usager « %{open} » et
-            « %{download} ». OOTS-France l'envoie, signé, à votre adresse de réception si vous en
+            Une fois le justificatif arrivé, la carte propose à l'usager « %{open} » et un bouton
+            de téléchargement, une icône qui affiche « %{download} » et le nom du fichier au
+            survol. OOTS-France l'envoie, signé, à votre adresse de réception si vous en
             avez une ; sinon, ou si l'envoi échoue, votre serveur le récupère à la soumission du
             formulaire, après avoir vérifié l'état de l'échange.
           fallback_html: >-
@@ -1221,6 +1238,11 @@ fr:
             si aucun document n'arrive, ou si la carte n'est pas prête au bout de dix secondes. Sans
             JavaScript, l'élément n'est pas défini, et le même champ, placé dans un
             <code>&lt;noscript&gt;</code> à côté, prend le relais.
+          required_html: >-
+            Ne mettez pas <code>required</code> sur le champ de fichier placé dans la carte : la carte
+            le masque tant qu'elle est affichée, et le navigateur bloque alors l'envoi du formulaire sur
+            un champ obligatoire qu'il ne montre pas, sans aucun message. Vérifiez plutôt côté serveur
+            qu'un justificatif est joint, reçu par OOTS ou déposé par l'usager.
           exchanges_html: >-
             La carte ajoute au formulaire un champ caché <code>oots_exchange</code>, qui contient les
             identifiants des échanges en cours, séparés par une espace. Votre serveur le lit à la
@@ -1233,7 +1255,9 @@ fr:
               meaning: Description
             "yes": oui
             "no": non
-            procedure_html: Le code de la démarche, parmi ceux de votre inscription.
+            procedure_html: >-
+              Le code de la démarche, parmi ceux de votre inscription : un code de la liste
+              %{procedures} publiée avec les TDD, ou <code>00</code> pour les tests.
             token_route_html: L'adresse de votre route de jeton, appelée par le script de chargement avec le cookie de session.
             requirement_html: >-
               L'exigence à prouver, telle que publiée par l'Evidence Broker. Par défaut, la première
@@ -1347,6 +1371,11 @@ fr:
               qu'une fois, pour une demande ou une confirmation de prévisualisation. Le jeton d'appel
               est signé mais pas chiffré, et ne contient aucune identité : votre serveur l'utilise
               pour lire l'état d'un échange et récupérer le justificatif.
+            eidas_identifier_html: >-
+              L'exemple ne transmet pas <code>eidasIdentifier</code>, car FranceConnect+ ne renvoie
+              pas aujourd'hui l'identifiant eIDAS. Si votre portail le reçoit, transmettez-le dans
+              le jeton du bénéficiaire, comme le décrit le %{contract}.
+            contract: contrat de l'API
           token_route:
             title: La route de jeton
             body_html: >-
@@ -1355,7 +1384,9 @@ fr:
               échange. <strong>Ce jeton d'appel donne accès au document</strong> : la carte l'utilise
               pour l'afficher à l'usager. Votre route ne doit donc le générer que pour un échange du
               dossier en cours : elle relit l'état de l'échange et vérifie que sa
-              <code>reference</code> est celle de la session.
+              <code>reference</code> est celle de la session. Tant qu'un échange est en cours, la
+              carte relit son état toutes les deux secondes, et demande à chaque fois un jeton
+              d'appel pour chaque échange suivi.
             warning: >-
               Protégez cette route par la session de votre portail : c'est ce qui empêche quiconque
               d'obtenir un jeton au nom d'un autre usager.
@@ -1376,7 +1407,9 @@ fr:
               réception, ou si l'envoi a échoué, votre serveur le récupère à la soumission du
               formulaire, jamais depuis la page : pour chaque échange de <code>oots_exchange</code>, il
               relit l'état, vérifie que l'échange appartient au dossier de la session, puis récupère
-              le justificatif.
+              le justificatif. Un échange encore en cours à l'envoi du formulaire n'a pas encore de
+              justificatif, et l'exemple ne l'attend pas. Le justificatif reste récupérable 24 heures
+              après son arrivée. Votre portail décide si le dossier peut être déposé sans lui.
           names:
             intro: "Les extraits utilisent aussi des noms que le serveur d'exemple définit ailleurs :"
             oots_html: "<code>OOTS</code> : l'adresse d'OOTS-France, lue dans <code>OOTS_FRANCE_URL</code>, sans barre oblique finale."
@@ -1470,6 +1503,9 @@ fr:
             evidence_erased:
               meaning: Le justificatif est arrivé il y a plus de 24 heures.
               action: Proposer à l'usager votre champ de fichier habituel.
+            requester_keys_unreachable:
+              meaning: OOTS-France n'arrive pas à lire votre clé publique à l'adresse inscrite.
+              action: Vérifier que cette adresse répond en HTTPS depuis Internet, sans redirection.
             common_services_refused:
               meaning: "Les annuaires européens ne répondent pas : la panne ne vient pas de chez vous."
               action: Proposer à l'usager votre champ de fichier habituel ; réessayer plus tard.
@@ -1507,7 +1543,8 @@ fr:
             never: Votre clé privée ; votre session.
           user: >-
             Jusqu'à cette échéance, OOTS-France renvoie le justificatif à chaque appel, et l'usager
-            peut l'ouvrir depuis la carte avec « %{open} » ou « %{download} ».
+            peut l'ouvrir depuis la carte avec « %{open} » ou l'enregistrer avec le bouton de
+            téléchargement.
   # Les deux pages où FranceConnect+ renvoie l'usager de la démarche de
   # démonstration. Elles répondent sans session : `docs/eidas_context.md` dit
   # pourquoi ces adresses existent avant la cinématique qui y mène.

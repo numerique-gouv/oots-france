@@ -52,8 +52,8 @@ async function ootsKey(use, alg, expectedKid) {
   return jose.importJWK(key, alg).catch((error) => { throw new UnreadableKeySet(`clé ${use} d'OOTS-France illisible`, { cause: error }) })
 }
 
-// FranceConnect+ gives the level by `acr`; the contract expects it in the
-// vocabulary of the TDD, and refuses any other level.
+// FranceConnect+ attests only `eidas2` and `eidas3`. The example translates them
+// into the vocabulary of the TDD, and its token route refuses any other `acr`.
 const LEVELS = new Map([['eidas2', 'Substantial'], ['eidas3', 'High']])
 
 // What the contract would refuse anyway, refused before the token is generated.

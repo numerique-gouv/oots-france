@@ -121,6 +121,14 @@ RSpec.describe 'Onboarding' do
                     "l'ouvrir depuis la carte OOTS")
     end
 
+    # OOTS-497 CA14
+    it 'says what changes in production besides the address' do
+      last_step = section('parcours').css('ol > li')[4].text.squish
+
+      expect(last_step).to include('FranceConnect+ de production', 'démarche de test 00', 'identifiants de production')
+      expect(last_step).not_to include("rien d'autre")
+    end
+
     it 'offers no form, and reads nothing over the network to render' do
       expect(page.css('form, input, button[type="submit"]')).to be_empty
       expect(a_request(:any, /./)).not_to have_been_made
@@ -166,6 +174,11 @@ RSpec.describe 'Onboarding' do
       expect(section('faq').at_css('#faq-received').text.squish)
         .to include('OOTS-France keeps it encrypted for twenty-four hours in every case, and the user can open it ' \
                     'from the OOTS card')
+    end
+
+    # OOTS-497 CA15
+    it 'says what changes in production besides the address, in English' do
+      expect(section('parcours').css('ol > li')[4].text.squish).to include('production FranceConnect+', 'production identifiers')
     end
 
     it 'says it all in English' do

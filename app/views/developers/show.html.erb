@@ -78,7 +78,10 @@
         <h3 class="fr-h6 fr-mb-1v"><%= t('developers.show.quick_start.first_evidence.title') %></h3>
         <p><%= t('developers.show.quick_start.first_evidence.without_france_connect_html') %></p>
         <ul>
-          <li><%= t('developers.show.quick_start.first_evidence.card_html') %></li>
+          <li>
+            <%= t('developers.show.quick_start.first_evidence.card_html',
+                  reference: link_to(t('developers.show.quick_start.first_evidence.reference'), api_documentation_path)) %>
+          </li>
           <li><%= t('developers.show.quick_start.first_evidence.api_html') %></li>
         </ul>
         <p class="fr-mb-0">
@@ -124,7 +127,10 @@
       </thead>
       <tbody>
         <tr>
-          <th scope="row"><%= t('developers.show.environments.acceptance.name') %></th>
+          <th scope="row">
+            <%= t('developers.show.environments.acceptance.name') %>
+            <p class="fr-text--xs fr-text--regular fr-mb-0"><%= t('developers.show.environments.acceptance.alias') %></p>
+          </th>
           <td><code><%= @guide.address %></code></td>
           <td><%= t('developers.show.environments.acceptance.identities') %></td>
           <td><%= t('developers.show.environments.acceptance.correspondents') %></td>
@@ -138,6 +144,10 @@
       </tbody>
     </table>
   </div>
+  <p class="public-site-measure fr-mb-0">
+    <%= t('developers.show.environments.available_evidence_html',
+          page: link_to(t('developers.show.environments.available_evidence'), available_evidence_index_path)) %>
+  </p>
 </section>
 
 <div class="fr-grid-row fr-grid-row--gutters fr-mb-4w">
