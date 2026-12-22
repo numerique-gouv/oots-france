@@ -26,7 +26,7 @@ WAKE_TEXT = "Réveil du régisseur"  # the fixed prompt of the cron, never a mes
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "mesurer-les-jetons"))
-from prevision import CIBLE_PCT, FIN_DE_FENETRE_S, PLAFOND_PCT  # noqa: E402  owned by prevision.py
+from prevision import CIBLE_PCT, FIN_DE_FENETRE_S, MARGE_SEMAINE_PCT, PLAFOND_PCT  # noqa: E402  owned by prevision.py
 PAYLOAD = pathlib.Path(os.environ.get("STATUSLINE_PAYLOAD", pathlib.Path.home() / ".claude/.statusline-derniere-entree.json"))
 
 
@@ -107,10 +107,11 @@ def forecast(args=()):
     verdict = next((l for l in out.splitlines() if l.startswith(("verdict", "fenêtre fermée", "trop tôt", "!"))), "verdict  illisible")
     launch = next((l for l in out.splitlines() if l.startswith("lancer")), None)
     spent = next((l for l in out.splitlines() if l.startswith("fenêtre  ")), None)
+    week_holds = next((l for l in out.splitlines() if l.startswith("semaine  retient")), None)
     n = 0
     if launch and (m := re.match(r"lancer\s+(\d+)", launch)):
         n = int(m.group(1))
-    return spent, verdict, launch, n
+    return spent, verdict, launch, n, week_holds
 
 
 def main():
@@ -210,6 +211,7 @@ def main():
     if window and window.get("resets_at") != state.get("fenetre_remise"):
         state["fenetre_remise"] = window["resets_at"]
         state_file.write_text(json.dumps(state, indent=1))
+    week_args = ["--semaine", str(week["used_percentage"]), "--semaine-remise", iso(week["resets_at"])]
     replay = ["--a", iso(now), "--pourcent", str(window["used_percentage"]), "--remise", iso(window["resets_at"])] \
         if window and os.environ.get("REGISSEUR_MAINTENANT") else []
     if fresh:
@@ -217,16 +219,25 @@ def main():
         window = {"used_percentage": 0, "resets_at": now + 5 * 3600}
         replay = (["--a", iso(now)] if os.environ.get("REGISSEUR_MAINTENANT") else []) + ["--pourcent", "0", "--remise", iso(window["resets_at"])]
     if window:
-        spent, verdict, launch, n = forecast(replay)
+        spent, verdict, launch, n, week_holds = forecast(replay + week_args)
         if spent:
             print(spent)
         print(verdict)
+        if week_holds:
+            print(week_holds)
         if launch:
             print(launch)
     else:
         print("fenêtre  absente du payload : le forfait n'a pas de fenêtre de cinq heures, la dépense se règle sur la semaine seule")
 
-    if window and not fresh and state.get("actif") and state.get("cron") and not stopped \
+    week_spent = not window and week["used_percentage"] >= 100 - MARGE_SEMAINE_PCT
+    if state.get("actif") and state.get("cron") and not stopped and ((window and week_holds and n == 0) or week_spent):
+        # The week lets nothing more go before its reset: the wake-ups until then would all hold back, and each one
+        # spends a little of the margin kept for the user.
+        wake = int(math.ceil((week["resets_at"] + 60) / 60) * 60)
+        print(f"réveil   utile à {hhmm(wake)}, la remise de la semaine : CronDelete du récurrent {state['cron']}, CronCreate unique {cron_at(wake)}, "
+              f"puis `reveil.py --reveil-unique {wake}` (regisseur § 2)")
+    elif window and not fresh and state.get("actif") and state.get("cron") and not stopped \
             and window["used_percentage"] >= PLAFOND_PCT and n == 0:
         # Nothing can be launched before the last half-hour, where prevision.py lifts the ceiling, nor in it once it
         # holds back: the recurring wake-ups would all hold back. Sleep until then.
@@ -235,7 +246,7 @@ def main():
         print(f"réveil   utile à {hhmm(wake)} : CronDelete du récurrent {state['cron']}, CronCreate unique {cron_at(wake)}, "
               f"puis `reveil.py --reveil-unique {wake}` (regisseur § 2)")
 
-    if not stopped and state.get("actif") and state.get("cron") and (not window or n > 0):
+    if not stopped and state.get("actif") and state.get("cron") and (not week_spent if not window else n > 0):
         rest = int(math.ceil((now + REST_S) / 60) * 60)
         print(f"repos    si rien ne tourne ni ne peut partir : CronDelete du récurrent {state['cron']}, CronCreate unique {cron_at(rest)}, "
               f"puis `reveil.py --reveil-unique {rest}` (regisseur § 2)")
@@ -249,6 +260,8 @@ def main():
         print(f"décision ARRÊT : aucun signe de l'utilisateur depuis {hhmm(human)}, ne lance rien jusqu'à son prochain message ou commentaire"
               + (" ; première fois : publie-le dans la boîte, avec la cloche" if first else "")
               + (f" ; CronDelete du récurrent {state.get('cron') or ''} et de tout réveil unique, puis `reveil.py --reveils-supprimes`" if wakes else ""))
+    elif week_spent:
+        print(f"décision retenir : {week['used_percentage']:.0f} % de la semaine dépensés : ce qui reste, sous la marge de {MARGE_SEMAINE_PCT} %, est à l'utilisateur")
     elif not window and ahead > WEEK_TOLERANCE:
         print(f"décision retenir : la semaine est dépensée {ahead:.0f} points plus vite qu'elle ne s'écoule")
     elif not window:
