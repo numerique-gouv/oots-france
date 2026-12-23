@@ -1,7 +1,4 @@
 module EvidenceProvision
-  # Turns away a request whose ebMS header malforms either identifier, before
-  # anything is built on them.
-  #
   # `OutgoingEnvelopeBuilder` reuses both identifiers of the request in the
   # envelope France signs, so a malformed one would go back out under our own
   # signature and break `R-EDM-ebMS-017` or `-037` on our side, where it broke
@@ -15,10 +12,10 @@ module EvidenceProvision
   # different exchange. So nothing goes back, and the journal is the only place
   # the decision can be read afterwards.
   class RejectMalformedIdentifiers < ApplicationInteractor
-    # The two identifiers the ebMS header carries, each under the FATAL rule
-    # that fixes its shape, and named as the rule's own context names it. Both
-    # assertions are made of the document and of no party, so they bind whoever
-    # emits — a value a correspondent chose is ours the moment we sign it again.
+    # Each identifier under the FATAL rule that fixes its shape, named as the
+    # rule's own context names it. Both assertions are made of the document and
+    # of no party, so they bind whoever emits — a value a correspondent chose is
+    # ours the moment we sign it again.
     #
     # Ordered as the header presents them, so a request malforming both is
     # refused on the conversation and a reader of the journal knows which.
@@ -47,9 +44,6 @@ module EvidenceProvision
       UUID_RULES.except(:exchange_id)
     end
 
-    # Hung on the exchange `IncomingMessage::Process` correlated or opened, so
-    # the refusal joins the arrival it journalled before dispatching. The reason names the rule, as `error_sent` does for the
-    # refusals that do go back.
     def refuse(rule, value)
       reason = I18n.t('interactors.evidence_provision.reject_malformed_identifiers.malformed_identifier',
         element: rule[:element], value:, rule: rule[:rule])

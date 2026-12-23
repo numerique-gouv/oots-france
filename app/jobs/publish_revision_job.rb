@@ -1,11 +1,6 @@
-# Reads what the directories publish for France, applies the one evidence type
-# or the one procedure the console saved — the submission's `origin` says which
-# — and submits the whole, so that saving answers without waiting on the
-# directories or the gateway (chapter 3.6.3 §3.1: a submission replaces
-# everything a member state publishes).
-#
-# What keeps the message from leaving becomes the outcome of the submission,
-# an unforeseen error included. Nothing is retried.
+# Reads what the directories publish for France and submits the whole, the one
+# revision applied: chapter 3.6.3 §3.1, a submission replaces everything a
+# member state publishes.
 class PublishRevisionJob < ApplicationJob
   queue_as :default
 
@@ -26,7 +21,7 @@ class PublishRevisionJob < ApplicationJob
   end
 
   # Once composed, the message may have left: the submission stays pending,
-  # saying what stopped the job, as it does of a gateway that did not confirm.
+  # saying what stopped the job.
   def interrupted(submission, error)
     abandon(submission, :lcm_submission_interrupted, [error])
     submission.unconfirmed!(error)

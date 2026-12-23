@@ -1,7 +1,4 @@
 module EvidenceRequest
-  # What the registration of the requester allows, asked before any directory
-  # is: nothing is resolved, and nothing sent, for a request it does not.
-  #
   # Chapter 1 §7.9: « Mechanisms must be in place to ensure that Online
   # Procedure Portals may only request pieces of evidence that are lawful in the
   # context of the electronic procedure that the user is executing. » And

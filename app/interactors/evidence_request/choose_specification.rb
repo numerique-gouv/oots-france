@@ -1,8 +1,4 @@
 module EvidenceRequest
-  # Picks the EDM version this request — and every message of the exchange after
-  # it — is written in, from what the chosen access point declares, and the
-  # version the caller asked for where it asked for one.
-  #
   # Chapter 4.5.1 §2.2: « The SpecificationIdentifier must match with the
   # ConformsTo statement of the Access Service that has been chosen by the
   # Evidence Requester during the DSD Query Process ». The choice is made here
@@ -32,8 +28,6 @@ module EvidenceRequest
 
     private
 
-    # After `OpenExchange`, so the refusal is read back on the exchange the
-    # console shows.
     def abandon(recipient)
       description = I18n.t('interactors.evidence_request.choose_specification.unsupported',
         access_point: recipient.id,
@@ -43,8 +37,6 @@ module EvidenceRequest
       fail_exchange(context.exchange, :unsupported_specification, description)
     end
 
-    # The caller's doing rather than the correspondent's, hence a key of its
-    # own: the contract answers it as the caller's to fix.
     def refuse(recipient, requested)
       description = I18n.t('interactors.evidence_request.choose_specification.unannounced',
         access_point: recipient.id,

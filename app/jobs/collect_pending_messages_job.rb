@@ -1,5 +1,3 @@
-# Sweeps whatever the gateway is still holding.
-#
 # Not a safety net against a lost notification — the push rule already retries
 # five times over an hour (`wsplugin.push.rules.oots.retry`). What it catches is
 # the window *after* those retries are spent: the gateway then stops trying, and

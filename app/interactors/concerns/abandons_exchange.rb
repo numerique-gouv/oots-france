@@ -1,8 +1,3 @@
-# What settles an exchange in failure when France can carry it no further: the
-# families that do it, what each is called, and the sentence written on the
-# exchange. Whether the failure then goes on is the caller's to decide. Shared by the two paths where no caller is
-# waiting for an answer — a message arriving, and the deferred answer of a
-# preview.
 module AbandonsExchange
   REASONS = {
     UnreadableMessageError => :unreadable,

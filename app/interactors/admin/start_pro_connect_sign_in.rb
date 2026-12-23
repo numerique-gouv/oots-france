@@ -1,9 +1,4 @@
 module Admin
-  # Opens the Authorization Code Flow of the declared ProConnect: draws what
-  # will tie the return to this departure, and builds the `/authorize` address
-  # the browser is sent to, for the entrance named in `context.entrance` — the
-  # console's where none is. It draws and does not store: a session is the
-  # controller's to touch.
   class StartProConnectSignIn < ApplicationInteractor
     # Sixteen bytes, so thirty-two hexadecimal characters: the minimum
     # ProConnect sets for both — « string (minimum 32 caractères) ».

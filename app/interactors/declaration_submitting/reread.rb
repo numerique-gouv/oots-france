@@ -1,7 +1,4 @@
 module DeclarationSubmitting
-  # What the directories the deployment reads publish for France once a
-  # submission succeeded, read past the cache and set against what was
-  # submitted, object by object.
   class Reread < ApplicationInteractor
     def call
       context.difference = context.declaration.difference(reading.read)

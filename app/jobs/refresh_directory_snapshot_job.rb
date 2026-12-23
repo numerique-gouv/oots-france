@@ -1,6 +1,3 @@
-# Takes the copy of the production directories the public page of available
-# evidence reads, every night and whenever the administrator asks.
-#
 # One at a time: a second enqueued while one is waiting or running is not
 # enqueued at all, so a click during a sweep starts nothing.
 class RefreshDirectorySnapshotJob < ApplicationJob

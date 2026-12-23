@@ -1,14 +1,11 @@
 module IncomingMessage
-  # Records what a correspondent answered, on the exchange that asked. Kept
-  # on the record and not held in memory: the process that receives the answer
-  # is rarely the one that asked.
   class SettleExchange < ApplicationInteractor
     def call
       exchange = context.exchange
 
-      # An exchange we never opened: logged and not raised, there being
-      # nobody to report it to. Named by the conversation, which every message
-      # carries on both lines, where the `ExchangeId` belongs to one of them.
+      # Logged and not raised, there being nobody to report it to. Named by the
+      # conversation, which every message carries on both lines, where the
+      # `ExchangeId` belongs to one of them.
       if exchange.nil?
         Rails.logger.warn(LogLine.t('interactors.incoming_message.settle_exchange.unknown',
           id: context.message.conversation_id))
@@ -40,8 +37,7 @@ module IncomingMessage
       true
     end
 
-    # Journalled as well as logged: this deployment's own rule, written where
-    # `error_sent` already applies it — a refusal whose reason is not recorded
+    # Journalled as well as logged: a refusal whose reason is not recorded
     # cannot be answered for afterwards, and nothing else holds this one.
     def refuse(exchange, reason)
       Rails.logger.warn(
@@ -96,12 +92,11 @@ module IncomingMessage
     # `claim_delivery!` guards it. Nothing gives that reservation back:
     # releasing after a POST that reached the requester would license a second.
     #
-    # The part of the format the exchange requested, and no other: chapter
-    # 4.5.2 §3.3 has a response provide the distributions « requested by the
+    # The part of the format the exchange requested, and no other: chapter 4.5.2
+    # §3.3 has a response provide the distributions « requested by the
     # EvidenceRequester », and the portal is not handed one it did not expect.
-    # A response missing it raises, and `IncomingMessage::Process` settles the
-    # exchange as failed. The part and not its bytes: the journal records the
-    # reference the response made of it as well as what it held.
+    # The part and not its bytes: the journal records the reference the response
+    # made of it as well as what it held.
     def deliver(exchange)
       return refuse(exchange, :already_delivering) unless exchange.claim_delivery!
 
@@ -119,12 +114,9 @@ module IncomingMessage
       refuse(exchange, :settled_meanwhile) unless exchange.hold_evidence!(evidence)
     end
 
-    # The evidence pushed is held all the same, for the user to open from the
-    # request card. A delivery that fails once `EvidenceForwarder` has made its
-    # attempts is not tried again later: the evidence is held, for the requester
-    # to withdraw, as though it had declared no address. Only the forwarder's
-    # failure is caught here; anything else still settles the exchange in
-    # failure, in `IncomingMessage::Process`.
+    # A delivery that fails once `EvidenceForwarder` has made its attempts is not tried again: the
+    # evidence is held for the requester to withdraw. Only the forwarder's failure is caught here;
+    # anything else settles the exchange in failure, in `IncomingMessage::Process`.
     def push(exchange, evidence, requester)
       evidence_forwarder.deliver(evidence, requester, exchange)
       exchange.hold_evidence!(evidence, pushed: true)

@@ -1,9 +1,6 @@
 module EvidenceRequest
-  # Erases evidence France held, once its term has passed, and journals
-  # `evidence_erased` where it never reached the requester — neither pushed nor
-  # withdrawn by its server: of evidence that did, nothing is lost. A document
-  # that no longer reads is erased all the same, the line saying why: the term
-  # binds whatever became of the key.
+  # A document that no longer reads is erased all the same, the line saying why:
+  # the term binds whatever became of the key.
   class EraseHeld < ApplicationInteractor
     def call
       held = context.held_evidence

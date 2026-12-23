@@ -1,12 +1,7 @@
 module DeclarationSubmitting
-  # Submits to the Lifecycle Management interface the combined submission of
-  # what the directories publish for France, read past the cache at each
-  # submission (chapter 3.6.3 §3.1: a submission replaces everything a member
-  # state publishes) — or the declaration a step before revised from that
-  # reading.
-  #
-  # A submission the console opened beforehand, still preparing, receives the
-  # message; the command opens its own.
+  # What the directories publish for France is read past the cache at each
+  # submission: a submission replaces everything a member state publishes
+  # (chapter 3.6.3 §3.1).
   class Submit < ApplicationInteractor
     def call
       declaration = context.declaration || reading.read
@@ -68,11 +63,10 @@ module DeclarationSubmitting
       settle_unsent(e, nothing_left?(e) ? :not_sent! : :unconfirmed!)
     end
 
-    # A fault, a refusal of the request itself (4xx), a connection refused at its
-    # opening or a host that does not resolve prove that nothing left. A timeout, a connection lost once the
-    # request was written or an answer without an identifier may follow a
-    # message the gateway accepted: the submission then stays pending, under
-    # its deadline, and its answer still settles it.
+    # A timeout, a connection lost once the request was written or an answer
+    # without an identifier may follow a message the gateway accepted: the
+    # submission then stays pending, under its deadline, and its answer still
+    # settles it.
     def nothing_left?(error)
       error.is_a?(SubmissionRefused) || error.is_a?(Faraday::ClientError) ||
         error.cause.is_a?(Errno::ECONNREFUSED) || error.cause.is_a?(SocketError)

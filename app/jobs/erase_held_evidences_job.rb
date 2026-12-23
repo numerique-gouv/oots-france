@@ -1,7 +1,3 @@
-# The term of `HeldEvidence::RETENTION`, which every evidence held reaches,
-# pushed, withdrawn or neither: nothing arrives to trigger it, hence the sweep. The
-# withdrawal refuses evidence past its term on its own, so the sweep decides
-# nothing a requester sees; it is what keeps the document from outliving it.
 class EraseHeldEvidencesJob < ApplicationJob
   include RowSweep
 
@@ -14,7 +10,7 @@ class EraseHeldEvidencesJob < ApplicationJob
 
   private
 
-  # One row may not carry away the others, as in `ExpirePreviewSessionsJob`.
+  # One row may not carry away the others, as in `ExpireExchangesJob`.
   def erase(held)
     EvidenceRequest::EraseHeld.call(held_evidence: held)
   rescue StandardError => e

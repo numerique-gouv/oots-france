@@ -1,11 +1,10 @@
 module EvidenceProvision
-  # The first request for « FR - Student status (MESRI) », as `ChooseAnswer`
-  # answers it once nothing refuses it: the person is matched at API
-  # Particulier on their pivot identity (chapter 2.1 §3.3) where the request
-  # holds it whole, or sent to the preview space to be identified first, the
-  # match then made on the identity FranceConnect+ certifies — chapter 4.9 §2,
-  # step 3: re-authentication « may depend on the values of the eIDAS
-  # attributes or the absence or presence of optional eIDAS attributes ».
+  # The person is matched at API Particulier on their pivot identity (chapter
+  # 2.1 §3.3) where the request holds it whole, or sent to the preview space to
+  # be identified first, the match then made on the identity FranceConnect+
+  # certifies — chapter 4.9 §2, step 3: re-authentication « may depend on the
+  # values of the eIDAS attributes or the absence or presence of optional eIDAS
+  # attributes ».
   #
   # Nobody found is the empty list at once, whatever `PossibilityForPreview`
   # says — step 4, « use of the Preview Service is pointless » —; a failing

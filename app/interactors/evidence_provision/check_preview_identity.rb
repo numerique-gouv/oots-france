@@ -1,18 +1,8 @@
 module EvidenceProvision
-  # The user back from identifying again in France's preview space, and the
-  # identity swap check of chapter 4.9 §2, step 18 (`IdentityMatch`).
-  #
-  # Every outcome is journalled (article 17(1) of implementing regulation
-  # 2022/1463), and `verdict` says what this browser may now see. A failure —
-  # an identification that did not complete, or one of someone else —
+  # The identity swap check of chapter 4.9 §2, step 18. Every outcome is
+  # journalled (article 17(1) of implementing regulation 2022/1463). A failure
   # concludes an address still open: steps 19-20 have the user « not get access
   # to any evidences », and the second request answered `EDM:ERR:0001`.
-  #
-  # A type whose preview waives the re-authentication never comes here:
-  # nothing is checked of it, so nothing is journalled.
-  #
-  # No verdict at all where nothing could be checked: the subject already
-  # erased, the answer gone.
   class CheckPreviewIdentity < ApplicationInteractor
     def call
       session = context.preview_session

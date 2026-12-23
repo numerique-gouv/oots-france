@@ -1,6 +1,4 @@
 module EvidenceProvision
-  # Decides which answer goes back, and builds it.
-  #
   # The order below is the whole of this step, and it is significant: chapter
   # 4.4 has a data service implementing timeout « return a timeout exception
   # response … instead of a successful response », which puts the deadline last,
@@ -27,7 +25,6 @@ module EvidenceProvision
     def call
       # Outside the rescue, because a request whose requester cannot be read
       # cannot be answered at all: the response would have no final recipient.
-      # The request identifier, read inside it, is the opposite case.
       context.requester = request.requester
 
       context.answer = chosen_or_invalid
@@ -43,17 +40,15 @@ module EvidenceProvision
     # `chosen_or_invalid`, and stays nil where reading it is what refused.
     def answers = AnswerBuilder.new(message: context.message, request_id:, uuid:)
 
-    # Readable enough to answer, not enough to serve: `EDM:ERR:0003` rather
-    # than silence. The exception is bound and not dropped — what it names is
-    # the whole of what a correspondent will learn about their own mistake.
+    # The exception's detail is bound and not dropped: it is the whole of what a
+    # correspondent will learn about their own mistake.
     #
     # The identifier is read here and not beside the requester, so that
     # `R-EDM-REQ-S004` refusing it leaves `request_id` nil: the answer then
     # carries no `requestId` at all rather than one that would break
     # `R-EDM-ERR-S004`. This is also the only place that can produce that nil,
     # and it produces `INVALID_REQUEST` with it — which is what `R-EDM-ERR-C025`
-    # demands of a response omitting the attribute, and of no other. The two
-    # facts are one, and do not come apart.
+    # demands of a response omitting the attribute, and of no other.
     def chosen_or_invalid
       context.request_id = request.request_id
       chosen_answer
@@ -83,8 +78,6 @@ module EvidenceProvision
 
     def procedure_code = request.procedure_code
 
-    # A type France serves, under any procedure, or the procedure France
-    # defers whatever it is asked for.
     def answered? = served_type? || ProcedureCode.deferred?(procedure_code)
 
     # The student status is a natural person's: France holds none of a legal
@@ -96,10 +89,6 @@ module EvidenceProvision
 
     def student_status? = ServedEvidenceType.student_status?(request.evidence_type)
 
-    # The refusals pronounced by raising, which `chosen_or_invalid` turns into
-    # the exception response. All three precede the choice below and none of
-    # them is a choice: a request refused here is one no answer could have been
-    # chosen for.
     def refuse_what_cannot_be_answered_at_all
       reject_unless_expected_version
       request.validate!
@@ -135,9 +124,9 @@ module EvidenceProvision
     # that were used in previously processed requests. » Asked of the journal,
     # which remembers every request identifier received: the exchange cannot
     # tell a repeat from a first arrival, `IncomingMessage::Process` having
-    # correlated the repeat to the row of the first before this step runs. The arriving message has a line there
-    # already — `IncomingMessage::Process` journals before it dispatches —
-    # hence `except:`.
+    # correlated the repeat to the row of the first before this step runs. The
+    # arriving message has a line there already — `IncomingMessage::Process`
+    # journals before it dispatches — hence `except:`.
     def reject_if_already_answered
       return unless AuditEvent.request_already_received?(request_id, except: context.message_id)
 
@@ -145,8 +134,6 @@ module EvidenceProvision
         I18n.t('interactors.evidence_provision.choose_answer.request_replayed', id: request_id))
     end
 
-    # Caught by `chosen_or_invalid` above, which turns it into the exception
-    # response that goes back.
     def refuse(detail, message) = raise(UnreadableMessageError.new(message, detail:))
 
     # The order here is the whole of what makes the document say the truth, and
@@ -170,10 +157,6 @@ module EvidenceProvision
         identifier: body.document_id, evidence: served_evidence(body, attachment, document))
     end
 
-    # What the response says of the evidence beyond its type: who issued it, and
-    # the distribution it is in. France issues its test documents itself. The
-    # distribution is read again off the request each time — the first one,
-    # for a preview — so that both exchanges serve the same without storing it.
     def served_distribution(evidence_type) = ServedEvidenceType.distribution_for(evidence_type)
 
     def response_body(reference)
@@ -184,8 +167,8 @@ module EvidenceProvision
       answers.evidence_response(beneficiary:, evidence_type:, evidence_reference: reference, **)
     end
 
-    # After the timeout, for the reason `expired?` gives: a correspondent that
-    # has already given up has no use for an appointment.
+    # After the timeout: a correspondent that has already given up has no use
+    # for an appointment.
     def deferral
       body = answers.deferred_response
 
@@ -215,10 +198,9 @@ module EvidenceProvision
     # back from it, and rendering twice would mint a second message identifier.
     def wrap(body, action, attachment: EmptyAttachment.new) = answers.envelope(body, action, attachment:)
 
-    # Everything read off `body` and nothing off `request`, though the two agree
-    # today: what the document says of an evidence must be what the response
-    # says of it, and reading half of it elsewhere would let the two drift the
-    # day the response starts deciding anything for itself.
+    # Everything read off `body` and nothing off `request`: what the document
+    # says of an evidence must be what the response says of it, and reading half
+    # of it elsewhere would let the two drift.
     def evidence(body)
       EvidenceDocumentBuilder.new(
         evidence_id: body.evidence_id, instant: body.instant,

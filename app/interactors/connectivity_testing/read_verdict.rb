@@ -1,11 +1,4 @@
 module ConnectivityTesting
-  # Reads, in the gateway, what became of the test message of one pending
-  # connectivity test, and settles the test once there is a verdict. The
-  # gateway notifies nothing about a test message, so this is the only way it
-  # is known.
-  #
-  # A reading that fails changes nothing: the next sweep reads again, and
-  # `ConnectivityTest::VERDICT_DEADLINE` closes what never answers.
   class ReadVerdict < ApplicationInteractor
     SENDING = 'SENDING'.freeze
 
@@ -20,7 +13,6 @@ module ConnectivityTesting
 
     def test = context.test
 
-    # Any other status is a message still on its way.
     def settle(status)
       if status.acknowledged? then test.acknowledged!
       elsif status.failed? then failed
@@ -29,7 +21,7 @@ module ConnectivityTesting
     end
 
     # A failure for which the gateway recorded no error stays one, without a
-    # code (RG3 of OOTS-252), and the log keeps the message to look it up.
+    # code (RG3 of OOTS-252).
     def failed
       error = cause
       if error.nil?

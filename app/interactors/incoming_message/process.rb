@@ -1,10 +1,4 @@
 module IncomingMessage
-  # Fetches a message the gateway is holding and does with it what its ebMS
-  # action calls for: answer a request addressed to France, or settle the
-  # exchange a correspondent is answering. A message under the service
-  # `LifecycleManager` goes to the submission it answers, and nowhere else.
-  #
-  # Dispatched here rather than organised, because only one handler applies.
   class Process < ApplicationInteractor
     HANDLERS = {
       EbmsAction::EXECUTE_QUERY_REQUEST => EvidenceProvision::Answer,
@@ -44,10 +38,6 @@ module IncomingMessage
     # request — so that the arrival is journalled under the exchange it belongs
     # to: a line is never rewritten, and on the 1.2 line the identifier France
     # mints for a request exists only once that exchange is open.
-    #
-    # Apart from `call`, which is nothing but the failures it rescues: what each
-    # of them settles is what this method got as far as. A response of the
-    # Lifecycle Management interface leaves before any of it.
     def handle
       context.message = fetched
       return DeclarationSubmitting::Settle.call!(context) if lifecycle_management?
@@ -95,13 +85,9 @@ module IncomingMessage
         exchange: context.exchange)
     end
 
-    # Resolved once, here, and read from the context by everything downstream:
-    # `OpenExchange` asks whether this request has opened a row already, the
-    # journal writes its lines under it, `SettleExchange` and the refusals of
-    # `EvidenceProvision` act on the one found, and
-    # `EvidenceProvision::JournalAnswer` settles it. One lookup, so that on the
-    # 1.2 line they cannot disagree about a correlation the `ExchangeId` no
-    # longer settles on its own.
+    # Resolved once, here, and read from the context by everything downstream,
+    # so that on the 1.2 line they cannot disagree about a correlation the
+    # `ExchangeId` does not settle on its own.
     #
     # The conversation is offered only to a message that settles an exchange:
     # `Exchange.correlate` falls back on it, and a request arriving opens an
@@ -133,9 +119,6 @@ module IncomingMessage
       end
     end
 
-    # Reachable only once the message has been correlated. A retrieval that
-    # fails outright leaves nothing to go on — the identifier the gateway gave
-    # us is its own — which is why the periodic sweep exists.
     def give_up(error)
       Rails.logger.error(
         LogLine.t('interactors.incoming_message.process.unreadable_logged', id: context.message_id, error: error.message),

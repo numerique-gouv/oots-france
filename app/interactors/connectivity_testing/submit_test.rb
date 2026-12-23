@@ -1,7 +1,4 @@
 module ConnectivityTesting
-  # Hands the gateway the test message of one pending connectivity test. A
-  # submission the gateway refuses settles the test at once, with what the
-  # gateway answered: nothing will ever come of it.
   class SubmitTest < ApplicationInteractor
     def call
       return unless test.pending? && test.message_id.nil?
@@ -21,8 +18,6 @@ module ConnectivityTesting
 
     def envelope = TestMessageBuilder.new(recipient: test.recipient).render
 
-    # What the gateway answered: the code and the message of its fault, or its
-    # words where it gives no code, or the error itself where it gave no fault.
     def refused(error)
       fault = SoapFaultParser.new(error.response&.dig(:body))
       return test.not_submitted!(code: fault.code, detail: fault.message) if fault.code

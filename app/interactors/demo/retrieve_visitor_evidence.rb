@@ -1,12 +1,4 @@
 module Demo
-  # The evidence OOTS-France holds for an exchange a portal's visitor opened,
-  # fetched as any portal fetches it (`GET /api/v1/evidence_requests/{exchange}/document`)
-  # under a call token narrowed to the exchange (`OpenVisitorExchange`).
-  #
-  # `context.evidence` is a `RequesterContract::Evidence` that holds a
-  # document, `nil` for someone else's exchange or for evidence the contract
-  # no longer holds — erased after its term, or never received. Any other
-  # answer raises `DemoContractError`.
   class RetrieveVisitorEvidence < ApplicationInteractor
     NOT_HELD = [404, 410].freeze
 

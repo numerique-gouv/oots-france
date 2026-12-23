@@ -1,9 +1,4 @@
 module EvidenceRequest
-  # Hands over the evidence France holds for a French service provider, as often
-  # as it is asked until its term: to the provider's server, under a call token
-  # narrowed to no exchange (`by_requester`), and to the user's request card,
-  # under the token the portal sealed for that one exchange.
-  #
   # `evidence_delivered` once, when the evidence first reaches the requester —
   # pushed, or else first withdrawn by its server. The user opening it from the
   # card is not the requester receiving it, and is not journalled.
@@ -40,8 +35,6 @@ module EvidenceRequest
       audit_trail.evidence_delivered(exchange:, evidence:)
     end
 
-    # A document that no longer reads is erased rather than refused for ever,
-    # and the caller reads `evidence_erased`, as past the term.
     def erase_unreadable(exchange, held)
       held.destroy!
       audit_trail.evidence_erased(exchange:, evidence: nil, reason: HeldEvidence::UNREADABLE)

@@ -1,8 +1,4 @@
 module EvidenceProvision
-  # Puts back on the context the second request a preview held, as
-  # `IncomingMessage::Process` would have on its arrival, so the chain that
-  # answered nothing then answers it now: same `@id`, same identifiers, same
-  # journal.
   class RecallSecondRequest < ApplicationInteractor
     def call
       session = PreviewSession.find_by(id: context.preview_session_id)
@@ -14,8 +10,6 @@ module EvidenceProvision
 
     private
 
-    # A session concluded or destroyed since the job was filed: nothing is left
-    # to answer, and the log says so rather than the job ending in silence.
     def unrecalled
       Rails.logger.warn(LogLine.t('interactors.evidence_provision.recall_second_request.nothing_held',
         id: context.preview_session_id))

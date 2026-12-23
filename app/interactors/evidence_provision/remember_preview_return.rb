@@ -1,13 +1,12 @@
 module EvidenceProvision
-  # The way back of the 1.2 line, which arrives with a visit and nowhere else
-  # (chapter 4.9 v1.2.3 §5): kept while the choice is still to make, the last
-  # one received winning; one `WebAddress` cannot open or does not admit is
-  # not kept, and the page warns instead (§2, step 13).
+  # The way back of the 1.2 line arrives with a visit and nowhere else (chapter
+  # 4.9 v1.2.3 §5); one `WebAddress` cannot open or does not admit is not kept,
+  # and the page warns instead (§2, step 13).
   #
   # Only ever from a browser the space has recognised — identified, or let
-  # through by the type asked for —, or from the visit that left to
-  # identify, carried through the departure: a browser that never came back
-  # from identifying cannot move it.
+  # through by the type asked for —, or from the visit that left to identify,
+  # carried through the departure: a browser that never came back from
+  # identifying cannot move it.
   class RememberPreviewReturn < ApplicationInteractor
     def call
       session = context.preview_session

@@ -1,8 +1,6 @@
 module PortalResolution
-  # The combinations the country publishes for each requirement, by requirement
-  # identifier: every Evidence Type List carrying a type, each once — chapter
-  # 3.2.2 §2.3 has the user choose among them. A requirement the country
-  # publishes nothing for keeps an empty list.
+  # Every Evidence Type List carrying a type, each once: chapter 3.2.2 §2.3 has
+  # the user choose among them.
   class FetchCombinations < ApplicationInteractor
     def call
       context.combinations = context.requirements.to_h do |requirement|

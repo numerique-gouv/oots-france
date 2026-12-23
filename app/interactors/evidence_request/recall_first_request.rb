@@ -1,11 +1,8 @@
 module EvidenceRequest
-  # Puts back on the context what the first request of a preview was built
-  # from, so that `SendToGateway` builds the second from the same — chapter 4.9
-  # §2 step 12: « For all rim:Slots except IssueDateTime, this evidence request
-  # have the same content as the first request ». The subject is not among it:
-  # `Authenticate` has just read it from the token the portal gave again;
-  # nor are the user's answers to the questions of the Data Service Directory,
-  # which the portal gives again too.
+  # So that `SendToGateway` builds the second request of a preview from what the
+  # first was built from — chapter 4.9 §2 step 12: « For all rim:Slots except
+  # IssueDateTime, this evidence request have the same content as the first
+  # request ».
   class RecallFirstRequest < ApplicationInteractor
     def call
       exchange = context.exchange
