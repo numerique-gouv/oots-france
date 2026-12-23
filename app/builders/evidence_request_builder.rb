@@ -1,8 +1,3 @@
-# The `ExecuteQueryRequest` France sends when it asks another member state for
-# a piece of evidence on behalf of a French service provider.
-#
-# Corners: C1 is the requester, C4 the provider. They swap on the responses,
-# which is why each message states them rather than deriving them.
 class EvidenceRequestBuilder < ApplicationBuilder
   # R-EDM-REQ-S016: a Query states a `NaturalPerson` or a `LegalPerson`, never
   # both. The subject's own type names the one slot the template writes, so the
@@ -25,9 +20,8 @@ class EvidenceRequestBuilder < ApplicationBuilder
 
   attr_reader :document_id, :procedure_code, :preview_possible, :requirement, :preview_location
 
-  # The questions the Data Service Directory asked the user before naming the
-  # provider, each carrying the answer given — chapter 4.5.1 §3.4. None where
-  # it asked nothing, and the slot is then left out: it is `0..n`.
+  # Chapter 4.5.1 §3.4. The slot is `0..n`, left out where the Data Service
+  # Directory asked nothing.
   attr_reader :provider_classifications
 
   # R-EDM-REQ-S004: the `id` of a QueryRequest is a UUID prefixed `urn:uuid:`.
@@ -35,11 +29,10 @@ class EvidenceRequestBuilder < ApplicationBuilder
   # back as `@requestId` — so it is the form the exchange is correlated by.
   def request_id = "urn:uuid:#{document_id}"
 
-  # Nothing national feeds `associated_documents` yet, and the default is what
-  # every caller but the specimen messages takes: `EvidenceResponseParser` reads
-  # only the `MainEvidence` of an answer, so an annex or a translation asked for
-  # here would be dropped on the way back. OOTS-90 is what makes them readable,
-  # and what a national parameter would then be worth publishing for.
+  # Only the specimen messages pass `associated_documents`:
+  # `EvidenceResponseParser` reads only the `MainEvidence` of an answer, so an
+  # annex or a translation asked for here would be dropped on the way back.
+  # OOTS-90 is what makes them readable.
   def initialize(
     requester:, provider:, beneficiary:, requirement:, data_service:, procedure_code:,
     associated_documents: [], provider_classifications: [], preview_possible: false, preview_location: nil, return_location: nil,
@@ -79,8 +72,6 @@ class EvidenceRequestBuilder < ApplicationBuilder
 
   private
 
-  # The requester carries an address and declares itself ER; OOTS-France
-  # declares itself IP alongside it, on every request it relays.
   def requester_agent
     AgentBuilder.new(
       identity: @requester.ebms_identity.validate!(:requester),

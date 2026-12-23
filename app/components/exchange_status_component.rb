@@ -1,7 +1,3 @@
-# The state of an exchange, as a DSFR badge.
-#
-# The colour is a reading of the state, not a property of it: the model says an
-# exchange failed, this says that reads as an error.
 class ExchangeStatusComponent < ViewComponent::Base
   BADGES = {
     'pending' => :new,

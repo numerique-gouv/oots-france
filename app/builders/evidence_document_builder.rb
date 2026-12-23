@@ -1,17 +1,6 @@
-# The document France serves for its test evidence types (`ServedEvidenceType`):
-# a PDF produced at the instant the response is built, saying what it attests,
-# for whom and when. It plays the test cases of the Commission: a test is
-# worth something only if each exchange shows its own document, which the
-# journal then ties to its row by the digest of these very bytes.
-#
 # No TDD chapter governs the content of an `application/pdf`: chapter 4.7 §5
 # fixes its media type and its size, chapter 4.5.1 §3.5 makes the PDF the
-# human-readable form, and neither says what goes on the page. The layout, the
-# wording and the order below are therefore decided here.
-#
-# Not an `ApplicationBuilder`: that class is the ERB machinery the XML messages
-# share, and nothing of it applies to a PDF. What the two have in common is the
-# one method a caller uses, `render`.
+# human-readable form, and neither says what goes on the page.
 class EvidenceDocumentBuilder
   # A TrueType font, and never one of the AFM fonts prawn ships — the only ones
   # it ships, Helvetica, Times, Courier, Symbol and ZapfDingbats. Those encode
@@ -29,17 +18,12 @@ class EvidenceDocumentBuilder
   FLAG_PATH = 'assets/drapeau.png'.freeze
   FLAG_WIDTH = 78
 
-  # `#000091` and `#666666` of the DSFR, the design system the operator console
-  # already renders in.
   MARINE = '000091'.freeze
   GREY = '666666'.freeze
 
-  # What each kind of subject shows of itself, and nothing besides: the three
-  # components of the canonical key `docs/journal_des_echanges.md` designates a
-  # natural person by, and the name of an organisation. The response carries more
-  # of both — `R-EDM-RESP-S041` admits the eIDAS identifier and the place of
-  # birth beside the three, `-S042` the eIDAS identifier beside the name — and
-  # none of that is printed here.
+  # The response carries more of a subject than these fields — `R-EDM-RESP-S041`
+  # admits the eIDAS identifier and the place of birth, `-S042` the eIDAS
+  # identifier beside the name — and none of that is printed here.
   SUBJECT_FIELDS = {
     NaturalPerson => %i[family_name given_name date_of_birth].freeze,
     LegalPerson => %i[legal_name].freeze,
@@ -53,10 +37,8 @@ class EvidenceDocumentBuilder
   end
 
   # `CreationDate` is the instant received and never `Time.now`, which is what
-  # prawn would otherwise stamp: the document must be a function of its inputs,
-  # failing which two builds of one response would hash differently and no spec
-  # could assert anything of either. Two responses differ because their evidence
-  # identifiers differ, not because the clock moved.
+  # prawn would otherwise stamp: two builds of one response would hash
+  # differently.
   #
   # Written in UTC because prawn stamps the offset of the object it is handed:
   # one moment given as a Paris `Time` and as a UTC one would otherwise produce
@@ -75,10 +57,8 @@ class EvidenceDocumentBuilder
 
   private
 
-  # Private, where a builder of XML exposes its own: the subject carries more
-  # than this document may show of it — `SUBJECT_FIELDS` says what — and a
-  # reader handing it back whole would undo, for anyone holding the instance,
-  # exactly what the class exists to hold.
+  # Private: the subject carries more than this document may show of it, and a
+  # reader handing it back whole would undo what `SUBJECT_FIELDS` holds.
   attr_reader :evidence_id, :instant, :evidence_type, :beneficiary
 
   def draw(pdf)
@@ -133,9 +113,9 @@ class EvidenceDocumentBuilder
       end
   end
 
-  # `fetch` rather than a default, as `EvidenceSubjectBuilder` does it: a subject
-  # of a type nobody listed must fail the construction rather than produce a
-  # document silently saying nothing of whom it is about.
+  # `fetch` rather than a default: a subject of a type nobody listed must fail
+  # the construction rather than produce a document silently saying nothing of
+  # whom it is about.
   def subject_lines
     fields = SUBJECT_FIELDS.fetch(beneficiary.class) do
       raise ConfigurationError,

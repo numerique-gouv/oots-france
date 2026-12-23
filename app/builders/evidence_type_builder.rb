@@ -1,14 +1,12 @@
-# The `sdg:DataServiceEvidenceType` naming what is being asked for.
-#
 # Everything it holds comes from the Data Service Directory: chapter 4.5.1 has
 # this slot « adopted from the QueryResponse of the Data Services Directory »,
 # down to the titles and the distribution. The Evidence Broker only says which
 # evidence type to look a service up for.
 #
-# The default namespace declared on the element is odd — it redeclares rim on a
-# `sdg:` element that needs it for nothing — but it is what correspondents
-# receive today, and dropping it is a change to the payloads, to be made
-# against the TDD examples and the Schematron rules rather than in passing.
+# The default namespace declared on the element redeclares rim on a `sdg:`
+# element that needs it for nothing. Dropping it changes the payloads
+# correspondents receive, so it is checked against the TDD examples and the
+# Schematron rules first.
 class EvidenceTypeBuilder < ApplicationBuilder
   attr_reader :data_service
 
@@ -21,9 +19,9 @@ class EvidenceTypeBuilder < ApplicationBuilder
   # The 1.2.0 profile gives `sdg:DistributedAs` a `Format`, a `ConformsTo` and a
   # `Transformation` and nothing else: the language of the distribution and the
   # documents asked for beside it came with 2.0, and a request naming either to
-  # a 1.2 provider would not parse there. Silenced rather than refused, for the
-  # reason `conformance` is: chapter 4.5.1 asks for an element the request
-  # cannot carry to be left out, not for the exchange to be abandoned over it.
+  # a 1.2 provider would not parse there. Silenced rather than refused: chapter
+  # 4.5.1 asks for an element the request cannot carry to be left out, not for
+  # the exchange to be abandoned over it.
   def distribution_language
     data_service.distribution_language if specification.extended_distribution?
   end

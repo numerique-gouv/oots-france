@@ -1,19 +1,10 @@
-# The `ExecuteQueryResponse` France returns for the procedures it serves with an
-# actual document. No slot of this response names the procedure it answers, so
-# nothing rendered here varies with it.
-#
-# Corners are inverted with respect to the request, as on the error response:
-# the provider answering is C1, the requester that asked is C4. The provider is
-# classified `EP` here, and its slot is a collection, where the requester's is a
-# single value — an asymmetry the TDD impose, not one chosen here.
 class EvidenceResponseBuilder < ApplicationBuilder
   attr_reader :request_id, :provider, :beneficiary, :evidence_type, :evidence_reference,
     :document_id, :package_id, :extrinsic_object_id, :evidence_id, :classification_id
 
-  # The `cid:` of the attachment and not the attachment itself: it is all the
-  # templates read of it, and the document that attachment carries is produced
-  # from the identifier and the instant this constructor settles — so the body
-  # has to be built before the document it describes exists.
+  # `evidence_reference`: the `cid:` of the attachment and not the attachment
+  # itself, since the document it carries is produced from the identifier and
+  # the instant this constructor settles.
   #
   # Without a reference, the response carries no evidence at all: chapter 4.9
   # §1 answers a user who decided to use none with « an empty registry object
@@ -27,8 +18,7 @@ class EvidenceResponseBuilder < ApplicationBuilder
   #
   # `issuer`: who issued the evidence, France by default — chapter 4.5.2 §1,
   # « the Issuing Authority of the Evidence Metadata shall be used to indicate
-  # the actual issuer of the Evidence ». `distribution`: the one the document
-  # is in.
+  # the actual issuer of the Evidence ».
   def initialize(
     requester:, request_id:, provider:, beneficiary: nil, evidence_type: nil, evidence_reference: nil,
     evidence_id: nil, issuer: nil, distribution: ServedDistribution::PDF, specification: EdmSpecification.preferred,
@@ -47,18 +37,16 @@ class EvidenceResponseBuilder < ApplicationBuilder
     draw_identifiers(uuid, evidence_id)
   end
 
-  # The day the evidence was issued, which is the day this response produces the
-  # document — chapter 4.5.2 §3.3, « The date when the evidence has been issued
-  # by the Evidence Provider », held to `xsd:date` by `R-EDM-RESP-C016`. Paris
-  # time, where the slot beside it writes the same instant in UTC: the two name
-  # one moment in the two ways their own definitions ask for.
+  # Chapter 4.5.2 §3.3, « The date when the evidence has been issued by the
+  # Evidence Provider », held to `xsd:date` by `R-EDM-RESP-C016`. Paris time,
+  # where the slot beside it writes the same instant in UTC: the two name one
+  # moment in the two ways their own definitions ask for.
   def issuing_date = instant.in_time_zone.to_date.iso8601
 
   def empty? = evidence_reference.nil?
 
   protected
 
-  # The one template doubled by version — see `ApplicationBuilder#versioned`.
   def template_name = versioned('evidence_response')
 
   private
@@ -96,8 +84,6 @@ class EvidenceResponseBuilder < ApplicationBuilder
     ).render
   end
 
-  # `sdg:IsAbout` is an `xs:choice`, and the branch is the subject's to name:
-  # the builder picks it from the type it is given.
   def evidence_subject = EvidenceSubjectBuilder.new(beneficiary:).render
 
   # The distribution France served, and never one copied back from the

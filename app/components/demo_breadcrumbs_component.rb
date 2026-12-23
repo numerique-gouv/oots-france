@@ -1,13 +1,3 @@
-# The trail of the demonstration, which follows the segments of its address:
-# the screen the line is chosen on, then the line, leading to the screen its
-# procedure is chosen on, then — on every page of the walk — the procedure,
-# leading to its sign-in page, then the page being read.
-#
-# `specification` is the line the address names and `procedure` the code of the
-# procedure, each `nil` on a screen whose address names none. `sign_out` is the
-# address the sign-out of FranceConnect+ submits to and `identity` the one it
-# closes, both `nil` while the entrance holds no walk: with them, the trail
-# shares its line with the button, which names the user.
 class DemoBreadcrumbsComponent < AdminBreadcrumbsComponent
   def initialize(specification: nil, procedure: nil, trail: [], sign_out: nil, identity: nil)
     @specification = specification
@@ -27,9 +17,6 @@ class DemoBreadcrumbsComponent < AdminBreadcrumbsComponent
 
   private
 
-  # The gesture of the button of the identity card, leading to the same place,
-  # showing whom it signs out: the name is what the user reads, the sign-out
-  # what the button is named.
   def sign_out_button
     label = t('components.demo_breadcrumbs.sign_out', name: user_name)
 

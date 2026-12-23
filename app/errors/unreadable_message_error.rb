@@ -1,8 +1,8 @@
-# A message from a foreign correspondent France will not act on: one it cannot
-# read — a slot missing, a slot present but empty, an identity it cannot
-# extract — or one it reads perfectly well and still refuses, for a business
-# rule of chapter 4.6, for the request identifier chapter 4.4 forbids reusing,
-# or for a version its ebMS header and its body do not agree on.
+# Raised for a message France cannot read, and as well for one it reads perfectly well and still
+# refuses:
+# for a business rule of chapter 4.6, for the request identifier chapter 4.4
+# forbids reusing, or for a version its ebMS header and its body do not agree
+# on.
 #
 # `detail` names the rule, and travels to the `detail` attribute of the
 # `rs:Exception` the correspondent receives: without it they read « invalid

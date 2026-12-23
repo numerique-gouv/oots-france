@@ -1,8 +1,3 @@
-# A jurisdiction, in a box of its own: its flag, its name, its code.
-#
-# `href` is the caller's to give — a component that knew how to write this
-# application's URLs would be a controller — and its absence is meaningful: the
-# country of a postal address leads nowhere, and must not look as if it did.
 class CountryTagComponent < ViewComponent::Base
   # `A` is the twenty-sixth character before the regional indicator symbol that
   # stands for it, and a pair of those is what a flag emoji is made of.
@@ -14,8 +9,6 @@ class CountryTagComponent < ViewComponent::Base
   # `GB`. Unmapped, the pair forms no flag at all and renders as a placeholder.
   ISO_3166 = { 'EL' => 'GR', 'UK' => 'GB' }.freeze
 
-  # How a country reads wherever one appears — a box, a heading, a breadcrumb,
-  # an option of the filter —, so that none of them says it differently.
   def self.label(code, name = nil)
     [flag(code), named(code, name)].compact.join(' ')
   end

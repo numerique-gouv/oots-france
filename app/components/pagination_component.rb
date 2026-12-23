@@ -1,9 +1,5 @@
 # The DSFR pagination, which `dsfr-view-components` does not provide.
-#
-# `link` is given by the caller rather than built here: a component that knew
-# how to write this application's URLs would be a controller.
 class PaginationComponent < ViewComponent::Base
-  # How many page numbers surround the current one before the list is elided.
   WINDOW = 2
 
   def initialize(current:, pages:, link:)
@@ -32,8 +28,6 @@ class PaginationComponent < ViewComponent::Base
 
   def current?(number) = number == @current
 
-  # One place for the disabled state, which the two ends would otherwise spell
-  # out twice — and which is where an accessibility fix would have to land.
   def edge_link(label, page, direction)
     classes = "fr-pagination__link fr-pagination__link--#{direction} fr-pagination__link--lg-label"
 

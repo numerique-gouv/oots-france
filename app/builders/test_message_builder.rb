@@ -1,6 +1,5 @@
-# The envelope submitted to the `submitMessage` operation of the Domibus WS
-# plugin for an eDelivery AS4 test message (chapter 4.7 §3.1): the service and
-# the action of ebMS 3.0 Core §5.2.2.9, from France's access point to `recipient`.
+# An eDelivery AS4 test message (chapter 4.7 §3.1): the service and the action
+# of ebMS 3.0 Core §5.2.2.9.
 #
 # `originalSender` and `finalRecipient` are the ones the gateway gives its own
 # test message (`messages/testservice/testservicemessage.json`, Domibus

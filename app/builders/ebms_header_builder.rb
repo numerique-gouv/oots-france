@@ -1,7 +1,3 @@
-# The ebMS header that accompanies every message. On the wire it is the SOAP
-# header of the envelope submitted to Domibus; the RegRep body does not contain
-# it, which is why `scripts/validate_schematron.sh` validates the two separately —
-# the header against `EDM-ebMS.sch`, the body against its own rules.
 class EbmsHeaderBuilder < ApplicationBuilder
   SERVICE = 'QueryManager'.freeze
   SERVICE_TYPE = 'urn:oasis:names:tc:ebcore:ebrs:ebms:binding:1.0'.freeze
@@ -13,9 +9,6 @@ class EbmsHeaderBuilder < ApplicationBuilder
   attr_reader :action, :recipient, :sender, :original_sender, :final_recipient,
     :payload_id, :conversation_id, :attachment, :message_id, :exchange_id
 
-  # `original_sender` and `final_recipient` are C1 and C4 of the four-corner
-  # model. Passed in rather than derived: they swap between a request and a
-  # response, and only the message knows which way it travels.
   def initialize(
     action:, recipient:, original_sender:, final_recipient:, payload_id:,
     conversation_id:, exchange_id:, attachment: EmptyAttachment.new,
@@ -23,9 +16,9 @@ class EbmsHeaderBuilder < ApplicationBuilder
   )
     @action = action
     @specification = specification
-    # Validated like C1 and C4, and for the same reason: an access point with
-    # no identity travels to the gateway as a property it accepts and routes
-    # nowhere, which shows up only as silence on the other side.
+    # An access point with no identity travels to the gateway as a property it
+    # accepts and routes nowhere, which shows up only as silence on the other
+    # side.
     @recipient = recipient.validate!(:recipient_access_point)
     @sender = sender
     @original_sender = original_sender.validate!(:original_sender)

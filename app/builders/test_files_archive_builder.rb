@@ -1,6 +1,6 @@
-# The zip archive of the files of one test execution, each written byte for
-# byte as the journal kept it: the Commission validates them one by one, and the
-# indentation the event page adds on screen is not part of what circulated.
+# Each file is written byte for byte as the journal kept it: the Commission
+# validates them one by one, and the indentation the event page adds on screen
+# is not part of what circulated.
 class TestFilesArchiveBuilder
   def initialize(files)
     @files = files

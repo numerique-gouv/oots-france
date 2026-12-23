@@ -1,5 +1,3 @@
-# The `sdg:Person` describing whom the evidence is about.
-#
 # The eIDAS identifier, the place of birth and the sex are emitted only when
 # there is one: the requester's token does not always carry them, and an empty
 # element would assert what was never established.

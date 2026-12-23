@@ -1,13 +1,9 @@
-# The request to the `getMessageErrors` operation of the Domibus WS plugin:
-# what the gateway recorded of its attempts to deliver one message.
-#
 # By identifier alone for an exchange: the identifier of a message France
 # submits is unique on its own gateway. Only the end-to-end loop, where one
 # gateway is both correspondents, gives it twice, and that loop never fails a
-# delivery. A connectivity test reads the same way, and names its role,
-# `SENDING` — `getMessageErrorsWithAccessPointRole` — only where the gateway
-# refuses the form without one: towards France's own access point, whose
-# identifier it holds twice (`ConnectivityTesting::ReadVerdict#cause`).
+# delivery. A connectivity test names its role, `SENDING`, only where the
+# gateway refuses the form without one: towards France's own access point,
+# whose identifier it holds twice.
 class GetMessageErrorsBuilder < ApplicationBuilder
   attr_reader :message_id, :access_point_role
 
@@ -16,7 +12,6 @@ class GetMessageErrorsBuilder < ApplicationBuilder
     @access_point_role = access_point_role
   end
 
-  # The plugin operation the request element belongs to.
   def operation = access_point_role ? 'getMessageErrorsWithAccessPointRole' : 'getMessageErrors'
 
   protected
