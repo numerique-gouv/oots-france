@@ -1,15 +1,7 @@
-# Reads the key sets this deployment reads on itself once the server has
-# booted, then every `INTERVAL` for as long as it runs: the requester keys of
-# the entrances of `Demo::Entrance`, which open their call tokens, and its own,
-# against which their token routes encrypt each beneficiary token. Over HTTP and into the cache
-# every request reads, as for any requester. Held before they expire, they are
-# never read by a request: as many cards as the server has threads, asking for
-# their tokens together right after a start or after an idle spell, would
-# otherwise each read them on the threads that alone could answer (OOTS-426
-# RG24, RG25).
-#
-# A failure stops nothing: it is logged, and the first request that needs the
-# keys reads them as it would have.
+# Held before they expire, the key sets are never read by a request: as many
+# cards as the server has threads, asking for their tokens together right after
+# a start or after an idle spell, would otherwise each read them on the threads
+# that alone could answer (OOTS-426 RG24, RG25).
 module KeySetWarmer
   INTERVAL = JwksFetcher::CACHE_DURATION / 2
 
@@ -36,7 +28,6 @@ module KeySetWarmer
     sets.each { |url, public_hosts_only| warm(url) { key_fetcher.refresh(url, public_hosts_only:) } }
   end
 
-  # The entrances declare the same set: read once.
   def key_sets(requesters)
     entrance_requesters = Demo::Entrance::ALL.filter_map do |entrance|
       warm(entrance.requester_id) { requesters.find(entrance.requester_id) }

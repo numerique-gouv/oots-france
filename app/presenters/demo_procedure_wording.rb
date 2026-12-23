@@ -1,13 +1,8 @@
-# What the home page of the demonstration says of its procedure: the title it
-# stands under, and the requirements it rests on.
-#
-# Both come from the same Evidence Broker answer — the requirements it publishes
-# for the procedure in France's jurisdiction, which chapter 3.2.4 calls the
-# first query of the Evidence Broker. The title is the one **France itself
-# declared**, nested in that answer as a `ReferenceFramework`, and not the SDG
+# Both the title and the requirements come from the Evidence Broker answer
+# chapter 3.2.4 calls its first query. The title is the one France itself
+# declared, nested in that answer as a `ReferenceFramework`, and not the SDG
 # title the code list publishes: a member state names its own procedure, and
-# that name is what its portal would show. The code list is the fallback, for a
-# directory that says nothing.
+# that name is what its portal would show.
 class DemoProcedureWording
   # `published_name_language` because the code list publishes one column per
   # language and the caller chooses which: a name read in French, declared as
@@ -21,13 +16,8 @@ class DemoProcedureWording
 
   attr_reader :code
 
-  # The jurisdiction the procedure belongs to, which is the one its
-  # requirements were asked in: a procedure is a member state's, and the flag
-  # says whose before the code says which.
   def country_flag = CountryTagComponent.flag(Declaration::COUNTRY)
 
-  # Nothing when neither source answered, and the page then stands under the
-  # wording below rather than under a directory's.
   def title = declared_title.presence || @published_name
 
   # The language the title is written in, which the page declares so that a
@@ -38,7 +28,6 @@ class DemoProcedureWording
     @published_name_language if @published_name.present?
   end
 
-  # Our own words, and the only part of the heading no directory published.
   def self.untitled = I18n.t('presenters.demo_procedure_wording.untitled')
 
   delegate :untitled, to: :class
@@ -63,8 +52,6 @@ class DemoProcedureWording
       .find { |declared| declared.procedure_code == @code && declared.country == Declaration::COUNTRY }
   end
 
-  # A requirement the directory named in no language at all is left out — a
-  # bullet with no text reads as a line the page failed to render.
   def named(requirements)
     requirements.filter_map do |requirement|
       label = requirement.label

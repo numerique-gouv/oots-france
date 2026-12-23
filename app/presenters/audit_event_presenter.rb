@@ -1,15 +1,7 @@
-# What the detail page of a journalled event shows: its columns, in order, each
-# with the wording it carries and the reading its value asks for.
-#
-# The order lives here and not in the locale files. A wording is
-# rewritten and a key is renamed — neither is a change to what the page shows,
-# and one of them used to move a column or call a method the record does not
-# have.
+# The order of the columns lives here and not in the locale files: a wording is
+# rewritten and a key is renamed, and neither is a change to what the page
+# shows.
 class AuditEventPresenter
-  # Every column that carries something, decrypted subject included: this is the
-  # page one comes to in order to know, and withholding a field here would send
-  # the reader to a console to read it. The type alone is left out, the badge
-  # above the table saying it, as an exchange's own page does with its status.
   COLUMNS = %i[occurred_at ebms_action conversation_id exchange_id message_id request_id response_id
                requesting_authority_id requesting_authority_scheme
                providing_authority_id providing_authority_scheme
@@ -18,9 +10,6 @@ class AuditEventPresenter
                evidence_identifier evidence_digest evidence_mime_type evidence_content_id
                regrep_mime_type edm_error_code preview_location detail regrep_body ebms_header].freeze
 
-  # How a cell is read, where reading it as text would say less: a date, an
-  # identifier that leads somewhere, a document. Columns absent from here are
-  # read as the identifiers they are.
   READINGS = { occurred_at: :timestamp, conversation_id: :conversation, exchange_id: :exchange,
                procedure_code: :procedure, country_code: :country, evidence_type_id: :address,
                preview_location: :address, edm_error_code: :edm_error_code,
@@ -45,8 +34,6 @@ class AuditEventPresenter
 
   def rows = COLUMNS.filter_map { |name| row(name) }
 
-  # What prefills the search for the same subject, and nothing where the journal
-  # holds no key to look one up by.
   def same_subject_criteria
     SubjectSearch.criteria_for(event.described_subject) if event.evidence_subject_key.present?
   end

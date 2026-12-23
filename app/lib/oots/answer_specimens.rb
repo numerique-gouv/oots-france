@@ -1,7 +1,4 @@
 module Oots
-  # Every kind of answer France sends back to one received request, body and
-  # header, as `AnswerBuilder` assembles it in production: what the
-  # cross-validation rules confront with that request.
   class AnswerSpecimens
     include Enumerable
 
@@ -13,7 +10,6 @@ module Oots
       @answers = AnswerBuilder.new(message: received, request_id: request.request_id, clock:, uuid:)
     end
 
-    # Yields the name of each specimen, its body and its header.
     def each
       yield 'response', *served
       query_responses.each { |name, body| yield name, *answered(body, EbmsAction::EXECUTE_QUERY_RESPONSE) }
@@ -26,8 +22,6 @@ module Oots
 
     def request = received.body
 
-    # In the order `EvidenceProvision::ChooseAnswer#served` draws them: the
-    # reference first, then the body.
     def served
       reference = OutgoingEnvelopeBuilder.payload_reference(uuid.next)
       body = answers.evidence_response(beneficiary: request.beneficiary, evidence_type: request.evidence_type,

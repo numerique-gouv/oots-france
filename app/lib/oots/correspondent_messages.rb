@@ -1,8 +1,6 @@
 module Oots
-  # The messages a correspondent sends France, frozen under
-  # `spec/fixtures/correspondent/` rather than rendered by the builders they
-  # judge: rendered by them, they would share their defects. See the README of
-  # `spec/fixtures/`.
+  # Frozen under `spec/fixtures/correspondent/` rather than rendered by the
+  # builders they judge: rendered by them, they would share their defects.
   class CorrespondentMessages
     DIRECTORY = 'spec/fixtures/correspondent'.freeze
     NAMES = %w[request previewRequiredError].freeze
@@ -12,17 +10,14 @@ module Oots
       @specification = specification
     end
 
-    # Each file under `<prefix>.<name>`, beside the specimens, so that the
-    # script confronts every pair from one directory.
     def copy_to(destination, prefix)
       NAMES.product(FILES).each do |name, suffix|
         destination.join("#{prefix}.#{name}#{suffix}").write(fixture(name, suffix))
       end
     end
 
-    # As the gateway hands a message over, so that it is read by what reads it
-    # in production: the header, and the body base64-encoded under the
-    # reference the header declares for it.
+    # As the gateway hands a message over: the header, and the body
+    # base64-encoded under the reference the header declares for it.
     def received(name)
       header = fixture(name, '.header.xml')
       reference = Nokogiri::XML(header).at_xpath('//eb:PartInfo/@href', OotsNamespaces::NAMESPACES).value

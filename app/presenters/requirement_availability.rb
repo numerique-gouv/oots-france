@@ -1,12 +1,3 @@
-# What a copy of the production directories says of one requirement, country
-# by country: the evidence types the Evidence Broker publishes for it, and for
-# each what the Data Service Directory answered in that country — its data
-# services, or its refusal.
-#
-# Read from the copy alone, through the parsers that read the directories live,
-# so a refusal is replayed exactly as it was answered. A member state running
-# its own instance is read from it, and one the copy was taken without has no
-# line.
 class RequirementAvailability
   # `DSD:ERR:0005` asks the user a question before naming the provider —
   # chapter 3.1.4 §4.2.4, « This error code always indicates that extra user
@@ -15,7 +6,6 @@ class RequirementAvailability
   # (OOTS-294, RG3); `DSD:ERR:0001` and `0002` are not.
   REGISTERED_REFUSAL = ProviderClassificationRequired::CODE
 
-  # One evidence type, and what the Data Service Directory answered for it.
   Offer = Data.define(:evidence_type, :data_services, :refusal) do
     def publishers = data_services.flat_map(&:providers).filter_map(&:label).uniq
 
@@ -24,13 +14,10 @@ class RequirementAvailability
     def registered? = data_services.any? || refusal == REGISTERED_REFUSAL
   end
 
-  # One `sdg:EvidenceTypeList`: its offers are required together.
   Combination = Data.define(:list, :offers)
 
-  # A country, its combinations — alternatives to one another, two lists of
-  # the same types shown once, the jurisdiction that tells them apart not
-  # being shown — and the `NoMatch` lists by which it declares it issues
-  # nothing for the requirement.
+  # `declarations` are the `NoMatch` lists by which the country declares it
+  # issues nothing for the requirement.
   Jurisdiction = Data.define(:code, :name, :combinations, :declarations) do
     def offers = combinations.flat_map(&:offers)
 
@@ -54,7 +41,6 @@ class RequirementAvailability
 
   def empty_result_code = Directories::Catalogue::EMPTY_RESULT_SET
 
-  # In the alphabetical order of the country's name in the page's language.
   def jurisdictions
     @jurisdictions ||= Array(lists).select { |list| list.country.present? }.group_by(&:country)
       .map { |code, found| jurisdiction(code, found) }

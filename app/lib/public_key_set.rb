@@ -1,16 +1,6 @@
-# A key set this deployment publishes, so that a correspondent can encrypt for
-# it — or check what it signed. Three routes serve them:
-# `/auth/public_keys` the key a French service provider encrypts for and the
-# one the delivery of its evidence is signed with, `/demo/franceconnect/cles_publiques`
-# the key FranceConnect+ encrypts for, and `/demo/auth/public_keys` the key
-# the demonstration procedure signs its beneficiary token with. Which key is a
-# question for the caller; this class is given one, and told what it is for —
-# `PublicKeySet.document` gathers several into one set.
-#
-# Built **by subtraction** — secret members removed, the rest published as it
+# Built by subtraction — secret members removed, the rest published as it
 # stands — because enumerating what to publish ties the route to one key type:
-# `{ kty, n, e }` describes an RSA key and nothing else. Subtracting keeps the
-# choice between RSA and EC free and reversible.
+# `{ kty, n, e }` describes an RSA key and nothing else.
 class PublicKeySet
   # The two values RFC 7517 §4.2 defines for `use`.
   ENCRYPTION = 'enc'.freeze
@@ -41,10 +31,9 @@ class PublicKeySet
 
   def to_h = self.class.document(self)
 
-  # The identifier this set publishes the key under, and therefore the one
-  # whoever signs with its private half has to name in the header: the JWT gem
-  # mints a `kid` of its own, in hexadecimal, which no reader of this route
-  # would ever match.
+  # Whoever signs with the private half has to name this identifier in the
+  # header: the JWT gem mints a `kid` of its own, in hexadecimal, which no reader
+  # of this route would ever match.
   def kid = thumbprint
 
   def public_key = private_jwk.except(*SECRET_MEMBERS).merge('kid' => thumbprint, 'use' => use)
