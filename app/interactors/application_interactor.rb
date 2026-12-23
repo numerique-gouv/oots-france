@@ -4,12 +4,12 @@ class ApplicationInteractor
   # The failures this application knows how to say. A `fail_with_error` on a key
   # absent from here has no wording, and the console would render an empty
   # alert title.
-  FAILURES = %i[agent_refused common_services_refused declaration_incomplete demo_delivery_keys_unreachable demo_delivery_unauthenticated demo_locked demo_not_forwarded demo_refused demo_unexpected
-                demo_preview_unconfirmed demo_unreachable evidence_erased evidence_not_arrived evidence_not_held evidence_type_already_alone evidence_type_services evidence_type_unchosen evidence_type_unpublished
-                exemption_not_declared format_not_published french_parties modelled_format_withdrawn
+  FAILURES = %i[agent_refused common_services_refused demo_delivery_keys_unreachable demo_delivery_unauthenticated demo_locked demo_not_forwarded demo_refused demo_unexpected
+                demo_preview_unconfirmed demo_unreachable evidence_erased evidence_not_arrived evidence_not_held evidence_type_unchosen
+                exemption_not_declared format_not_published
                 gateway_refused identification_refused invalid_configuration
-                invalid_directory_entry invalid_token lcm_submission_expired lcm_submission_interrupted lcm_submission_waiting no_evidence_type no_provider preview_not_awaited procedure_not_registered requester_keys_unreachable
-                requirement_no_match provider_classification_required sign_in_failed unknown_country
+                invalid_directory_entry invalid_token no_evidence_type no_provider preview_not_awaited procedure_not_registered requester_keys_unreachable
+                provider_classification_required sign_in_failed unknown_country
                 unknown_evidence_type unknown_procedure unknown_requester unknown_requirement unannounced_specification
                 unsupported_specification].freeze
 

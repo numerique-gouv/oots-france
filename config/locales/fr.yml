@@ -115,19 +115,6 @@ fr:
         subject: L'identifiant FranceConnect+
         id_token: L'ID Token
         france_connect: Le FranceConnect+ ayant attesté l'identité
-      evidence_type_form:
-        title_en: Nom en anglais
-        title_fr: Nom en français
-        description_en: Description en anglais
-        description_fr: Description en français
-        formats: Formats délivrés
-        level_of_assurance: Niveau de garantie
-        reused: Justificatif déjà publié
-      procedure_form:
-        procedure_code: Code de démarche
-        title_en: Intitulé en anglais
-        title_fr: Intitulé en français
-        requirements: Exigences de la démarche
     errors:
       models:
         # Le portail belge simulé (OOTS-409) : un code postal belge a quatre
@@ -266,15 +253,6 @@ fr:
               inclusion: "vaut « %{value} », alors que les TDD n'admettent que %{admitted}"
             gender:
               inclusion: "vaut « %{value} », alors que FranceConnect+ n'en publie que %{admitted}"
-        evidence_type_form:
-          attributes:
-            formats:
-              # R-DSD-SUB_RF-C038 et C040 : le formulaire ne saisit aucun modèle
-              # de données.
-              structured_alone: "ne peuvent pas être seulement JSON ou XML sans modèle de données, accompagnez-les d'un PDF ou d'une image (%{rules})"
-              modelled_withdrawn: "ne peuvent pas perdre ici %{formats}, publié avec un modèle de données"
-            reused:
-              inclusion: est à choisir parmi les justificatifs proposés
   # La page de présentation. Ce qu'elle dit des Common Services suit les
   # chapitres 1, 3.2 et 3.3, ce qu'elle dit de la prévisualisation le
   # chapitre 4.9.
@@ -1931,8 +1909,6 @@ fr:
       no_script: Cette page charge son contenu en JavaScript, et celui-ci est désactivé.
       loaded: Contenu chargé.
       failed: Le contenu de cette page n'a pas pu être chargé. Rechargez la page pour réessayer.
-    declaration_breadcrumbs:
-      declaration: Déclaration française
     directory_breadcrumbs:
       directories: Annuaires centraux
     directory_query:
@@ -2384,18 +2360,6 @@ fr:
         swept: "%{error} (exigence %{requirement})"
       production_sweep:
         no_country_codes: "Liste des codes de pays illisible : la copie ne peut pas savoir quels États membres gèrent leur propre instance."
-      # Ce que la lecture de la déclaration française renvoie quand un annuaire
-      # refuse autrement que par « rien de publié », ou ne répond pas : la
-      # question est nommée par ses paramètres, qu'elle porte sur une exigence
-      # ou sur un type de justificatif. `inconsistent` : deux réponses publient
-      # le même objet différemment. `unasked_requirement`, `unasked_service` : la
-      # réponse porte sur autre chose que ce qui était demandé.
-      french_declaration:
-        evidence_broker: "Evidence Broker : %{error} (%{question})"
-        data_service_directory: "Data Service Directory : %{error} (%{question})"
-        inconsistent: Les annuaires publient « %{key} » de deux façons différentes
-        unasked_requirement: L'Evidence Broker répond sur l'exigence « %{answered} » à une question sur « %{asked} »
-        unasked_service: Le Data Service Directory répond pour « %{asked} » par le service « %{service} » d'un autre type, « %{evidence_type} »
       common_services:
         no_evidence_type: Aucun type de justificatif pour la démarche « %{procedure} » dans le pays « %{country} »
         no_provider: Aucun fournisseur pour le type de justificatif « %{evidence_type} » dans le pays « %{country} »
@@ -2486,7 +2450,6 @@ fr:
       unnamed_member: sans valeur
       missing: "Variables d'environnement obligatoires absentes ou vides : %{names}."
       not_boolean: "%{name} vaut « %{value} » : cette variable active ou non un dispositif, mettre true ou false, ou la laisser vide."
-      lcm_authority_scheme: "%{name} vaut « %{value} » : le chapitre 3.6.3 §3.6 veut pour originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: suivi d'un code pays, ou urn:cef.eu:names:identifier:EAS: suivi d'un code de la liste EAS."
       required: La variable d'environnement %{name} est obligatoire et ne peut pas être vide.
   middleware:
     error_pages:
@@ -3234,8 +3197,6 @@ fr:
       # Ce que la phrase met à la place d'une valeur absente, accordé avec ce
       # qu'elle nomme.
       absent_value: absent
-    lcm_response:
-      not_a_registry_response: Le message reçu sous le service LifecycleManager n'est pas un rs:RegistryResponse.
     retrieved_message:
       unreadable_envelope: Enveloppe SOAP illisible.
       unknown_action: "Action ebMS inconnue : « %{action} »."
@@ -3256,18 +3217,6 @@ fr:
       no_header: Pas d'entête ebMS dans le message reçu.
       no_sender: Pas d'expéditeur dans l'entête du message reçu.
       timestamp_unreadable: "Horodatage illisible dans l'entête du message reçu : « %{value} »."
-    # Ce que la déclaration française ne sait pas tenir, nommé plutôt que perdu :
-    # une soumission qui l'omettrait le retirerait des annuaires.
-    declaration:
-      response:
-        unsupported: "Publié par l'annuaire et non tenu par la déclaration : %{elements} dans « %{owner} »"
-        missing: "Publié par l'annuaire sans %{element} dans « %{owner} »"
-        unread: "Objets de la réponse que la déclaration ne sait pas lire : %{count}"
-        not_french: Juridiction « %{country} » dans « %{owner} », ni la France ni un autre pays reconnaissable
-      data_services:
-        unattached: Service de données « %{identifier} » publié sans point d'accès ni fournisseur
-      evidence_types:
-        several: "L'Evidence Broker répond sur %{count} exigences à une question qui en nomme une"
     common_services_response:
       not_a_query_response: La réponse de l'annuaire n'est pas une QueryResponse.
       unexpected_version: L'annuaire a répondu en %{announced}, et non en %{expected}.
@@ -3317,44 +3266,6 @@ fr:
         male: Homme
         female: Femme
         unspecified: Non précisé
-    # Où en est la dernière publication aux annuaires : sur la liste des
-    # exigences, et à la sortie de la page d'une publication en cours. Sous le
-    # titre se lisent la réponse des Common Services, ce que la passerelle a dit
-    # ou ce qui a empêché l'envoi du message, chaque ligne coupée à 400
-    # caractères.
-    lcm_submission_status:
-      preparing: "Une publication aux annuaires se prépare : les annuaires sont relus avant l'envoi."
-      pending: Une publication aux annuaires attend la réponse des Common Services.
-      succeeded: La publication aux annuaires a réussi.
-      # `%{delay}` est le terme de `LcmSubmission::RESPONSE_TIMEOUT`, dit par `delay`.
-      # Chacun renvoie à la liste depuis laquelle la publication a été lancée.
-      unanswered:
-        requirements: >-
-          Aucune réponse des Common Services %{delay} après l'enregistrement : on ne sait pas si la publication a été
-          acceptée. La liste des exigences montre ce que les annuaires publient vraiment : vérifiez-y si votre
-          changement apparaît.
-        procedures: >-
-          Aucune réponse des Common Services %{delay} après l'enregistrement : on ne sait pas si la publication a été
-          acceptée. La liste des démarches montre ce que les annuaires publient vraiment : vérifiez-y si votre
-          changement apparaît.
-      # Restée en préparation jusqu'au terme : la tâche n'est pas allée jusqu'à l'envoi.
-      unprepared: "La publication ne s'est pas préparée en %{delay} : rien n'a été envoyé."
-      delay:
-        one: une heure
-        other: "%{count} heures"
-      unattributed:
-        requirements: >-
-          Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : on ne sait
-          pas si celle-ci a été acceptée. La liste des exigences montre ce que les annuaires publient vraiment :
-          vérifiez-y si votre changement apparaît.
-        procedures: >-
-          Une réponse des Common Services est arrivée sans pouvoir être attribuée à une publication : on ne sait
-          pas si celle-ci a été acceptée. La liste des démarches montre ce que les annuaires publient vraiment :
-          vérifiez-y si votre changement apparaît.
-      failed: Les Common Services ont refusé la publication.
-      unreadable: La réponse des Common Services à la publication est illisible.
-      not_sent: La passerelle a refusé la publication, rien n'a été envoyé.
-      received_under: "Reçue sous l'action %{action} :"
   models:
     # La règle `R-EDM-*` enfreinte et ce qu'elle dit, composées en une phrase :
     # c'est sous cette forme que le journal la consigne.
@@ -3366,11 +3277,6 @@ fr:
     associated_document:
       unrequestable: >-
         Documents associés inconnus : %{values}. Seuls %{requestable} peuvent être demandés.
-    # Ce qu'un refus de `Declaration::Revision` dit sous son titre.
-    declaration:
-      revision:
-        services: "%{classification} : %{count} services de données publiés"
-        parties: "%{providers} fournisseur(s), %{access_services} point(s) d'accès publiés pour la France"
     # Le code ebMS d'une tentative d'envoi et ce que la passerelle en a dit,
     # tels que la raison d'un échec les cite.
     delivery_error:
@@ -3577,14 +3483,6 @@ fr:
         unreadable: "Verdict du test de connectivité vers %{party} illisible (message %{id}) : %{error}"
         not_found: "Test de connectivité vers %{party} sans verdict : la passerelle ne connaît plus le message %{id}"
         no_error: "Test de connectivité vers %{party} en échec sans erreur consignée par la passerelle (message %{id})"
-    declaration_submitting:
-      submit:
-        unsent: "Soumission LCM %{request_id} sans confirmation de la passerelle : %{error}"
-      settle:
-        unreadable: "Réponse LCM %{id} (%{action}) illisible, gardée telle que reçue : %{error}"
-        unattributed: "Réponse LCM %{id} (%{action}) gardée sans soumission attribuable, envoyée par %{sender}"
-        no_lcm_party: "Réponse LCM %{id} (%{action}) : expéditeur %{sender} non vérifié, faute de partie LCM déclarée (%{error})"
-        lost: "Réponse LCM %{id} (%{action}) perdue, la base l'a refusée : %{error}. Corps reçu : %{content}"
     # Les échecs que `fail_with_error` nomme, et qu'`ApplicationInteractor`
     # énumère. La console les affiche en titre d'alerte ; le contrôleur JSON, lui,
     # ne rend que les `errors` qui les accompagnent.
@@ -3595,7 +3493,6 @@ fr:
       # littéralement, sur des pages où aucun interacteur ne tourne — sa note
       # dit ce que les récrire séparément coûterait.
       common_services_refused: L'annuaire a refusé
-      declaration_incomplete: Les annuaires ne publient pas ce que la soumission combinée exige, rien n'a été envoyé
       # Les deux issues d'un retour de ProConnect qui n'ouvre pas l'espace
       # d'administration : l'utilisateur ProConnect identifié ni dans un domaine
       # admis ni invité, et le retour qui ne vérifie pas. La page de connexion
@@ -3646,21 +3543,6 @@ fr:
       invalid_configuration: Cette installation ne peut pas construire le message
       invalid_directory_entry: L'annuaire a publié une entrée qu'un message ne peut pas contenir
       invalid_token: Jeton bénéficiaire invalide
-      lcm_submission_expired: La publication n'a pas pu être préparée avant son terme, rien n'a été envoyé
-      lcm_submission_interrupted: La préparation de la publication s'est interrompue sur une erreur imprévue, rien n'a été envoyé
-      lcm_submission_waiting: Une publication aux annuaires est en cours, aucune autre n'est envoyée avant son issue ou son terme
-      # Les refus de la console avant toute soumission d'un justificatif ou d'une
-      # démarche : les annuaires, relus, ne publient plus ce que le formulaire
-      # modifiait, ne disent pas à qui rattacher un justificatif nouveau,
-      # déclarent `NoMatch` pour l'exigence, ou publient un format avec un
-      # modèle de données que le formulaire retirerait.
-      evidence_type_unpublished: Les annuaires ne publient plus ce type de justificatif pour la France, rien n'a été envoyé
-      evidence_type_already_alone: Les annuaires publient déjà ce justificatif seul pour cette exigence, rien n'a été envoyé
-      procedure_unpublished: Les annuaires ne publient plus cette démarche pour la France, rien n'a été envoyé
-      evidence_type_services: Ce type de justificatif n'est pas publié sous un seul service de données, rien n'a été envoyé
-      french_parties: Les annuaires ne publient pas pour la France un seul fournisseur et un seul point d'accès, rien n'a été envoyé
-      modelled_format_withdrawn: Les annuaires publient ce format avec un modèle de données, que cette console ne peut pas retirer, rien n'a été envoyé
-      requirement_no_match: La France déclare ne délivrer aucun justificatif pour cette exigence (NoMatch), rien n'a été envoyé
       no_evidence_type: Aucun type de justificatif dans ce pays
       no_provider: Aucun fournisseur dans ce pays
       preview_not_awaited: Aucune prévisualisation n'attend de confirmation
@@ -4309,159 +4191,10 @@ fr:
         body: >-
           Cette page est réservée aux administrateurs nommés par l'équipe OOTS-France.
           Demandez-lui d'être nommé administrateur.
-    # Ce que la France déclare aux annuaires, lu dans ce qu'ils publient.
-    declaration:
-      home:
-        show:
-          title: Déclaration française
-          requirements_title: Exigences européennes
-          requirements_description: Et les justificatifs français qui sont déclarés pour leur correspondre
-          procedures_title: Démarches françaises
-          procedures_description: Les démarches que la France déclare, avec leurs exigences
-      requirements:
-        index:
-          title: Exigences européennes
-          crumb: Exigences européennes
-          search: Rechercher une exigence, un type de justificatif
-          # La page balaye le catalogue avant de pouvoir écrire une seule carte.
-          loading: Chargement de toutes les exigences et des justificatifs français, veuillez patienter.
-        listing:
-          state: Déclaration de la France
-          states:
-            all: Toutes les exigences
-            declared: Avec un justificatif déclaré par la France
-            undeclared: Sans justificatif déclaré par la France
-          none_declared: Aucun justificatif français n'est déclaré pour cette exigence.
-          # Le décompte sous la recherche, et dans sa phrase celui des exigences
-          # à l'état « avec » du sélecteur. Les deux suivent ce qui est affiché.
-          count:
-            zero: Aucun résultat
-            one: Un résultat, dont %{part}
-            other: "%{count} résultats, dont %{part}"
-          declared_count:
-            zero: aucun avec un justificatif français renseigné
-            one: un avec un justificatif français renseigné
-            other: "%{count} avec un justificatif français renseigné"
-          add: Ajouter un justificatif français
-      # Le formulaire d'un justificatif français, dont l'enregistrement ouvre une
-      # publication aux annuaires de tout ce que la France publie, avec ce seul
-      # changement, préparée et envoyée en tâche de fond.
-      evidence_types:
-        new:
-          title: Ajouter un justificatif français
-          requirement_html: Pour l'exigence %{requirement}.
-        edit:
-          title: Modifier « %{name} »
-          requirement_html: Justificatif français de l'exigence %{requirement}.
-        form:
-          refused: Le formulaire n'est pas enregistré
-          limit:
-            one: "%{count} caractère au plus."
-            other: "%{count} caractères au plus."
-          formats_hint: Les formats dans lesquels le service de données délivre ce justificatif.
-          choice: Justificatif
-          choices:
-            reuse: Reprendre un justificatif que la France publie déjà
-            create: Créer un nouveau justificatif
-          reused:
-            placeholder:
-              one: Rechercher le justificatif
-              other: Rechercher parmi les %{count} justificatifs
-            toggle: Afficher tous les justificatifs
-            list: Justificatifs déjà publiés
-            empty: Aucun justificatif ne correspond à cette recherche.
-          unoffered_html:
-            one: "Non proposé : %{types}, déjà seul dans une combinaison de cette exigence."
-            other: "Non proposés : %{types}, chacun déjà seul dans une combinaison de cette exigence."
-          unoffered_separator: ", "
-          levels:
-            Low: Faible
-            Substantial: Substantiel
-            High: Élevé
-          save: Enregistrer et publier
-          cancel: Annuler
-      # Les déclarations de démarche de la France, une carte chacune, et le
-      # formulaire d'une démarche, dont l'enregistrement ouvre une publication
-      # comme celui d'un justificatif.
-      procedures:
-        index:
-          title: Démarches françaises
-          crumb: Démarches françaises
-          add: Ajouter une démarche française
-          edit: Modifier
-          empty: La France ne déclare aucune démarche.
-          search: Rechercher un code, un intitulé, une exigence
-          no_match: Aucune démarche ne correspond à cette recherche.
-          # Le décompte que le champ de recherche réécrit.
-          count:
-            zero: Aucune démarche
-            one: Une démarche
-            other: "%{count} démarches"
-          # Chaque intitulé que la France publie, précédé de sa langue.
-          title_en: "Intitulé anglais :"
-          title_fr: "Intitulé français :"
-          requirements:
-            zero: Sans exigence.
-            one: "Avec l'exigence :"
-            other: "Avec %{count} exigences :"
-        new:
-          title: Ajouter une démarche française
-        edit:
-          title: Modifier « %{name} »
-        form:
-          refused: Le formulaire n'est pas enregistré
-          code_hint: Le code de la démarche européenne à laquelle elle correspond, ou 00 pour une démarche d'essai.
-          # Le champ du code : on y tape un code ou un mot de son intitulé.
-          code:
-            placeholder: "Code ou mot de l'intitulé : V5, naissance, permis…"
-            toggle: Afficher tous les codes
-            list: Codes de démarche
-            empty: Aucune démarche ne correspond à cette recherche.
-          # `00` n'est pas dans la liste `Procedures` : R-EB-SUB-C023 le réserve aux essais.
-          test_name: Démarche d'essai
-          # Sous un intitulé que le choix du code vient de remplir : la vue y met
-          # le mot CODE, que le navigateur remplace par le code choisi.
-          filled_hint: Repris de la liste des démarches pour %{code} ; vous pouvez le changer.
-          search: Filtrer les exigences
-          # Le cadre des exigences. `chosen` n'est annoncé qu'aux lecteurs d'écran.
-          requirements:
-            whole: "%{count} exigences"
-            filtered:
-              zero: Aucune exigence sur %{total}
-              one: 1 exigence sur %{total}
-              other: "%{count} exigences sur %{total}"
-            chosen:
-              zero: Aucune exigence choisie
-              one: 1 exigence choisie
-              other: "%{count} exigences choisies"
-            remove: Retirer %{name}
-            empty: Aucune exigence ne correspond. Les noms viennent de l'annuaire européen, en anglais.
-          save: Enregistrer et publier
-          cancel: Annuler
-      # L'alerte au-dessus de la liste et du formulaire ; le lien n'est offert
-      # qu'à un administrateur, tant que la publication est en cours.
-      submission_status:
-        follow: Suivre la publication
-      # La page d'une publication en cours : elle se rafraîchit, l'issue en fait
-      # sortir, et l'administrateur peut la quitter avant.
-      submissions:
-        show:
-          title: Publication aux annuaires en cours
-          preparing: >-
-            Les annuaires sont relus pour composer la publication, qui sera ensuite envoyée aux Common Services de la
-            Commission européenne.
-          waiting: >-
-            La publication a été envoyée aux Common Services de la Commission européenne. Cette page attend leur
-            réponse.
-          back: Retour à la liste des exigences
-          back_to_procedures: Retour à la liste des démarches
     home:
       show:
         heading: Administration
         tiles:
-          declaration: >-
-            Déclarez et modifiez les justificatifs et les démarches que la France publie aux annuaires
-            européens.
           journal: >-
             La trace de chaque requête, réponse et refus, conservée douze mois. Contient des
             données personnelles.

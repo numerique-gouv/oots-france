@@ -23,7 +23,7 @@ class RetrievedMessageParser
     @header = EbmsHeaderParser.new(@document)
   end
 
-  delegate :action, :service, :conversation_id, :exchange_id, :final_recipient, :original_sender, :sender, :sender_party_id, :sent_at,
+  delegate :action, :conversation_id, :exchange_id, :final_recipient, :original_sender, :sender, :sent_at,
     :specification_id, to: :header
 
   # Chapter 4.7 §2.6.2 has a receiver settle the version from « both the previous
@@ -85,14 +85,6 @@ class RetrievedMessageParser
               when EbmsAction::EXCEPTION_RESPONSE then ErrorResponseParser.new(body_document, specification:)
               else raise UnreadableMessageError, I18n.t('parsers.retrieved_message.unknown_action', action:)
               end
-  end
-
-  def lcm_body = LcmResponseParser.new(body_document)
-
-  def lcm_content
-    as_text(payload(REGREP))
-  rescue UnreadableMessageError
-    raw
   end
 
   # Chapter 4.8 asks the response flow for « MIME type and MIME content

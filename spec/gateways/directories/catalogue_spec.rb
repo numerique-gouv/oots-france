@@ -64,35 +64,6 @@ RSpec.describe Directories::Catalogue do
     expect(catalogue.procedures.map(&:code)).to eq(%w[R1 X2 X10])
   end
 
-  describe '#declarations_by_id' do
-    let(:published) do
-      [
-        build(:requirement, id: 'https://sr/exigences/aaa', reference_frameworks: [
-          build(:reference_framework, id: 'decl-t10', procedure_code: 'T10', country: 'FR'),
-          build(:reference_framework, id: 'decl-t2', procedure_code: 'T2', country: 'FR'),
-        ]),
-        build(:requirement, id: 'https://sr/exigences/bbb', reference_frameworks: [
-          build(:reference_framework, id: 'decl-t2', procedure_code: 'T2', country: 'FR'),
-          build(:reference_framework, id: 'decl-de', procedure_code: 'T2', country: 'DE'),
-        ]),
-      ]
-    end
-
-    it 'gathers a declaration published under several requirements into one entry' do
-      requirements = catalogue.declarations_by_id('FR')['decl-t2'].map { |declared| declared.requirement.id }
-
-      expect(requirements).to eq(%w[https://sr/exigences/aaa https://sr/exigences/bbb])
-    end
-
-    it 'orders the declarations as the procedures their codes name' do
-      expect(catalogue.declarations_by_id('FR').keys).to eq(%w[decl-t2 decl-t10])
-    end
-
-    it 'leaves out the declarations of another country' do
-      expect(catalogue.declarations_by_id('DE').keys).to eq(%w[decl-de])
-    end
-  end
-
   describe '#published_in' do
     # The page reached from this method announces « les exigences pour
     # lesquelles il publie un type de justificatif », and counts them in its own

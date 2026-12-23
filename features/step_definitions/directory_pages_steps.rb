@@ -90,25 +90,6 @@ Quand("l'utilisateur ProConnect ouvre la page des exigences") do
   visit admin_common_services_requirements_path
 end
 
-# Every requirement of the catalogue answered empty for France, but the test
-# one: the declaration page then shows a single requirement with a French
-# evidence type among the 53.
-Étantdonné('une France qui publie un justificatif pour une seule exigence') do
-  stub_directory_resolution
-  stub_directory('eb', 'evidence-types-by-requirement', 'eb_requirements_empty')
-  stub_directory('eb', 'evidence-types-by-requirement', 'eb_evidence_types_fr',
-    requirement: "https://sr.acc.oots.tech.ec.europa.eu/requirements/#{TEST_REQUIREMENT}")
-  stub_directory('dsd', 'dataservices-by-evidencetype', 'dsd_no_service_fr')
-end
-
-Quand("l'utilisateur ProConnect ouvre la page des exigences de la déclaration française") do
-  visit admin_declaration_requirements_path
-end
-
-Quand('il choisit {string} à côté de la recherche') do |option|
-  select(option, from: I18n.t('admin.declaration.requirements.listing.state'))
-end
-
 Quand("l'utilisateur ProConnect ouvre la page de cette exigence") do
   visit admin_common_services_requirement_path(TEST_REQUIREMENT)
 end

@@ -40,8 +40,6 @@ module IncomingMessage
     # mints for a request exists only once that exchange is open.
     def handle
       context.message = fetched
-      return DeclarationSubmitting::Settle.call!(context) if lifecycle_management?
-
       chosen = handler
       context.exchange = correlated
       open_exchange
@@ -101,12 +99,6 @@ module IncomingMessage
     end
 
     def request? = context.message.action == EbmsAction::EXECUTE_QUERY_REQUEST
-
-    # The answer of the Lifecycle Management interface to a submission, which
-    # settles no evidence exchange and is no exchange of the article 17 log:
-    # its `ExceptionResponse` shares a name with an exchange's, and only the
-    # service tells them apart (chapter 3.6.3 §3.6).
-    def lifecycle_management? = context.message.service == LcmHeaderBuilder::SERVICE
 
     # `fetch` and not `[]`: an unknown action must raise. Returning nil leaves
     # no answer and no trace of what the message asked for.

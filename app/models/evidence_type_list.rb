@@ -41,14 +41,6 @@ class EvidenceTypeList
   # of its types (§4.3.2), not by a sequence.
   def self.combinations(lists) = lists.select(&:published?).uniq { |list| list.evidence_types.map(&:id).sort }
 
-  def self.reusable(lists, beside:)
-    alone = alone_in(beside).map(&:id)
-    distinct_evidence_types(lists).reject { |type| type.id.in?(alone) }
-      .sort_by { |type| ActiveSupport::Inflector.transliterate(type.display_name).downcase }
-  end
-
-  def self.alone_in(lists) = distinct_evidence_types(lists.select { |list| list.evidence_types.one? })
-
   # The chapter states the equivalence in both directions: `R-EB-EVI-S015`
   # excuses an empty list only under `NoMatch`, and `NoMatch` in turn requires
   # emptiness — « In this case, EvidenceTypeList must be empty ».

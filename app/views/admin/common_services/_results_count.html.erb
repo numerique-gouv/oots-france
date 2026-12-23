@@ -1,8 +1,4 @@
 <%# The tally the search field rewrites: `data-tally` hands it the plural
-    forms, which the browser does not have. A page may hand its own `text` and
-    `forms`, and those of a part it also counts among what is shown: the
-    entries whose `data-filter-keys` name `part_filter`. %>
-<% text = local_assigns.fetch(:text) { t('admin.common_services.results.count', count:) } %>
-<% forms = local_assigns.fetch(:forms) { tally_forms('admin.common_services.results.count') } %>
-<%= tag.p(text, class: 'fr-text--sm fr-mb-2w', id:, aria: { live: 'polite' },
-      data: { tally: forms, tally_part: local_assigns[:part_forms], tally_part_filter: local_assigns[:part_filter] }) %>
+    forms, which the browser does not have. %>
+<%= tag.p(t('admin.common_services.results.count', count:), class: 'fr-text--sm fr-mb-2w', id:, aria: { live: 'polite' },
+      data: { tally: tally_forms('admin.common_services.results.count') }) %>

@@ -8,8 +8,6 @@ class EbmsHeaderParser
 
   def action = text_at(user_message, './eb:CollaborationInfo/eb:Action')
 
-  def service = text_at(user_message, './eb:CollaborationInfo/eb:Service')&.strip
-
   # `R-EDM-ebMS-017` and `-037` compare through `normalize-space()`, where `-038`
   # compares the raw value. Read otherwise, this side refuses a conformant request
   # from a gateway that indents its header, and a correspondent indenting its
@@ -50,11 +48,6 @@ class EbmsHeaderParser
     AccessPoint.new(id: party.text, type_id: attribute(party, 'type'))
       .validate!(:message_sender, error: UnreadableMessageError)
   end
-
-  # Not refused as `sender` is: chapter 3.6.3 §3.6 writes the LCM access point
-  # under `unregistered` in the `eb:From` of a response and under
-  # `unregistered:oots` in the `eb:To` of a request.
-  def sender_party_id = normalised(text_at(user_message, './eb:PartyInfo/eb:From/eb:PartyId'))
 
   # In the order the header declares them: chapter 4.8 asks the log for « full
   # content of first MIME part ». `R-EDM-ebMS-032` asks for the RegRep document

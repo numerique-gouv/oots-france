@@ -255,22 +255,6 @@ Rails.application.routes.draw do
       concerns :demo_walk
     end
 
-    # What France declares to the directories, read from what they publish and
-    # never from the tables of the declaration.
-    namespace :declaration do
-      root to: 'home#show'
-      resources :requirements, only: :index, path: 'exigences' do
-        # A French evidence type added to a requirement or changed, addressed by
-        # the last segment of each identifier, as everywhere in the console.
-        resources :evidence_types, only: %i[new create edit update], path: 'justificatifs'
-      end
-      # A French procedure declaration added or changed, addressed by its
-      # identifier, a UUID (`R-EB-SUB-C015`).
-      resources :procedures, only: %i[index new create edit update], path: 'demarches'
-      # Where the administrator waits for the answer to what was submitted.
-      resources :submissions, only: :show, path: 'soumissions'
-    end
-
     # The log is walked through its events, and only through them: the listing
     # is the one at the root, narrowed by whichever identifier one holds. An
     # exchange and a conversation have a page each, reached from an event —
