@@ -1,21 +1,3 @@
-# What an OpenID Connect provider is known by here: its **discovery document**,
-# and nothing else. Every endpoint a client calls is read from it, none is built
-# by hand — which is what makes a sandbox, a production and a fake of the suite
-# a change of configuration rather than a line of code.
-#
-# Shared by `FranceConnectClient` and `ProConnectClient`, because what it holds
-# is a defence and not a convenience: an endpoint the document publishes off the
-# configured issuer would carry the `client_secret` and the access token to
-# whoever wrote the document, and two copies of that check would drift apart.
-#
-# The including class names what differs between providers: `instance` (an
-# issuer and its credentials), `discovery_error` (the class every refusal is
-# raised as), `discovery_scope` (where its messages are translated, under
-# `clients.`), `cache_namespace`, and `document(body)`, which parses the
-# document and refuses what is not a JSON object.
-#
-# The document is cached like the code lists are, and for the same reason: it is
-# read on every authentication and changes about never.
 # https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfig
 module OpenidDiscovery
   DISCOVERY_PATH = '/.well-known/openid-configuration'.freeze
@@ -30,12 +12,10 @@ module OpenidDiscovery
   # the `client_secret` and the access token to a path nobody chose.
   SEGMENTS = %r{\A(?:/(?!\.{1,2}(?:/|\z))[A-Za-z0-9._~-]+)*/?\z}
 
-  # The characters `SEGMENTS` admits, each standing for itself. The path is
-  # **rebuilt** from this table rather than copied out of the document: the
-  # address handed to an HTTP call is then made of characters this file holds,
-  # and the document only chooses which ones, in which order. Same path, same
-  # refusals — what changes is where the string comes from, which is what a
-  # reader of this code, and a taint analysis, can both check.
+  # The path is **rebuilt** from this table rather than copied out of the
+  # document: the address handed to an HTTP call is then made of characters this
+  # file holds, which is what a reader of this code, and a taint analysis, can
+  # both check.
   PATH_CHARACTERS = [*'a'..'z', *'A'..'Z', *'0'..'9', '/', '.', '_', '~', '-'].index_by(&:itself).freeze
 
   # The configured issuer, once the document has been seen to claim it: what
@@ -52,9 +32,7 @@ module OpenidDiscovery
 
   private
 
-  # An address published by the discovery document, rebuilt on the origin this
-  # deployment was configured with: the document says which path to call, never
-  # which host to call it on.
+  # The document says which path to call, never which host to call it on.
   #
   # Both providers publish their five endpoints under the base of the
   # environment, so an address pointing elsewhere is a document that is not the
@@ -70,9 +48,6 @@ module OpenidDiscovery
     under_issuer(name, published, origin, "#{configured_issuer}#{rebuilt(path)}")
   end
 
-  # What the document publishes under the base, once the base is taken off it:
-  # refused here if it is not the origin this deployment was configured with, or
-  # if it is not made of plain segments.
   def shape(name, published, origin)
     path = published.path.to_s.delete_prefix(origin.path.to_s)
     return path if same_origin?(published, origin) && SEGMENTS.match?(path)
@@ -110,12 +85,6 @@ module OpenidDiscovery
     raise discovery_error, discovery_message(:foreign_endpoint, name:, url: published, expected: origin.host)
   end
 
-  # **The one place an endpoint is taken out of the discovery document**, and the
-  # one place its three ways of being unusable are named: absent, unreadable as
-  # JSON — `published_discovery` answers for that one — or not an address at
-  # all. `issuer` is the only other reader of the document, and it reads a value
-  # that is compared to configuration rather than called, with a default rather
-  # than a refusal.
   def published_endpoint(name)
     URI.parse(discovery.fetch(name) { refuse_missing(name) }.to_s)
   rescue URI::InvalidURIError => e
@@ -133,17 +102,16 @@ module OpenidDiscovery
   # one it is talking to.
   def configured_issuer = instance.issuer
 
-  # Keyed by the issuer it was read from, as `JwksFetcher` keys by the address
-  # it fetched: the issuer is a variable of the deployment, and a key that did
-  # not name it would serve the document of one provider to a deployment
-  # configured on another — the endpoints of the fake to a deployment pointed at
-  # the sandbox, refused as foreign by the check above.
+  # Keyed by the issuer it was read from: the issuer is a variable of the
+  # deployment, and a key that did not name it would serve the document of one
+  # provider to a deployment configured on another — the endpoints of the fake
+  # to a deployment pointed at the sandbox, refused as foreign by the check
+  # above.
   #
   # Parsed **inside** the cache block, and not after it: a body that does not
   # read as JSON — a maintenance page answered with a 200, a truncated
   # response — is then never written, where caching it would serve a passing
-  # outage for the whole freshness window. `CodeListClient` keeps an empty
-  # answer out of its cache for the same reason.
+  # outage for the whole freshness window.
   def published_discovery
     Rails.cache.fetch("#{cache_namespace}/openid_configuration/#{configured_issuer}", expires_in: CACHE_DURATION) do
       document(get("#{configured_issuer}#{DISCOVERY_PATH}").body)

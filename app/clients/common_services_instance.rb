@@ -1,6 +1,3 @@
-# Which instance of a Common Service to query, and which certificates its
-# answers are signed under.
-#
 # Chapter 3.4 lets every member state answer with the Commission's instance or
 # with its own, and publishes the answer as a NAPTR record per country. Building
 # the URL from the template instead would be wrong: production resolves to
@@ -26,15 +23,12 @@ class CommonServicesInstance
   # significant », and chapter 3.4 writes it `u`.
   TERMINAL_FLAG = 'U'.freeze
 
-  # What went wrong, for a reader that tells the cases apart; every other
-  # caller rescues `CommonServicesError` alone.
   class NoRecord < CommonServicesError; end
   class DnsFailure < CommonServicesError; end
   class RefusedRecord < CommonServicesError; end
 
   # Chapter 3.4 §5 has each instance carry its signing certificate chain, per
-  # geography and environment. A pair absent here is answered by the
-  # Commission's trust store for that environment.
+  # geography and environment.
   #
   # Italy's acceptance and production certificates are pinned as read in its
   # own answers. Stub, tracked as OOTS-327.
@@ -43,7 +37,6 @@ class CommonServicesInstance
     %w[IT prod] => 'config/certificats/services_communs_it_prod.pem',
   }.freeze
 
-  # The Commission's trust store, one per environment of the directories.
   COMMISSION_CERTIFICATES = {
     ACCEPTANCE => 'config/certificats/services_communs_acc.pem',
     PRODUCTION => 'config/certificats/services_communs_prod.pem',
@@ -56,15 +49,9 @@ class CommonServicesInstance
   # verifies, whatever it was issued for.
   COMMISSION_SIGNER_UNIT = 'OOTS'.freeze
 
-  # The production instances, whatever environment the deployment exchanges
-  # in: what the public page of available evidence reads. The proxy URLs of
-  # `Settings.common_services_base_url` stand in for the deployment's own
-  # environment, and are not consulted.
   def self.production(service) = new(service, environment: PRODUCTION)
 
-  # Case ignored, as the DNS name built on the same segment ignores it. An
-  # environment chapter 3.4 does not name has no trust store, which is the
-  # deployment's fault to name rather than a `KeyError` to propagate.
+  # Case ignored, as the DNS name built on the same segment ignores it.
   def self.commission_certificates(environment)
     path = COMMISSION_CERTIFICATES.fetch(environment.to_s.downcase) do
       raise ConfigurationError, I18n.t('clients.common_services_instance.unknown_environment', environment:)
@@ -75,7 +62,7 @@ class CommonServicesInstance
 
   # `country` is the `country-code` of the query, which chapter 3.4 §3 has
   # instantiate the template as it is sent — `EL` for Greece, never an ISO code
-  # recomputed. A query naming none goes to the deployment's own country.
+  # recomputed.
   def initialize(service, environment: nil, country: nil)
     @service = service
     @environment = environment
@@ -100,27 +87,22 @@ class CommonServicesInstance
     )
   end
 
-  # The trust store the answers of this instance verify against. A configured
-  # proxy URL stands for the deployment's own instance whatever the country,
-  # so its answers are the Commission's.
+  # A configured proxy URL stands for the deployment's own instance whatever the
+  # country, so its answers are the Commission's.
   def certificates
     return Rails.root.join(declared_certificates).to_s if declared_certificates
 
     self.class.commission_certificates(environment)
   end
 
-  # The unit the leaf certificate of an answer must carry, or none where the
-  # instance's own certificates are pinned.
   def signer_unit = (COMMISSION_SIGNER_UNIT unless declared_certificates)
 
-  # A resolver timing out on this record, as the `DnsFailure` a reader that
-  # sets the country aside expects: `records` rescues `ResolvError` alone, and
-  # `Resolv::ResolvTimeout` is not one.
+  # `records` rescues `ResolvError` alone, and `Resolv::ResolvTimeout` is not
+  # one.
   def timed_out(error)
     DnsFailure.new(I18n.t('clients.common_services_instance.dns_failure', name:, error: "#{error.class}: #{error.message}"))
   end
 
-  # The record as DNS answers it now, past the cache `base_url` puts in front.
   def resolve
     record = preferred(records)
     raise NoRecord, I18n.t('clients.common_services_instance.no_record', name:) if record.nil?

@@ -1,14 +1,12 @@
 module Directories
-  # What the directories the deployment queries publish for France, read as a
-  # `Declaration`: what a submission would replace (chapter 3.6.3 §3.1), and
-  # what `declaration:submit` submits.
+  # What the directories publish for France is what a submission would replace
+  # (chapter 3.6.3 §3.1).
   #
   # No query of the Evidence Broker starts from a provider country, so its
-  # combinations are swept requirement by requirement across the catalogue, and
-  # the Data Service Directory asked once per evidence type a French combination meets.
+  # combinations are swept requirement by requirement across the catalogue.
   # `EB:ERR:0001` and `DSD:ERR:0001` say that nothing is published there; any
-  # other refusal, and any outage, is raised naming the directory and the
-  # question — a reading believed empty would have France withdraw everything.
+  # other refusal, and any outage, is raised — a reading believed empty would
+  # have France withdraw everything.
   #
   # Read past the cache, for the same reason; and from France's instances
   # whatever country the deployment's queries default to, the catalogue naming
@@ -17,8 +15,6 @@ module Directories
   class FrenchDeclaration
     COUNTRY = Declaration::COUNTRY
 
-    # `fresh: false` for what a page only shows, read through the cache like
-    # the rest of the console.
     def initialize(evidence_broker: nil, data_service_directory: nil, fresh: true)
       @fresh = fresh
       @evidence_broker = evidence_broker || EvidenceBrokerClient.new(query: french_query(CommonServicesInstance::EVIDENCE_BROKER))
@@ -40,10 +36,8 @@ module Directories
       )
     end
 
-    # One requirement of the catalogue as the Evidence Broker publishes it,
-    # whether France declares anything for it or not. It is the requirement a
-    # new combination points to (`R-LCM-SUB-S073`); `nil` when the catalogue
-    # holds no such requirement.
+    # The requirement a new combination points to (`R-LCM-SUB-S073`), whether
+    # France declares anything for it or not.
     def requirement(identifier)
       asking(:evidence_broker, 'requirement-id': identifier) do
         @evidence_broker.requirement_evidence(requirement_id: identifier, country_code: nil, parser: Declaration::CatalogueRequirementParser)
@@ -51,11 +45,8 @@ module Directories
       end
     end
 
-    # What France publishes for one requirement: its combinations, `NoMatch`
-    # included, and the evidence types they carry.
     def declared_for(requirement_id) = combinations(requirement_id)
 
-    # The data services publishing one French evidence type.
     def services_of(classification) = data_services(classification).map(&:data_service)
 
     private
@@ -109,7 +100,6 @@ module Directories
       }
     end
 
-    # Those a French procedure declares, and those a French combination meets.
     def requirements(procedures, answers, lists)
       combined = lists.map(&:requirement)
 
@@ -146,8 +136,6 @@ module Directories
         I18n.t('gateways.directories.french_declaration.unasked_service', service: service.key, evidence_type: service.evidence_type, asked: classification)
     end
 
-    # The question is named by the parameters it was asked with, as the
-    # directory received them.
     def asking(directory, parameters)
       yield
     rescue CommonServicesError => e

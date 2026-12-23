@@ -1,33 +1,13 @@
-# Fetches the public keys a correspondent publishes, so the signature of what it
-# signed can be checked: the beneficiary token and the call token a French
-# service provider sends, the ID Token FranceConnect+ issues to the
-# demonstration procedure, and the delivery that procedure receives from this
-# deployment.
-#
-# Cached, because a token is opened on every request. `force` is what keeps that
-# cache from breaking key rotation: the verifier calls back with it when the
-# `kid` a token names is absent from the set we hold, which would otherwise
-# refuse a freshly published key until expiry. For a provider's token, that
-# call comes before any signature is checked, so anyone who can send a token
-# naming a registered requester could otherwise have its keys read on every
-# request: a forced reading happens once a minute per address at most, whether
-# it succeeds or not.
-#
-# Addressed by URL and not by the correspondent that publishes it: the two
-# callers get their endpoint differently — one from the `jwks_url` a requester
-# declares, the other off a discovery document — and neither has to become an
-# object this class knows.
-#
-# `public_hosts_only` is set by the requester of a registration, where this
-# deployment runs over TLS: its host is then called only if public, and at the
-# address verified (`PublicHost`). The addresses the environment declares are not
-# checked.
+# `force` is what keeps the cache from breaking key rotation: the verifier calls
+# back with it when the `kid` a token names is absent from the set we hold,
+# which would otherwise refuse a freshly published key until expiry. For a
+# provider's token, that call comes before any signature is checked, so anyone
+# who can send a token naming a registered requester could otherwise have its
+# keys read on every request: a forced reading happens once a minute per
+# address at most, whether it succeeds or not.
 #
 # Any named agent of a provider can change the address of its keys, so whatever
-# the address, the reading is abandoned past `MAX_KEY_SET_SIZE`, or at the first
-# check once `TIMEOUT` has elapsed since it began, all addresses of the host
-# together (`BoundedReading`). The body of an answer that is not a success is not kept: `raise_error`
-# and `RefuseRedirection` refuse it on its status alone.
+# the address, the reading is abandoned past `MAX_KEY_SET_SIZE` or `TIMEOUT`.
 class JwksFetcher
   CACHE_DURATION = 5.minutes
   FORCED_REFRESH_INTERVAL = 1.minute
@@ -52,8 +32,6 @@ class JwksFetcher
     JWT::JWK::Set.new(fetch(url, force:, public_hosts_only:))
   end
 
-  # Read again whatever the cache holds, and held anew: what keeps the sets
-  # this deployment reads on itself from ever expiring (`KeySetWarmer`).
   def refresh(url, public_hosts_only: false)
     set = read(url, public_hosts_only)
     Rails.cache.write(cache_key(url), set, expires_in: CACHE_DURATION, race_condition_ttl: RACE_CONDITION_TTL)

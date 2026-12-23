@@ -1,36 +1,26 @@
-# The requester contract called inside the process that serves the request
-# card or the demonstration's token route, rather than over HTTP on the
-# deployment itself: a request waiting on a second thread of the same server
-# deadlocks once every thread waits alike (OOTS-426).
+# Called inside the process rather than over HTTP on the deployment itself: a
+# request waiting on a second thread of the same server deadlocks once every
+# thread waits alike (OOTS-426).
 #
 # Through the router, so that each call reaches the controller the published
-# route reaches, under every one of its callbacks: the token, the switch, the
-# refusals and what the exchange log records are written once, there. Below the
-# middleware stack, which has already run for the request that calls: its
-# session, cookies and host checks have nothing to say of a call that never
-# left the process.
+# route reaches, under every one of its callbacks. Below the middleware stack,
+# which has already run for the request that calls.
 class RequesterContract
   RESOLUTION_PATH = '/api/v1/resolution'.freeze
   EVIDENCE_REQUESTS_PATH = '/api/v1/evidence_requests'.freeze
 
   # A Rack key no HTTP request can carry, Rack prefixing every header with
-  # `HTTP_`: what tells `ResolutionsController` the call is the card's, which
-  # counts each browser itself.
+  # `HTTP_`.
   IN_PROCESS = 'oots_france.in_process'.freeze
 
-  # The evidence OOTS-France holds for an exchange, as the contract served it:
-  # the bytes as they arrived, under the type they arrived as.
   Evidence = Data.define(:status, :content_type, :bytes) do
     def readable? = status == Demo::ContractAnswer::READABLE
 
     def media_type = content_type.to_s.split(';').first.to_s.strip.downcase.presence
   end
 
-  # Where the calls go, when not the application's router: a suite answering them.
   class_attribute :target, instance_accessor: false
 
-  # `answers` by evidence type identifier, then by question identifier: the
-  # shape `providerClassification` takes on this route.
   def resolve(procedure_code:, country_code:, requirement_id: nil, answers: {}, specification: nil,
               outside_procedure: false)
     call(:get, RESOLUTION_PATH, query: {
@@ -78,9 +68,8 @@ class RequesterContract
     Demo::ContractAnswer.from(status:, body: answer.force_encoding(Encoding::UTF_8), path:)
   end
 
-  # Under the default locale: what the contract refuses and journals reaches a
-  # machine, never the reader the card speaks to. The body is read as bytes, a
-  # document being no text.
+  # Under the default locale: what the contract refuses and journals reaches a machine, never the
+  # reader the card speaks to.
   def dispatch(verb, path, token: nil, query: nil, body: nil)
     env = environment(verb, path, token:, query:, body:)
     status, headers, chunks = I18n.with_locale(I18n.default_locale) { router.call(env) }

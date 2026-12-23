@@ -1,14 +1,12 @@
-# API Particulier, the French registry gateway France reads the student status
-# from: `GET /v3/mesri/statut_etudiant/identite`, matched on the pivot identity
-# (`PivotIdentity`), with a bearer token and the SIRET of the recipient the
-# habilitation names. https://particulier.api.gouv.fr/catalogue/mesri/statut_etudiant
+# API Particulier matches the student status on the pivot identity, with a
+# bearer token and the SIRET of the recipient the habilitation names.
+# https://particulier.api.gouv.fr/catalogue/mesri/statut_etudiant
 #
-# Three outcomes and no exception: the data found, nobody found, or the
-# exception of chapter 4.10 §3 a failing registry is answered with.
+# A failing registry is answered with the exception of chapter 4.10 §3.
 #
-# Asked for the attestation, the call carries `X-Generate-Proof: pdf`, and API
-# Particulier adds to its answer `links.attestation_pdf`, a short-lived link to
-# the PDF it generated, which is downloaded without authentication
+# Called with `X-Generate-Proof: pdf`, API Particulier adds to its answer
+# `links.attestation_pdf`, a short-lived link to the PDF it generated, which is
+# downloaded without authentication
 # (https://github.com/datagouv/apistration/pull/670). Production ignores the
 # header until https://github.com/datagouv/apistration/pull/671: no link is
 # then the registry's failure, not the data in its place.
@@ -31,8 +29,6 @@ class ApiParticulierClient
   # applied by AS4, does not exceed 25 MB » — read as the stricter of MB and MiB.
   MAX_ATTESTATION_SIZE = 25_000_000
 
-  # `data` as API Particulier returned it, re-serialised in the order of its
-  # keys; and the bytes of the attestation, where it was asked for.
   Found = Data.define(:document, :attestation) do
     def initialize(document:, attestation: nil) = super
   end
@@ -63,8 +59,7 @@ class ApiParticulierClient
 
   # `404` with `25003` is « Entité non trouvée »; any other `404` is an address
   # API Particulier does not serve, a deployment's mistake and not an answer.
-  # `504` is `25002`, the ministry not answering in time. A refused token is
-  # the operator's to fix, and said in the log for it.
+  # `504` is `25002`, the ministry not answering in time.
   def outcome_of(response)
     case response.status
     when 200 then found(JSON.parse(response.body))
@@ -115,11 +110,9 @@ class ApiParticulierClient
     false
   end
 
-  # Read as it arrives and abandoned beyond the limit, so that an oversized
-  # body is never held whole, nor a slow one received past `TIMEOUT`
-  # (`BoundedReading`). Only the path and query of the link are taken, on
-  # the host France is configured to call. No redirection is followed, Faraday
-  # following none without a middleware.
+  # Read as it arrives, so that an oversized body is never held whole, nor a
+  # slow one received past `TIMEOUT`. Faraday follows no redirection without a
+  # middleware.
   def download(path)
     reading = BoundedReading.new(limit: MAX_ATTESTATION_SIZE, timeout: TIMEOUT, clock: -> { monotonic }) do |reason|
       raise reason == :too_large ? AttestationTooLarge : Faraday::TimeoutError
@@ -137,7 +130,6 @@ class ApiParticulierClient
     bytes
   end
 
-  # A refused token stops every student status at once: the operator's to fix.
   def unexpected(status)
     if status.in?([401, 403])
       Rails.logger.error(LogLine.t('clients.api_particulier.unauthorized', status:))

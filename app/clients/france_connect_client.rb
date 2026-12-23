@@ -1,15 +1,9 @@
-# FranceConnect+, as the demonstration procedure calls it. The TDD never name
-# the portal; chapter 1 §10.1 does not exclude « a national authentication
-# service » between the eIDAS node and the Online Procedure Portal, and reading
-# FranceConnect+ into that place is this repository's, that section declaring
-# itself illustrative and not normative.
+# The TDD never name FranceConnect+; chapter 1 §10.1 does not exclude « a
+# national authentication service » between the eIDAS node and the Online
+# Procedure Portal, and reading FranceConnect+ into that place is this
+# repository's, that section declaring itself illustrative and not normative.
 #
-# It knows the portal by its **discovery document** and by nothing else —
-# `OpenidDiscovery` reads every endpoint below from it. That is what makes the
-# sandbox, the production and the fake of the end-to-end suite a change of
-# configuration: a `FranceConnectInstance`, and no line of code.
-#
-# Which one it is, is the caller's to say and never this file's to look up: a
+# The instance is the caller's to say and never this file's to look up: a
 # deployment declares several, and the one an identification departed on is the
 # one its return, its UserInfo and its sign-out must address.
 class FranceConnectClient
@@ -32,11 +26,6 @@ class FranceConnectClient
   # `preferred_username` nothing here reads.
   SCOPES = 'openid given_name family_name birthdate gender birthplace'.freeze
 
-  # What `/token` must have answered for the exchange to have happened, checked
-  # where it arrives. A caller reaching for `id_token` in a hash that has none
-  # would raise a `KeyError` far from here, which nothing could name — the
-  # repository translates a correspondent's malformed answer at the client, as
-  # `BeneficiaryToken` and `CommonServicesSignature` both do.
   GRANTED = %w[access_token id_token].freeze
 
   # `amr` is not covered by any scope: it is asked for as an essential claim,
@@ -44,11 +33,8 @@ class FranceConnectClient
   # enabled. It is what says a European identity came through the bridge.
   ESSENTIAL_CLAIMS = { id_token: { amr: { essential: true } } }.to_json.freeze
 
-  # `redirect_uri` and `post_logout_redirect_uri`: where the user comes back
-  # to, among the addresses the deployment declares to FranceConnect+ — never
-  # derived from the request, FranceConnect+ refusing an address it was not
-  # declared. The demonstration procedure and France's preview space are the
-  # same service provider, each with its own return.
+  # `redirect_uri` and `post_logout_redirect_uri` are never derived from the
+  # request, FranceConnect+ refusing an address it was not declared.
   def initialize(instance:, connection: nil, redirect_uri: nil, post_logout_redirect_uri: nil)
     @instance = instance
     @connection = connection
@@ -84,8 +70,7 @@ class FranceConnectClient
     granted(answer.body)
   end
 
-  # A signed then encrypted JWT, not JSON: what comes back is handed to
-  # `FranceConnectToken` as it stands.
+  # A signed then encrypted JWT, not JSON.
   def userinfo(access_token)
     url = endpoint('userinfo_endpoint')
 
@@ -100,15 +85,11 @@ class FranceConnectClient
 
   private
 
-  # Read and never published: it carries the `client_secret`, and what this
-  # client legitimately exposes of it — the `client_id`, the issuer once the
-  # document has claimed it — it exposes one value at a time.
+  # Never published: it carries the `client_secret`.
   attr_reader :instance
 
-  # The two endpoints that motivate a refusal, relayed in the portal's own words
-  # rather than in the message the HTTP client raises with, which names only the
-  # verb, the status and the address. What the portal did not motivate is left to
-  # that message.
+  # Relayed in the portal's own words rather than in the message the HTTP client
+  # raises with, which names only the verb, the status and the address.
   def motivated(url)
     yield
   rescue Faraday::Error => e

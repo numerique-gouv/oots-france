@@ -1,16 +1,10 @@
-# Opens the token a French service provider sends to name the beneficiary: a
-# JWT **signed by the requester**, wrapped in a JWE **encrypted for us**. Our
-# private key opens the envelope, the `iss` inside names the requester, and the
-# keys its registration declares authenticate what is inside — attesting the
-# sender, never its standing to act for the beneficiary declared. Stub, tracked
-# as OOTS-58.
+# The keys the requester's registration declares attest the sender, never its
+# standing to act for the beneficiary declared. Stub, tracked as OOTS-58.
 #
 # The claims that make it usable once are those of the contract
-# `docs/openapi.yml` describes, no TDD chapter governing them: `aud` names this
-# deployment, `exp` ends it within five minutes, and `jti` names it, so that
-# `PresentedToken` refuses it a second time. Chapter 1 §7.9 asks the national
-# link for a protection « equivalent to or better than that provided by
-# eDelivery Message Exchange ».
+# `docs/openapi.yml` describes, no TDD chapter governing them. Chapter 1 §7.9
+# asks the national link for a protection « equivalent to or better than that
+# provided by eDelivery Message Exchange ».
 class BeneficiaryToken
   # Fixed here, and not read from the token: letting a token name the algorithm
   # used to open it is an algorithm-confusion surface where the attacker picks
@@ -23,20 +17,14 @@ class BeneficiaryToken
   LONGEST_VALIDITY = 5.minutes
   LONGEST_JTI = 255
 
-  # The service provider's own reference for its case, handed back with the
-  # delivery: printable ASCII and bounded, so that the `Oots-Signature` header
-  # carrying it keeps a known size.
+  # Printable ASCII and bounded, so that the `Oots-Signature` header carrying it
+  # keeps a known size.
   REFERENCE = /\A[\x20-\x7E]{1,128}\z/
 
-  # `fake_france_connect`: whether the token says the fake FranceConnect+
-  # attested the beneficiary, which only the demonstration procedure writes.
-  # Anything but `true` reads as unsaid, never as a refusal.
   Opened = Data.define(:requester, :beneficiary, :jti, :expires_at, :reference, :fake_france_connect)
 
   # FranceConnect+ publishes the sex of a European user in the lower case of the
-  # eIDAS SAML attribute, where `Gender-CodeList` codes it capitalised — hence
-  # the code list keyed by what the portal writes, rather than a second copy of
-  # the three values, which would drift from it.
+  # eIDAS SAML attribute, where `Gender-CodeList` codes it capitalised.
   GENDERS = NaturalPerson::GENDERS.index_by(&:downcase).freeze
 
   def initialize(requesters: Directories::EvidenceRequesters.new, key_fetcher: JwksFetcher.new, clock: Clock.new)
@@ -45,8 +33,6 @@ class BeneficiaryToken
     @clock = clock
   end
 
-  # Raises `EvidenceRequesterNotFound` where the `iss` names nobody registered,
-  # and `InvalidTokenError` for anything else refused.
   def open(encrypted_token)
     signed_token = decrypt(encrypted_token)
     requester = requesters.find(announced_issuer(signed_token))
@@ -88,14 +74,9 @@ class BeneficiaryToken
   end
 
   # Refused here, where `NaturalPerson` admits everything `Gender-CodeList`
-  # publishes: the model is read by both directions, and a correspondent may
-  # write the eIDAS2 profile in a request it sends us. What leaves France is
-  # written from this token alone, and chapter 2.1 puts it in the eIDAS
-  # profile. Nothing in the message itself would tell the two profiles apart —
-  # `sdg:Gender` is a bare element, carrying no attribute that names which one
-  # it follows — so a code the portal is not documented to send is stopped at
-  # the door rather than written where nothing could flag it.
-  # Named in the portal's own lower case, which is what the caller must send.
+  # publishes, since a correspondent may write the eIDAS2 profile in a request
+  # it sends us. Chapter 2.1 puts what leaves France in the eIDAS profile, and
+  # `sdg:Gender` carries no attribute that names which profile it follows.
   def gender(announced)
     return if announced.nil?
 

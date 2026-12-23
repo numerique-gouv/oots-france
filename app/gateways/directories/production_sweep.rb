@@ -1,19 +1,11 @@
 module Directories
-  # Everything the public page of available evidence shows, asked of the
-  # production directories: the catalogue, the evidence type lists of each
-  # requirement, and the Data Service Directory for each evidence type in the
-  # country publishing it — chapter 3.1.4 §4.2.2 makes both parameters
-  # mandatory, so one query per pair.
+  # The Data Service Directory is asked for each evidence type in the country
+  # publishing it — chapter 3.1.4 §4.2.2 makes both parameters mandatory, so
+  # one query per pair.
   #
   # Every query goes to the production instance its `country-code` designates
   # (chapter 3.4 §3), and a member state running its own is read there and only
-  # there (§2), as `Federation` reads the console's.
-  #
-  # Raises on anything the page could not state of the deployment's instance:
-  # an outage, an unreadable or unsigned answer, a refusal other than the three
-  # below and the `EB:ERR:0001` `Catalogue` keeps — the copy is then left as it
-  # was. A member state whose own instance, or whose record, cannot be read is
-  # set aside instead, with what made it fail.
+  # there (§2).
   class ProductionSweep
     # « No data service », « unknown evidence type », « the user must say more »
     # (chapter 3.1.4 §4.4.2): what the page states on the line of a country.
@@ -25,10 +17,6 @@ module Directories
       CommonServicesInstance::NoRecord, CommonServicesInstance::DnsFailure, CommonServicesInstance::RefusedRecord
     ].freeze
 
-    # `own_instances` are the countries not read from the deployment's
-    # instance — those running their own, and those whose record could not
-    # be read —, `absences` `{ 'IT' => CommonServicesError }` those the copy
-    # is taken without.
     Result = Data.define(:answers, :own_instances, :absences)
 
     def initialize(connection: nil, country_codes: -> { CodeListClient.new.country_names.keys })
@@ -94,9 +82,6 @@ module Directories
       end
     end
 
-    # The country's own instance, or its record, failing sets it aside; the
-    # deployment's instance failing fails the copy, whatever country the query
-    # names.
     def ask(data_service_directory, type, country)
       data_service_directory.data_services(evidence_type_classification: type, country_code: country)
       nil
