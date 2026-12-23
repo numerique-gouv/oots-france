@@ -1,5 +1,3 @@
-# A `listPendingMessagesResponse`: the identifiers of the messages the gateway
-# is holding for us.
 class PendingMessagesParser
   include OotsNamespaces
 

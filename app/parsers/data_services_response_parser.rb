@@ -1,10 +1,9 @@
 # The data services holding an evidence type in a country, as the Data Service
 # Directory returns them (chapter 3.1.4).
 #
-# `sdg:AccessService/sdg:Identifier` is the ebCore party identifier of the
-# gateway, and its `schemeID` the scheme naming it: OOTS runs no SMP, so
-# chapter 4.7 has this identifier matched against a statically configured
-# PMode, which is what says at which address the party answers.
+# OOTS runs no SMP: chapter 4.7 has the ebCore party identifier of
+# `sdg:AccessService/sdg:Identifier` matched against a statically configured
+# PMode.
 class DataServicesResponseParser < CommonServicesResponseParser
   DATA_SERVICE = "./rim:Slot[@name='DataServiceEvidenceType']/rim:SlotValue/sdg:DataServiceEvidenceType".freeze
 
@@ -24,16 +23,16 @@ class DataServicesResponseParser < CommonServicesResponseParser
 
   private
 
-  # In the order the exception writes them, which is the order the questions
-  # are asked in: the chapter fixes none. Only `DSD:ERR:0005` asks any.
+  # Only `DSD:ERR:0005` asks any, in the order the exception writes them: the
+  # chapter fixes none.
   def requested_classifications(exception)
     return [] unless attribute(exception, 'code') == ProviderClassificationRequired::CODE
 
     all(exception, REQUESTED_CLASSIFICATIONS).map { |classification| build_classification(classification) }
   end
 
-  # What a classification says of itself, whether the directory asks it or
-  # publishes it with the value a service matched (chapter 3.1.4 §4.3.2).
+  # Asked by the directory, or published with the value a service matched
+  # (chapter 3.1.4 §4.3.2).
   def build_classification(classification)
     identifier = at(classification, './sdg:Identifier')
 
@@ -47,14 +46,13 @@ class DataServicesResponseParser < CommonServicesResponseParser
     )
   end
 
-  # `sdg:StringValue` or `sdg:BooleanValue`, whichever the directory published.
   def supported_value(classification)
     text(classification, './sdg:SupportedValue/sdg:StringValue') ||
       text(classification, './sdg:SupportedValue/sdg:BooleanValue')
   end
 
   # The providers are what `@read` holds, so that an answer whose records carry
-  # no access service is still rejected as unreadable — `R-DSD-RESP-S014` makes
+  # no access service is rejected as unreadable: `R-DSD-RESP-S014` makes
   # `sdg:AccessService` mandatory.
   def read
     @data_services = records(DATA_SERVICE).map { |declared| build_service(declared) }
@@ -74,17 +72,13 @@ class DataServicesResponseParser < CommonServicesResponseParser
     )
   end
 
-  # Read from one and the same distribution, the one
-  # `DataService.requested_format` picks, and not each from the record: chapter
+  # Read from the one distribution `DataService.requested_format` picks: chapter
   # 4.5.1 §3.5 has only « distributions which the data service is able to
-  # provide » requested, and a path anchored higher would take the format of
-  # one and the data model of another — a request asking for a PDF against an
-  # XML schema, which nothing downstream would question.
+  # provide » requested, and a path anchored higher would take the format of one
+  # and the data model of another.
   #
-  # Both branches state what was read, the absent element included: R-DSD-RESP-S027
-  # makes it mandatory, so its absence is the directory departing from the
-  # specification and not a value left empty — a difference `text` cannot carry,
-  # answering nil for either.
+  # R-DSD-RESP-S027 makes the element mandatory, so its absence is stated apart
+  # from a value left empty, which `text` answers nil for alike.
   def distributed_as(declared)
     distributions = all(declared, './sdg:DistributedAs').map { |published| build_distribution(published) }
     return { distribution_published: false } if distributions.empty?
@@ -126,9 +120,6 @@ class DataServicesResponseParser < CommonServicesResponseParser
       .validate!(subject, error: CommonServicesError)
   end
 
-  # `ConformsTo` names the EDM versions the gateway speaks, and is what the
-  # `specification` parameter of the query filters on: a service absent from an
-  # answer may well exist and speak another version.
   def access_point(service)
     identifier = at(service, './sdg:Identifier')
 
@@ -141,9 +132,7 @@ class DataServicesResponseParser < CommonServicesResponseParser
   end
 
   # Read and validated rather than left to its default, which is France: the
-  # provider this describes is a foreign one, and silently calling it French
-  # would put the wrong country in the message built from it. Only the country
-  # is required of an address, and only it is validated.
+  # provider this describes is a foreign one.
   def address(publisher)
     found = publisher && at(publisher, './sdg:Address')
     written = ADDRESS_LINES.transform_values { |element| found && text(found, "./sdg:#{element}") }

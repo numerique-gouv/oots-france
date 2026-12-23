@@ -1,20 +1,6 @@
-# What a received `ExecuteQueryResponse` says of the evidence it carries: the
-# identifier of chapter 4.8, and the subject the provider confirms having
-# matched. Both live in the `EvidenceMetadata` slot, and where that slot sits
-# depends on the line the response is written on.
-#
-# Apart from the parser: `EvidenceResponseParser` carries the rules of chapter
-# 4.6 for a whole response, and tripped `Metrics/ClassLength` the day the second
-# place to look for the metadata landed beside them.
-#
 # Everything read here is nil-tolerant and never validated: no error path runs
 # from a portal back to a provider, so refusing an otherwise deliverable
 # response over a journal field would destroy a valid exchange and tell nobody.
-# `AuditTrail#readable` then keeps the partial subject an auditor most wants to
-# see — a subject the provider cut short being exactly the departure worth
-# reading.
-#
-# `response` and `specification` are the includer's.
 module EvidenceMetadataReading
   include OotsNamespaces
 
@@ -45,13 +31,8 @@ module EvidenceMetadataReading
   # matching » — and the journal keeps it beside the subject the request asked
   # for, which it is allowed to differ from.
   #
-  # What binds a receiver to keep it is the sentence opening §3.2 of chapter
-  # 4.8: « the information included in the evidence response, with the exception
-  # of the evidence itself, must be logged ». Its tables settle nothing either
-  # way — each announces itself as a list of identifiers enabling correlation,
-  # and of the six elements `R-EDM-RESP-S062` puts in this block the only one
-  # they name is the identifier above, under a business name rather than an XML
-  # one.
+  # Logged under chapter 4.8 §3.2: « the information included in the evidence
+  # response, with the exception of the evidence itself, must be logged ».
   #
   # An `xs:choice`, under `R-EDM-RESP-S041` and `-S042`. Reaching for the two
   # branches rather than for the choice is what makes an empty `sdg:IsAbout`
@@ -98,12 +79,6 @@ module EvidenceMetadataReading
   # optional sectoral identifiers of chapter 4.5.1 among what it excludes.
   # Reading those here would file identifiers a conformant response never
   # carries.
-  #
-  # A correspondent that sends one anyway breaks the rule, and the journal says
-  # so: `EvidencePackagingConformance` confronts every subject of the list to
-  # `-S041` and `-S042`, where this reads the one the main document names. The
-  # identifier is dropped here all the same — what is read is what a conformant
-  # response carries, and what is named is the departure.
   def legal_subject(organisation)
     LegalPerson.new(
       eidas_identifier: text_at(organisation, './sdg:LegalPersonIdentifier'),

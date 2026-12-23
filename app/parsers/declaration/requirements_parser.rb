@@ -1,7 +1,5 @@
 class Declaration
-  # The requirements and the procedures declaring them, as the Evidence Broker
-  # answers its requirements query (chapter 3.2.4): asked for France, what
-  # France declares.
+  # As the Evidence Broker answers its requirements query (chapter 3.2.4).
   class RequirementsParser < ResponseParser
     Reading = Data.define(:requirement, :reference_frameworks)
 
@@ -18,9 +16,8 @@ class Declaration
       Reading.new(requirement, french(all(found, './sdg:ReferenceFramework')).map { |framework| read_framework(framework, requirement) })
     end
 
-    # `sdg:RelatedTo` carries the procedure code alone: R-LCM-SUB-S040 has a
-    # submission carry nothing else there, so a title read beside it is not
-    # held.
+    # R-LCM-SUB-S040 has a submission carry the procedure code alone in
+    # `sdg:RelatedTo`, so a title read beside it is not held.
     def read_framework(found, requirement)
       ReferenceFramework.new(
         identifier: identifier(found, owner: 'sdg:ReferenceFramework'),

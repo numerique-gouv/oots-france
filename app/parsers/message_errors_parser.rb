@@ -1,21 +1,17 @@
-# A `getMessageErrorsResponse`: one `item` per error recorded on a message, an
-# attempt that failed leaving one or two.
-#
 # The children of `item` carry no namespace: the plugin's schema is
 # `elementFormDefault="unqualified"`.
 class MessageErrorsParser
   include OotsNamespaces
 
-  # Domibus 5.2.2 records the ebMS error that the correspondent's access point
-  # returns in a SOAP fault under this role — `FaultOutHandler#handleFault`
-  # writes it, `MSHRole.RECEIVING` —, then records its own `EBMS:0005`, *Error
-  # dispatching message*, under `SENDING` for the same attempt. A refusal that
-  # comes back in a signal rather than a fault is raised by
-  # `ResponseHandler#getResponseStatus` with the correspondent's code, and
-  # recorded under `SENDING` by `ReliabilityChecker#handleEbms3Exception`. The
-  # only other writer of this role is the receiving side's `FaultInHandler`,
-  # which, in the end-to-end loop where one gateway is both correspondents,
-  # records the very refusal it sends back.
+  # Domibus 5.2.2 records under this role the ebMS error the correspondent's
+  # access point returns in a SOAP fault — `FaultOutHandler#handleFault`, as
+  # `MSHRole.RECEIVING` —, then its own `EBMS:0005`, *Error dispatching
+  # message*, under `SENDING` for the same attempt. A refusal that comes back in
+  # a signal rather than a fault is raised by `ResponseHandler#getResponseStatus`
+  # with the correspondent's code, and recorded under `SENDING` by
+  # `ReliabilityChecker#handleEbms3Exception`. The receiving side's
+  # `FaultInHandler` also writes this role: in the end-to-end loop where one
+  # gateway is both correspondents, it records the very refusal it sends back.
   SIGNALLED_BY_CORRESPONDENT = 'RECEIVING'.freeze
 
   def initialize(xml)
@@ -23,12 +19,9 @@ class MessageErrorsParser
     raise UnreadableMessageError, I18n.t('parsers.plugin_unreadable') if @document.errors.any? || response.nil?
   end
 
-  # What made the attempts fail: the last error the correspondent signalled,
-  # since the gateway's `EBMS:0005` for that attempt says only that the
-  # dispatch failed; the last error the gateway recorded where the
-  # correspondent signalled none. Each is the last by the instant its writer
-  # recorded, the correspondent's on the correspondent's clock and the
-  # gateway's on its own, so no instant orders one role against the other.
+  # The gateway's `EBMS:0005` says only that the dispatch failed, so the error
+  # the correspondent signalled comes first. Each is the last by its writer's own
+  # clock, so no instant orders one role against the other.
   def cause
     signalled = items.select { |item| text_at(item, 'mshRole') == SIGNALLED_BY_CORRESPONDENT }
 

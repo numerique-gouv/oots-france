@@ -6,34 +6,21 @@
 # `sdg:DistributedAs`, and one it publishes at the `2.0.1` tag alone, `S059`,
 # which forbids the very attribute `C069` judges on the earlier line.
 #
-# What they have in common is the line and not the subject, and that is what
-# makes them a family: a reader holding every request to the 2.0 rule set
+# Each reading is guarded by the predicate of `EdmSpecification` that says
+# which line shapes it: a reader holding every request to the 2.0 rule set
 # applies none of the four, one holding every request to these refuses on
 # `C032` exactly the messages the other admits, and a reader applying `S059` to
 # both lines refuses a 1.2 request for naming the language `C069` asks it to
-# name. So each reading is guarded by the predicate of `EdmSpecification` that
-# says which line shapes it, and none of them judges a message of the other by
-# rules its own line does not publish.
-#
-# `R-EDM-REQ-C092` is not here, though its context differs between the two tags
-# too: it is one walk over the whole document, which is `WordingConformance`'s,
-# and the line only chooses which table that walk filters by.
-#
-# Two entry points, because the refusals do not all fall at the same moment:
-# `validate!` is judged among the checks of `EvidenceRequestParser#validate!`,
-# and `require_counted_distributions` from the parser's read of the formats,
-# which is the count it commands.
+# name.
 class EarlierLineConformance < RequestConformance
   # No assertion of the 1.2.5 line refuses a request asking for no distribution
   # at all: `R-EDM-REQ-C032` counts `= 1 or = 0` there, and none satisfies it.
   # `DataServiceEvidenceTypeType` makes `sdg:DistributedAs` `minOccurs="1"` in
   # the 1.2.0 profile, and chapter 4.5.1 §3.5 asks for « one distribution
-  # containing at least the Format » — so the floor is schema and prose, named
-  # here as `AgentConformance::AGENT_IDENTIFIER_REQUIRED` names its own.
+  # containing at least the Format » — so the floor is schema and prose.
   DISTRIBUTION_REQUIRED = 'TDD 4.5.1 §3.5: at least one requested distribution'.freeze
 
-  # `R-EDM-REQ-C035`, copied from the Schematron and not tightened — the
-  # convention `RequirementConformance::REQUIREMENT_IDENTIFIER` states: `\A` for
+  # `R-EDM-REQ-C035`, copied from the Schematron and not tightened: `\A` for
   # `^`, and the points left unescaped where the assertion leaves them. The
   # alternation sits at the top level in the assertion, so `\A` binds the left
   # branch alone and a value carrying `distributions/` anywhere satisfies the
@@ -41,9 +28,6 @@ class EarlierLineConformance < RequestConformance
   # prefix with no environment infix: the assertion is what plays.
   TRANSFORMATION = %r{\Ahttps://sr(?:\.[a-zA-Z]+)?.oots.tech.ec.europa.eu/datamodels|distributions/}
 
-  # Where `C035` and `C072` find their context nodes, written from `query:Query`
-  # down: the distributions of the evidence type asked for are the only ones a
-  # request carries.
   TRANSFORMATIONS =
     "./rim:Slot[@name='EvidenceRequest']/rim:SlotValue/sdg:DataServiceEvidenceType/sdg:DistributedAs/sdg:Transformation".freeze
 
@@ -71,8 +55,7 @@ class EarlierLineConformance < RequestConformance
 
   # The 1.2 line, where one and only one is asked for: none is refused under the
   # chapter, which is what asks for a distribution, and more than one under the
-  # rule, which is what forbids the second. One French sentence serves both
-  # floors, being as true of one line as of the other.
+  # rule, which is what forbids the second.
   def require_single_distribution(distributions)
     if distributions.empty?
       refuse(DISTRIBUTION_REQUIRED, 'parsers.evidence_request.evidence_type_without_distribution')
@@ -99,13 +82,8 @@ class EarlierLineConformance < RequestConformance
       'parsers.evidence_request.request_language_unknown')
   end
 
-  # `R-EDM-REQ-S059`, the 2.0 half of what the two lines say about one and the
-  # same attribute: 2.0.1 forbids `xml:lang` on the request element outright,
+  # `R-EDM-REQ-S059`: 2.0.1 forbids `xml:lang` on the request element outright,
   # where 1.2.5 publishes no such rule and has `C069` judge the value instead.
-  # One attribute, two lines, two opposite duties — the shape
-  # `require_counted_distributions` already holds for `C032`, and the reason
-  # this rule is in a family about the earlier line despite being published on
-  # the later one alone.
   #
   # `nil?` and not `blank?`: the assertion is `not(@xml:lang)`, which the mere
   # presence of the attribute breaks, however it is written.
@@ -117,18 +95,15 @@ class EarlierLineConformance < RequestConformance
   end
 
   # Compared exactly, both assertions carrying no `i` flag where the list
-  # publishes upper case: `LanguageCode` holds the reason, and `C108` and `C009`
-  # already compare that way.
+  # publishes upper case.
   def require_language_code(language, rule, key)
     return if language.nil? || LanguageCode.valid?(language)
 
     refuse(rule, key, language:)
   end
 
-  # The language of the localised string `EvidenceRequestParser#procedure_code`
-  # reads the code from. Reached from the request rather than through `slot`,
-  # which refuses an absent slot naming no rule: `R-EDM-REQ-S007` counts that
-  # slot, and has already run.
+  # Reached from the request rather than through `slot`, which refuses an absent
+  # slot naming no rule: `R-EDM-REQ-S007` counts that slot, and has already run.
   def procedure_language
     localised = at(request, "./rim:Slot[@name='Procedure']/rim:SlotValue/rim:Value/rim:LocalizedString")
 
@@ -140,10 +115,6 @@ class EarlierLineConformance < RequestConformance
   # `EvidenceTypeDistributionType` in the 1.2.0 profile alone — a transformation
   # being a distribution of its own in 2.0. `R-EDM-REQ-C113` judges the same
   # context under `CAUTION`, and so refuses nothing, as `S014` does not.
-  #
-  # Among the checks of `validate!` and not at the read, where `C032` sits: that
-  # count commands the reading of the formats, where these two judge a value
-  # France never exploits — it is read to be judged and for nothing else.
   #
   # Walked from `query` and not through `slot_content`, which refuses a missing
   # evidence type naming no rule: a request carrying none is refused by the

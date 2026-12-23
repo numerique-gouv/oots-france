@@ -1,5 +1,5 @@
-# A `getStatusResponse`: the bare status the gateway holds for one message —
-# `NOT_FOUND` for one it does not know, or no longer keeps.
+# `NOT_FOUND` is the gateway's status for a message it does not know, or no
+# longer keeps.
 class MessageStatusParser
   include OotsNamespaces
 

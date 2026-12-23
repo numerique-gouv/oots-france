@@ -1,11 +1,9 @@
-# The namespaces of the messages, bound once, by URI.
-#
-# Never by prefix. A single envelope captured from Domibus binds `ns5:` to the
-# ebMS namespace in its header and to the SOAP one in its body, and binds the
-# plugin namespace to both `ns2:` and `ns4:`. A prefix therefore identifies
-# nothing on its own, and stripping prefixes before reading only hides that —
-# it leaves any comparison against a prefixed attribute *value*, such as
-# `rs:AuthorizationExceptionType`, working by accident.
+# Bound by URI, never by prefix. A single envelope captured from Domibus binds
+# `ns5:` to the ebMS namespace in its header and to the SOAP one in its body,
+# and binds the plugin namespace to both `ns2:` and `ns4:`. A prefix therefore
+# identifies nothing on its own, and stripping prefixes before reading only
+# hides that — it leaves any comparison against a prefixed attribute *value*,
+# such as `rs:AuthorizationExceptionType`, working by accident.
 module OotsNamespaces
   NAMESPACES = {
     'soap' => 'http://www.w3.org/2003/05/soap-envelope',

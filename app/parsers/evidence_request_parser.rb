@@ -1,5 +1,3 @@
-# An `ExecuteQueryRequest` a foreign correspondent addressed to France.
-#
 # Everything it cannot read raises UnreadableMessageError, and so does
 # everything `validate!` refuses — a request naming two evidence subjects is
 # perfectly readable and still not one France may answer. Both become an
@@ -16,7 +14,7 @@ class EvidenceRequestParser
   # it would go unseen.
   #
   # Two of the counted slots are not here, and the endpoint of their refusal is
-  # why: `EvidenceRequest` is counted under `query:Query` by `validate!`, and
+  # why: `EvidenceRequest` is counted under `query:Query`, and
   # `EvidenceRequester` where the requester is read, `R-EDM-REQ-S012` being a
   # refusal no answer can carry — where everything counted here goes back in an
   # `EDM:ERR:0003`.
@@ -36,10 +34,8 @@ class EvidenceRequestParser
   # accepts.
   IDENTIFIER = /\Aurn:uuid:\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
 
-  # The version the message is read in, settled by `RetrievedMessageParser`
-  # before the payload is opened: `R-EDM-REQ-C001` fixes a different literal on
-  # each line, so a reader holding every request to one of them would refuse the
-  # correspondents of the other.
+  # `R-EDM-REQ-C001` fixes a different literal on each line, so a reader holding
+  # every request to one of them would refuse the correspondents of the other.
   attr_reader :specification
 
   delegate :possibility_for_preview?, :preview_location, :return_location, to: :preview
@@ -50,15 +46,9 @@ class EvidenceRequestParser
     RequestEnvelopeConformance.new(@request, specification:).require_query_request(at(document, '/*')) if @request.nil?
   end
 
-  # The business rules of chapter 4.6 France settles before answering at all —
-  # those a reader can decide without a schema. Each raises under its own
-  # identifier, which travels to the `detail` of the `EDM:ERR:0003` the
-  # correspondent receives.
-  #
   # Checked here and not by Schematron: chapter 4.6 assigns the duty of
   # validating to nobody and presents its Schematrons as a way to prove
-  # instances correct, which is what they still do on the messages this
-  # repository produces.
+  # instances correct.
   def validate!
     require_counted_slots
     judge(RequestEnvelopeConformance)
@@ -77,10 +67,9 @@ class EvidenceRequestParser
     self
   end
 
-  # Refused here, at the read, and not among the checks of `validate!`: every
-  # caller reads this attribute for its own reasons — `ChooseAnswer` before it
-  # validates anything, `AuditTrail` without ever validating — and an identifier
-  # that breaks `R-EDM-REQ-S004` must reach none of them.
+  # Refused here, at the read, and not among the checks of `validate!`: some
+  # callers read this attribute before validating or without validating at all,
+  # and an identifier that breaks `R-EDM-REQ-S004` must reach none of them.
   #
   # What is at stake is the answer, not the request: `R-EDM-RESP-S004` and
   # `R-EDM-ERR-S004` hold `@requestId` to the same shape, so echoing back what
@@ -109,12 +98,8 @@ class EvidenceRequestParser
 
   # `R-EDM-REQ-S016` lets the subject be a person or an organisation, and the
   # slot the request carries says which. A request carrying both is refused by
-  # `validate!` before anything answers it, so the order here only decides what
-  # a journal line shows of a message nothing will reply to — and it can show
-  # nothing at all: a malformed `LegalPerson` slot raises where a well-formed
-  # `NaturalPerson` sat beside it, and `AuditTrail#readable` drops the field.
-  # Falling back on the other slot would only move the loss, no order sparing
-  # both, and would answer a message the rule refuses in a way no chapter names.
+  # `validate!`; falling back on the other slot where one is malformed would
+  # answer a message the rule refuses in a way no chapter names.
   def beneficiary
     find_slot('LegalPerson', query) ? legal_person : natural_person
   end
@@ -125,19 +110,12 @@ class EvidenceRequestParser
   # address the wrong party.
   def requester = build_requester(requester_agent)
 
-  # What the requesting agent declares of itself, read without judging it.
-  #
-  # `requester` refuses an agent whose scheme, name or language breaks a FATAL
-  # rule, and those refusals leave the correspondent no answer at all: the
-  # journal is their only trace — see `docs/journal_des_echanges.md`, which
-  # holds that a refusal whose reason is known and unrecorded cannot be
-  # justified afterwards. The identifier and the country are read before any of
-  # those checks and are usually perfectly valid, a name missing its `lang`
-  # saying nothing about them, so the line that records the refusal keeps what
-  # was there to read rather than losing it with the agent.
-  #
-  # Safe to keep where the answer is not: an `AuditEvent` is not a message, no
-  # rule of the TDD judges it, and nothing echoes it back to anyone.
+  # Read without judging it: `requester` refuses an agent whose scheme, name or
+  # language breaks a FATAL rule, and those refusals leave the correspondent no
+  # answer, the journal being their only trace — see
+  # `docs/journal_des_echanges.md`. The identifier and the country are usually
+  # valid all the same, and an `AuditEvent` is no message a rule of the TDD
+  # judges or anything echoes back.
   def declared_requester_id = declared { |agent| at(agent, './sdg:Identifier')&.text.presence }
 
   def declared_requester_country = declared { |agent| agent_country(agent) }
@@ -146,11 +124,9 @@ class EvidenceRequestParser
   # as its `EP`: `R-EDM-REQ_EDM-RESP-15` and `-16` (FATAL) compare the
   # response's identifier and its scheme to the first `sdg:Identifier` of this
   # slot's first agent. Its names follow, the identifier under the names of the
-  # configuration would describe two organisations in one agent. The address is
-  # not read: the response does not echo it.
+  # configuration would describe two organisations in one agent.
   #
-  # Keyed by language, safe for the reason `evidence_type` is, and read after
-  # `validate!` like everything that answers.
+  # Keyed by language, which `R-EDM-REQ-S058` makes safe.
   def provider
     designated = provider_agents.first
     identifier = require_agent_identifier(designated, :provider)
@@ -188,20 +164,17 @@ class EvidenceRequestParser
 
   def preview = @preview ||= PreviewConformance.new(request, specification:)
 
-  # A collection that does not yield exactly one requester leaves nothing to
-  # declare: `R-EDM-REQ-S012` and `C074` are what `requester_agent` itself
-  # raises, and neither leaves an agent whose identifier or country could be
-  # journalled as the requester's.
+  # `R-EDM-REQ-S012` and `C074`, which `requester_agent` raises, leave no agent
+  # whose identifier or country could be journalled as the requester's.
   def declared
     yield(requester_agent)
   rescue UnreadableMessageError
     nil
   end
 
-  # `R-EDM-REQ-S012` counted here and not in `REQUIRED_SLOTS`: the count fails
-  # where the requester is read, so the refusal carries no answer — as `C074`'s
-  # does, and for the same reason. Read through `require_slot` all the same, so
-  # that a second `EvidenceRequester` slot is refused rather than ignored by
+  # `R-EDM-REQ-S012` counted here and not in `REQUIRED_SLOTS`: its refusal
+  # carries no answer. Read through `require_slot` all the same, so that a
+  # second `EvidenceRequester` slot is refused rather than ignored by
   # `slot_elements`, which takes the first.
   #
   # `R-EDM-REQ-S039` is refused here too, and carries no answer either: a
@@ -210,8 +183,8 @@ class EvidenceRequestParser
   # The assertion, and not its message: the test is `rim:Element/sdg:Agent` on
   # the `rim:SlotValue`, so **one** element carrying an agent satisfies it,
   # where the message reads « each rim:Element … MUST use the 'sdg:Agent' ». An
-  # element carrying none beside one that does is therefore passed over, as it
-  # is today. Refused before `C074` counts the classifications: that count would
+  # element carrying none beside one that does is therefore passed over.
+  # Refused before `C074` counts the classifications: that count would
   # otherwise name a rule about agents that are not there.
   def agents
     @agents ||= begin
@@ -226,9 +199,8 @@ class EvidenceRequestParser
 
   # `R-EDM-REQ-S042`: the slot value carries the agents themselves, an
   # `AnyValueType` where the `EvidenceRequester` slot is a collection of
-  # `rim:Element`. All of them are handed over — `require_conformant_provider`
-  # says which rules reach each and which this reader applies to the first
-  # alone, the `1..1` of chapter 4.5.1 §3.3 being prose alone.
+  # `rim:Element`. All of them are handed over, the `1..1` of chapter 4.5.1 §3.3
+  # being prose alone.
   #
   # Read only once `REQUIRED_SLOTS` has counted the slot: `slot` refuses an
   # absent one without naming a rule, and an `EDM:ERR:0003` whose `detail` is
@@ -271,10 +243,9 @@ class EvidenceRequestParser
     refuse(rule, 'parsers.evidence_request.slot_required', name:)
   end
 
-  # Built at its rank and never before: what a family is handed is read where it
-  # is judged — the requester, for `WordingConformance`, whose `C074` must not
-  # fall before the envelope's refusals — so the order of the refusals stays the
-  # order of `validate!`.
+  # Built at its rank and never before, so that the refusals keep the order of
+  # `validate!`: the requester handed to `WordingConformance` must not raise its
+  # `C074` before the envelope's refusals.
   def judge(family, **) = family.new(request, specification:, **).validate!
 
   def require_counted_slots
@@ -282,10 +253,6 @@ class EvidenceRequestParser
     require_slot('EvidenceRequest', 'R-EDM-REQ-S015', query)
   end
 
-  # The two collections of agents a request names, judged together because the
-  # rules that judge them are the same assertions published under two sets of
-  # identifiers — the slot fixing those, never the classification.
-  # `AgentConformance::RULES` is where that correspondence is written out.
   def require_conformant_agents
     require_conformant_collection(agents)
     require_conformant_provider(provider_agents)
@@ -301,11 +268,8 @@ class EvidenceRequestParser
   end
 
   # Refused among the checks of `validate!`, and not where the requester is
-  # read: an error response carries no address for the agent it answers —
-  # `ErrorResponseBuilder#requester_agent` renders neither address nor
-  # classification — so nothing of what is refused here would travel back in it.
-  # The refusal therefore becomes the `EDM:ERR:0003` a correspondent can learn
-  # from, where the refusals of `build_requester` cannot.
+  # read: an error response carries no address for the agent it answers, so the
+  # refusal becomes the `EDM:ERR:0003` a correspondent can learn from.
   #
   # `R-EDM-REQ-C073` counts the elements whose `normalize-space` is not empty
   # and asks for exactly one, so a second address or a blank one breaks it as
@@ -328,18 +292,16 @@ class EvidenceRequestParser
   # conformant.
   #
   # The 1.2.5 rule of that identifier counts the other way round, so the very
-  # request the later line admits is refused there:
-  # `EarlierLineConformance#require_counted_distributions` holds both counts and
-  # says what asks for the first distribution on each line.
+  # request the later line admits is refused there; `EarlierLineConformance`
+  # holds both counts.
   #
   # Counted where the rule counts them, and the formats read from them: a
   # `sdg:DistributedAs` naming no format keeps `C032`, and refusing the request
   # under that identifier would name it a rule it did not break.
   #
-  # Refused at the read and not among the checks of `validate!`: this is the
-  # count the reading of the formats depends on, and every caller that reads an
-  # evidence type gets it — `EvidenceProvision::ChooseAnswer` validates, then
-  # reads, and nothing is produced between the two.
+  # Refused at the read and not among the checks of `validate!`: every caller
+  # that reads an evidence type gets this count, which the reading of the
+  # formats depends on.
   def requested_formats(described)
     distributions = all(described, './sdg:DistributedAs')
     EarlierLineConformance.new(request, specification:).require_counted_distributions(distributions)
@@ -347,10 +309,6 @@ class EvidenceRequestParser
     distributions.map { |distribution| text_at(distribution, './sdg:Format') }
   end
 
-  # The three readings that walk the whole document rather than one slot: the
-  # RegRep type every slot value declares, what a collection must carry, and the
-  # length of every wording.
-  #
   # Run last of all, and no rule of the chapter fixes that order: it keeps to
   # the refusals of the readers above the identifier and the sentence of the
   # rule that names their subject, both more precise than what a walk can say. A
@@ -397,7 +355,7 @@ class EvidenceRequestParser
   # identifier and nothing may follow it. Run against Saxon, the engine that
   # plays the rules, ` ES/AT/02635542Y` satisfies C040 and `ES/AT/02635542Y `
   # does not. Trimming the tail too would have France accept what a FATAL rule
-  # refuses — the mirror of the over-strictness this reader exists to undo.
+  # refuses.
   #
   # What precedes is trimmed rather than tolerated: the rule admits any prefix
   # at all, `xxES/AT/02635542Y` included, and `EidasIdentified` deliberately
@@ -446,23 +404,17 @@ class EvidenceRequestParser
     end
   end
 
-  # Everything refused here leaves the correspondent no answer at all, and that
-  # is not a shortcoming: an `EDM:ERR:0003` names the requester by copying back
-  # its identifier, its scheme, its name and the language of that name —
-  # `ErrorResponseBuilder#requester_agent` through `_agent.xml.erb` — and
-  # `R-EDM-ERR-C010`, `C009`, `C027`, `C028` and `C029` are FATAL on each of
-  # them. Refusing a value by signing a message that carries it is not a
-  # refusal. `sdg:Name` cannot be dropped either, `AgentType` making it
-  # `minOccurs="1"`.
+  # Everything refused here leaves the correspondent no answer at all: an
+  # `EDM:ERR:0003` names the requester by copying back its identifier, its
+  # scheme, its name and the language of that name, and `R-EDM-ERR-C010`,
+  # `C009`, `C027`, `C028` and `C029` are FATAL on each of them. Refusing a
+  # value by signing a message that carries it is not a refusal. `sdg:Name`
+  # cannot be dropped either, `AgentType` making it `minOccurs="1"`.
   #
   # `R-EDM-REQ-C011` and the chapter behind `AGENT_IDENTIFIER_REQUIRED` are
   # refused here for the same reason, one step earlier: an identifier a request
   # never carried, or one naming no scheme, is a value the answer would have to
   # copy back and has not got.
-  #
-  # `EvidenceProvision::RejectUnanswerableRequester` is where that silence is
-  # journalled, as `RejectMalformedIdentifiers` journals the ebMS identifiers it
-  # refuses for the same reason. What `validate!` refuses does go back.
   def build_requester(agent)
     identifier = require_agent_identifier(agent, :agent)
     # A SIRET is digits, and a reader that parsed numbers would drop its
@@ -474,10 +426,9 @@ class EvidenceRequestParser
 
     # Every name the agent carries, and not the first alone: `AgentType` makes
     # them `1..n`, and the contexts of `C092`, `C109` and `C108` are the name
-    # element and its attribute, so a second one is judged as much as the first
-    # — and refused as silently, `R-EDM-ERR-C027` measuring in the answer what
-    # `C092` measures here. The first is what the answer names, the schema
-    # sequencing them and no rule choosing between them.
+    # element and its attribute, so a second one is judged as much as the first.
+    # The first is what the answer names, the schema sequencing them and no rule
+    # choosing between them.
     name = require_agent_names(agent, :agent).first
 
     EvidenceRequester.new(

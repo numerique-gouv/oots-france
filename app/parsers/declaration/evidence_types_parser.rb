@@ -1,9 +1,5 @@
 class Declaration
-  # The combinations and the evidence types meeting one requirement, as the
-  # Evidence Broker answers its evidence types query (chapter 3.2.4). The
-  # procedures it carries around them are not read, `RequirementsParser`
-  # reading France's; nor are the lists of another country, should the answer
-  # carry any.
+  # As the Evidence Broker answers its evidence types query (chapter 3.2.4).
   class EvidenceTypesParser < ResponseParser
     def evidence_type_lists = @read
 
@@ -11,7 +7,6 @@ class Declaration
 
     private
 
-    # The query names one requirement, and the answer carries it alone.
     def read
       found = the_requirement
       return [] if found.nil?
