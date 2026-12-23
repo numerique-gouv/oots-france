@@ -2,11 +2,9 @@ module Admin
   module Journal
     # The question article 17 exists for: which of this person's data travelled.
     #
-    # The criteria arrive by POST and the results are rendered in its answer: in
-    # an address — a query string, or a redirect carrying them back — they would
-    # land in clear in the front's access log, the browser's history and the
-    # `Referer`, beside a journal that keeps them only encrypted. A GET therefore
-    # searches nothing, whatever its query string says.
+    # The criteria arrive by POST: in an address — a query string, or a redirect carrying them
+    # back — they would land in clear in the front's access log, the browser's history and the
+    # `Referer`, beside a journal that keeps them only encrypted.
     class SubjectsController < BaseController
       def show
         @search = SubjectSearch.new

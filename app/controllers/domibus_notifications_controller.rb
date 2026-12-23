@@ -1,19 +1,11 @@
-# The endpoint Domibus calls when a message arrives for us, or when one we
-# submitted fails to reach its recipient. It acknowledges at once and queues the
-# work: the gateway gives up after a while, so holding its connection open
-# turns a slow correspondent into a lost notification.
-#
-# Authenticated, because anyone reaching this route can trigger processing.
-# Domibus puts basic credentials on the calls it makes (`wsplugin.push.auth.*`).
-#
-# `ActionController::API` and not `ApplicationController`: no session, no
-# cookie, and therefore no CSRF protection to disable.
+# Acknowledges at once and queues the work: the gateway gives up after a while, so holding its
+# connection open turns a slow correspondent into a lost notification. Domibus puts basic
+# credentials on the calls it makes (`wsplugin.push.auth.*`).
 class DomibusNotificationsController < ActionController::API
   include ActionController::HttpAuthentication::Basic::ControllerMethods
 
-  # The login the gateway puts on its notifications, which
-  # `scripts/configure_domibus.sh` writes into `wsplugin.push.auth.username`:
-  # the same on every deployment, only its password being a secret.
+  # `scripts/configure_domibus.sh` writes it into `wsplugin.push.auth.username`: the same on every
+  # deployment, only its password being a secret.
   LOGIN = 'domibus_push'.freeze
 
   before_action :authenticate

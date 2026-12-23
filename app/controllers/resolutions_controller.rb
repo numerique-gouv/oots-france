@@ -1,12 +1,8 @@
-# What the directories publish for a procedure in a country, before any
-# request: `GET /api/v1/resolution`, so that a portal lets its user choose the
-# evidence and confirm its provider before anything is sent — chapter 1 §2,
-# requirements 24, 26 and 27.
+# Before any request, so that a portal lets its user choose the evidence and confirm its provider
+# before anything is sent — chapter 1 §2, requirements 24, 26 and 27.
 #
-# No token and no exchange: the answer is read from the public directories,
-# and nothing the user is asked has been given yet. No refusal is journalled
-# either, the log of article 17 holding exchanges and the requests refused, and
-# this being neither.
+# No refusal is journalled: the log of article 17 holds exchanges and the requests refused, and
+# this is neither.
 class ResolutionsController < ActionController::API
   include RendersContractRefusals
   include CountsCalls
@@ -31,17 +27,15 @@ class ResolutionsController < ActionController::API
   private
 
   # Before `super` rather than through Rails' `rate_limit`, a `before_action`:
-  # `ActionController::Instrumentation` reads the parameters before any
-  # callback, and an unreadable query string would be refused as such instead
-  # of counted.
+  # `ActionController::Instrumentation` reads the parameters before any callback, and an
+  # unreadable query string would be refused as such instead of counted.
   def process_action(...)
     return refuse_rate if rate_exceeded?
 
     super
   end
 
-  # The request card's own calls are not counted, the card counting each
-  # browser itself; they alone come from inside the process.
+  # The request card's own calls are not counted here, the card counting each browser itself.
   def rate_exceeded?
     return false if request.get_header(RequesterContract::IN_PROCESS)
 
@@ -67,16 +61,11 @@ class ResolutionsController < ActionController::API
       combinations: result.combinations, outcomes: result.outcomes).to_h
   end
 
-  # The user's answers to the questions a `DSD:ERR:0005` asked, by evidence
-  # type identifier then by question UUID: chapter 3.1.4 §4.4.3.3 has the
-  # query asked again with « a new query parameter for every
+  # Chapter 3.1.4 §4.4.3.3 has the query asked again with « a new query parameter for every
   # EvidenceProviderClassification element ».
   def provider_classification_answers = params[:providerClassification]&.to_unsafe_h || {}
 
-  # The two parameters the screens of the demonstration set, and that
-  # `docs/openapi.yml` describes neither here nor on the request: the line the
-  # journey plays, and a requirement the Evidence Broker does not tie to the
-  # procedure. Present, a query string carries the second as any value.
+  # Present, a query string carries it as any value.
   def outside_procedure? = params.key?(:requirementOutsideProcedure)
 
   def check_open
@@ -101,8 +90,6 @@ class ResolutionsController < ActionController::API
 
   def check_outside_procedure = refuse_with(contract_parameters.outside_procedure_refusal)
 
-  # By evidence type, then by question: the shape of the answers the
-  # request takes, one level deeper.
   def check_provider_classifications
     asked = params[:providerClassification]
     return if asked.nil? || answers_by_evidence_type?(asked)

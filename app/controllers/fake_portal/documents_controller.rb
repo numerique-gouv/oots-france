@@ -1,6 +1,4 @@
 module FakePortal
-  # Where the evidence is delivered to the fake portal: checked as any service
-  # provider checks it, and dropped — the fake portal has nothing to do with it.
   class DocumentsController < ActionController::API
     def create
       verify

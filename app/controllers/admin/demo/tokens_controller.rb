@@ -1,29 +1,20 @@
 module Admin
   module Demo
-    # The token route the request card of each requirement names, as the server
-    # of a service provider's portal exposes it (OOTS-351 RG6, RG7): `{}` asks a
-    # beneficiary token sealed on the identity FranceConnect+ attested to the
-    # journey, under the SIRET of the entrance; `{ "exchange": … }` a call token
-    # reading that exchange alone, and only for an exchange this journey opened
-    # on this card — chapter 1 §4.2 makes the evidence available « to the
-    # specific procedure end-user that issued the query for those evidences ».
+    # The token route of each requirement's request card: `{}` asks a beneficiary token,
+    # `{ "exchange": … }` a call token. A call token reads only an exchange this journey opened on
+    # this card: chapter 1 §4.2 makes
+    # the evidence available « to the specific procedure end-user that issued the query for those
+    # evidences ».
     #
-    # The beneficiary token carries a `reference` naming the journey and the
-    # card, which the contract hands back with the state of the exchange: that
-    # is how the procedure learns, without a path of its own, which exchanges
-    # its cards opened (OOTS-395 RG21) — `Demo::PlaceExchange` holds one the
-    # first time the card asks a call token for it.
+    # No CSRF token: the loader, written for any portal, posts JSON with the page's cookies and
+    # knows nothing of Rails' token. What stands for it is what the browser alone writes of the
+    # call's provenance — `Origin`, or where a browser leaves it out `Sec-Fetch-Site`, which no
+    # script can set — and which must name the page itself (OWASP's CSRF cheat sheet, « Verifying
+    # Origin With Standard Headers » and « Fetch Metadata headers »); a call saying neither is
+    # refused as any forged one.
     #
-    # No CSRF token: the loader, written for any portal, posts JSON with the
-    # page's cookies and knows nothing of Rails' token. What stands for it is
-    # what the browser alone writes of the call's provenance — `Origin`, or
-    # where a browser leaves it out `Sec-Fetch-Site`, which no script can set —
-    # and which must say the page itself (OWASP's CSRF cheat sheet, « Verifying
-    # Origin With Standard Headers » and « Fetch Metadata headers »); a call
-    # saying neither is refused as any forged one.
-    #
-    # `::Demo::` and not `Demo::`: this file lives in `Admin::Demo`, which would
-    # otherwise answer for the name.
+    # `::Demo::` and not `Demo::`: this file lives in `Admin::Demo`, which would otherwise answer
+    # for the name.
     class TokensController < Admin::BaseController
       include ReadsDemoJourney
 
@@ -56,7 +47,6 @@ module Admin
         token ? render(json: { token: }) : head(:forbidden)
       end
 
-      # What the loader posted, `nil` when it is no JSON at all.
       def asked
         body = JSON.parse(request.raw_post.presence || '{}')
         body.is_a?(Hash) ? body : {}

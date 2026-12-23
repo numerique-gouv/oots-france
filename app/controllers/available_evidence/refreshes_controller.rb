@@ -1,6 +1,4 @@
 module AvailableEvidence
-  # The button the administrator alone sees on the public page: the same
-  # refresh as a night's. Anyone else is refused before anything is enqueued.
   class RefreshesController < ApplicationController
     include RecognisesAdministrator
 

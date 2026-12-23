@@ -1,22 +1,11 @@
-# What the administrator says of one French evidence type: its wording in
-# English and French, the formats its data service delivers, and its level of
-# assurance. `published` are the distributions its service publishes, empty for
-# a type yet to be added: what the form keeps of them is judged against them.
-#
-# Added to a requirement, the type may instead be one France already
-# publishes: `offered` maps the classification of each such type to its name,
-# and when the administrator's `choice` is `REUSE`, `reused` is one of those
-# classifications and nothing else is typed.
 class EvidenceTypeForm
   include ActiveModel::Model
   include ActiveModel::Attributes
 
-  # The limit of the Commission's tool, kept so that a description typed here
-  # stays readable there.
+  # The limit of the Commission's tool, so that a description typed here stays readable there.
   DESCRIPTION_LIMIT = 512
 
   READ_FIRST = %w[application/pdf application/json application/xml image/png].freeze
-  # Every code of `OotsMediaType`, those a person reads first ahead of the rest.
   FORMATS = OotsMediaType::CODES.sort_by { |format| READ_FIRST.index(format) || READ_FIRST.size }.freeze
 
   attribute :title_en, :string
@@ -52,7 +41,6 @@ class EvidenceTypeForm
     super(**attributes)
   end
 
-  # Filled from what the directories publish of the type and its one service.
   def self.from(evidence_type, data_service)
     new(
       published: data_service.distributions,
@@ -72,8 +60,7 @@ class EvidenceTypeForm
 
   def reused_name = (offered[reused] if reusing?)
 
-  # What `Declaration::Revision` applies, a blank wording standing for one to
-  # remove; nothing for a type taken up as published.
+  # A blank wording stands for one to remove.
   def wording
     return {} if reusing?
 
@@ -100,9 +87,9 @@ class EvidenceTypeForm
     errors.add(:formats, :structured_alone, rules: rules.values_at(*structured).join(', '))
   end
 
-  # A format published with a data model is not withdrawn from here: nothing
-  # here types a data model, and chapter 3.2.5 §5.4.2 wants a format the type
-  # declares provided by one provider at least.
+  # A format published with a data model is not withdrawn from here: nothing here types a data
+  # model, and chapter 3.2.5 §5.4.2 wants a format the type declares provided by one provider at
+  # least.
   def modelled_formats_kept
     withdrawn = published.filter_map { |distribution| distribution['format'] if distribution['conforms_to'].present? }.uniq - formats
     errors.add(:formats, :modelled_withdrawn, formats: withdrawn.join(', ')) if withdrawn.any?

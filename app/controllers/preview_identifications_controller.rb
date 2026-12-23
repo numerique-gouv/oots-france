@@ -1,9 +1,5 @@
-# Where FranceConnect+ brings back the user France's preview space sent to
-# identify again (chapter 4.9 §2, steps 15-17), to the one address declared
-# for it. It redirects to the space once the check is done, as the
-# demonstration's return does: an authorization code is single use, and a
-# page carrying one invites replaying it. Only a return no departure explains
-# and an unreachable FranceConnect+ answer in place.
+# Chapter 4.9 §2, steps 15-17. Redirects to the space once the check is done: an authorization
+# code is single use, and a page carrying one invites replaying it.
 class PreviewIdentificationsController < ApplicationController
   include PreviewSpaceLanguage
   include RecognisesPreviewIdentity
@@ -47,9 +43,6 @@ class PreviewIdentificationsController < ApplicationController
     remember_preview_verdict(preview.token, verdict) if verdict
   end
 
-  # A return no departure of this browser explains, or carrying another
-  # `state`: nothing is consumed, and no preview is named. The log says which,
-  # for a forged link and a second tab look alike to the user.
   # i18n-tasks-use t('controllers.preview_identifications.unknown_preview')
   # i18n-tasks-use t('controllers.preview_identifications.another_state')
   def refuse_unknown_departure(token, reason)

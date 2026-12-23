@@ -1,30 +1,17 @@
-# The request card and its zone, built the same way whichever of its addresses
-# draws them: what the card offers must not depend on which request answered.
-#
-# Everything comes from the contract (OOTS-351, decision D1): the resolution for what the
-# card names, the state of each exchange under the call token the portal sealed
-# for it, and the card's own memory, read only once the contract has accepted
-# that token (OOTS-351 RG44).
 module BuildsRequestCards
   extend ActiveSupport::Concern
 
-  # One exchange the card follows: the state the contract answered, what the
-  # card says of it, and the memory the card kept of it, if any.
   Followed = Data.define(:exchange_id, :answer, :wording, :request)
 
-  # As many as a card follows at most — one per document of a combination —, so
-  # that one request asks the contract no more than that.
   FOLLOWED_AT_MOST = 10
 
-  # How long one request of the card spends reading states before it starts no
-  # other reading: opening a call token may wait twenty seconds on its
-  # requester's keys, and the browser gives up after thirty (OOTS-426 RG16).
+  # Opening a call token may wait twenty seconds on its requester's keys, and the browser gives up
+  # after thirty.
   READING_BUDGET = 15.seconds
 
   private
 
-  # The resolution on the user's answers and, where there are some, the one
-  # without them, which alone still names the questions they answered.
+  # The resolution without the answers alone still names the questions they answered.
   def resolved_wording(country_code:, requirement_id:, combination_id:, answers:)
     answered = resolve(country_code, requirement_id, answers)
     return refused_wording(answered, country_code, requirement_id) unless answered.readable?
@@ -38,15 +25,11 @@ module BuildsRequestCards
     refused_wording(Demo::ContractAnswer.unreached(error: e.message), country_code, requirement_id)
   end
 
-  # Resolved on what `chosen` — a `CardParameters` — says the user chose.
   def wording_for(chosen)
     resolved_wording(country_code: chosen.country_code, requirement_id: chosen.requirement_id,
       combination_id: chosen.combination_id, answers: chosen.answers)
   end
 
-  # In the country, on the combination and the answers the memory keeps of the
-  # latest exchange followed, and held there while one of them is under way or
-  # delivered. Exchanges the memory no longer keeps are said by their status.
   def resumed_card(followed)
     latest = followed.filter_map(&:request).max_by(&:created_at)
     resumed = latest ? carried_from(followed, latest) : carried
@@ -62,8 +45,6 @@ module BuildsRequestCards
       specification: carried.specification, outside_procedure: carried.outside_procedure?)
   end
 
-  # Logged as much as said: the card says only that OOTS is unavailable, or
-  # that the country could not answer, and the log keeps what the contract said.
   def refused_wording(answer, country_code, requirement_id)
     Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unresolved',
       country: country_code, status: answer.status, error: answer.error))
@@ -71,8 +52,6 @@ module BuildsRequestCards
     CardCombinationWording.new(answered: {}, asked: {}, country_code:, requirement_id:, refused_status: answer.status)
   end
 
-  # `held`: a request of the card is under way or delivered, and the card stays
-  # in its country and on its combination, as the demonstration's does.
   def card_component(wording, carried:, zone: nil, held: false)
     CardRequirementCardComponent.new(
       carried:, wording:, country_code: wording.country_code, country_name: country_names[wording.country_code],
@@ -82,8 +61,6 @@ module BuildsRequestCards
     )
   end
 
-  # The zone of a card whose every line names its provider, on the exchanges
-  # it follows.
   def offered_zone(wording, carried:, followed: [])
     return status_zone(followed, carried:) unless remembered?(followed)
     return unless wording.nameable? && unspoken(wording).empty?
@@ -91,8 +68,6 @@ module BuildsRequestCards
     card_zone(named(wording, carried), followed, carried:)
   end
 
-  # What the button carries of what the card showed, and what the memory keeps
-  # of the combination: the requirement and each type with its provider.
   def named(wording, carried)
     {
       'requirement' => wording.requirement_id, 'label' => wording.requirement,
@@ -104,10 +79,6 @@ module BuildsRequestCards
     }
   end
 
-  # One block per type of the combination, in its order: every block after the
-  # first whose document is not in hand is queued (OOTS-351 RG22).
-  # Every zone of the card passes here, on every exchange it follows, so that
-  # the one rule of `remembered?` holds whichever address draws it.
   def card_zone(named, followed, carried:, failures: {})
     return status_zone(followed, carried:) unless remembered?(followed)
 
@@ -136,8 +107,6 @@ module BuildsRequestCards
       failure: failures[evidence_type.uuid])
   end
 
-  # Exchanges the memory no longer keeps: their status, and nothing of what
-  # was asked (OOTS-351 RG45).
   def status_zone(followed, carried:)
     carried = following(carried, followed)
     blocks = followed.each_with_index.map do |each, index|
@@ -150,8 +119,6 @@ module BuildsRequestCards
     CardRequestZoneComponent.new(requirement_uuid: '', blocks:)
   end
 
-  # The zone of the exchanges followed, from what the memory keeps of the
-  # latest: its combination, its country, its answers.
   def followed_zone(followed)
     latest = followed.filter_map(&:request).max_by(&:created_at)
     return status_zone(followed, carried:) unless latest && remembered?(followed)
@@ -161,13 +128,11 @@ module BuildsRequestCards
 
   def named_types(named) = Array(named['types']).grep(Hash).select { |type| type['id'].is_a?(String) }
 
-  # What a zone carries of the exchanges it follows, which its reload resumes on.
   def following(carried, followed) = carried.with(exchange: followed.map(&:exchange_id).join(' '))
 
-  # Every exchange followed — none at all, or each with its memory and a state
-  # read: one the card cannot place leaves the zone said by status, a block of
-  # its type would otherwise offer to ask again for a document already asked
-  # for (chapter 4.4 §4.1: asking again is a new exchange).
+  # An exchange the card cannot place leaves the zone said by status: a block of its type would
+  # otherwise offer to ask again for a document already asked for (chapter 4.4 §4.1: asking again
+  # is a new exchange).
   def remembered?(followed) = followed.all?(&:request)
 
   def latest_by_type(followed)
@@ -187,7 +152,6 @@ module BuildsRequestCards
 
   def held?(followed) = followed.any? { |each| each.wording.holds_country? }
 
-  # Every exchange the frame sent a call token for, in the order it sent them.
   def followed_exchanges
     @followed_exchanges ||= call_tokens.map { |exchange_id, token| follow(exchange_id, token) }
   end
@@ -200,9 +164,8 @@ module BuildsRequestCards
       .first(FOLLOWED_AT_MOST).to_h
   end
 
-  # Read under the token the portal sealed for this exchange, and under none
-  # that does not name it (OOTS-351 RG7): the memory is read only once the contract
-  # has accepted it.
+  # Read under no token that does not name this exchange: the memory is read only once the
+  # contract has accepted it.
   def follow(exchange_id, token, unconfirmed: nil)
     blank = Card::Request.new(exchange_id:)
     return unclaimed(exchange_id, blank, token) unless claims?(token, exchange_id)
@@ -218,7 +181,6 @@ module BuildsRequestCards
     Followed.new(exchange_id:, answer: nil, wording: CardOutcomeWording.unanswered(request: blank, error:), request: nil)
   end
 
-  # Measured from the first reading of the request, whichever pass it belongs to.
   def out_of_time?
     @reading_deadline ||= Time.current + READING_BUDGET
     Time.current >= @reading_deadline
@@ -233,9 +195,6 @@ module BuildsRequestCards
       wording: CardOutcomeWording.new(answer: state, request: request || blank, unconfirmed:))
   end
 
-  # A token the portal did not give, or that names another exchange: never
-  # presented, and logged, a portal sealing its tokens wrongly showing here first.
-  # The frame sends an empty one where the portal's token route gave none.
   def unclaimed(exchange_id, blank, token)
     Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unclaimed', exchange: exchange_id))
     refused = Demo::ContractAnswer.new(status: 401)
@@ -243,15 +202,13 @@ module BuildsRequestCards
     Followed.new(exchange_id:, answer: refused, wording:, request: nil)
   end
 
-  # The zone says only that it could not read the exchange; the log keeps why —
-  # a portal sealing its call tokens under the wrong key shows here first.
   def log_unreadable(exchange_id, state)
     Rails.logger.warn(LogLine.t('controllers.builds_request_cards.unreadable',
       exchange: exchange_id, status: state.status, error: state.error))
   end
 
-  # The claim is read once the signature is the contract's to check: the card
-  # holds no key, and presents only a token that names the exchange it reads.
+  # The claim is read unverified: the signature is the contract's to check, and the card holds
+  # no key.
   def claims?(token, exchange_id)
     payload, = JWT.decode(token, nil, false)
     payload.is_a?(Hash) && payload['exchange'] == exchange_id
@@ -259,7 +216,6 @@ module BuildsRequestCards
     false
   end
 
-  # The line the card asked in, or the one France prefers where it asked none.
   def unspoken(wording)
     version = carried.specification || EdmSpecification.preferred
     wording.lines.select(&:unspoken?).to_h { |line| [line.evidence_type_uuid, version] }

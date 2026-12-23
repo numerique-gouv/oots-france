@@ -1,7 +1,5 @@
-# Rails refuses to route an address whose path decodes to bytes that are not
-# UTF-8, raising before the route reaches its controller. Under `/api/v1/` the
-# caller still receives the refusal of the requester contract, the one a null
-# character in the same segment receives.
+# Rails refuses to route an address whose path decodes to bytes that are not UTF-8, raising before
+# the route reaches its controller.
 class UnreadableContractPath
   PREFIX = '/api/v1/'.freeze
 

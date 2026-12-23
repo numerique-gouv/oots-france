@@ -1,12 +1,6 @@
 module Demo
-  # Where the demonstration procedure publishes the keys authenticating the
-  # beneficiary token it signs — the mirror of `AuthController`, which publishes
-  # what a service provider encrypts *for* this component.
-  #
-  # Under `/demo` and outside `/admin`, so it answers a caller holding no
-  # session: OOTS-France reads it as it reads any requester's, at the address
-  # `Demo::Registrations` registers. A route the operator's session guarded
-  # would refuse the very component that has to read it.
+  # Outside `/admin`, so it answers a caller holding no session: OOTS-France reads it as it reads
+  # any requester's, and a route the operator's session guarded would refuse it.
   class AuthController < ApplicationController
     def public_keys = render(json: PublicKeySet.new(Settings.demo_signing_key_jwk, use: PublicKeySet::SIGNATURE).to_h)
   end

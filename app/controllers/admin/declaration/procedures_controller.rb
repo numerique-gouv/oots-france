@@ -1,12 +1,6 @@
 module Admin
   module Declaration
-    # France's procedure declarations, one card each, read where France
-    # publishes, and the form of one added or changed. Saving opens a
-    # submission, as the form of an evidence type does; a job submits
-    # everything France publishes with this one change (chapter 3.6.3 §3.1).
-    #
-    # The list and the forms read one answer, the requirements query of the
-    # Evidence Broker.
+    # A job submits everything France publishes with this one change (chapter 3.6.3 §3.1).
     class ProceduresController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
       include PublishesRevision
@@ -52,19 +46,14 @@ module Admin
 
       def procedure = @procedure ||= found!(declared[params[:id]])
 
-      # Those of the `Procedures` list, `00` first, and the code the declaration
-      # changed carries: when the list cannot be read, `00` and that one alone.
       def codes
         @codes ||= [ProcedureForm::TEST_CODE, (procedure.first.procedure_code if params[:id]),
                     *procedure_names.keys.sort_by { |code| Procedure.order(code) }].compact.uniq
       end
 
-      # The code with its name in the `Procedures` list, the code alone where
-      # the list names none — `00` above all, which it does not carry.
+      # The `Procedures` list does not carry `00`.
       def named_code(code) = procedure_names.key?(code) ? wording.named_procedure(code) : code
 
-      # Each code with its name in the reader's language, which the field
-      # shows after it once chosen; a code the list does not name, alone.
       def code_options
         codes.map do |code|
           name = code == ProcedureForm::TEST_CODE ? t('admin.declaration.procedures.form.test_name') : procedure_names[code]
@@ -72,8 +61,6 @@ module Admin
         end
       end
 
-      # The two titles the `Procedures` list gives each code it names, whatever
-      # language the reader chose: choosing a code writes them into the form.
       def code_titles
         @code_titles ||= begin
           english = code_lists.procedure_names(lang: :en)
@@ -82,7 +69,6 @@ module Admin
         end
       end
 
-      # The requirements of the catalogue, by name.
       def offered_requirements = @offered_requirements ||= french.requirements.uniq(&:id).sort_by { |found| found.display_name.to_s }
 
       def offered = offered_requirements.map(&:id)

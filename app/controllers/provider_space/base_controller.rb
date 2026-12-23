@@ -1,9 +1,4 @@
 module ProviderSpace
-  # The service provider's space, a page of the public site where an agent the
-  # team named on a registration amends it. Its session is its own,
-  # `session[:provider_agent]`, which the console's guard never reads; and it
-  # never reads the console's `session[:agent_email]`. A sign-in here renews the
-  # whole session, and so signs out of the console.
   class BaseController < ApplicationController
     include ChosenLanguage
     include ProConnectSession
@@ -14,9 +9,6 @@ module ProviderSpace
 
     private
 
-    # Read again at every request: the address and the SIRET are what the
-    # sign-in established, and whether they open anything is decided page by
-    # page from the registration.
     def provider_agent
       return @provider_agent if defined?(@provider_agent)
 

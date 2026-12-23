@@ -1,12 +1,6 @@
-# The return address France puts in the second request of a preview (chapter
-# 4.9 §5): the user, done in a correspondent's preview space, is sent back
-# here and redirected on to the procedure. No page is rendered — a plain-text
-# refusal at most, on an address unknown or expired: confirming that it is the
-# right user and resuming the procedure are the portal's duties, the portal
-# holding the session.
-#
-# `ActionController::API`: there is no page, so no layout, session or CSRF —
-# the cookie alone, for the language the refusal is written in.
+# The return address France puts in the second request of a preview (chapter 4.9 §5): confirming
+# that it is the right user and resuming the procedure are the portal's duties, the portal holding
+# the session.
 class ReturnsController < ActionController::API
   include ActionController::Cookies
   include ChosenLanguage

@@ -1,15 +1,6 @@
 module Admin
   module Declaration
-    # The form of one French evidence type: added to a requirement France does
-    # not declare `NoMatch` for, or changed where it is published under one data
-    # service. Saving opens a submission and sends the administrator to its
-    # page; a job submits everything France publishes with this one change
-    # (chapter 3.6.3 §3.1).
-    #
-    # The form is filled from what the directories publish, read through the
-    # cache; the job reads them again past it. Adding offers, by default, the
-    # types France already publishes, read as the list of requirements reads
-    # them (`declared_by`).
+    # A job submits everything France publishes with this one change (chapter 3.6.3 §3.1).
     class EvidenceTypesController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
       include PublishesRevision
@@ -51,8 +42,6 @@ module Admin
 
       def declared = @declared ||= french.declared_for(requirement.id)
 
-      # Adding is offered wherever France does not declare `NoMatch`: a new type
-      # stands beside what it already publishes, as an alternative.
       def refuse_no_match
         raise ActiveRecord::RecordNotFound if declared&.evidence_type_lists&.any? { |list| list.evidence_types.empty? }
       end
@@ -61,8 +50,6 @@ module Admin
         @evidence_type ||= found!(declared&.evidence_types&.find { |type| type.key.split('/').last == params[:id] })
       end
 
-      # The form holds a type and its service as one: a type under several
-      # services, or none, is not changed from here.
       def data_service
         @data_service ||= begin
           services = french.services_of(evidence_type.key)

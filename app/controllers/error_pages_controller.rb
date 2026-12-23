@@ -1,5 +1,3 @@
-# The page of an error no action rendered itself, handed over by `ErrorPages`
-# under the address `/<status>`.
 class ErrorPagesController < ApplicationController
   include ChosenLanguage
 
@@ -21,7 +19,7 @@ class ErrorPagesController < ApplicationController
     PreviewSpaceLanguage.read(cookies, request.accept_language)
   end
 
-  # The address of the page is `/<status>`, which no route serves: the choice
-  # is made, and kept, on the home page.
+  # The address of the page is `/<status>`, which no route serves: the choice is made, and kept,
+  # on the home page.
   def language_switch_path(language) = root_path(locale: language)
 end

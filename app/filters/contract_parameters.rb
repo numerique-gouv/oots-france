@@ -1,18 +1,9 @@
-# What the requester contract checks of a request before acting on it, on the
-# resolution as on the evidence request: each check answers nothing when the
-# parameters pass it, or the refusal the route renders. Each route calls them
-# in its own order, and alone knows whether a refusal is journalled.
-#
-# The parameters are those Rails read, the query string and a JSON body alike.
-# `outside_procedure` is read by each route its own way — a JSON boolean on the
-# request, a present key in the resolution's query string.
 class ContractParameters
   Refusal = Data.define(:key, :reason)
 
   REQUIRED = %w[procedureCode countryCode].freeze
 
-  # A set of answers to the questions a `DSD:ERR:0005` asks, by the UUID of
-  # each question — chapter 3.1.4 §4.4.3.3.
+  # By the UUID of each question — chapter 3.1.4 §4.4.3.3.
   def self.well_formed_answers?(asked)
     asked.is_a?(ActionController::Parameters) &&
       EvidenceProviderClassification.well_formed_answers?(asked.to_unsafe_h)
@@ -24,9 +15,8 @@ class ContractParameters
     @outside_procedure = outside_procedure
   end
 
-  # Upcased: the console filters upcase what they are asked, and the log of
-  # article 17 must answer them. Read only as a text: a route may need it to
-  # refuse a request whose country is no text.
+  # Upcased: the console filters upcase what they are asked, and the log of article 17 must answer
+  # them.
   def country_code
     code = params[:countryCode]
     code.upcase if code.is_a?(String)
@@ -64,11 +54,10 @@ class ContractParameters
       I18n.t('filters.contract_parameters.specification_invalid', spoken: EdmSpecification.identifiers.join(', ')))
   end
 
-  # Asked outside its procedure, a requirement is all there is to start from,
-  # and the procedure is no longer vetted by the Evidence Broker's first query.
-  # The request would carry a code `R-EDM-REQ-C003` (FATAL) refuses in its
-  # `Procedure` slot; the resolution refuses it too, its answer being the one a
-  # request made with the same parameters would get.
+  # Outside its procedure, the procedure is no longer vetted by the Evidence Broker's first query,
+  # and the request would carry a code `R-EDM-REQ-C003` (FATAL) refuses in its `Procedure` slot.
+  # The resolution refuses it too, its answer being the one a request with the same parameters
+  # would get.
   def outside_procedure_refusal
     return unless outside_procedure
 

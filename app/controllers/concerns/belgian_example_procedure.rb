@@ -1,7 +1,3 @@
-# What turns a controller of the example procedure into one of the simulated
-# Belgian portal (OOTS-409): the same action, under its own entrance, layout
-# and form. The pages are those of the example procedure, found through the
-# view prefixes the subclass inherits.
 module BelgianExampleProcedure
   extend ActiveSupport::Concern
 

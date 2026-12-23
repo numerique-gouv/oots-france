@@ -1,6 +1,3 @@
-# `relue` reads the Evidence Broker past the cache: the end of a submission
-# sends the administrator there, and what the directory publishes may have just
-# changed.
 module ReadsFrenchDeclaration
   extend ActiveSupport::Concern
 

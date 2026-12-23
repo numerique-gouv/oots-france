@@ -1,29 +1,22 @@
-# What France's preview space remembers of the browser in front of it: the
-# departure to FranceConnect+ — the address, the `state` and `nonce` its return
-# is checked against, a 1.2 visit's way back — and the identity check each
-# address passed or failed. Chapter 4.9 §2, steps 15-17, has the space
-# « recognize repeat visits of a user » by a cookie; the verdicts are that
-# cookie, and hold no attribute of the person — only the outcome.
+# Chapter 4.9 §2, steps 15-17, has the space « recognize repeat visits of a user » by a cookie;
+# the verdicts are that cookie, and hold no attribute of the person — only the outcome.
 #
-# Two encrypted cookies of their own and not the session: the cookie store
-# writes the whole session back with every response that read it, so a request
-# answered after the departure or the return — the zone of the demonstration
-# procedure asking for its state, another address's zone of return — would put
-# back the session from before, and with it lose the departure or the verdict.
+# Two encrypted cookies of their own and not the session: the cookie store writes the whole
+# session back with every response that read it, so a request answered after the departure or the
+# return would put back the session from before, and with it lose the departure or the verdict.
 # Only the actions of the space that change them write these two.
 #
-# One verdict per address and no further: a check passed for one request does
-# not open another, even of the same user (a document per request).
+# One verdict per address and no further: a check passed for one request does not open another,
+# even of the same user (a document per request).
 module RecognisesPreviewIdentity
   COOKIES = %i[preview_identification preview_verdicts].freeze
 
-  # The `Cookie` header that carries them back with the others must fit the
-  # eight kibibytes a front leaves it by default: the oldest verdicts give way.
+  # The `Cookie` header that carries them back with the others must fit the eight kibibytes a
+  # front leaves it by default.
   KEPT = 5
 
-  # `refused` where this browser's failure concluded the address and no way
-  # back was yet kept for it; `rejected` where a way back, or the conclusion,
-  # was already someone else's — refused all the same, and offered nothing.
+  # `refused` where this browser's failure concluded the address and no way back was yet kept for
+  # it; `rejected` where a way back, or the conclusion, was already someone else's.
   VERDICTS = %i[confirmed refused rejected].freeze
 
   private
@@ -46,8 +39,6 @@ module RecognisesPreviewIdentity
 
   def preview_verdicts = cookies.encrypted[:preview_verdicts].to_h
 
-  # FranceConnect+ could not be reached: nothing of the request is shown, and
-  # the address stays open.
   def identification_unavailable(preview_session)
     @preview = PreviewSessionPresenter.new(preview_session, unavailable: true)
     render 'preview_sessions/show', status: :service_unavailable
