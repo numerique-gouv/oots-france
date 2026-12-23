@@ -19,6 +19,8 @@ en:
       models:
         requester_registration:
           attributes:
+            siret:
+              reserved: is reserved for the test service provider, which is never registered
             jwks_url:
               not_admitted: must be an absolute https:// URL
               internal_host: must name a public host
@@ -954,6 +956,23 @@ en:
             reception address (optional), in the %{space}, open to the ProConnect users the team appoints.
           team: Write to the OOTS-France team
           space: service provider space
+          trial_html: >-
+            To try without a registration, use the test identifier <code>%{identifier}</code> and the
+            key below instead of your own. Under the test procedure <code>00</code>, OOTS-France then
+            accepts your requests, and the card shows in a page served from
+            <code>http://localhost</code> or <code>http://127.0.0.1</code>, whatever the port.
+          key_caption: "Test key, public: it is only for trying acceptance."
+          acceptance_body_html: >-
+            Without a registration, your other requests are refused with
+            <code>403 unknown_requester</code>, and the card shows only from <code>localhost</code>,
+            under <code>00</code>. To use your own procedures, your own key and the origin of your
+            portal, get registered. %{team} with your procedures, the address of your public key and the
+            origin of each page that will show the card (for example
+            <code>https://portail.example.fr</code>). Ask them to add the test procedure <code>00</code>
+            to your registration. Your public key must answer over HTTPS from the Internet: OOTS-France
+            cannot reach an internal server. The team replies with the address of acceptance. You can
+            then change your settings, such as the reception
+            address (optional), in the %{space}, open to the ProConnect users the team appoints.
         key:
           title: Generate your key
           body_html: >-
@@ -989,6 +1008,9 @@ en:
             With the API alone, request a test evidence with <code>preview</code> set to
             <code>false</code>. You first need to declare, in your space, a preview exemption for
             <code>00</code>, with testing the system as its legal basis.
+          test_requester_html: >-
+            With the test identifier, a request always goes through the preview: requesting with
+            <code>preview</code> set to <code>false</code> requires a registration.
           sandbox_html: >-
             Then connect your portal's sign-in to the %{sandbox} of your authorisation, and send the
             request again with a test identity from that sandbox.

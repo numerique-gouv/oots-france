@@ -64,6 +64,7 @@ ignore_unused:
   - activerecord.attributes.requester_registration/procedure.{procedure_code,preview_exemption_basis}
   - activerecord.errors.models.requester_registration.attributes.{jwks_url,delivery_url}.{not_admitted,internal_host}
   - activerecord.errors.models.requester_registration.attributes.origins.not_bare
+  - activerecord.errors.models.requester_registration.attributes.siret.reserved
   - activemodel.attributes.address.country
   - activemodel.attributes.ebms_identity.{id,type_id}
   - activemodel.attributes.access_point.{id,type_id}

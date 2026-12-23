@@ -24,6 +24,8 @@ fr:
         # inscription est refusée.
         requester_registration:
           attributes:
+            siret:
+              reserved: est réservé au fournisseur de service de test, qui ne s'inscrit pas
             jwks_url:
               not_admitted: doit être une adresse absolue en https://
               internal_host: doit désigner un hôte public
@@ -1069,6 +1071,25 @@ fr:
             l'%{space}, ouvert aux utilisateurs ProConnect désignés par l'équipe.
           team: Écrivez à l'équipe OOTS-France
           space: espace du fournisseur de service
+          # Hors production (`TestRequester`), la vue lit `trial_html`,
+          # `key_caption` et `acceptance_body_html` à la place de `body_html`.
+          trial_html: >-
+            Pour essayer sans inscription, utilisez l'identifiant de test <code>%{identifier}</code>
+            et la clé ci-dessous à la place des vôtres. Sous la démarche de test <code>00</code>,
+            OOTS-France accepte alors vos demandes, et la carte s'affiche dans une page servie par
+            <code>http://localhost</code> ou <code>http://127.0.0.1</code>, quel que soit le port.
+          key_caption: "Clé de test, publique : elle ne sert qu'à essayer l'acceptation."
+          acceptance_body_html: >-
+            Sans inscription, vos autres demandes sont refusées avec <code>403 unknown_requester</code>,
+            et la carte ne s'affiche que depuis <code>localhost</code>, sous <code>00</code>. Pour
+            utiliser vos propres démarches, votre clé et l'origine de votre portail, faites-vous
+            inscrire. %{team} en lui indiquant vos démarches, l'adresse de votre clé publique et
+            l'origine de chaque page qui affichera la carte (par exemple
+            <code>https://portail.example.fr</code>). Demandez-lui d'ajouter la démarche de test
+            <code>00</code> à votre inscription. Votre clé publique doit répondre en HTTPS depuis
+            Internet : OOTS-France n'atteint pas un serveur interne. L'équipe vous répond avec
+            l'adresse de l'acceptation. Vous pourrez ensuite modifier votre raccordement, par exemple l'adresse de réception (facultative), dans l'%{space}, ouvert
+            aux utilisateurs ProConnect désignés par l'équipe.
         key:
           title: Générez votre clé
           body_html: >-
@@ -1105,6 +1126,9 @@ fr:
             Avec l'API seule, demandez un justificatif de test avec <code>preview</code> à
             <code>false</code>. Il faut d'abord déclarer, dans votre espace, une dispense de
             prévisualisation pour <code>00</code>, avec comme base légale le test du système.
+          test_requester_html: >-
+            Avec l'identifiant de test, une demande passe toujours par la prévisualisation : demander
+            avec <code>preview</code> à <code>false</code> suppose une inscription.
           sandbox_html: >-
             Ensuite, branchez la connexion de votre portail sur le %{sandbox} de votre habilitation,
             et refaites la demande avec une identité de test de ce bac à sable.

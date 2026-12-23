@@ -130,19 +130,7 @@ class BeneficiaryToken
     raise InvalidTokenError, I18n.t('clients.beneficiary_token.reference_unusable')
   end
 
-  # A callback and not a resolved set: the verifier asks again with
-  # `invalidate` when the `kid` is absent, which is what lets a requester
-  # rotate its keys without waiting for our cache to expire.
-  #
-  # A key set that is not JSON is told apart here, where it is known to come
-  # from the requester's server and not from its token.
-  def key_set(requester)
-    lambda do |options|
-      RequesterKeySet.reading(requester.jwks_url) do
-        key_fetcher.call(requester.jwks_url, force: options[:invalidate], public_hosts_only: requester.public_hosts_only)
-      end
-    end
-  end
+  def key_set(requester) = RequesterKeySet.for(requester, key_fetcher:)
 
   def decrypt(encrypted_token)
     header = JSON.parse(JWE::Base64.jwe_decode(encrypted_token.split('.').first.to_s))

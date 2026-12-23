@@ -1295,6 +1295,70 @@ RSpec.describe 'POST /api/v1/evidence_requests' do
     end
   end
 
+  # OOTS-500: the test requester no registration holds, its token signed with
+  # the published key.
+  describe 'the token of the test requester' do
+    before do
+      allow(EvidenceRequest::Authenticate).to receive(:call).and_call_original
+      stub_token_keys
+    end
+
+    # CA1.
+    it 'asks under 00, reading its keys at no address' do
+      demand(parameters, token: requester_token(**test_requester_signing))
+
+      expect(response).to have_http_status(:accepted)
+      expect(requester_key_fetcher).not_to have_received(:call)
+      expect(a_request(:any, /./)).not_to have_been_made
+      expect(EvidenceRequest::Fetch).to have_received(:call).with(hash_including(
+        requester: have_attributes(id: TestRequester::ID, delivery_url: nil), preview_possible: true,
+      ))
+    end
+
+    it 'refuses a token another key signed under its identifier' do
+      demand(parameters, token: requester_token(**test_requester_signing, signing_key: requester_signing_key))
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['code']).to eq('invalid_token')
+    end
+
+    # CA4 and CA11, through the real check of the registration.
+    context 'when the chain checks what it may ask' do
+      before do
+        allow(EvidenceRequest::Fetch).to receive(:call).and_call_original
+        allow(DomibusClient).to receive(:new).and_return(instance_double(DomibusClient))
+        allow(Directories::CommonServices).to receive(:new).and_raise('no directory is to be asked')
+      end
+
+      it 'refuses another procedure as procedure_not_registered' do
+        demand(parameters.merge(procedureCode: 'T1'), token: requester_token(**test_requester_signing))
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body['code']).to eq('procedure_not_registered')
+      end
+
+      it 'refuses to waive the preview as exemption_not_declared' do
+        demand(parameters.merge(preview: false), token: requester_token(**test_requester_signing))
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['code']).to eq('exemption_not_declared')
+      end
+    end
+
+    # CA6.
+    {
+      'joins the directories of production' => { 'COMMON_SERVICES_ENVIRONMENT' => 'prod' },
+      'joins an API Particulier other than its staging' => { 'API_PARTICULIER_URL' => 'https://particulier.api.gouv.fr' },
+    }.each do |what, environment|
+      it "refuses it as unknown_requester where the deployment #{what}" do
+        with_environment(environment) { demand(parameters, token: requester_token(**test_requester_signing)) }
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body['code']).to eq('unknown_requester')
+      end
+    end
+  end
+
   # CA15, CA13 and CA14, through the real check of the registration.
   describe 'what the registration allows' do
     let(:requester) { build(:evidence_requester, procedure_codes: %w[T1], preview_exemptions: []) }

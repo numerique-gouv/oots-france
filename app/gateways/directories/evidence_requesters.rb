@@ -7,6 +7,9 @@ module Directories
     end
 
     def find(id)
+      test_requester = TestRequester.find(id)
+      return test_requester if test_requester
+
       registered = registrations.includes(:procedures).find_by(siret: id)
       return registered.to_evidence_requester if registered
 

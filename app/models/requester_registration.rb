@@ -12,7 +12,7 @@ class RequesterRegistration < ApplicationRecord
   normalizes :origins, with: ->(origins) { origins.map { |origin| origin.to_s.strip } }
   normalizes :agent_emails, with: ->(emails) { emails.map { |email| email.to_s.strip.downcase }.compact_blank.uniq }
 
-  validates :siret, format: { with: SIRET }, uniqueness: true
+  validates :siret, format: { with: SIRET }, uniqueness: true, exclusion: { in: [TestRequester::ID], message: :reserved }
   validates :name, presence: true
   validate :addresses_admitted, :hosts_public, :origins_bare
 

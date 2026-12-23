@@ -46,6 +46,13 @@ class DeveloperGuide
 
   def address = Settings.oots_france_url
 
+  def trial? = TestRequester.available?
+
+  def test_identifier = TestRequester::ID
+
+  # One member a line, so that the block stays readable on a phone.
+  def test_signing_key = JSON.pretty_generate(TestRequester::SIGNING_KEY)
+
   def chapter(name) = CHAPTERS.fetch(name)
 
   def loader_version = Card::LoaderEndpoint::CURRENT_VERSION

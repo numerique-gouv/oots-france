@@ -56,26 +56,15 @@ module Settings
 
     # The fake lets whoever reaches the demonstration type an identity by hand,
     # anyone's: harmless where every directory and API answers in test, not
-    # where they answer about real people.
+    # where they answer about real people (`Settings.production?`).
     def reject_fake_france_connect_in_production
       fake = FRANCE_CONNECT.fetch(FranceConnectInstance::FAKE)
-      markers = production_markers
+      markers = Settings.production_markers
       return if markers.empty? || !complete?(fake)
 
       refuse(I18n.t('lib.settings.fake_france_connect_in_production',
         fake: fake.values.join(', '), production: markers.join(', ')))
     end
-
-    def production_markers
-      { 'COMMON_SERVICES_ENVIRONMENT' => production_directories?,
-        'API_PARTICULIER_URL' => real_api_particulier? }.select { |_name, production| production }.keys
-    end
-
-    # Case ignored: a DNS name is, so `PROD` resolves the directories of
-    # production as surely as `prod`.
-    def production_directories? = ENV.fetch('COMMON_SERVICES_ENVIRONMENT', '').strip.casecmp?('prod')
-
-    def real_api_particulier? = ENV.fetch('API_PARTICULIER_URL', '').strip.delete_suffix('/') != API_PARTICULIER_STAGING
 
     # None leaves the console shut and the exchanges running, which a deployment
     # may want; one begun and left with holes would show a button leading to a

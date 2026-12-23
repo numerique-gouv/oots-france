@@ -148,6 +148,14 @@ RSpec.describe 'ProviderSpace' do
       expect(page.css('main a').pluck('href')).to contain_exactly(ApplicationHelper::TEAM_MAIL_ADDRESS, '/raccorder')
     end
 
+    # OOTS-500 RG8: no registration holds the test requester, so no space opens on it.
+    it 'opens nothing under the identifier of the test requester' do
+      sign_in(siret: TestRequester::ID)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(page.at_css('h1').text).to eq("Votre SIRET n'est pas inscrit")
+    end
+
     # CA3, CA7
     context 'when the agent is of the SIRET but not named' do
       before { sign_in(email: 'j.petit@bourses-exemple.gouv.fr') }

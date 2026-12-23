@@ -555,7 +555,7 @@ L'inscription contient :
 
 L'inscription est refusée dans les cas suivants :
 
-- le SIRET n'a pas quatorze chiffres, ou est déjà inscrit ;
+- le SIRET n'a pas quatorze chiffres, est déjà inscrit, ou est l'identifiant du fournisseur de service de test, `00000000000500`, sur tout déploiement ;
 - l'adresse des clés, ou l'adresse de réception quand elle est donnée, n'est pas une adresse absolue en `https://` ; `http://` n'est admis que là où le déploiement tourne lui-même en `http`, en local et en CI ;
 - l'une de ces deux adresses désigne un hôte interne : une adresse IP que les registres [IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml) et [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml) de l'IANA déclarent non joignable globalement, ou de multidiffusion, ou un nom qui résout à cet instant vers au moins une telle adresse. Ce contrôle ne s'applique pas là où le déploiement tourne en `http`, il est refait à chaque appel de ces adresses, et un nom qui ne résout pas n'est pas refusé à l'inscription ;
 - une origine contient un chemin ;
@@ -568,6 +568,8 @@ La base légale est un texte libre, que l'équipe lit à l'inscription. Sans adr
 > Les origines déterminent où la [carte de demande](glossaire.md) peut s'afficher : seules les pages de ces origines peuvent l'afficher en iframe (`frame-ancestors`), et seules elles reçoivent l'usager au retour de la prévisualisation. Si une origine manque, la carte ne s'affiche pas dans le portail, qui garde son champ de fichier. La page « OOTS n'est pas disponible » de la carte s'affiche alors à sa place, depuis n'importe quelle origine, et le portail reçoit `origin_not_registered`.
 
 Les deux entrées de la démarche de démonstration et les deux démarches d'exemple y sont inscrites comme les autres, mais par `Demo::Registrations`, que `rails demo:register` relance (`make database`, `scripts/update_server.sh` et les seeds l'appellent) : une modification faite en console est annulée au passage suivant ([oots_context.md](oots_context.md#côté-evidence-requester-la-france-demande-un-justificatif)).
+
+Hors production, au sens de [deploiement.md](deploiement.md#1-cloner-et-générer-les-fichiers-denvironnement), le **fournisseur de service de test** demande sans être inscrit nulle part (`TestRequester`) : l'identifiant `00000000000500`, la démarche `00` seule, sans adresse de réception ni dispense de prévisualisation. Sa clé privée est publiée sur `/developpeurs`. Quiconque lit cette page peut donc demander sous `00` au nom d'une identité qu'il invente. Il peut aussi récupérer un justificatif de ce fournisseur s'il connaît l'identifiant de l'échange. L'acceptation ne traite que des données de test. Sous `00`, la carte s'affiche aussi dans une page servie par `http://localhost` ou `http://127.0.0.1`, quel que soit le port, sans qu'aucune inscription déclare cette origine.
 
 ### Nommer les utilisateurs ProConnect de l'espace du fournisseur
 
