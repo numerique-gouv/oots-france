@@ -197,9 +197,8 @@ Domibus appelle `POST /domibus/notifications` dès qu'un message arrive pour la 
 ### Cartographie du code
 
 ```
-app/models/          Objets de valeur du domaine (ActiveModel), dont
-                     Declaration, ce que la France publie aux annuaires, lu
-                     d'eux. Enregistrements tenus en base, que CLAUDE.md
+app/models/          Objets de valeur du domaine (ActiveModel).
+                     Enregistrements tenus en base, que CLAUDE.md
                      § Layered design énumère ; Exchange, l'état d'un
                      aller-retour, en déclare les transitions légales
 app/gateways/        Ce qu'on demande à un annuaire et ce que devient son

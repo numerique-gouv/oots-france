@@ -291,7 +291,7 @@ $ make update
 8. `docker compose up -d --no-deps web worker`, et `fake-france-connect` avec eux s'il a un conteneur : il utilise le réseau de `web`, que la recréation détruit. `--no-deps` laisse la passerelle et sa base tourner telles quelles, même quand `docker-compose.yml` leur nomme une autre image : la commande le signale alors à la fin, et leur montée de version suit [la procédure plus bas](#monter-la-passerelle-dun-serveur-dont-la-base-existe) ;
 9. `curl` sur `/up`, jusqu'au `200`, deux minutes au plus ([`scripts/ci/wait_for_web.sh`](../scripts/ci/wait_for_web.sh)).
 
-**Supprimez du `.env*` installé toute variable qu'aucun template ne déclare plus** (celles que `make check-env` signale au pas 3) : l'application ne la lit plus, et sa ligne laisserait croire qu'elle règle encore quelque chose. Le 2026-12-08 ([OOTS-391](https://linear.app/pole-api/issue/OOTS-391)), dix variables de `.env.oots` sont ainsi devenues des constantes du code, à la valeur que le template leur donnait : `DELAI_MAX_ATTENTE_DOMIBUS`, `DELAI_MAX_SERVICES_COMMUNS`, `DUREE_CACHE_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS`, `DEBIT_MAX_RESOLUTION_PAR_MINUTE`, `DELAI_REPONSE_LCM_MINUTES`, `DELAI_RESERVATION_REMISE_MINUTES`, `SUFFIXE_IDENTIFIANTS_DOMIBUS`, `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT` et `SECRET_CLIENT_FAUX_FRANCE_CONNECT`. Depuis [OOTS-395](https://linear.app/pole-api/issue/OOTS-395), la variable qui déclarait les deux entrées de la démarche de démonstration a disparu de même, et `make check-env` la signale : ces deux entrées sont des inscriptions en base, que `make setup` et `make update` créent ou mettent à jour d'eux-mêmes (`rails demo:register`), à l'origine d'`OOTS_FRANCE_URL` et sous ses adresses. Il suffit de supprimer sa ligne.
+**Supprimez du `.env*` installé toute variable qu'aucun template ne déclare plus** (celles que `make check-env` signale au pas 3) : l'application ne la lit plus, et sa ligne laisserait croire qu'elle règle encore quelque chose. Le 2026-12-08 ([OOTS-391](https://linear.app/pole-api/issue/OOTS-391)), dix variables de `.env.oots` sont ainsi devenues des constantes du code, à la valeur que le template leur donnait : `DELAI_MAX_ATTENTE_DOMIBUS`, `DELAI_MAX_SERVICES_COMMUNS`, `DUREE_CACHE_SERVICES_COMMUNS`, `PAYS_SERVICES_COMMUNS`, `DEBIT_MAX_RESOLUTION_PAR_MINUTE`, `DELAI_REPONSE_LCM_MINUTES`, `DELAI_RESERVATION_REMISE_MINUTES`, `SUFFIXE_IDENTIFIANTS_DOMIBUS`, `IDENTIFIANT_CLIENT_FAUX_FRANCE_CONNECT` et `SECRET_CLIENT_FAUX_FRANCE_CONNECT`. Depuis [OOTS-395](https://linear.app/pole-api/issue/OOTS-395), la variable qui déclarait les deux entrées de la démarche de démonstration a disparu de même, et `make check-env` la signale : ces deux entrées sont des inscriptions en base, que `make setup` et `make update` créent ou mettent à jour d'eux-mêmes (`rails demo:register`), à l'origine d'`OOTS_FRANCE_URL` et sous ses adresses. Il suffit de supprimer sa ligne. Depuis [OOTS-518](https://linear.app/pole-api/issue/OOTS-518), qui retire la soumission par le LCM, `LCM_PARTY`, `LCM_AUTHORITY_ID` et `LCM_AUTHORITY_ID_SCHEME` ont disparu de même, et se suppriment de la même façon.
 
 ### Passer aux noms anglais des variables
 
@@ -337,9 +337,6 @@ DOMAINES_AGENTS_PROCONNECT PROCONNECT_AGENT_DOMAINS
 ENVIRONNEMENT_SERVICES_COMMUNS COMMON_SERVICES_ENVIRONMENT
 URL_BASE_EVIDENCE_BROKER EVIDENCE_BROKER_BASE_URL
 URL_BASE_DATA_SERVICE_DIRECTORY DATA_SERVICE_DIRECTORY_BASE_URL
-IDENTIFIANT_PARTIE_LCM LCM_PARTY
-IDENTIFIANT_AUTORITE_LCM LCM_AUTHORITY_ID
-TYPE_IDENTIFIANT_AUTORITE_LCM LCM_AUTHORITY_ID_SCHEME
 IDENTIFIANT_EXPEDITEUR_DOMIBUS DOMIBUS_SENDER_ID
 URL_BASE_DOMIBUS DOMIBUS_BASE_URL
 MOT_DE_PASSE_API_REST DOMIBUS_PASSWORD
