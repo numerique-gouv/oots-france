@@ -1,12 +1,3 @@
-# An obligation a procedure rests on, as the Evidence Broker publishes it
-# (chapter 3.2.4). Its identifier is a Semantic Repository URL, and it is what
-# the second Evidence Broker query takes.
-#
-# `reference_frameworks` are the national procedures declaring it. The
-# acceptance catalogue holds 53 requirements for 687 declarations, the most
-# cited of them carrying 48 — which is why the directory nests them here
-# rather than publishing them apart.
-#
 # Validated on demand rather than on reading: a request writes this into its
 # `Requirements` slot and must refuse an identifier the rules would reject,
 # where a catalogue entry the console can only display half of is still worth
@@ -23,11 +14,10 @@ class Requirement
   # Lower-case hexadecimal, that rule carrying no `i` flag.
   #
   # Every dot escaped, which the rule's own assertion does not do outside its
-  # optional group — so this is stricter than what a received requirement may
-  # be held to, deliberately. `RequirementConformance::REQUIREMENT_IDENTIFIER`
-  # is the reception side and copies the assertion as written; tightening it to
-  # this one would refuse what a FATAL rule admits. Strict on what France
-  # emits, literal on what it accepts.
+  # optional group: strict on what France emits.
+  # `RequirementConformance::REQUIREMENT_IDENTIFIER` copies the assertion as
+  # written for what France accepts; tightening it to this one would refuse
+  # what a FATAL rule admits.
   IDENTIFIER = %r{\Ahttps://sr(\.[a-zA-Z]+)?\.oots\.tech\.ec\.europa\.eu/requirements/
                   [a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\z}x
 
@@ -35,7 +25,6 @@ class Requirement
 
   attribute :id, :string
 
-  # { 'EN' => '(TEST) Test Requirement', 'FI' => 'Testivaatimus' }
   attr_reader :descriptions, :details, :reference_frameworks
 
   validates :id, format: { with: IDENTIFIER, message: :format }
@@ -51,15 +40,9 @@ class Requirement
     @reference_frameworks = attributes.delete(:reference_frameworks) || []
     super
 
-    # The directory nests declarations inside the requirement; a listing of
-    # procedures walks the graph the other way, and would otherwise have to
-    # carry the pairing alongside every declaration it moves.
     @reference_frameworks.each { |framework| framework.requirement = self }
   end
 
-  # The same requirement under other declarations: what is left of it once the
-  # declarations of some jurisdictions are set aside, or what several instances
-  # of the Evidence Broker declare under it between them.
   def with_declarations(reference_frameworks) = self.class.new(id:, descriptions:, details:, reference_frameworks:)
 
   def detail = in_preferred_language(details)
@@ -72,8 +55,6 @@ class Requirement
   # UUID of RFC 9562, which no requirement of the Semantic Repository draws.
   def smoke_test? = uuid.in?(SMOKE_TESTS)
 
-  # Blank rather than nil throughout: this holds whatever the caller built its
-  # declarations from, and a code or a country named « » is not one.
   def procedure_codes = reference_frameworks.filter_map { |declared| declared.procedure_code.presence }.uniq
 
   def countries = reference_frameworks.filter_map { |declared| declared.country.presence }.uniq

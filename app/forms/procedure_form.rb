@@ -1,8 +1,3 @@
-# What the administrator says of one French procedure declaration: the code of
-# the `Procedures` list it maps onto, its titles in English and French, and the
-# requirements of the catalogue it rests on. `codes` and `offered` are the codes
-# and the requirement identifiers the form offered: it accepts nothing else, no
-# field letting either be typed.
 class ProcedureForm
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -21,12 +16,11 @@ class ProcedureForm
   validates :procedure_code, presence: true
   # R-EB-SUB-C023 (FATAL): a code of the list `Procedures`, or `00`.
   validates :procedure_code, inclusion: { in: ->(form) { form.codes } }, allow_blank: true
-  # The Evidence Broker answers with a title (chapter 3.2.4 §4.2.2), which the
-  # submission does not demand (chapter 3.2.5: `Title` 0..n): asked for so
-  # that the console and the other member states can name the procedure.
+  # The Evidence Broker answers with a title (chapter 3.2.4 §4.2.2), which the submission does not
+  # demand (chapter 3.2.5: `Title` 0..n).
   validates :title_en, presence: true
-  # The reading finds a procedure only inside a requirement: one resting on
-  # none would leave the directories at the next submission.
+  # The reading finds a procedure only inside a requirement: one resting on none would leave the
+  # directories at the next submission.
   validates :requirements, presence: true
   validate :requirements_offered
 
@@ -36,8 +30,6 @@ class ProcedureForm
     super(**attributes)
   end
 
-  # Filled from what the Evidence Broker publishes of one declaration: the
-  # `ReferenceFramework`s read under each requirement it rests on.
   def self.from(declared, codes:, offered:)
     framework = declared.first
     new(codes:, offered:, procedure_code: framework.procedure_code, title_en: framework.descriptions['EN'],
@@ -48,8 +40,7 @@ class ProcedureForm
     super(Array(value).compact_blank.uniq)
   end
 
-  # What `Declaration::ProcedureRevision` applies, a blank title standing for
-  # one to remove.
+  # A blank title stands for one to remove.
   def wording = { procedure_code:, titles: { 'EN' => title_en, 'FR' => title_fr }, requirements: }
 
   private

@@ -1,13 +1,7 @@
 module Oots
-  # Resolves the discovery record of the Evidence Broker and of the Data
-  # Service Directory of every OOTS country, in acceptance and in production,
-  # the way the application does when it queries a directory — and says what
-  # each answered. The Commission's « Common Services readiness indicators »
-  # ask for these 120 lookups, plus `EU` in acceptance « as this may be used for
-  # some testing services ».
-  #
-  # Each name is resolved now: `resolve` bypasses the resolution cache, and
-  # naming `environment:` sets the deployment's proxy URLs aside.
+  # The Commission's « Common Services readiness indicators » ask for these 120
+  # lookups, plus `EU` in acceptance « as this may be used for some testing
+  # services ».
   class DiscoveryReport
     SERVICES = [CommonServicesInstance::EVIDENCE_BROKER, CommonServicesInstance::DATA_SERVICE_DIRECTORY].freeze
     ENVIRONMENTS = [CommonServicesInstance::ACCEPTANCE, CommonServicesInstance::PRODUCTION].freeze

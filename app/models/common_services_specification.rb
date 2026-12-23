@@ -1,10 +1,7 @@
-# The versions of the Common Services interface the client asks for.
-#
-# Sent as the `Accept-Version` header of a query — `IDENTIFIER` first, then
-# `FALLBACK` where it is refused — and echoed by the service
-# in the `SpecificationIdentifier` slot of its answer. Distinct from
-# `EdmSpecification`, which versions the messages exchanged with a
-# correspondent: the two move independently. See chapter 3.6.2.
+# Sent as the `Accept-Version` header of a query and echoed by the service in
+# the `SpecificationIdentifier` slot of its answer (chapter 3.6.2). Distinct
+# from `EdmSpecification`, which versions the messages exchanged with a
+# correspondent: the two move independently.
 module CommonServicesSpecification
   IDENTIFIER = 'oots-cs:v2.0'.freeze
 

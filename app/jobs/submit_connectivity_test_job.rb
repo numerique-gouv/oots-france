@@ -1,6 +1,3 @@
-# Submits the test message of one connectivity test, so that the page asking
-# for it answers without waiting on the gateway.
-#
 # `requested_at` ties the job to the request that enqueued it: a test settled
 # and asked again since is another request, which has its own job.
 class SubmitConnectivityTestJob < ApplicationJob

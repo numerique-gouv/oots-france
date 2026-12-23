@@ -1,7 +1,4 @@
 module PortalResolution
-  # The requirements of the procedure, through the façade a request goes
-  # through, and only the one `requirement_id` names when it names one.
-  #
   # `outside_procedure` reads the requirement named by the second query of the
   # Evidence Broker alone, as a request asking so does — chapter 3.2.4 §4.3.
   class FetchRequirements < ApplicationInteractor

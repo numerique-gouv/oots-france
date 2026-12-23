@@ -1,8 +1,5 @@
-# One of the two ways in through ProConnect: the operator console's, and the
-# service provider's space. The flow is the same; what differs is here — the
-# scopes each asks for, the two return addresses each declares to ProConnect,
-# the page a failure lands on, and where each keeps its departure, its sign-out
-# and its ID Token, so that neither ever reads what the other wrote.
+# Each entrance keeps its departure, its sign-out and its ID Token under keys
+# of its own, so that neither ever reads what the other wrote.
 class ProConnectEntrance < Data.define(:scopes, :route_prefix, :sign_in_page, :departure_key, :logout_key,
   :id_token_cookie)
   # The address, and nothing else: the console asks an agent for nothing more.

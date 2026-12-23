@@ -1,8 +1,6 @@
 module Admin
-  # The two addresses the deployment declares to ProConnect. Both answer
-  # without a session — the agent is coming back to open or close one — and
-  # both redirect rather than render: an authorization code is single use, and
-  # leaving in the history a page that carries one invites replaying it.
+  # Both addresses redirect rather than render: an authorization code is single use, and leaving
+  # in the history a page that carries one invites replaying it.
   class ProConnectController < BaseController
     include ProConnectSession
 
@@ -19,9 +17,6 @@ module Admin
       pro_connect_failed(result.error[:errors])
     end
 
-    # Both sessions are closed whatever happens here: the Rails one before the
-    # browser left, the ProConnect one by the time it comes back. What is left
-    # to decide is the page it lands on.
     def logout_callback
       expected = session.delete(pro_connect_entrance.logout_key).to_h
       return signed_out_unacknowledged unless logout_state?(expected)
@@ -36,10 +31,9 @@ module Admin
 
     private
 
-    # Read before `reset_session`, which takes the destination with the rest of
-    # the session — what makes it serve only once. A new session identifier, so
-    # that one an attacker managed to plant before the sign-in does not become
-    # an authenticated one.
+    # Read before `reset_session`, which takes the destination with the rest of the session. A new
+    # session identifier, so that one an attacker planted before the sign-in does not become an
+    # authenticated one.
     def admit(result)
       destination = requested_path
 
@@ -50,8 +44,7 @@ module Admin
       redirect_to destination || admin_root_path
     end
 
-    # An address neither in an admitted domain nor invited opens nothing, and
-    # its ProConnect session is ended so that the agent can come back with another one.
+    # Its ProConnect session is ended so that the agent can come back with another one.
     def turn_away(error)
       domain = error[:domain] || LogLine.t('controllers.absent_domain')
       Rails.logger.warn(LogLine.t('controllers.admin.pro_connect.agent_refused', domain:))

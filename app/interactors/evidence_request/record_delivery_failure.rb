@@ -1,9 +1,4 @@
 module EvidenceRequest
-  # What France makes of its gateway saying that a request it submitted has not
-  # reached the correspondent — an attempt refused and to be retried, or the
-  # gateway giving up —, where chapter 4.4.3 knows only an answer that does not
-  # come.
-  #
   # An attempt refused for the configuration of the correspondent's access point
   # closes the exchange at once, as a presumption: retrying will not help until
   # someone corrects that configuration, and the user should read the failure
@@ -14,9 +9,6 @@ module EvidenceRequest
     def call
       exchange = submitted_exchange
 
-      # A message France does not know, or one it sent in answer to a
-      # correspondent's request, whose exchange was settled when it was
-      # journalled.
       return note(:unknown) if exchange.nil?
       return note(:ignored, exchange: exchange.exchange_id) if exchange.settled? && !exchange.presumed?
 
@@ -33,9 +25,6 @@ module EvidenceRequest
 
     def gave_up? = context.status == PushNotificationParser::SEND_FAILURE
 
-    # Already presumed failed, by this rule or by the sweep: the reason keeps
-    # the attempt that closed it, and the sweep's guess waits for the verdict.
-    # Nothing is read, nothing is said.
     def weigh_refusal(exchange)
       return if exchange.presumed?
 
@@ -43,8 +32,6 @@ module EvidenceRequest
       exchange.refused_by_access_point!(error) if error&.configuration_refusal?
     end
 
-    # Nil where the gateway could not say: the exchange then waits for the next
-    # notification, or is closed with a reason naming no code.
     def cause
       gateway.message_errors(context.message_id).cause
     rescue Faraday::Error, UnreadableMessageError => e

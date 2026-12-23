@@ -1,10 +1,3 @@
-# The French service provider asking for a piece of evidence — C1 of the
-# four-corner model, on whose behalf the Evidence Requester issues the request.
-#
-# A French one also carries the two addresses its registration declares — where
-# its own JWKS lives, the beneficiary token being signed by the requester, and
-# where it receives the evidence, nil where it withdraws it instead — and the
-# procedures it may ask under.
 class EvidenceRequester
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -25,8 +18,6 @@ class EvidenceRequester
   attribute :delivery_url, :string
   attribute :procedure_codes, default: -> { [] }
   attribute :preview_exemptions, default: -> { [] }
-  # Set by a registration where this deployment runs over TLS: the two
-  # addresses are then called only on a public host (`PublicHost`).
   attribute :public_hosts_only, :boolean, default: false
   attribute :type_id, :string
   attribute :language, :string
@@ -50,7 +41,6 @@ class EvidenceRequester
     new(id:, name:, **registration, type_id: IdentifierScheme::FRENCH, language: 'FR')
   end
 
-  # OOTS-France declares itself as a second agent on every request it relays.
   # It has no SIRET of its own, hence the fallback scheme.
   def self.intermediary_platform
     new(

@@ -1,13 +1,3 @@
-# A French service provider the team running the deployment registered, in a
-# console on the server, to ask this deployment for evidence: its SIRET, the
-# address where it publishes the keys that sign its tokens, the address where it
-# receives the evidence pushed, if it declares one, the origins of its portal,
-# the procedures it asks under, and the ProConnect addresses of the agents the
-# team named to amend it in the service provider's space. Without a delivery
-# address, it withdraws the evidence France holds for it (`HeldEvidence`). Read
-# again at every request: registering, amending or withdrawing takes effect at
-# the next one, without a restart.
-#
 # Chapter 1 §7.9: « Mechanisms must be in place to ensure that Online Procedure
 # Portals may only request pieces of evidence that are lawful in the context of
 # the electronic procedure that the user is executing » — hence the procedures,
@@ -26,8 +16,6 @@ class RequesterRegistration < ApplicationRecord
   validates :name, presence: true
   validate :addresses_admitted, :hosts_public, :origins_bare
 
-  # `procedures` maps each procedure code to the legal basis of its exemption
-  # from the preview, or to nil where the procedure declares none.
   def self.register!(siret:, name:, jwks_url:, delivery_url: nil, origins: [], procedures: {}, agent_emails: [])
     new(siret:, name:, jwks_url:, delivery_url:, origins:, agent_emails:).tap do |registration|
       registration.replace_procedures!(procedures)
@@ -36,8 +24,6 @@ class RequesterRegistration < ApplicationRecord
 
   def self.withdraw(siret) = where(siret:).destroy_all
 
-  # The origins the pages framing the request card may be served from, under
-  # the procedure it names: those of every registration carrying it.
   def self.framing_origins(procedure_code)
     joins(:procedures).where(requester_registration_procedures: { procedure_code: }).pluck(:origins).flatten.uniq
   end
@@ -56,12 +42,8 @@ class RequesterRegistration < ApplicationRecord
   # otherwise than the team wrote it.
   def names?(email) = email.present? && agent_emails.include?(email.to_s.strip.downcase)
 
-  # What the service provider's space changes, and nothing else: neither the
-  # SIRET, the name, the procedures nor the agents. `exemptions` maps a code of
-  # the registration's own procedures to the legal basis of its exemption, or to
-  # nil; a code it does not carry is ignored, and a procedure it does not name
-  # keeps its exemption — a form opened before the team added that procedure.
-  # Nothing is saved unless all of it is admitted.
+  # A procedure `exemptions` does not name keeps its exemption: the form may have
+  # been opened before the team added that procedure.
   def amend(origins:, jwks_url:, delivery_url:, exemptions:)
     assign_attributes(origins:, jwks_url:, delivery_url:)
     procedures.select { |procedure| exemptions.key?(procedure.procedure_code) }.each do |procedure|
@@ -93,8 +75,7 @@ class RequesterRegistration < ApplicationRecord
 
   # The server calls both addresses, and an agent the team named types them in
   # itself. Skipped where this deployment runs without TLS, whose fake requester
-  # is a service of the stack; the same condition decides at the call
-  # (`public_hosts_only`).
+  # is a service of the stack.
   def hosts_public
     return unless public_hosts_required?
 

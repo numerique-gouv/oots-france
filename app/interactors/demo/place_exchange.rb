@@ -1,15 +1,13 @@
 module Demo
-  # Whether an exchange belongs to one card of one journey, and holds it in the
-  # register the first time it does: the procedure reads the state under a call
-  # token of its own, and the exchange is the card's when that state gives back
-  # the `reference` its beneficiary token sealed (OOTS-395 RG21) — chapter 1
-  # §4.2 makes the evidence available « to the specific procedure end-user that
-  # issued the query for those evidences ».
+  # The exchange is the card's when its state gives back the `reference` its
+  # beneficiary token sealed (OOTS-395 RG21): chapter 1 §4.2 makes the evidence
+  # available « to the specific procedure end-user that issued the query for
+  # those evidences ».
   #
-  # `context.placed` says the answer. Only a state naming another `reference`,
-  # or an exchange the contract does not know, is someone else's; any other
-  # refusal — the call token of the procedure refused, an outage — is raised as
-  # `DemoContractError`, since it would refuse every card alike.
+  # Only a state naming another `reference`, or an exchange the contract does
+  # not know, is someone else's; any other refusal — the call token of the
+  # procedure refused, an outage — is raised as `DemoContractError`, since it
+  # would refuse every card alike.
   class PlaceExchange < ApplicationInteractor
     UNKNOWN = 404
 

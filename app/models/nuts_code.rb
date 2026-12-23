@@ -7,9 +7,8 @@
 # the two subdivisions under it (`FR10`, `FR101`). The rule compares to the
 # flat list, so an agent may name its territory at whichever level it knows.
 #
-# Copied rather than read at run time, and compared exactly, for the reasons
-# `LanguageCode` states. The assertion carries no `i` flag and no
-# `normalize-space`: `FR101` satisfies it where `fr101` and ` FR101 ` do not.
+# The assertion carries no `i` flag and no `normalize-space`: `FR101` satisfies
+# it where `fr101` and ` FR101 ` do not.
 module NutsCode
   CODES = %w[
     AL AL0 AL01 AL011 AL012 AL013 AL014 AL015 AL02 AL021 AL022 AL03 AL031 AL032 AL033 AL034 AL035 ALZ ALZZ

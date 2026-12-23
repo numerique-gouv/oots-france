@@ -1,6 +1,5 @@
 module Answers
-  # An exception of chapter 4.5.3 going back to the correspondent, which the
-  # exchange records under the code the correspondent will read.
+  # An exception of chapter 4.5.3 going back to the correspondent.
   Refusal = Data.define(:envelope, :identifier, :exception) do
     include Answer
 

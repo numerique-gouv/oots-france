@@ -1,20 +1,7 @@
 module Demo
-  # The entrances of `Demo::Entrance`, registered as any French service
-  # provider is: the demonstration procedure and the example procedure are
-  # clients of the requester contract, and not a favoured path
-  # (`docs/oots_context.md`), so their registrations pass the checks of every
-  # other one.
-  #
-  # Under the procedures each entrance plays, none exempted from the preview, no
-  # agent named. The same keys and the same delivery address for all. Their
-  # origin is the deployment's own, where the procedure's pages are served. Their addresses are under `address`, which the caller
-  # composes them from (`PublicAddress.demo_registration`): the origin where it
-  # is served in HTTPS; without TLS — the local stack and continuous
-  # integration —, the service of the stack, the evidence being delivered by the
-  # worker, in a container where `localhost` is the worker.
-  #
-  # `register!` writes them or puts them back, and is played again at every
-  # setup and update of a deployment.
+  # Without TLS — the local stack and continuous integration —, `address` is
+  # the service of the stack, the evidence being delivered by the worker, in a
+  # container where `localhost` is the worker.
   module Registrations
     module_function
 

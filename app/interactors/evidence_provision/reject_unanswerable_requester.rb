@@ -1,18 +1,9 @@
 module EvidenceProvision
-  # Turns away a request whose requesting agent no answer could name, and writes
-  # the decision to the journal, which is then the only place it can be read.
-  #
   # An `EDM:ERR:0003` names the requester by copying back what the request said
   # of it — identifier, scheme, name, language of that name — so a refusal
   # founded on any of those would travel out inside a message breaking
   # `R-EDM-ERR-C010`, `C027`, `C028` or `C029`, all FATAL, under France's own
   # signature.
-  #
-  # Hence a step of its own before `ChooseAnswer`, beside
-  # `RejectMalformedIdentifiers`, which turns away the ebMS identifiers for the
-  # same reason and in the same shape. What a conformant answer *can* carry —
-  # the country of the agent, the scheme of the beneficiary's identifier — is
-  # refused by `EvidenceRequestParser#validate!` instead, and does go back.
   class RejectUnanswerableRequester < ApplicationInteractor
     def call
       request.requester
@@ -24,16 +15,6 @@ module EvidenceProvision
 
     def request = context.message.body
 
-    # Hung on the exchange `IncomingMessage::Process` correlated or opened, so
-    # the refusal joins the arrival it journalled before dispatching.
-    #
-    # The exchange first, then what the request declares: `OpenExchange` reads
-    # the requester through a `readable` that swallows exactly the failure being
-    # refused here, so its two identity columns are empty for precisely these
-    # requests. `declared_requester_id` and its country are read past that
-    # failure, so a refusal founded on a name or on its language still records
-    # who sent it — the whole of what an operator has to go on, nothing else
-    # reaching them.
     def refuse(error)
       reason = said(error)
       journal(reason)
@@ -52,6 +33,12 @@ module EvidenceProvision
         reason: error.message, rule:)
     end
 
+    # The exchange first, then what the request declares: `OpenExchange` reads
+    # the requester through a `readable` that swallows exactly the failure being
+    # refused here, so its two identity columns are empty for precisely these
+    # requests. `declared_requester_id` and its country are read past that
+    # failure, so a refusal founded on a name or on its language still records
+    # who sent it.
     def journal(reason)
       exchange = context.exchange
 

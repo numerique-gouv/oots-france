@@ -1,11 +1,9 @@
 module EvidenceProvision
-  # Turns away a request whose ebMS header leaves its answer without an address:
-  # every answer copies back the request's `originalSender` and `finalRecipient`
-  # swapped, value and `type` (`AnswerBuilder#envelope`), and an identity
-  # missing either half routes nowhere.
+  # Every answer copies back the request's `originalSender` and `finalRecipient`
+  # swapped, value and `type`, and an identity missing either half routes
+  # nowhere.
   #
-  # A step of its own beside `RejectMalformedIdentifiers`, and in the same
-  # shape: an exception response would have to be addressed with the very value
+  # An exception response would have to be addressed with the very value
   # missing, so nothing goes back and the journal is the only place the decision
   # can be read. The reason names no rule — `R-EDM-ebMS-018` to `-021` judge an
   # absent property or `type` and an empty `type`, none an empty value — so that
@@ -25,8 +23,6 @@ module EvidenceProvision
 
     private
 
-    # Hung on the exchange `IncomingMessage::Process` correlated or opened, so
-    # the refusal joins the arrival it journalled before dispatching.
     def refuse(reason)
       exchange = context.exchange
 

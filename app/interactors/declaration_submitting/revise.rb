@@ -1,13 +1,7 @@
 module DeclarationSubmitting
-  # What the directories publish for France, read past the cache, with the one
-  # evidence type the administrator adds or changes: a submission replaces
-  # everything a member state publishes (chapter 3.6.3 §3.1), so the change
-  # leaves inside the rest, as the directories hold it at this instant.
-  #
-  # `classification` names the type to change; without it, `requirement_id`
-  # names the requirement a type meets alone: the type France already
-  # publishes that `reused` names (`reused_name` is what a refusal quotes of
-  # it), or a new one.
+  # A submission replaces everything a member state publishes (chapter 3.6.3
+  # §3.1), so the change leaves inside the rest, as the directories hold it at
+  # this instant.
   class Revise < ApplicationInteractor
     include RevisesFrenchDeclaration
 

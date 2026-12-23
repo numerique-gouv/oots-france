@@ -1,13 +1,9 @@
 # A question the Data Service Directory asks of the user to tell apart the
-# providers of one evidence type in one country, and, once answered, what a
-# request carries of it (chapter 3.1.4 §4.4.3.3, chapter 4.5.1 §3.4).
-#
-# The same record at three moments: asked in the `UserRequestedClassificationConcepts`
-# slot of a `DSD:ERR:0005`, published with the value it matched in the answer
-# to the query that carried the user's answer, and written into a request with
-# that answer as its one `sdg:SupportedValue` — chapter 4.5.1 §3.4: « The
-# remaining structure e.g. Identifier, Type, Value Expression, Description must
-# be adopted from the corresponding DSD QueryResponse ».
+# providers of one evidence type in one country (chapter 3.1.4 §4.4.3.3). A
+# request writes it with the user's answer as its one `sdg:SupportedValue` —
+# chapter 4.5.1 §3.4: « The remaining structure e.g. Identifier, Type, Value
+# Expression, Description must be adopted from the corresponding DSD
+# QueryResponse ».
 class EvidenceProviderClassification
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -24,8 +20,6 @@ class EvidenceProviderClassification
   # refused.
   TYPES = %w[string boolean codelist].freeze
 
-  # The type whose three extra rules `require_code_list_expression` reads, and
-  # the one the example published with chapter 4.5.1 carries.
   CODE_LIST = 'codelist'.freeze
 
   BOOLEAN = 'boolean'.freeze
@@ -41,9 +35,6 @@ class EvidenceProviderClassification
   attribute :scheme_id, :string
   attribute :type, :string
   attribute :value_expression, :string
-  # The value the classification carries: the user's answer once given, or the
-  # value a directory published for the service it matched. Nothing on a
-  # question still unanswered.
   attribute :supported_value, :string
 
   # { 'EN' => 'Projectathon test case', 'EL' => 'Σενάριο Projectathon' } — the
@@ -65,23 +56,19 @@ class EvidenceProviderClassification
 
   def self.from_h(stored) = new(**stored.symbolize_keys)
 
-  # The answers given to these questions and to no others, by the identifier
-  # each question carries, blank answers left out. Matched whatever the case:
-  # `R-EDM-REQ-C019` reads an identifier so.
+  # Matched whatever the case: `R-EDM-REQ-C019` reads an identifier so.
   def self.answers_for(questions, given)
     by_id = given.to_h.to_h { |id, value| [id.to_s.downcase, value.to_s.strip] }
 
     questions.to_h { |question| [question.id, by_id[question.id.to_s.downcase]] }.compact_blank
   end
 
-  # Whether `given` answers every one of these questions — chapter 3.1.4
-  # §4.4.3.3: « For each EvidenceProviderClassification of the DSD:ERR:0005 a
-  # separate answer must be provided by the user ».
+  # Chapter 3.1.4 §4.4.3.3: « For each EvidenceProviderClassification of the
+  # DSD:ERR:0005 a separate answer must be provided by the user ».
   def self.all_answered?(questions, given) = answers_for(questions, given).size == questions.size
 
-  # Whether each answer is named by the UUID of its question, as
-  # `R-EDM-REQ-C019` (FATAL) requires of the request that carries it, and is a
-  # value `R-EDM-REQ-C023` (FATAL) does not refuse as empty.
+  # `R-EDM-REQ-C019` (FATAL) requires each answer named by the UUID of its
+  # question, and `R-EDM-REQ-C023` (FATAL) refuses an empty value.
   def self.well_formed_answers?(given)
     given.all? { |id, value| id.to_s.match?(IDENTIFIER) && value.is_a?(String) && value.present? }
   end
@@ -90,12 +77,10 @@ class EvidenceProviderClassification
 
   def boolean? = type == BOOLEAN
 
-  # In the language the page is read in, like everything a directory publishes.
   def question = label
 
   def question_language = label_language
 
-  # The same classification carrying the user's answer as its supported value.
   def answered(value) = self.class.new(**to_h.symbolize_keys, supported_value: value)
 
   # The descriptions as pairs: `jsonb` orders an object's keys its own way, and

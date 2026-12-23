@@ -1,6 +1,3 @@
-# A request whose correspondent asked for a preview, as a portal keeps it: the
-# link it presented, and whether the user came back from it, which
-# `CardOutcomeWording` reads.
 module ReturnsFromPreview
   extend ActiveSupport::Concern
 
@@ -12,11 +9,8 @@ module ReturnsFromPreview
 
   def returned? = returned_at.present?
 
-  # The departure page stands while the user has somewhere to go and has not
-  # come back from it.
   def awaiting_return? = preview_link? && !returned?
 
-  # What the screen's deadline counts from: the click, or the return from the
-  # preview space, the time spent there being the user's and not the answer's.
+  # The time spent in the preview space is the user's and not the answer's.
   def waiting_since = returned_at || created_at
 end

@@ -1,8 +1,7 @@
 class Declaration
-  # The data services holding one evidence type, with the provider and the
-  # access point of each, as the Data Service Directory answers its query
-  # (chapter 3.1.4) — where a submission carries the three apart (chapter 3.1.6
-  # §6.3), linked by associations.
+  # As the Data Service Directory answers its query (chapter 3.1.4), where a
+  # submission carries the data service, its provider and its access point apart,
+  # linked by associations (chapter 3.1.6 §6.3).
   class DataServicesParser < ResponseParser
     Reading = Data.define(:data_service, :evidence_provider, :access_service)
 
@@ -74,7 +73,6 @@ class Declaration
       EvidenceProvider::ADDRESS_LINES.filter_map { |line| [line, text(found, "./sdg:#{line}")] if at(found, "./sdg:#{line}") }.to_h
     end
 
-    # An access point and a provider are named by an identifier and its scheme together.
     def party(found, owner:)
       [identifier(found, owner:), required(attribute(at(found, './sdg:Identifier'), 'schemeID'), 'Identifier/@schemeID', owner:)]
     end

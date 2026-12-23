@@ -1,21 +1,14 @@
 module Card
-  # What the request card does the instant the user clicks: call the contract
-  # with the beneficiary token the portal sealed for this click, and keep what
-  # it needs to say of the exchange afterwards.
-  #
   # The click is the explicit request — chapter 4.5.1 §2.3 allows the
   # `IssueDateTime` no material distance from it —, so what was shown travels
-  # with it rather than being resolved again: the requirement, the type and
-  # the answers the user saw (OOTS-351 RG16).
+  # with it rather than being resolved again: the requirement, the type and the
+  # answers the user saw (OOTS-351 RG16).
   #
-  # The memory is written only once the contract has accepted (OOTS-351 RG44), and
-  # keeps neither the identity nor the evidence (OOTS-351 RG43).
+  # The memory keeps neither the identity nor the evidence (OOTS-351 RG43).
   class RequestEvidence < ApplicationInteractor
-    # The three refusals that never open an exchange, told apart by status
-    # because that is all a service provider's server has to go on. Anything
-    # else is reported with its status rather than folded into one of the three:
-    # a `500` is this deployment's own configuration, and calling it a refusal
-    # would send the reader looking at the request.
+    # Any other status is reported as it is rather than folded into one of these
+    # three: a `500` is this deployment's own configuration, and calling it a
+    # refusal would send the reader looking at the request.
     STATUS_FAILURES = {
       422 => :demo_refused,
       501 => :demo_locked,
@@ -44,8 +37,6 @@ module Card
         **demonstration_parameters)
     end
 
-    # The line and the requirement outside its procedure the demonstration's
-    # cards ask for, and no other portal's.
     def demonstration_parameters
       { specification: context.specification, outside_procedure: context.outside_procedure.present? }
     end
@@ -56,7 +47,6 @@ module Card
 
     def answers = context.answers.to_h.fetch(evidence_type['id'], {})
 
-    # What the card showed of the requirement and its combination.
     def asked
       { procedure_code: context.procedure_code, country_code: context.country_code, requirement_id: named['requirement'],
         requirement_name: named['label'], requirement_language: named['language'],

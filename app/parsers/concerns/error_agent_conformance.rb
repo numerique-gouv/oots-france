@@ -1,41 +1,17 @@
-# What chapter 4.6 asks of the two `sdg:Agent` a received error report names:
-# the one the `ErrorProvider` slot carries, which is the party that failed, and
-# the one the `EvidenceRequester` slot carries, which is the party that asked.
-#
-# Four rules judge them both, written twice in the Schematron under two
-# identifiers each — the slot fixes those, never the classification. What the
-# provider alone owes is its classification, its address and the territory in
-# it: the requester's slot has no counterpart, chapter 4.5.3 §3.2 allowing that
-# agent no classification at all.
-#
-# Read and never refused, like every rule this parser confronts a report to:
-# `ErrorResponseParser#violations` says why.
-#
-# One sentence per rule and not one per slot, where `AgentConformance` has one
-# of each: there the three agents of a request are called three different
-# things in French — the requester, the platform beside it, the designated
-# provider — and here both are « the agent of slot X », the slot being the only
-# thing that tells them apart.
-#
-# Apart from the parser, as the four conformance modules beside it are, and for
-# the reason `ErrorEnvelopeConformance` states.
-#
-# `declared_response`, `specification`, `violation` and `named` are the
-# includer's.
+# Chapter 4.6 over the two `sdg:Agent` a received error report names, the
+# `ErrorProvider` slot's and the `EvidenceRequester` slot's. Four rules judge
+# them both, written twice in the Schematron under two identifiers each — the
+# slot fixes those, never the classification. The provider alone owes a
+# classification, an address and the territory in it, chapter 4.5.3 §3.2
+# allowing the requester's agent no classification at all.
 module ErrorAgentConformance
   include OotsNamespaces
 
-  # The four rules each slot publishes its own identifiers for. `C003`, `C004`,
-  # `C031` and `C030` judge the error provider's agent; `C009`, `C010`, `C029`
-  # and `C028` are those four assertions again, written word for word the same
-  # over the requester's slot.
-  #
-  # Beside them, what chapter 4.5.3 requires to be there at all and no FATAL
-  # assertion executes: each of these contexts is the element or below, so an
-  # agent carrying no identifier and no name breaks no assertion. The detail
-  # names the source that does, as `AgentConformance::AGENT_NAME_REQUIRED` does
-  # for the request, and the subsection rather than the chapter — an operator
-  # reading the journal has to be able to open it.
+  # `C003`, `C004`, `C031` and `C030` judge the error provider's agent; `C009`,
+  # `C010`, `C029` and `C028` are those four assertions again over the
+  # requester's slot. Beside them, what chapter 4.5.3 requires to be there and
+  # no FATAL assertion executes, each of their contexts being the element or
+  # below.
   SLOT_RULES = {
     'ErrorProvider' => {
       scheme: 'R-EDM-ERR-C003', identifier: 'R-EDM-ERR-C004',
@@ -53,11 +29,8 @@ module ErrorAgentConformance
 
   PROVIDER_SLOT = 'ErrorProvider'.freeze
 
-  # `C023` and `-S026`, mot pour mot the same assertion on the same context, and
-  # both named: each is a rule the chapter publishes under its own identifier,
-  # and nothing says which to keep quiet about. The one equivalent pair of the
-  # request, `C102` and `C023`, names one of the two because the context of
-  # `C102` is the narrower — which is not the case here.
+  # `C023` and `-S026` are the same assertion on the same context, each
+  # published under its own identifier, so both are named.
   PROVIDER_AGENT_RULES = %w[R-EDM-ERR-C023 R-EDM-ERR-S026].freeze
 
   # Chapter 4.5.3 §3.2, whose table makes the requester's `sdg:Agent` `1..1`:
@@ -111,13 +84,12 @@ module ErrorAgentConformance
 
   # `C003` and `C009` assert the attribute's presence and nothing more, so one
   # written empty satisfies them and falls to `C004` and `C010`, which compare
-  # the value — the shape the request's `C011` and `C012` take.
+  # the value.
   #
-  # `C004` and `C010` hold two things in one assertion: the scheme is of one of
-  # the forms `IdentifierScheme.agent_scheme?` reads — `EEA_Country` on the 1.2
-  # line, which publishes the very same thirty-one codes as `OOTS_Country` — and
-  # the identifier stays under 256 characters, `string-length(.)` measuring the
-  # element and not the attribute.
+  # `C004` and `C010` hold two things in one assertion: the scheme is a known
+  # one — `EEA_Country` on the 1.2 line, which publishes the very same
+  # thirty-one codes as `OOTS_Country` — and the identifier stays under 256
+  # characters, `string-length(.)` measuring the element and not the attribute.
   def agent_identifiers(agent, slot, rules)
     identifiers = all(agent, './sdg:Identifier')
     return [violation(rules.fetch(:identifier_required), 'agent_without_identifier', slot:)] if identifiers.empty?
@@ -238,7 +210,7 @@ module ErrorAgentConformance
   # `C006`, the counterpart of `C005` on the territory below the country.
   # Opposed to both lines though the 1.2.5 Schematron does not execute it: the
   # 4.6 of that tag publishes it FATAL all the same, and `docs/versions_tdd.md`
-  # holds the doctrine — `R-EDM-REQ-C016` is the rule it was first settled on.
+  # holds the doctrine.
   def unknown_territories(agent)
     all(agent, './sdg:Address/sdg:AdminUnitLevel2').filter_map do |declared|
       next if NutsCode.valid?(declared.text)

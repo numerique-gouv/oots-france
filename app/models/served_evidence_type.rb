@@ -1,18 +1,6 @@
-# The evidence types France answers for as an Evidence Provider, among those it
-# declares at the Evidence Broker of the acceptance environment: « FR - Student
-# status (MESRI) » is served from API Particulier (`StudentStatus`); « FR -
-# Test Evidence Type » and « FR - Test Evidence Type for abroad » are served
-# with a test document (`EvidenceDocumentBuilder`); « FR - Test without
-# evidence match (TC18) » is answered without one, no document matching any
-# user (chapter 4.9 §1); « FR - Test with preview, without reauthentication »
-# is served with the test document, its preview shown without the user
-# identifying again (chapter 4.9 §1 leaves that to the provider); « FR - Test
-# Evidence Type not held » is declared without being served. The other test
-# types play the test cases of the Commission.
-# A request is served on its evidence type, whatever procedure it names — `R1`
-# aside, which is deferred whatever the type (`ProcedureCode.deferred?`): a
-# provider holds evidence of a type, and `EDM:ERR:0004` — « Object not found »
-# (chapter 4.5.3) — is what any other type gets.
+# The two unnamed classifications are « FR - Test Evidence Type » and « FR -
+# Test Evidence Type for abroad », served with a test document. A type outside
+# `CLASSIFICATIONS` gets `EDM:ERR:0004` — « Object not found » (chapter 4.5.3).
 #
 # Compared on the country and the UUID that end the classification, the
 # Semantic Repository publishing it under `sr.acc.oots.tech.ec.europa.eu` in
@@ -40,10 +28,8 @@ module ServedEvidenceType
     classified?(evidence_type, REAUTHENTICATION_WAIVED_CLASSIFICATION)
   end
 
-  # The distribution France serves for what the request asks, or none —
-  # `EDM:ERR:0007`, chapter 4.5.1 §3.5: « only distributions which the data
-  # service is able to provide can be requested ». The test types are served
-  # in their test document's PDF alone.
+  # `EDM:ERR:0007` where none: chapter 4.5.1 §3.5, « only distributions which
+  # the data service is able to provide can be requested ».
   def self.distribution_for(evidence_type)
     return StudentStatus.distribution_for(evidence_type) if student_status?(evidence_type)
 

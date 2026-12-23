@@ -1,7 +1,6 @@
 module Card
-  # The answers the card gives to the questions the Data Service Directory
-  # asks before it can name the provider — chapter 3.1.4 §4.4.3.3. Every line's
-  # answers arrive together, and the resolution is asked again on them.
+  # The answers to the questions the Data Service Directory asks before it can name the provider
+  # (chapter 3.1.4 §4.4.3.3).
   class ProviderClassificationsController < BaseController
     def update
       answer_with_card carried

@@ -1,8 +1,7 @@
 class RequesterRegistration
-  # One procedure a registered service provider asks under, and the legal basis
-  # of its exemption from the preview where it declares one — chapter 4.5.1
-  # §2.6: « The flag is set by the ER, when such an exemption is required for
-  # the execution of the specific procedure. »
+  # Chapter 4.5.1 §2.6, on the exemption from the preview: « The flag is set by
+  # the ER, when such an exemption is required for the execution of the specific
+  # procedure. »
   class Procedure < ApplicationRecord
     self.table_name = 'requester_registration_procedures'
 

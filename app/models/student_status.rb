@@ -1,18 +1,13 @@
-# « FR - Student status (MESRI) », the evidence France serves from API
-# Particulier, in either of two distributions — the one the request asks for
-# (chapter 4.5.2 §2.1): the object `data` of `GET
-# /v3/mesri/statut_etudiant/identite`, as API Particulier returned it, in
-# `application/json`; or the attestation API Particulier generates itself,
-# QR code and verification code included, in `application/pdf`. No data model
-# of the first exists at the Semantic Repository (chapter 3.3.3 §3.5), so it
-# names none — `R-EDM-RESP-C045` holds that a mere warning —, and the second,
+# The data distribution is the object `data` of `GET
+# /v3/mesri/statut_etudiant/identite`, as API Particulier returned it; the PDF
+# is the attestation API Particulier generates itself. No data model of the
+# first exists at the Semantic Repository (chapter 3.3.3 §3.5), so it names
+# none — `R-EDM-RESP-C045` holds that a mere warning —, and the second,
 # unstructured, may name none (chapter 4.5.1 §3.5).
 #
-# Read back for the preview space when the data is what is served: the space
-# then shows it rather than offering a document (chapter 4.10 §5.1, step 20,
-# « The evidence may need to be transformed to allow the user to preview it.
-# For example, if it is in a structured format »). The attestation is offered
-# as a PDF, and never read back.
+# The preview space shows the data rather than offering a document (chapter
+# 4.10 §5.1, step 20, « The evidence may need to be transformed to allow the
+# user to preview it. For example, if it is in a structured format »).
 class StudentStatus
   # `LanguageCode`, upper case, which `R-EDM-RESP-C026` (FATAL) holds
   # `sdg:Language` to. The attestation is in French whatever the request asks:
@@ -24,20 +19,17 @@ class StudentStatus
     title: 'Attestation de statut étudiant')
   DISTRIBUTIONS = [DATA, ATTESTATION].freeze
 
-  # The data where the request asks for it, alone or beside the PDF; the
-  # attestation where it asks for the PDF alone; none otherwise. One
-  # distribution per response: chapter 4.5.2 §2.1 asks for « at least one of
+  # One distribution per response: chapter 4.5.2 §2.1 asks for « at least one of
   # the requested distributions », and §4 leaves the others to a « may ».
   def self.distribution_for(evidence_type)
     DISTRIBUTIONS.find { |distribution| evidence_type.requests?(distribution.format) }
   end
 
-  # The actual issuer of the evidence — chapter 4.5.2 §1, « the Issuing
-  # Authority of the Evidence Metadata shall be used to indicate the actual
-  # issuer of the Evidence » —: the ministry of higher education, by the SIRET
-  # of its head office, under the scheme France names its own organisations
-  # with. Its names are values of a message, under `lang` codes of
-  # `LanguageCode`, and reach a correspondent, not a screen.
+  # Chapter 4.5.2 §1: « the Issuing Authority of the Evidence Metadata shall be
+  # used to indicate the actual issuer of the Evidence » — the ministry of higher
+  # education, by the SIRET of its head office. Its names are values of a
+  # message, under `lang` codes of `LanguageCode`, and reach a correspondent, not
+  # a screen.
   def self.issuer
     EvidenceProvider.new(
       identifier: EbmsIdentity.new(id: '11004401300040', type_id: IdentifierScheme::FRENCH),
@@ -48,9 +40,8 @@ class StudentStatus
     )
   end
 
-  # Whether `data` says who the person is and where they are admitted, in the
-  # shape this class reads — whether they are enrolled or only admitted
-  # above all, which an answer silent on it would not show as either.
+  # `est_inscrit` above all: an answer silent on it would show the person
+  # neither enrolled nor only admitted.
   def self.readable?(data)
     data.is_a?(Hash) && data['identite'].is_a?(Hash) && data['admissions'].is_a?(Array) &&
       data['admissions'].all? { |admission| readable_admission?(admission) }

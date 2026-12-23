@@ -1,4 +1,3 @@
-# The outcome of the last connectivity test towards a party, as a DSFR badge.
 class ConnectivityOutcomeComponent < ViewComponent::Base
   BADGES = {
     AccessPointRow::NEVER_TESTED => :info,

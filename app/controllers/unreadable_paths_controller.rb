@@ -1,5 +1,4 @@
-# What answers an address of the requester contract whose path decodes to
-# bytes that are not UTF-8: Rails refuses it before dispatching to the route's
+# Rails refuses a path decoding to bytes that are not UTF-8 before dispatching to the route's
 # controller, and `UnreadableContractPath` hands it here.
 class UnreadablePathsController < ActionController::API
   include RendersContractRefusals

@@ -1,11 +1,8 @@
-# The language a page rendered to a browser is read in: the one the header's
-# selector last chose, kept in a cookie rather than in the session so that it
-# outlives the `reset_session` of a sign-in and a sign-out, and French when
-# nothing was chosen.
+# Kept in a cookie rather than in the session, so that it outlives the `reset_session` of a sign-in
+# and a sign-out.
 #
-# Included controller by controller, never by `ApplicationController`: the
-# requester's contract inherits from it, and answers in the default locale
-# whatever cookie its caller carries.
+# Included controller by controller, never by `ApplicationController`: the requester's contract
+# inherits from it, and answers in the default locale whatever cookie its caller carries.
 module ChosenLanguage
   extend ActiveSupport::Concern
 
@@ -56,8 +53,6 @@ module ChosenLanguage
 
   def page_language = ChosenLanguage.read(cookies)
 
-  # The selector's link lands here, and is sent back to the same address
-  # without the parameter, so that the address stays the page's own.
   def remember_chosen_language
     language = ChosenLanguage.language(params[PARAMETER])
     cookies.permanent[COOKIE] = { value: language, httponly: true, same_site: :lax } if language
@@ -71,12 +66,9 @@ module ChosenLanguage
     [request.path, query.presence].compact.join('?')
   end
 
-  # The page a form's answer was rendered in has no address of its own: the
-  # selector goes back to the page carrying the form, read off the `Referer` of
-  # this host, and to the home page without one. Only the path is kept, so the
-  # link never leaves this host. The current address is taken as Rails already
-  # read it, never parsed again: a query it accepted may still be one `URI`
-  # refuses.
+  # Only the path of a `Referer` of this host is kept, so the link never leaves this host. The
+  # current address is taken as Rails already read it, never parsed again: a query it accepted may
+  # still be one `URI` refuses.
   def language_switch_path(language)
     path, query = request.get? ? [request.path, request.query_parameters] : departure_from_referer
     "#{path}?#{query.merge(PARAMETER => language.to_s).to_query}"

@@ -1,8 +1,4 @@
 module Admin
-  # Ends the agent's ProConnect session: draws the `state` the return will be
-  # checked against, and builds the `/session/end` address the browser is sent
-  # to, the ID Token as `id_token_hint`. It draws and does not store, for the
-  # reason `StartProConnectSignIn` gives.
   class EndProConnectSession < ApplicationInteractor
     def call
       state = SecureRandom.hex(StartProConnectSignIn::RANDOM_BYTES)

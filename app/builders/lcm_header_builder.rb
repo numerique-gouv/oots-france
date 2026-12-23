@@ -1,14 +1,11 @@
-# The ebMS header of a submission to the Lifecycle Management interface,
-# chapter 3.6.3 §3.6: the service `LifecycleManager`, the action
-# `SubmitObjectsRequest`, France's access point as `eb:From`, the Common
-# Services LCM access point as `eb:To` and `finalRecipient`, and the competent
-# authority as `originalSender`.
+# Chapter 3.6.3 §3.6: France's access point as `eb:From`, the Common Services
+# LCM access point as `eb:To` and `finalRecipient`, and the competent authority
+# as `originalSender`.
 #
-# Unlike `EbmsHeaderBuilder`, it carries no `ExchangeId` nor `SpecificationId`
-# property: §3.6 names neither and refers the rest to chapter 4.7.3, whose
-# two properties are those of an EDM exchange, and the gateway refuses a
-# property the LCM leg of the PMode does not declare (`EBMS:0010`). The conversation is the request's
-# `id`, the one value that names the submission.
+# No `ExchangeId` nor `SpecificationId` property: §3.6 names neither and refers
+# the rest to chapter 4.7.3, whose two properties are those of an EDM exchange,
+# and the gateway refuses a property the LCM leg of the PMode does not declare
+# (`EBMS:0010`).
 class LcmHeaderBuilder < ApplicationBuilder
   SERVICE = 'LifecycleManager'.freeze
   ACTION = 'SubmitObjectsRequest'.freeze

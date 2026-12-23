@@ -1,5 +1,4 @@
-# The DSFR's language selector, in the header's tools: a button naming the
-# current language, and a menu offering both, each named in its own language.
+# The DSFR's language selector:
 # https://github.com/GouvernementFR/dsfr/tree/main/src/dsfr/component/translate
 class LanguageSelectorComponent < ViewComponent::Base
   # Each name is in its own language whatever the page's, and is therefore a

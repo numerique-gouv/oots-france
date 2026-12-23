@@ -1,7 +1,5 @@
-# One `sdg:Requirement` as the Evidence Broker publishes it (chapter 3.2.4),
-# which both of its queries carry in their `Requirement` slot: the first around
-# the procedures declaring it, the second around the evidence types satisfying
-# it. Read the same way whichever answer it comes from.
+# One `sdg:Requirement` as the Evidence Broker publishes it (chapter 3.2.4) in
+# the `Requirement` slot of both its queries.
 module RequirementReading
   private
 
@@ -30,9 +28,7 @@ module RequirementReading
   #
   # An element the directory published empty reads as the empty string, where
   # one it left out reads as nil: both mean the same thing here, and both are
-  # rendered as nil so that a caller places such a declaration by asking whether
-  # it has a code or a jurisdiction, rather than by remembering that « » is not
-  # one.
+  # rendered as nil.
   def framework(found)
     ReferenceFramework.new(
       id: text(found, './sdg:Identifier'),

@@ -1,5 +1,3 @@
-# A conformance rule of the TDD, said as the link that lets one read it.
-#
 # The Schematron rather than the chapter, which carries the rule too: the wiki
 # page is live and unversioned where this address is pinned to the `2.0.1` tag,
 # the `.sch` is the text `scripts/validate_schematron.sh` actually runs, and the

@@ -14,8 +14,6 @@ class SoapFaultParser
     @document = Nokogiri::XML(xml.to_s)
   end
 
-  # In the norm's form when it is an ebMS code, as `DeliveryError` writes it;
-  # the plugin's own as it comes.
   def code
     code = text_at(document, "#{DETAIL}/code").presence
     code&.start_with?('EBMS') ? DeliveryError.new(code:).code : code
@@ -23,7 +21,6 @@ class SoapFaultParser
 
   def message = text_at(document, "#{DETAIL}/message").presence
 
-  # What the fault says where it carries no code.
   def reason = message || text_at(document, "#{FAULT}/soap:Reason/soap:Text").presence
 
   private

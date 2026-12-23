@@ -1,9 +1,9 @@
 # The combined `lcm:SubmitObjectsRequest` of chapter 3.6.3 §3.2 — « Combined:
-# DSD + EB + Codelist (optional) » —, rendered from France's declaration: the
-# objects of the Evidence Broker (chapter 3.2.5 §5.2) and those of the Data
-# Service Directory (chapter 3.1.6 §6.3), each classified, then the
-# associations linking them (§5.3 and §6.4), in the order of the Commission's
-# combined example. No classification scheme: France publishes none.
+# DSD + EB + Codelist (optional) » —: the objects of the Evidence Broker
+# (chapter 3.2.5 §5.2) and those of the Data Service Directory (chapter 3.1.6
+# §6.3), each classified, then the associations linking them (§5.3 and §6.4), in
+# the order of the Commission's combined example. No classification scheme:
+# France publishes none.
 #
 # The `id` of the request and those of the objects, which the associations
 # name, are drawn once per builder, never taken from an answer of the
@@ -25,9 +25,8 @@ class SubmitObjectsRequestBuilder < ApplicationBuilder
 
   def drawn_id = "urn:uuid:#{@uuid.next}"
 
-  # The `id` of the request, which the response of §3.3 names as its
-  # `requestId`: drawn once, so that whoever keeps the submission keeps the
-  # value the message carries.
+  # The response of §3.3 names it as its `requestId`: drawn once, so that
+  # whoever keeps the submission keeps the value the message carries.
   def request_id = "urn:uuid:#{request_uuid}"
 
   def request_uuid = @request_uuid ||= @uuid.next
@@ -38,7 +37,7 @@ class SubmitObjectsRequestBuilder < ApplicationBuilder
 
   def associations = [*containments, *fulfilments, *derivations, *provided_access_services, *provisions]
 
-  # The lines of `sdg:Address`, in the order of the SDG schema.
+  # In the order of the SDG schema.
   def address_lines(provider) = provider.address.slice(*Declaration::EvidenceProvider::ADDRESS_LINES)
 
   protected

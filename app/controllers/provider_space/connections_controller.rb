@@ -1,9 +1,4 @@
 module ProviderSpace
-  # The page of the space, which says where the agent stands: not signed in,
-  # their SIRET registered by nobody, not named on the registration that carries
-  # it, or named — and then the registration, read, and its form behind
-  # « Modifier ». Nothing in the address names a registration: the session's
-  # SIRET alone says which.
   class ConnectionsController < BaseController
     before_action :admit_named_agent
 
@@ -19,8 +14,6 @@ module ProviderSpace
 
     private
 
-    # Each state but the last renders here and stops: the registration is shown,
-    # and its form shown and accepted, to a named agent alone.
     def admit_named_agent
       return render_sign_in unless provider_agent
 
@@ -39,9 +32,8 @@ module ProviderSpace
       turn_away(:unnamed, LogLine.t('controllers.provider_space.connections.unnamed', **logged_agent))
     end
 
-    # The agent reads their page; the operator reads in the log the SIRET
-    # ProConnect returned for them and the domain of their address, never the
-    # address itself.
+    # The log gets the SIRET ProConnect returned for the agent and the domain of their address,
+    # never the address itself.
     def turn_away(standing, reason)
       Rails.logger.warn(reason)
 
@@ -59,10 +51,8 @@ module ProviderSpace
       render :sign_in
     end
 
-    # One origin per line, as the field asks. Each procedure the form carries
-    # says its exemption: none where its box is unticked, and otherwise
-    # whatever basis was typed, so that a basis left empty is refused rather
-    # than taken for no exemption.
+    # A procedure whose box is ticked carries whatever basis was typed, so that a basis left empty
+    # is refused rather than taken for no exemption.
     def amendment
       { origins: params[:origins].to_s.split(/\r?\n/).compact_blank, jwks_url: params[:jwks_url].to_s.strip,
         delivery_url: params[:delivery_url].to_s, exemptions: }

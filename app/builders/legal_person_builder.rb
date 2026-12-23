@@ -1,5 +1,3 @@
-# The `sdg:LegalPerson` describing which organisation the evidence is about.
-#
 # `sdg:LegalPersonType` is an `xs:sequence`, so the order below is imposed: the
 # optional `Identifier` precedes the mandatory `LegalPersonIdentifier`, and the
 # obvious reading — mandatory first — produces a document a correspondent's

@@ -1,9 +1,6 @@
 module Card
-  # The member state the card resolves its requirement in, as the user picks
-  # it — step 16 of chapter 1 §10.1. Asks the resolution only, and answers with
-  # the card alone, which `card_card_controller.js` splices in around the list
-  # the user is still on (RGAA 7.4). The combination and the answers are the
-  # country's, so choosing another undoes them.
+  # Step 16 of chapter 1 §10.1. Answers with the card alone, spliced in around the list the user
+  # is still on (RGAA 7.4).
   class CountriesController < BaseController
     def update
       return refuse_fragment unless offered_country?(carried.country_code)

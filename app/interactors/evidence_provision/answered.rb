@@ -1,11 +1,8 @@
 module EvidenceProvision
-  # What both ends of the chain record of the answer that went out, chapter 4.8
-  # asking the data service for the first MIME part among it.
-  #
-  # Shared because two steps record the same message: `SubmitAnswer` when the
-  # gateway would not take it, `JournalAnswer` when it did. The part is read
-  # from the envelope's builder, so the log holds what was submitted and not a
-  # second rendering of it — the part and the ebMS header alike.
+  # Chapter 4.8 asks the data service for the first MIME part of the answer that
+  # went out. It is read from the envelope's builder, so the log holds what was
+  # submitted and not a second rendering of it — the part and the ebMS header
+  # alike.
   module Answered
     private
 

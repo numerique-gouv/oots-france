@@ -1,8 +1,4 @@
 module EvidenceRequest
-  # Reopens the exchange a correspondent sent to a preview, under the return
-  # address the second request will carry, and composes the link the portal
-  # presents to the user.
-  #
   # The address is a relay of this deployment rather than the portal's own, so
   # that the life cycle chapter 4.9 §5 gives it — « shall not be accessible before
   # the second request is issued », « for a time-limited period » — is kept here

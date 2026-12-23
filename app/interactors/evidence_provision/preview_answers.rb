@@ -1,7 +1,4 @@
 module EvidenceProvision
-  # The two round trips of chapter 4.9 §2, as `ChooseAnswer` answers them: the
-  # first sends the user to France's preview space, the second carries back
-  # what the user decided there.
   module PreviewAnswers
     # Step 12 has the data service « validate the link and return an error if
     # validation fails », naming no code and no rule.
@@ -11,9 +8,7 @@ module EvidenceProvision
 
     # Step 9. The document is produced now, so that what the user previews is
     # byte for byte what the answer will carry (§3), and kept with the
-    # identifier and instant that describe it — unless none matches the user,
-    # who is then told so on the space (§1), or the registry is to be asked
-    # once the user has identified (`lookup_pending`).
+    # identifier and instant that describe it.
     def preview_required(**evidence)
       message = context.message
       token = uuid.next
@@ -50,8 +45,7 @@ module EvidenceProvision
 
     # Steps 12 to 14 and 26. An address France never issued, or already
     # answered, is refused without echoing it (chapter 1 §7.3); an expired one
-    # with the timeout exception step 14 names. The request is otherwise held,
-    # and answered as the user decided — or not yet, if they have not.
+    # with the timeout exception step 14 names.
     #
     # Replayed by `AnswerAfterPreview` once the user decides, or once the
     # address expires: the session then already holds this very message.
@@ -83,8 +77,8 @@ module EvidenceProvision
       found if found&.continued_by?(context.message.exchange_id)
     end
 
-    # The row this request opened or reopened, and none where France answers
-    # itself through one gateway and the row is the one its request opened.
+    # None where France answers itself through one gateway and the row is the
+    # one its request opened.
     def hold(session)
       answering = context.exchange if context.exchange&.incoming?
 

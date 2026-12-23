@@ -1,11 +1,4 @@
 module Oots
-  # A French declaration written by hand, from which `SpecimenMessages` renders
-  # the combined submission the rules judge: two procedures resting on one
-  # requirement, a combination of two evidence types meeting it, another meeting
-  # the test requirement alone, one provider, one access point, and a data
-  # service per evidence type — one delivering a structured format and a PDF,
-  # one a PDF alone.
-  #
   # The second type sits in both combinations, once in the message: what the
   # console publishes when it takes up a type France already publishes, and
   # what the rules must let through.
@@ -35,8 +28,6 @@ module Oots
       @submission ||= SubmitObjectsRequestBuilder.new(declaration:, uuid: SequentialUuids.new(prefix: '6e7f8091-0000-4000-8000')).render
     end
 
-    # Forged from the submission rendered, the builder refusing to link to an
-    # object the declaration does not hold.
     def submission_without_test_requirement
       document = Nokogiri::XML(submission)
       document.xpath("//rim:RegistryObject[rim:Slot/rim:SlotValue/sdg:Requirement/sdg:Identifier='#{TEST_REQUIREMENT}']",

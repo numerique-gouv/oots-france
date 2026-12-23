@@ -1,39 +1,19 @@
-# What an evidence package is, and what each object inside one carries: the
-# rules chapter 4.6 publishes on the packaging version 2.0 introduced —
-# `R-EDM-RESP-S046` to `-S066`, `-S064` being published on neither line — and
-# the two families both lines publish in two shapes, `-S033` to `-S037` on what
-# each object identifies and points at, `-S041` and `-S042` on the subject each
-# confirms.
+# Chapter 4.6 on the packaging version 2.0 introduced — `R-EDM-RESP-S046` to
+# `-S066`, `-S064` being published on neither line — and the two families both
+# lines publish in two shapes, `-S033` to `-S037` on what each object
+# identifies and points at, `-S041` and `-S042` on the subject each confirms.
 #
-# Read and never refused, like every other rule this parser confronts a response
-# to: `EvidenceResponseParser#violations` says why, and the journal is the whole
-# of what these change.
-#
-# Which shape applies is settled by the line the response *announces*, which is
-# what `specification` carries — the same split `EvidenceMetadataReading`
-# already makes to find the metadata. The line of the exchange judges one thing
-# and one only, `R-EDM-RESP-C002`, whose whole point is to make the gap between
-# the two visible.
-#
-# Apart from the parser, as `EvidenceMetadataReading` is and for the reason it
-# states: the class holds the rules of a whole response and tripped
-# `Metrics/ClassLength` long before these twenty-five arrived. Split from
-# `EvidenceAssociationConformance` along the headings of §2.6 itself — what an
-# object *is* here, how objects *relate* there.
-#
-# `response`, `specification`, `violation` and `named` are the includer's.
+# Which shape applies is settled by the line the response *announces*: the
+# line of the exchange judges `R-EDM-RESP-C002` alone, whose whole point is to
+# make the gap between the two visible.
 module EvidencePackagingConformance
   include OotsNamespaces
 
-  # The objects of the `rim:RegistryObjectList` a node holds — written once
-  # because it is read from two scopes. From the response it gives the top-level
-  # objects: in 2.0 each is a package holding a list of its own, in 1.2 they are
-  # the documents themselves, `R-EDM-RESP-S015` and `-S033` anchoring there.
-  # From a package it gives the objects of that package's own list, which is
-  # where `EvidenceAssociationConformance` reads it.
+  # From the response, the top-level objects: in 2.0 each is a package holding
+  # a list of its own, in 1.2 they are the documents themselves,
+  # `R-EDM-RESP-S015` and `-S033` anchoring there.
   LISTED_OBJECTS = './rim:RegistryObjectList/rim:RegistryObject'.freeze
 
-  # The lists a package holds, and the objects in them — 2.0 only.
   NESTED_LISTS = "#{LISTED_OBJECTS}/rim:RegistryObjectList".freeze
   NESTED_OBJECTS = "#{NESTED_LISTS}/rim:RegistryObject".freeze
 
@@ -53,8 +33,7 @@ module EvidencePackagingConformance
   CLASSIFICATION_NODES = [MAIN_EVIDENCE_NODE, *SUPPLEMENTARY_NODES].freeze
 
   # `-S062`, taken from its assertion and not from its message, which names five
-  # of the six and leaves `Distribution` out. The parser already makes that
-  # split for `-S038` on the request side: the assertion is the rule.
+  # of the six and leaves `Distribution` out.
   MAIN_EVIDENCE_ELEMENTS = %w[Identifier IssuingDate IsAbout IssuingAuthority IsConformantTo Distribution].freeze
 
   # What `-S063` forbids a supplementary document: the five information entities
@@ -63,17 +42,13 @@ module EvidencePackagingConformance
   FORBIDDEN_OF_SUPPLEMENTARY = './sdg:IsAbout | ./sdg:IssuingAuthority | ./sdg:IsConformantTo | ' \
                                './sdg:ValidityPeriod | ./sdg:IssuingDate | ./sdg:Distribution/sdg:ConformsTo'.freeze
 
-  # `-S037` and `-S065`, copied from the Schematron and not tightened — the
-  # convention `EvidenceResponseParser::REQUEST_IDENTIFIER` states, and written
-  # out here for the reason stated there: what the rules have in common is the
-  # wording of the TDD, not a decision this repository takes once.
+  # `-S037` and `-S065`, copied from the Schematron and not tightened.
   PREFIXED_UUID = /\Aurn:uuid:\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
 
   # The closed lists `-S041` and `-S042` put on the subject a provider confirms
   # having matched — chapter 4.5.2 §3.3, `sdg:IsAbout`. Each assertion compares
   # the count of the elements it names against `count(child::*)`, so what it
-  # refuses can only be named by taking the complement, as `-S016` and `-S043`
-  # are read on either side.
+  # refuses can only be named by taking the complement.
   SUBJECT_ELEMENTS = {
     'NaturalPerson' => {
       rule: 'R-EDM-RESP-S041',
@@ -87,8 +62,7 @@ module EvidencePackagingConformance
 
   # Where the two rules find their subjects, relative to an object of the list
   # that holds the documents. Neither context filters on a classification, so an
-  # annex naming a subject is judged exactly as the main document is — where
-  # `EvidenceMetadataReading` reads the main one alone.
+  # annex naming a subject is judged exactly as the main document is.
   SUBJECTS = SUBJECT_ELEMENTS.keys
     .map { |person| "#{EvidenceMetadataReading::EVIDENCE_METADATA}/sdg:IsAbout/sdg:#{person}" }
     .join(' | ').freeze
@@ -209,7 +183,7 @@ module EvidencePackagingConformance
   # `-S065`, on the `id` of every classification whatever its scheme, an
   # association's included. Asserted against the attribute itself, so a
   # classification carrying none opens no context and is reported by nothing —
-  # a hole kept rather than closed, as `REQUEST_IDENTIFIER` keeps its own.
+  # a hole kept rather than closed.
   def classifications_without_uuid
     nested_classifications.filter_map do |node|
       declared = attribute(node, 'id')
@@ -261,8 +235,7 @@ module EvidencePackagingConformance
   end
 
   # `-S037`, whatever the status: the context is the `@id` attribute, which no
-  # status filter precedes. Hence the couple an auditor reads in the journal —
-  # a malformed `id` in a deferral names this rule and not `-S036`.
+  # status filter precedes.
   def ids_without_uuid
     identified_objects.filter_map do |object|
       declared = attribute(object, 'id')
@@ -312,8 +285,7 @@ module EvidencePackagingConformance
 
   # The objects of the list that holds the documents: one level down with 2.0,
   # on the response's own list before that. Where `-S033` to `-S035` hang, and
-  # where `-S041` and `-S042` find the subjects — the same split
-  # `EvidenceMetadataReading` makes to find the metadata.
+  # where `-S041` and `-S042` find the subjects.
   def document_objects = specification.packaged_response? ? nested_objects : top_level_objects
 
   # Where `-S036` and `-S037` hang, which is every object of every list: the
@@ -356,8 +328,6 @@ module EvidencePackagingConformance
     nested_classifications.select { |node| nodes.include?(attribute(node, 'classificationNode')) }
   end
 
-  # Every classification of every object of every nested list, whatever its
-  # scheme — `-S065` judges them all, and `classified` filters this by node.
   def nested_classifications = nested_objects.flat_map { |object| all(object, './rim:Classification').to_a }
 
   def classifies?(node, value, scheme: nil)
@@ -365,8 +335,5 @@ module EvidencePackagingConformance
       (scheme.nil? || attribute(node, 'classificationScheme') == scheme)
   end
 
-  # How a sentence designates the object it accuses. The `@id` is what tells two
-  # objects of one package apart — and is itself what some of these rules are
-  # about, so its absence has to read as words rather than as a blank.
   def object_name(object) = named(attribute(object, 'id'), 'unidentified_object')
 end

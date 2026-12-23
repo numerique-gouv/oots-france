@@ -1,53 +1,19 @@
-# What chapter 4.6 asks of each person a received request describes: the subject
-# of the evidence, natural or legal, and the authorised representative acting
-# for them, natural or legal. Four slots of `query:Query`, and one battery of
-# rules published four times over.
-#
-# The symmetry is the family, and it is total. `C058`/`C059` are `C036`/`C037`,
-# `C061` is `C040`, `C062`/`C063` are `C041`/`C042`, `C064` is `C043`,
-# `C078`/`C079`/`C080` are `C075`/`C076`/`C077`; and on the legal side `C082` to
-# `C089` are `C047` to `C055`, one for one. The chapter publishes one assertion
-# under two identifiers because it is the *slot* that fixes which, never the
-# person — which is why the readers below are tables keyed by slot rather than a
-# method per rule, the shape `RegRepShapeConformance` uses for the same reason.
-# Two asymmetries survive it: `C056` judges an `sdg:RegisteredAddress` where its
-# twin `C090` judges an `sdg:CurrentAddress`, and the natural representative
-# carries rules on its sex and on its sectoral attributes that no subject has.
-#
-# **Judged, and read for nothing else.** France does not model the
-# representative, nor the address, nationality or level of assurance of an
-# organisation: it refuses what breaks a rule and ignores the rest. That is what
-# separates this family from the twins it does not hold — `C036`, `C037` and
-# `C043` live in `NaturalPerson`, `C049`, `C054` and `C055` in `LegalPerson`,
-# and `C040`, `C041`, `C042` and `C051` in `EchoedValueConformance`, because
-# each of those values is read into something France keeps or copies out. The
-# rule is the same; what differs is whether anything but the refusal depends on
-# it.
+# Chapter 4.6 on each person a received request describes: the subject of the
+# evidence and the authorised representative, natural or legal. The chapter
+# publishes one battery of rules four times over, the slot fixing which
+# identifier applies.
 class DescribedPersonConformance < RequestConformance
-  # Where each of the four sits, written from `query:Query` down. The subject's
-  # two are read elsewhere as well; the representative's two are read nowhere
-  # else at all.
   SUBJECT = "./rim:Slot[@name='NaturalPerson']/rim:SlotValue/sdg:Person".freeze
   LEGAL_SUBJECT = "./rim:Slot[@name='LegalPerson']/rim:SlotValue/sdg:LegalPerson".freeze
   REPRESENTATIVE = "./rim:Slot[@name='AuthorizedRepresentative']/rim:SlotValue/sdg:Person".freeze
   LEGAL_REPRESENTATIVE = "./rim:Slot[@name='AuthorizedRepresentativeLegalPerson']/rim:SlotValue/sdg:LegalPerson".freeze
 
-  # The ten rules that hold an element to the `CountryIdentificationCode` list,
-  # keyed by where each finds its context nodes. One assertion, ten identifiers,
-  # and the slot is what says which — `C015` reads that same assertion over an
-  # agent's address, and `CountryIdentificationCode` holds why the comparison is
-  # exact.
+  # One assertion under ten identifiers, the slot saying which. Every context is
+  # the element itself, so an absent one triggers nothing.
   #
-  # Every context is the element itself, so an absent one triggers nothing: no
-  # rule of the chapter requires a nationality, a country of birth or an
-  # address of anybody here.
-  #
-  # `C090` is in the table though the schema gives `sdg:LegalPerson` no
-  # `sdg:CurrentAddress` — only an `sdg:RegisteredAddress`, which is what its
-  # twin `C056` judges on the subject. Applied to the letter rather than
-  # transposed onto the element the schema does admit: the rule as published
-  # fires on nothing a schema-valid request carries, and moving it would be
-  # inventing one.
+  # `C090` is applied to the letter, though the schema gives `sdg:LegalPerson` no
+  # `sdg:CurrentAddress`: moving it onto the `sdg:RegisteredAddress` its twin
+  # `C056` judges would be inventing a rule.
   COUNTRY_CODES = {
     "#{SUBJECT}/sdg:CurrentAddress/sdg:AdminUnitLevel1" => 'R-EDM-REQ-C045',
     "#{SUBJECT}/sdg:Nationality" => 'R-EDM-REQ-C075',
@@ -61,10 +27,6 @@ class DescribedPersonConformance < RequestConformance
     "#{LEGAL_REPRESENTATIVE}/sdg:CurrentAddress/sdg:AdminUnitLevel1" => 'R-EDM-REQ-C090',
   }.freeze
 
-  # « The level of assurance is there, and it is one of the three the list
-  # publishes », three times: the pair `C036`/`C037` already asks it of the
-  # natural subject, where `NaturalPerson` answers for it.
-  #
   # The first of each pair has the person for context and tests
   # `not(normalize-space(sdg:LevelOfAssurance)='')`, so an absent element breaks
   # it as much as a blank one; the second has the element, and never fires when
@@ -75,22 +37,14 @@ class DescribedPersonConformance < RequestConformance
     LEGAL_REPRESENTATIVE => { required: 'R-EDM-REQ-C082', listed: 'R-EDM-REQ-C083' }.freeze,
   }.freeze
 
-  # « The identifier names its scheme, and that scheme is `eidas` », three
-  # times: the pair `C041`/`C042` asks it of the natural subject, where
-  # `EchoedValueConformance` answers for it because `C040`'s context is what the
-  # scheme decides.
-  #
   # Both of each pair have the identifier element for context, so a person
-  # carrying none breaks neither — chapter 2.1 §2.3.1.2 provides for an identity
-  # established in the requester's own country. The first tests `@schemeID`, the
-  # bare existence of the attribute, so one written empty satisfies it and falls
-  # to the second.
+  # carrying none breaks neither: chapter 2.1 §2.3.1.2 provides for an identity
+  # established in the requester's own country. The first tests the bare
+  # existence of `@schemeID`, so one written empty falls to the second.
   #
-  # This is what makes the `eidas2` branch unreachable: `C121`, `C122`, `C123`,
-  # `C125` and `C127` all narrow their context to a representative whose
-  # identifier declares `eidas2`, which `C063` refuses first. Its message says
-  # that value « can be used for testing purposes »; its assertion does not, and
-  # the assertion is what plays — the reading `C042` already gets.
+  # `C063` refuses `eidas2`, though its message says that value « can be used for
+  # testing purposes »: the assertion is what plays, which leaves `C121`, `C122`,
+  # `C123`, `C125` and `C127` unreachable.
   EIDAS_SCHEMES = {
     "#{LEGAL_SUBJECT}/sdg:LegalPersonIdentifier" =>
       { required: 'R-EDM-REQ-C052', fixed: 'R-EDM-REQ-C053' }.freeze,
@@ -100,37 +54,28 @@ class DescribedPersonConformance < RequestConformance
       { required: 'R-EDM-REQ-C086', fixed: 'R-EDM-REQ-C087' }.freeze,
   }.freeze
 
-  # `C061` and `C085`, the representative's halves of the assertion `C040` and
-  # `C051` make of the subject's identifier — `IdentifierScheme::EIDAS_IDENTIFIER`
-  # is that assertion, transcribed once beside the code list it is built from,
-  # and read from there by this family and by `EchoedValueConformance` alike.
+  # `R-EDM-REQ-C061` and `C085`, the representative's halves of the assertion
+  # `C040` and `C051` make of the subject's identifier.
   #
-  # The 1.2 line writes both differently and neither difference can change an
-  # outcome, which is why no predicate of `EdmSpecification` guards them:
-  # `EEA_Country` is the same thirty-one codes as `OOTS_Country` under another
-  # name, and `C061`'s context there carries no `[@schemeID='eidas']` predicate,
-  # so it reaches every identifier — but `C063` is identical on both lines and
-  # has already refused every scheme but `eidas`. A guard here would be a branch
-  # nothing could ever take.
+  # The 1.2 line writes both differently without changing an outcome:
+  # `EEA_Country` is the same thirty-one codes as `OOTS_Country`, and `C061`'s
+  # context there reaches every identifier, but `C063` has already refused every
+  # scheme but `eidas`.
   EIDAS_IDENTIFIERS = {
     "#{REPRESENTATIVE}/sdg:Identifier[@schemeID='eidas']" => 'R-EDM-REQ-C061',
     "#{LEGAL_REPRESENTATIVE}/sdg:LegalPersonIdentifier" => 'R-EDM-REQ-C085',
   }.freeze
 
   # `R-EDM-REQ-C126`: under an `eidas` identifier, the sex is one of the three
-  # values the eIDAS profile of the `Gender` list publishes — which is
-  # `NaturalPerson::GENDERS`.
+  # values the eIDAS profile of the `Gender` list publishes.
   EIDAS_GENDERS = NaturalPerson::GENDERS
 
   # `R-EDM-REQ-C091` splits on this, a regular expression and not a literal:
   # `tokenize($attrval, ',\s*')`.
   PROCEDURE_SEPARATOR = /,\s*/
 
-  # The scheme of the identifiers first of all: `C063` is what empties the `eidas2` branch, and
-  # `C061`'s context is narrowed by the very scheme it refuses. Everything after
-  # it judges an identifier that names `eidas` or no identifier at all. No rule
-  # of the chapter fixes the rest of the order, nor where the family sits among
-  # the checks of `EvidenceRequestParser#validate!`.
+  # The scheme of the identifiers first: `C061`'s context is narrowed by the very
+  # scheme `C063` refuses.
   def validate!
     require_eidas_schemes
     require_eidas_identifiers
@@ -158,8 +103,7 @@ class DescribedPersonConformance < RequestConformance
   end
 
   # The value is read raw: the assertions normalise nothing, and their missing
-  # `^` is what admits a leading blank — the reading
-  # `EchoedValueConformance#require_conformant_subject_identifiers` states.
+  # `^` is what admits a leading blank.
   def require_eidas_identifiers
     EIDAS_IDENTIFIERS.each do |path, rule|
       all(query, path).each do |identifier|
@@ -195,8 +139,6 @@ class DescribedPersonConformance < RequestConformance
     end
   end
 
-  # What the natural representative carries and no subject does: its date of
-  # birth, its sex, and the procedures its power of representation covers.
   def require_representative_identity
     all(query, REPRESENTATIVE).each do |person|
       require_dates_of_birth(person)
@@ -205,10 +147,7 @@ class DescribedPersonConformance < RequestConformance
     end
   end
 
-  # `R-EDM-REQ-C064`, the representative's half of `C043` — one assertion, two
-  # identifiers, and `NaturalPerson::DATE_OF_BIRTH` is the shape it asks for,
-  # transcribed where the subject's own validation already needed it. Anchored
-  # at both ends, where `C002` is anchored at neither, and applied to
+  # `R-EDM-REQ-C064`, anchored at both ends and applied to
   # `normalize-space(text())`, which `squish` is.
   def require_dates_of_birth(person)
     all(person, './sdg:DateOfBirth').each do |date|
@@ -219,17 +158,12 @@ class DescribedPersonConformance < RequestConformance
     end
   end
 
-  # `C124` judges every `sdg:Gender` the representative carries, whatever scheme
-  # its identifier names, against the `Gender` list whole. `C126` narrows itself
-  # to a representative identified under `eidas` and tests `sdg:Gender=('Male',
-  # 'Female','Unspecified')` — an assertion on the *person*, which an absent
-  # element fails, `() = (…)` being false. Its published sentence only
-  # constrains a value; the assertion also requires one, and the assertion is
-  # what plays, as it is for `C042`. `docs/carte_des_tdd.md` records the
-  # disagreement.
+  # `C124` judges every `sdg:Gender` against the `Gender` list whole, whatever
+  # scheme the identifier names. `C126`, under `eidas`, tests `sdg:Gender=('Male',
+  # 'Female','Unspecified')` on the *person*, which an absent element fails: its
+  # published sentence only constrains a value, and the assertion is what plays.
   #
-  # Neither exists on the 1.2 line, so a 1.2 request writes that element as it
-  # likes — `EdmSpecification#representative_gender?` is what says so.
+  # Neither exists on the 1.2 line.
   def require_genders(person)
     return unless specification.representative_gender?
 
@@ -255,14 +189,9 @@ class DescribedPersonConformance < RequestConformance
       admitted: EIDAS_GENDERS.join(', '))
   end
 
-  # What the legal representative carries and the legal subject does not: a
-  # `sdg:LegalPersonIdentifier` whose value is required outright, and optional
-  # `sdg:Identifier` elements whose scheme the `IdentifierSchemes` list holds.
-  #
   # `C084` has the organisation for context and tests
   # `not(normalize-space(sdg:LegalPersonIdentifier)='')`, so it is the absence
-  # that breaks it — where its twin `C049` asks the same of the subject and
-  # `LegalPerson` answers for that one.
+  # that breaks it.
   def require_representative_organisation
     all(query, LEGAL_REPRESENTATIVE).each do |organisation|
       require_legal_person_identifier(organisation)
@@ -278,8 +207,7 @@ class DescribedPersonConformance < RequestConformance
   end
 
   # `C088` asserts the attribute's presence and `C089` has that attribute for
-  # context, so an absent one never reaches the second — the shape `C054` and
-  # `C055` take on the subject, where `LegalPerson` answers for them.
+  # context, so an absent one never reaches the second.
   def require_published_identifier_schemes(organisation)
     all(organisation, './sdg:Identifier').each do |identifier|
       scheme = attribute(identifier, 'schemeID')
@@ -291,22 +219,17 @@ class DescribedPersonConformance < RequestConformance
     end
   end
 
-  # `C081` and `C091` differ in how they read one `sdg:AttributeValue`, and the
-  # block is that difference. `C081` compares the value **whole** — `or` being
-  # the loosest operator of XPath, its assertion reads « the value is a code, or
-  # the value is `00` » — so `T1,T3` breaks it, whatever its message says about
-  # comma-separated values. `C091` does split, on `,\s*`.
+  # `C081` compares the value **whole** — `or` being the loosest operator of
+  # XPath, its assertion reads « the value is a code, or the value is `00` » — so
+  # `T1,T3` breaks it, whatever its message says. `C091` splits, on `,\s*`.
   #
-  # `C091` is also the one rule of this family that is not executable as
-  # published: its `sch:let` binds `$attrval` to *every* `sdg:AttributeValue` of
-  # the slot, and `tokenize()` takes a single string, so an organisation naming
-  # two sectoral attributes is a type error rather than a verdict. France judges
-  # each value for itself, which is what the assertion does wherever it runs at
-  # all. `docs/carte_des_tdd.md` records it.
+  # `C091` is not executable as published: its `sch:let` binds `$attrval` to
+  # *every* `sdg:AttributeValue` of the slot, and `tokenize()` takes a single
+  # string. Each value is judged for itself, as the assertion does wherever it
+  # runs at all.
   #
   # Neither rule filters on the URI of the attribute, though both messages name
-  # `PowerOfRepresentationScope`: the contexts stop at `sdg:AttributeValue`, so
-  # every sectoral attribute is judged. The assertion, not its message.
+  # `PowerOfRepresentationScope`: every sectoral attribute is judged.
   def require_procedures(person, rule)
     all(person, './sdg:SectorSpecificAttribute/sdg:AttributeValue').each do |attribute|
       unpublished = yield(attribute.text).reject { |value| ProcedureCode.admitted?(value) }

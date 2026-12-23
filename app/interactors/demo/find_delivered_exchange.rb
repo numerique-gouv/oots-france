@@ -1,13 +1,6 @@
 module Demo
-  # The first of the exchanges a portal's card opened whose evidence the
-  # contract says `delivered`, among those the address of the form names
-  # (`oots_exchange`): what the example procedure accepts as the diploma
-  # retrieved (OOTS-408 RG23). Learnt from the contract alone, under a call
-  # token of the portal's — RG29 forbids it any other way —, and only for an
-  # exchange its visitor opened (`OpenVisitorExchange`).
-  #
-  # `context.exchange_id` is that exchange, `nil` when none is. A contract that
-  # cannot be read raises `DemoContractError`.
+  # Learnt from the contract alone, under a call token of the portal's: OOTS-408
+  # RG29 forbids it any other way.
   class FindDeliveredExchange < ApplicationInteractor
     DELIVERED = 'delivered'.freeze
 

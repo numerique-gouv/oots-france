@@ -3,28 +3,16 @@
 # `-S061`, which the 1.2 line does not publish — it has no package, and one
 # response carries one document.
 #
-# Read and never refused, like everything else `EvidenceResponseParser#violations`
-# confronts a response to.
-#
-# It includes `EvidencePackagingConformance`, whose readings of a package it
-# uses — `nested_objects`, `classified`, `object_name`, `association?`: what a
-# package *is* is said there, and how its objects relate is said here. That cut
-# follows the headings of §2.6 and not a line count: these rules are the only
-# ones that cross the objects of a list with one another.
-#
-# Declared here rather than left to the parser, in which both modules happen to
-# meet — the reason `RequirementConformance` states for including
-# `AgentConformance`: that coincidence would resolve the calls just as well, and
-# would break silently the day this module is included anywhere else.
+# Includes `EvidencePackagingConformance` itself rather than relying on the
+# parser, in which both modules happen to meet: that coincidence would resolve
+# the calls just as well, and would break silently the day this module is
+# included anywhere else.
 #
 # **The crossing is resolved in Ruby and never by an interpolated XPath.**
 # `@sourceObject` and `@targetObject` are written by the correspondent, and
 # `"./rim:RegistryObject[@id='#{source}']"` would hand a foreign value to an
 # expression: an `id` carrying an apostrophe would break the query rather than
-# fail the rule, and a chosen one could break the comparison. Same border
-# `CLAUDE.md` draws around `escape` on emission, taken the other way round.
-#
-# `response`, `specification` and `violation` are the includer's.
+# fail the rule, and a chosen one could break the comparison.
 module EvidenceAssociationConformance
   include OotsNamespaces
   include EvidencePackagingConformance
@@ -36,8 +24,7 @@ module EvidenceAssociationConformance
   # with the annex, `S053`/`S057` with the human-readable version and
   # `S054`/`S058` with the translation — but the rules that read it backwards
   # are numbered `S059` for the annex, **`S060` for the translation** and
-  # **`S061` for the human-readable version**. Checked three times over rather
-  # than read once, that crossing is how a pair gets mismatched.
+  # **`S061` for the human-readable version**.
   #
   # `source` and `target` require the classification under the EDM scheme;
   # `typing` reads it under any scheme. That asymmetry is the Schematron's too.
@@ -137,8 +124,7 @@ module EvidenceAssociationConformance
   # translation or its human-readable version, and its `@type` must say so.
   #
   # Both ends are required by the context here, so an association missing one is
-  # silent under all three — a hole kept rather than closed, the convention
-  # `RequirementConformance::REQUIREMENT_IDENTIFIER` states. And the
+  # silent under all three — a hole kept rather than closed. And the
   # classifications are read under any scheme, where `-S052` to `-S058` demand
   # the EDM one.
   def mistyped_associations

@@ -1,14 +1,8 @@
-# What the second request of a preview repeats of the first, apart from its
-# subject — chapter 4.9 §2 step 12: « For all rim:Slots except IssueDateTime,
-# this evidence request have the same content as the first request ».
-#
-# Kept on the exchange from the first emission rather than asked of the
-# directories again: « the same content » is what they answered then, and a
-# directory may have changed, or its cache expired, between the two round
-# trips. Nothing here is personal: the subject is the portal's to give again,
-# and so are the user's answers to the questions of the Data Service Directory,
-# which may describe the subject — a provider classification is kept here
-# without its value.
+# Chapter 4.9 §2 step 12: « For all rim:Slots except IssueDateTime, this
+# evidence request have the same content as the first request ». Kept rather
+# than asked of the directories again: a directory may have changed, or its
+# cache expired, between the two round trips. A provider classification is
+# kept without its value, the user's answer, which may describe the subject.
 class RequestBasis
   attr_reader :requirement, :provider, :recipient, :data_service, :evidence_type, :preview_possible,
     :provider_classifications
@@ -38,8 +32,7 @@ class RequestBasis
     )
   end
 
-  # Absent is none: the slot is `0..n`, and a request whose provider was named
-  # without a question carries no classification.
+  # Absent is none: the slot is `0..n`.
   def self.provider_classifications(stored)
     stored.fetch('provider_classifications', []).map { |classification| EvidenceProviderClassification.from_h(classification) }
   end

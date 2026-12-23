@@ -1,14 +1,9 @@
-# The evidence types that satisfy a requirement, as the Evidence Broker
-# returns them (chapter 3.2.4).
-#
-# The answer groups the types into `sdg:EvidenceTypeList`s: a list holds the
-# types that together meet the requirement, and several lists are alternatives
-# to one another. `EvidenceRequest::ResolveEvidenceType` reads them flattened,
-# keeping the type its caller names and the first otherwise, and the console
-# shows the grouping.
+# The evidence types that satisfy a requirement, as the Evidence Broker returns
+# them (chapter 3.2.4): a `sdg:EvidenceTypeList` holds the types that together
+# meet the requirement, and several lists are alternatives to one another.
 #
 # `country-code` being optional on this query, the lists of every country come
-# back at once — each naming its own jurisdiction.
+# back at once.
 class EvidenceTypesResponseParser < CommonServicesResponseParser
   include RequirementReading
 
@@ -16,17 +11,15 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
 
   def evidence_type_lists = @lists
 
-  # The requirement the answer is about, which chapter 3.2.4 §4.3.1 has it carry
-  # whole — identifier, names, descriptions — around its evidence type lists:
-  # what a request naming a requirement it already knows writes into its
-  # `Requirements` slot, with no first query to read it from.
+  # Chapter 3.2.4 §4.3.1 has the answer carry the requirement whole around its
+  # evidence type lists.
   attr_reader :requirement
 
   private
 
-  # The flattened types are what `@read` holds, so that an answer whose lists
-  # are all empty is still rejected as unreadable — unless one of them says its
-  # emptiness is deliberate.
+  # The flattened types are what `@read` holds, so that an answer whose lists are
+  # all empty is rejected as unreadable, unless one of them says its emptiness is
+  # deliberate.
   def read
     requirements = records(REQUIREMENT)
     first = requirements.first
@@ -38,18 +31,16 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
     @lists.flat_map(&:evidence_types)
   end
 
-  # An explicitly empty list is a reading, not a failure to read. Chapter 3.2.4
-  # has a member state declare `NoMatch` to say it knows no evidence of its own
-  # satisfies the requirement in that jurisdiction, where `EB:ERR:0001` means
+  # Chapter 3.2.4 has a member state declare `NoMatch` to say no evidence of its
+  # own satisfies the requirement in that jurisdiction, where `EB:ERR:0001` means
   # the broker holds no information at all — « the Evidence Broker does not
   # construct NoMatch automatically ».
   def nothing_readable? = super && !declared_empty?
 
-  # `R-EB-EVI-S015` bears on one list — it excuses a list without evidence types
-  # only under `NoMatch` — so **every** empty list has to say so for the answer
-  # to count as read. One that stays silent is an answer we failed to read even
-  # beside a neighbour that declared itself, and `country-code` being optional
-  # here, that neighbour is often another member state entirely.
+  # `R-EB-EVI-S015` excuses a list without evidence types only under `NoMatch`,
+  # so **every** empty list has to say so: one that stays silent is an answer we
+  # failed to read, even beside a neighbour, often another member state, that
+  # declared itself.
   def declared_empty? = @lists.any? && @lists.all?(&:no_match?)
 
   def build_list(found)
@@ -76,13 +67,12 @@ class EvidenceTypesResponseParser < CommonServicesResponseParser
   end
 
   # `StructuredEvidenceTypeDistribution` names the format only for a type that
-  # has an OOTS data model (chapter 3.2.4, `0..n`); any other type has none. One
-  # entry at most — the several distributions an `EvidenceType` can
-  # hold are what a *request* names, not what the Evidence Broker publishes.
+  # has an OOTS data model (chapter 3.2.4, `0..n`). One entry at most: the several
+  # distributions an `EvidenceType` can hold are what a *request* names.
   #
-  # Validated here and not left to the message builder: an entry without its
-  # classification would otherwise travel as far as the `EvidenceTypeClassification`
-  # slot of an outgoing request, which the TDD make mandatory, and go out empty.
+  # Validated here: an entry without its classification would otherwise go out
+  # empty in the `EvidenceTypeClassification` slot of a request, which the TDD
+  # make mandatory.
   def build(found)
     format = text(found, './sdg:StructuredEvidenceTypeDistribution/sdg:Format')
 

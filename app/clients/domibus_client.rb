@@ -1,27 +1,20 @@
-# Talks to the Domibus WS plugin.
-#
 # No SOAP client: a `POST` in `text/xml` with basic authentication is all the
 # plugin asks for. No MTOM and no WS-Security either — the gateway signs and
 # encrypts the AS4 exchange itself, with its own keystore and truststore.
 class DomibusClient
   WS_PLUGIN_PATH = 'services/wsplugin'.freeze
 
-  # The Plugin User `scripts/configure_domibus.sh` creates on the gateway, the
-  # same on every deployment: only its password is a secret.
   LOGIN = 'oots_ci'.freeze
 
   # What a request fails on before a byte of it has left — never an error an
   # established socket can also raise, such as `EHOSTUNREACH` after the request
   # was written. Only these let a `POST` be sent again: a `submitMessage` the
   # gateway took and answered too late would go out twice, and a
-  # `retrieveMessage` it answered has erased its message —
-  # `CollectPendingMessagesJob` asks again for whatever is left.
+  # `retrieveMessage` it answered has erased its message.
   NOT_SENT = [
     Errno::ECONNREFUSED, Errno::EADDRNOTAVAIL, Net::OpenTimeout, SocketError
   ].freeze
 
-  # Bounds both the opening of the connection and the wait for the answer, in
-  # seconds, on every call to the gateway, WS plugin and REST alike.
   TIMEOUT = 30
 
   RETRY = {
@@ -36,11 +29,8 @@ class DomibusClient
 
   def self.not_sent?(error) = NOT_SENT.any? { error.try(:wrapped_exception).is_a?(it) }
 
-  # Whether a submission that failed may still have been taken by the gateway:
-  # the request left and no HTTP answer came back — a read timeout, a reset
-  # connection —, or a `200` came back that the plugin's parser could not read.
   # An HTTP error or a SOAP fault, which carry their response, and a request
-  # that never left, say for certain that it was not.
+  # that never left, say for certain that the gateway did not take it.
   def self.submission_outcome_unknown?(error)
     return true if error.is_a?(UnreadableMessageError)
 
@@ -75,8 +65,7 @@ class DomibusClient
     RetrievedMessageParser.new(post_soap('retrieveMessage', request))
   end
 
-  # What the gateway recorded of its attempts to deliver a message France
-  # submitted. A message it does not know is answered with a SOAP fault, which
+  # A message the gateway does not know is answered with a SOAP fault, which
   # reaches the caller as a `Faraday::Error`. `role` names the side France stood
   # on, for a message whose identifier the gateway may hold twice.
   def message_errors(message_id, role: nil)
@@ -93,8 +82,6 @@ class DomibusClient
     MessageStatusParser.new(post_soap('getStatusWithAccessPointRole', request))
   end
 
-  # The plugin's credentials and policy, shared with `DomibusPartiesClient`,
-  # which reads the same gateway through its REST interface.
   def self.connection
     Faraday.new(url: Settings.domibus_base_url, request: { open_timeout: TIMEOUT, timeout: TIMEOUT }) do |builder|
       builder.request :authorization, :basic, LOGIN, Settings.domibus_password

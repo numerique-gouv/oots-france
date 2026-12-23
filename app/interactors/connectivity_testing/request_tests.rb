@@ -1,9 +1,4 @@
 module ConnectivityTesting
-  # Asks a connectivity test towards one party of the PMode the gateway has
-  # loaded, or towards every party when `party` names none: records each test
-  # pending and hands its submission to a job. Only what the PMode declares and
-  # can address, whatever the form posted; a party whose test is pending is
-  # left to it.
   class RequestTests < ApplicationInteractor
     def call
       chosen.each do |party|

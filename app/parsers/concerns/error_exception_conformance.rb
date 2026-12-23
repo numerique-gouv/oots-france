@@ -1,33 +1,17 @@
-# What chapter 4.6 asks of the `rs:Exception` a received error report carries:
-# the four attributes that say which of the eight errors it is and how grave,
-# and the three slots it may hold — the timestamp, and the two that send the
-# user to a preview space.
-#
-# Read and never refused, like every rule this parser confronts a report to:
-# `ErrorResponseParser#violations` says why.
-#
 # Two contexts, not one, and the split is the Schematron's: `-S013` hangs on
 # `rs:Exception` with no ancestor named, where `C012` and the rest are written
 # from `query:QueryResponse` down. What the first judges of a document opening
 # on something else, the second says nothing of.
-#
-# Apart from the parser, as the four conformance modules beside it are, and for
-# the reason `ErrorEnvelopeConformance` states.
-#
-# `document`, `declared_response`, `specification`, `violation` and `named` are
-# the includer's.
 module ErrorExceptionConformance
   include OotsNamespaces
 
   # The `EDMErrorCodes` code list, in the two columns the rules compare to:
-  # `C013` reads its `name-Type`, `C017` its `code`. `EdmException::ALL` is that
-  # list transcribed, and each rule reads one column of it.
+  # `C013` reads its `name-Type`, `C017` its `code`.
   EXCEPTION_TYPES = EdmException::ALL.map(&:type).freeze
   EXCEPTION_CODES = EdmException::ALL.map(&:code).freeze
 
   # The `ErrorSeverity` code list, and the one value `C014` strikes out of it —
   # the severity the DSD error response uses, which this transaction does not.
-  # What is left is `EdmException::ERROR` and `PREVIEW_REQUIRED`.
   ADDITIONAL_INPUT = 'urn:sr.oots.tech.ec.europa.eu:codes:ErrorSeverity:DSDErrorResponse:AdditionalInput'.freeze
   SEVERITIES = [EdmException::ERROR, ADDITIONAL_INPUT, EdmException::PREVIEW_REQUIRED].freeze
 
@@ -42,17 +26,14 @@ module ErrorExceptionConformance
     'xsi:type' => 'R-EDM-ERR-C012', 'message' => 'R-EDM-ERR-C016', 'code' => 'R-EDM-ERR-C026',
   }.freeze
 
-  # `C018`, transcribed whole rather than tightened — the convention
-  # `RequestEnvelopeConformance::ISSUE_DATE_TIME` states. It carries neither `^`
-  # nor `$`, so anything may surround the timestamp, and it stops at the
-  # seconds: it measures the shape of a timestamp and not the whole of
-  # `xsd:dateTime`.
+  # `C018`, transcribed whole rather than tightened. It carries neither `^` nor
+  # `$`, so anything may surround the timestamp, and it stops at the seconds: it
+  # measures the shape of a timestamp and not the whole of `xsd:dateTime`.
   TIMESTAMP = /[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}/
 
-  # `C019`, which asks for the scheme of the address and nothing else. What
-  # follows one is another question: `WebAddress#openable?` admits `http` too,
-  # an address France refuses to follow being exactly the one a dispute will be
-  # about.
+  # `C019`, which asks for the scheme of the address and nothing else. Following one is another
+  # question: `WebAddress#openable?` admits `http` too, an address France refuses to follow being
+  # the one a dispute will be about.
   SECURE_SCHEME = 'https://'.freeze
 
   TIMESTAMP_SLOT = 'Timestamp'.freeze
@@ -70,8 +51,8 @@ module ErrorExceptionConformance
   PREVIEW_METHODS = %w[GET POST PUT].freeze
 
   # Chapter 4.5.3 §2 makes both preview slots `0..1`. No FATAL rule counts them
-  # — `-S014` and `-S015` do it under `CAUTION` — so the detail names the source
-  # that does, as `AgentConformance::AGENT_NAME_REQUIRED` does for the request.
+  # — `-S014` and `-S015` do it under `CAUTION` — so the detail names the
+  # chapter.
   PREVIEW_SLOT_SINGLE = 'TDD 4.5.3 §2: PreviewLocation and PreviewDescription 0..1'.freeze
 
   private
@@ -83,8 +64,6 @@ module ErrorExceptionConformance
     ]
   end
 
-  # What is asked of any `rs:Exception`, wherever it sits: the slot `-S013`
-  # counts, and the two the chapter holds to one.
   def exception_structure(found)
     [*timestamp_violations(found), *doubled_preview_slots(found)]
   end
@@ -179,8 +158,8 @@ module ErrorExceptionConformance
   end
 
   # `-S027`, whose test counts the slots whose `@name` is none of those its line
-  # admits. A slot carrying no name at all is not among them, for the reason
-  # `ErrorEnvelopeConformance#unexpected_slots` gives.
+  # admits. A slot carrying no name at all is not among them: XPath compares its
+  # missing attribute as an empty node set.
   def unexpected_exception_slots(found)
     admitted = specification.preview_method_slot? ? EARLIER_LINE_ADMITTED_SLOTS : ADMITTED_SLOTS
 
@@ -211,9 +190,8 @@ module ErrorExceptionConformance
   # '…PreviewRequired' and use the rs:Exception xsi:type='rs:AuthorizationExceptionType'
   # (@code 'EDM:ERR:0002') ». Its assertion executes the first half alone.
   #
-  # The phrase is what applies where the assertion merely under-executes it,
-  # which is the case the Linear project « La conformité des messages reçus »
-  # names — as opposed to an assertion that *contradicts* its own message, where
+  # Where an assertion merely under-executes its published sentence, the
+  # sentence applies — where one *contradicts* its own message,
   # `docs/carte_des_tdd.md` has the assertion prevail. So the rule is named for
   # either half.
   #
@@ -286,8 +264,7 @@ module ErrorExceptionConformance
 
   def exception_slots(found, name) = all(found, "./rim:Slot[@name='#{name}']")
 
-  # The attributes of an exception, named as the rules name them: `xsi:type`
-  # travels namespaced where the three others carry none.
+  # `xsi:type` travels namespaced where the three other attributes carry none.
   def declared_attribute(found, name)
     prefix, _, local = name.rpartition(':')
 

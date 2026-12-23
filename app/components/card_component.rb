@@ -1,15 +1,7 @@
-# One entry of a listing, full width.
-#
 # `dsfr-view-components` ships a card, but only in the shape that wraps the
 # whole of it in a single link. A listing of this console puts several links in
 # one card — a requirement, a procedure, a country —, so the `fr-card` markup
-# is written out here, as the tables and the form already are.
-#
-# What a card carries beside its title comes as content; the `list` slot is
-# rendered in the DSFR footer, under a rule of its own. The two are not the same
-# thing to read: the first describes the entry, the second says what hangs off
-# it. The `action` slot stands to the right of the title: what can be done to
-# the entry itself.
+# is written out here.
 class CardComponent < ViewComponent::Base
   renders_one :list
   renders_one :action
@@ -44,6 +36,5 @@ class CardComponent < ViewComponent::Base
 
   def title_tag(&) = content_tag("h#{@heading_level}", class: 'fr-card__title fr-mb-2w', &)
 
-  # `hint` says what a shortened title leaves out.
   def heading = @href ? link_to(@title, @href, title: @hint) : @title
 end

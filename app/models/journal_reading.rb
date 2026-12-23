@@ -1,18 +1,14 @@
-# Who read a subject's data in the journal, and when: an event's page and a
-# test's archive, which show or serve decrypted values, and a search by subject
-# that queried the journal. Article 28(3)(c) of the implementing regulation asks
-# that an unauthorised consultation can be detected; this trace is one means to
-# it, which the text does not impose in this form.
+# Article 28(3)(c) of the implementing regulation asks that an unauthorised
+# consultation can be detected; this trace is one means to it, which the text
+# does not impose in this form.
 #
-# Of a search it keeps no criterion — only whether it named a person or an
-# organisation, and how many events came back — so as not to become a second
-# copy of the subject the journal keeps encrypted.
+# Of a search it keeps no criterion, so as not to become a second copy of the
+# subject the journal keeps encrypted.
 class JournalReading < ApplicationRecord
   SUBJECT_KINDS = %w[person organisation].freeze
 
   enum :kind, { event: 'event', test_files: 'test_files', subject_search: 'subject_search' }, validate: true
 
-  # As `Administrator` keeps it, so that one reader is one spelling.
   normalizes :administrator_email, with: ->(email) { email.strip.downcase }
 
   validates :administrator_email, presence: true
@@ -25,7 +21,6 @@ class JournalReading < ApplicationRecord
   validates :results_count, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, if: :subject_search?
   validates :subject_kind, :results_count, absence: true, unless: :subject_search?
 
-  # The same term as the journal's.
   scope :past_retention, -> { where(created_at: ...AuditEvent::RETENTION.ago) }
 
   def readonly? = persisted?

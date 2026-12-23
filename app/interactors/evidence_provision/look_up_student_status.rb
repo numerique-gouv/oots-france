@@ -1,13 +1,7 @@
 module EvidenceProvision
-  # Asks API Particulier for the student status of the person a pivot identity
-  # names, and assembles the evidence from what it returns: chapter 1 §5.2, « A
-  # Data Service may respond to requests […] by creating or assembling
-  # evidences from data dynamically ». The evidence is issued then, under a
-  # fresh identifier (chapter 4.5.2 §3.3).
-  #
-  # Leaves `document` — the bytes to serve, in the `distribution` asked for —,
-  # `evidence_id` and `evidence_issued_at` where the person was found, `exception` where the
-  # registry failed (chapter 4.10 §3), and neither where nobody was found.
+  # Chapter 1 §5.2: « A Data Service may respond to requests […] by creating or
+  # assembling evidences from data dynamically ». The evidence is issued then,
+  # under a fresh identifier (chapter 4.5.2 §3.3).
   class LookUpStudentStatus < ApplicationInteractor
     def call
       case api_particulier.student_status(context.identity, attestation: attestation?)

@@ -1,23 +1,15 @@
 module EvidenceRequest
-  # Records the exchange before anything is sent.
-  #
-  # Before, and not after: the answer can come back before the submission call
-  # has even returned, and an exchange created afterwards would be an exchange
-  # the notification cannot find.
+  # Created before anything is sent, and not after: the answer can come back
+  # before the submission call has even returned, and an exchange created
+  # afterwards would be an exchange the notification cannot find.
   #
   # Chapter 4.4 lets either the Procedure Portal or the Intermediary Platform
-  # assign the conversation identifier. The caller supplies it when it is
-  # leading one user through several requests — that is what makes them one
-  # session — and this side mints one when it does not.
+  # assign the conversation identifier: the caller supplies it when it is
+  # leading one user through several requests, and this side mints one when it
+  # does not.
   #
-  # Everything the directories resolved is kept with it, in case a
-  # correspondent asks for a preview: the second request of chapter 4.9 repeats
-  # the first, and `RequestBasis` says why it is not resolved again.
-  #
-  # The exchange also keeps whether the fake FranceConnect+ attested the
-  # beneficiary, which sends the browser opening the preview back to the fake.
-  # Only the demonstration procedure is believed: any other requester could
-  # otherwise choose the FranceConnect+ its user identifies again by.
+  # Everything the directories resolved is kept with it, in case a correspondent
+  # asks for a preview: the second request of chapter 4.9 repeats the first.
   class OpenExchange < ApplicationInteractor
     def call
       context.exchange = Exchange.create!(**opened)
@@ -42,6 +34,8 @@ module EvidenceRequest
       }
     end
 
+    # Only the demonstration procedure is believed: any other requester could
+    # otherwise choose the FranceConnect+ its user identifies again by.
     def attested_by_the_fake?
       context.fake_france_connect == true && Demo::Entrance.requester?(context.requester.id)
     end

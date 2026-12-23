@@ -8,8 +8,7 @@
 # officiel géographique, without which a person born in France is not found
 # and the empty list would be false —; otherwise from the identity
 # FranceConnect+ certified on the preview space, once the identity check of
-# chapter 4.9 §2, step 18, has found it to be the subject of the request. A
-# place written as a name is never resolved.
+# chapter 4.9 §2, step 18, has found it to be the subject of the request.
 #
 # One given name, the first: the endpoint takes no more.
 class PivotIdentity < Data.define(:family_name, :given_name, :year, :month, :day, :sex, :birth_commune)
@@ -30,16 +29,14 @@ class PivotIdentity < Data.define(:family_name, :given_name, :year, :month, :day
   # country: the endpoint wants no place for a person born abroad.
   COMMUNE = /\A(?!99)(\d{2}|2A|2B)\d{3}\z/
 
-  # None where the request does not say the sex, or names no commune by its code.
   def self.from_request(person)
     identity = from(person.family_name, person.given_name, person.date_of_birth, person.gender, person.place_of_birth)
     identity if identity.complete? && identity.birth_commune
   end
 
-  # None where FranceConnect+ says neither sex. A `birthplace` that is no
-  # commune by its code — empty for a French identity born abroad, free text
-  # for a European one — sends no place: a European user born in France is
-  # then not found.
+  # A `birthplace` that is no commune by its code — empty for a French identity
+  # born abroad, free text for a European one — sends no place: a European user
+  # born in France is then not found.
   def self.from_france_connect(identity)
     found = from(identity.family_name, identity.given_name, identity.birthdate, identity.gender,
       identity.place_of_birth)

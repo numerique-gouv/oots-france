@@ -1,9 +1,5 @@
-# Reads the parties of the PMode the gateway has loaded, through the REST
-# resource `/ext/party` that the Plugin User opens.
-#
-# The resource pages by offset — `pageStart` is the number of parties skipped,
-# `pageSize` defaults to ten (`PartyFilterRequestDTO`, Domibus `5.2.2-JEE10`) —
-# so the list is read page after page until one comes back short.
+# The resource pages by offset: `pageStart` is the number of parties skipped,
+# `pageSize` defaults to ten (`PartyFilterRequestDTO`, Domibus `5.2.2-JEE10`).
 class DomibusPartiesClient
   PATH = 'ext/party'.freeze
   PAGE_SIZE = 100

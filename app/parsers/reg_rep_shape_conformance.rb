@@ -1,15 +1,3 @@
-# The RegRep shape chapter 4.6 asks of a received request: which slots it may
-# carry at all, that each of them holds one slot value with something in it, the
-# `xsi:type` every slot value and every element of a collection declares, what a
-# collection must carry once it declares itself one, and the `sdg:` element each
-# slot of `query:Query` puts under its value.
-#
-# **Shape, and never a value.** Nothing here reads what a slot says — that is
-# `RequestEnvelopeConformance` for the literals of the envelope,
-# `DescribedPersonConformance` for the people, `EchoedValueConformance` for what
-# the answer copies out. These rules would refuse a document whose every value
-# was conformant and whose structure was not, and they are the ones that can be
-# applied without knowing what any of it means.
 class RegRepShapeConformance < RequestConformance
   # The slots of `query:QueryRequest`, each under the local name the rule that
   # types it asks for, and that rule. A local name and never a qualified one:
@@ -20,10 +8,6 @@ class RegRepShapeConformance < RequestConformance
   # *there* — an absent slot triggers none of them, its presence being what
   # `R-EDM-REQ-S005` to `S016` count. Three of the nineteen sit one level lower,
   # and are in `COLLECTION_ELEMENT_TYPES` below.
-  #
-  # Keyed rather than paired, as `AgentConformance::RULES` is: a row written the
-  # other way round would put a rule identifier where a type name is expected,
-  # and the `detail` of an `EDM:ERR:0003` would stop naming a rule at all.
   QUERY_REQUEST_SLOT_TYPES = {
     'SpecificationIdentifier' => { type: 'StringValueType', rule: 'R-EDM-REQ-S020' },
     'IssueDateTime' => { type: 'DateTimeValueType', rule: 'R-EDM-REQ-S021' },
@@ -50,9 +34,6 @@ class RegRepShapeConformance < RequestConformance
     .merge('Procedure' => { type: 'InternationalStringValueType', rule: 'R-EDM-REQ-S022' })
     .freeze
 
-  # The slots of `query:Query`, every one of them an `rim:AnyValueType`: the
-  # subject of the evidence, the evidence asked for, and the representative
-  # chapter 4.5.1 provides for.
   QUERY_SLOT_TYPES = {
     'EvidenceRequest' => { type: 'AnyValueType', rule: 'R-EDM-REQ-S033' },
     'LegalPerson' => { type: 'AnyValueType', rule: 'R-EDM-REQ-S034' },
@@ -62,33 +43,27 @@ class RegRepShapeConformance < RequestConformance
   }.freeze
 
   # The three of the nineteen whose context is `…/rim:SlotValue/rim:Element` and
-  # not the slot value itself: the elements of the three collections, each an
-  # `rim:AnyValueType` too. The names are those of `QUERY_REQUEST_SLOT_TYPES`
-  # and of no slot of `query:Query`, which carries no collection at all.
+  # not the slot value itself: the elements of the three collections.
   COLLECTION_ELEMENT_TYPES = {
     'Requirements' => { type: 'AnyValueType', rule: 'R-EDM-REQ-S027' },
     'EvidenceRequester' => { type: 'AnyValueType', rule: 'R-EDM-REQ-S029' },
     'EvidenceProviderClassification' => { type: 'AnyValueType', rule: 'R-EDM-REQ-S032' },
   }.freeze
 
-  # `R-EDM-REQ-S052` and `S053` read the attribute whole, prefix included — see
-  # `require_conformant_collections`, which is the only place in this family
-  # that compares anything but a local name.
+  # `R-EDM-REQ-S052` and `S053` read the attribute whole, prefix included.
   COLLECTION_VALUE_TYPE = 'rim:CollectionValueType'.freeze
 
   COLLECTION_TYPE = 'urn:oasis:names:tc:ebxml-regrep:CollectionType:Set'.freeze
 
   # The `sdg:` element `R-EDM-REQ-S044`, `S046`, `S047`, `S048` and `S056` each
-  # put under the slot value of one slot of `query:Query` — the five slots
-  # `QUERY_SLOT_TYPES` types, judged here on what they carry rather than on what
-  # they declare themselves to be.
+  # put under the slot value of one slot of `query:Query`.
   #
   # A local name, the assertions testing `sdg:Person` and its like against the
-  # `p4s` namespace, which `NAMESPACES` binds by URI. The evidence subject
-  # travels as an `sdg:Person` in a request and as an `sdg:NaturalPerson` in a
-  # response, where an organisation is an `sdg:LegalPerson` on both sides: the
-  # symmetry between the two messages stops at the slot, which is why this table
-  # is written out rather than derived from anything the response knows.
+  # `p4s` namespace. The evidence subject travels as an `sdg:Person` in a
+  # request and as an `sdg:NaturalPerson` in a response, where an organisation
+  # is an `sdg:LegalPerson` on both sides: the symmetry between the two messages
+  # stops at the slot, which is why this table is not derived from anything the
+  # response knows.
   QUERY_SLOT_CONTENTS = {
     'EvidenceRequest' => { element: 'DataServiceEvidenceType', rule: 'R-EDM-REQ-S044' },
     'LegalPerson' => { element: 'LegalPerson', rule: 'R-EDM-REQ-S047' },
@@ -114,31 +89,17 @@ class RegRepShapeConformance < RequestConformance
   # executable form of the rules and the one the Commission's own test services
   # run — `docs/carte_des_tdd.md` states that arbitration and records this
   # disagreement.
-  #
-  # One consequence is worth following through: `WordingConformance`'s 1.2 table
-  # measures `sdg:JurisdictionContext` and `sdg:JurisditionLevel`, which live
-  # under that determination and nowhere else, so no request this rule admits
-  # can reach them.
   ADMITTED_EVIDENCE_TYPE_CHILDREN = %w[
     Identifier EvidenceTypeClassification Title Description DistributedAs
   ].freeze
 
-  # Where the rules on the evidence type asked for find their context nodes,
-  # written from `query:Query` down. Held here, where `QUERY_SLOT_CONTENTS` says
-  # what sits under which slot, and read from here by the two families that judge
-  # what the type carries — `RequestedEvidenceTypeConformance` and
-  # `EchoedValueConformance`. One literal for three walks over one subtree: three
-  # copies would be free to drift.
   EVIDENCE_TYPES = "./rim:Slot[@name='EvidenceRequest']/rim:SlotValue/sdg:DataServiceEvidenceType".freeze
 
-  # The precise refusals first and the generic net last, which is the order
-  # `EvidenceRequestParser#require_conformant_document` gives its own families
-  # and for the same reason: a slot value declaring itself a collection and
-  # carrying nothing breaks `R-EDM-REQ-S052`, which says what a collection must
-  # carry, and `S051`, which says that no slot value at all may be empty — and
-  # the first names its subject where the second only names a shape. So
-  # `require_counted_slot_values` is the floor under everywhere the four readers
-  # above do not reach. No rule of the chapter fixes that order.
+  # The precise refusals first and the generic net last, an order no rule of the
+  # chapter fixes: a slot value declaring itself a collection and carrying
+  # nothing breaks `R-EDM-REQ-S052`, which says what a collection must carry,
+  # and `S051`, which says that no slot value at all may be empty — and the
+  # first names its subject where the second only names a shape.
   def validate!
     require_admitted_names
     require_conformant_slot_types
@@ -151,8 +112,6 @@ class RegRepShapeConformance < RequestConformance
 
   private
 
-  # The table of the line the message is read in: the rules that type a slot are
-  # those of its own version, as `R-EDM-REQ-C001` is.
   def slot_types
     specification.return_location_slot? ? QUERY_REQUEST_SLOT_TYPES : EARLIER_LINE_SLOT_TYPES
   end
@@ -160,13 +119,10 @@ class RegRepShapeConformance < RequestConformance
   # `R-EDM-REQ-S019` and `S049` close the list of slots each level admits, and
   # `S045` the list of elements an evidence type may carry.
   #
-  # The two slot lists are the keys of the typing tables, derived and not
-  # transcribed a second time: `S019` names these slots to close the list where
-  # `S020` to `S061` name them to type each one, so the two rules enumerate one
-  # and the same set — including on the 1.2 line, which drops `ReturnLocation`
-  # from both. A list copied out by hand would be free to drift from the table
-  # beside it in silence, which is the reason
-  # `WordingConformance::EARLIER_LINE_MINIMUM_LENGTHS` derives its own.
+  # The two slot lists are the keys of the typing tables: `S019` names these
+  # slots to close the list where `S020` to `S061` name them to type each one,
+  # so the two rules enumerate one and the same set — including on the 1.2 line,
+  # which drops `ReturnLocation` from both.
   def require_admitted_names
     require_admitted_slots(request, slot_types.keys, 'R-EDM-REQ-S019')
     require_admitted_slots(query, QUERY_SLOT_TYPES.keys, 'R-EDM-REQ-S049')
@@ -206,8 +162,7 @@ class RegRepShapeConformance < RequestConformance
   # `query:Query` as much as those of the request.
   #
   # `= 1` and not `>= 1` for the first, as the assertion has it: a slot carrying
-  # two values leaves which one is meant undecided, which is the same reason the
-  # rules counting the slots themselves count `= 1`.
+  # two values leaves which one is meant undecided.
   #
   # `count(child::*) > 0` for the second — element children, so a slot value
   # holding text and nothing else is empty to the rule.
@@ -235,10 +190,6 @@ class RegRepShapeConformance < RequestConformance
   # `R-EDM-REQ-S015` counts `EvidenceRequest` and `S016` the two that name the
   # subject. Every slot value is judged, none of the five assertions carrying a
   # position predicate.
-  #
-  # This is what refuses, under its own rule, the absence `SlotReading#slot_content`
-  # refuses naming none — and it runs among the checks of `validate!`, which
-  # every reader of those slots is called after.
   def require_slot_contents
     all(query, './rim:Slot').each do |slot|
       carried = QUERY_SLOT_CONTENTS[attribute(slot, 'name')]
@@ -268,10 +219,9 @@ class RegRepShapeConformance < RequestConformance
   end
 
   # Every `rim:SlotValue` the slot carries and not the first alone: the rule's
-  # context is the element, so a second one is judged as much as the first.
-  # A slot the table does not type is passed over here — `require_admitted_names`
-  # is what refuses it, under the rule that closes the list, and it has already
-  # run.
+  # context is the element, so a second one is judged as much as the first. A
+  # slot the table does not type is refused by `require_admitted_names`, which
+  # runs first.
   def require_slot_value_types(slot, name, types)
     typed = types[name]
     return if typed.nil?
@@ -298,8 +248,6 @@ class RegRepShapeConformance < RequestConformance
     refuse(typed.fetch(:rule), key, name:, expected:, declared: announced(declared))
   end
 
-  # What the sentence says of an attribute that is not there, in one place: the
-  # two refusals of this family both name a value they may not have.
   def announced(declared) = declared.presence || I18n.t('parsers.evidence_request.unnamed_slot_type')
 
   # `substring-after(@xsi:type, ':')`, exactly: `rim:AnyValueType` yields

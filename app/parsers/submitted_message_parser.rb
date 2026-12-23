@@ -1,4 +1,3 @@
-# A `submitResponse`: what the gateway called the message we just handed it.
 class SubmittedMessageParser
   include OotsNamespaces
 

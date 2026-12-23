@@ -1,9 +1,3 @@
-# Everything the journal listings derive from the query string: which events to
-# show, in which order, and which page of them.
-#
-# The one listing of this console: an exchange and a conversation are reached
-# by narrowing it, not by a listing of their own — they are groupings of these
-# events, and the event is the only grain one searches at.
 class AuditEventFilter
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -38,17 +32,14 @@ class AuditEventFilter
 
   def pages(total) = [(total.to_f / PER_PAGE).ceil, 1].max
 
-  # Bounded at both ends. Below, because an offset cannot be negative; above,
-  # because a page past the last would render an empty list beside a count
-  # saying there is something to see.
+  # Bounded above too: a page past the last would render an empty list beside a count saying there
+  # is something to see.
   def page_within(total) = page.to_i.clamp(1, pages(total))
 
   private
 
-  # A criterion this cannot honour narrows to nothing, and the page says which.
-  # The guard lives here rather than in each caller: `narrow` is what every
-  # reading goes through, and an invalid filter that widened a listing under a
-  # heading claiming the opposite is the whole reason `valid?` exists.
+  # A criterion this cannot honour narrows to nothing: an invalid filter that widened a listing
+  # would show it under a heading claiming the opposite.
   def narrow(scope)
     return scope.none unless valid?
 
@@ -61,8 +52,8 @@ class AuditEventFilter
       .compact_blank
   end
 
-  # Whole days, and open at either end. On `occurred_at`, which is when the
-  # thing happened, and not on `created_at`, which is when it was written.
+  # On `occurred_at`, which is when the thing happened, and not on `created_at`, which is when it
+  # was written.
   def period
     return {} if from.nil? && to.nil?
 

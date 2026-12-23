@@ -1,4 +1,3 @@
-# The trail the pages of the central directories hang from.
 class DirectoryBreadcrumbsComponent < AdminBreadcrumbsComponent
   private
 

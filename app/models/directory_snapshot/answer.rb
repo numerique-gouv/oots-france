@@ -1,5 +1,3 @@
-# One answer of a directory, kept as it was signed: the parsers that read the
-# directories live read it back, refusals included.
 class DirectorySnapshot
   class Answer < ApplicationRecord
     belongs_to :directory_snapshot

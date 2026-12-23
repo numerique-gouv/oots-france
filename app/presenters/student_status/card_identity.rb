@@ -1,6 +1,5 @@
 class StudentStatus
-  # The registry's identity in the shape `IdentityCardComponent` reads. The
-  # registry yields no sex, no place of birth, no level of assurance and no
+  # The registry yields no sex, no place of birth, no level of assurance and no
   # eIDAS identifier, and the card gives an attribute it lacks no row.
   CardIdentity = Data.define(:family_name, :given_name, :birthdate) do
     def self.from(identity)

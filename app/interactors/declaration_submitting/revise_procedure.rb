@@ -1,12 +1,7 @@
 module DeclarationSubmitting
-  # What the directories publish for France, read past the cache, with the one
-  # procedure the administrator adds or changes, as `Revise` does for an
-  # evidence type (chapter 3.6.3 §3.1).
-  #
-  # `procedure_id` names the procedure declaration to change; without it, one
-  # is added. Each requirement the wording names is read with the declaration
-  # or from the catalogue: a requirement the procedure comes to rest on enters
-  # the message as the Evidence Broker publishes it (`R-LCM-SUB-S071`).
+  # A submission replaces everything a member state publishes (chapter 3.6.3
+  # §3.1). A requirement the procedure comes to rest on enters the message as
+  # the Evidence Broker publishes it (`R-LCM-SUB-S071`).
   class ReviseProcedure < ApplicationInteractor
     include RevisesFrenchDeclaration
 

@@ -1,13 +1,3 @@
-# What a French procedure portal reads of the directories before any request,
-# as the JSON `GET /api/v1/resolution` answers: each requirement of the
-# procedure with the combinations the country publishes for it, and for each
-# evidence type its provider and formats, or the questions the Data Service
-# Directory asks first.
-#
-# The wording of a requirement and of a question travels in every language the
-# directories publish it in, keyed by the language as they write it, for the
-# portal to choose; the name of a type and of a provider travels in one, with
-# that language beside it.
 class ResolutionAnswer
   STATUSES = %i[requestable line_not_spoken unannounced_specification classification_required no_provider
                 directory_unanswered].index_with(&:to_s).freeze

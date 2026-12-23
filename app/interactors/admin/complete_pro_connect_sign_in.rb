@@ -1,11 +1,6 @@
 module Admin
-  # The return from ProConnect to the console: the agent it identifies, and
-  # whether the console admits them.
-  #
-  # The refusal of an agent whose address is neither in an admitted domain nor
-  # invited is a failure of its own — the sign-in did verify, and the agent is
-  # told nominally why they are turned away — which carries the ID Token, so
-  # that their ProConnect session can be ended with it.
+  # A refused agent's failure carries the ID Token, so that their ProConnect
+  # session can be ended with it.
   class CompleteProConnectSignIn < ApplicationInteractor
     include VerifiesProConnectReturn
 

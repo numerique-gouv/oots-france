@@ -1,6 +1,5 @@
-# Verifies what ProConnect signs for the administration space: the ID Token,
-# and the UserInfo response when it comes as a JWT. Signed and not encrypted,
-# unlike what FranceConnect+ seals for the demonstration.
+# ProConnect signs the ID Token, and the UserInfo response when it comes as a
+# JWT, and does not encrypt them.
 class ProConnectToken
   # The two asymmetric algorithms ProConnect signs with, fixed rather than read
   # from the token — letting a token name the algorithm that verifies it is an
@@ -49,10 +48,9 @@ class ProConnectToken
     payload, = JWT.decode(signed_token.to_s, nil, true, **verification, algorithms: SIGNATURE, jwks: key_set)
 
     ProConnectAnswer.object(payload, :claims)
-  # Exhaustive for the reason `FranceConnectToken#claims` gives: the key set is
-  # read inside this call, and the gem lets what the loader raises travel out
-  # untranslated, as it lets a claims set that is not an object crash while it
-  # indexes `exp`.
+  # Exhaustive: the key set is read inside this call, and the gem lets what the
+  # loader raises travel out untranslated, as it lets a claims set that is not
+  # an object crash while it indexes `exp`.
   rescue JWT::DecodeError, JSON::ParserError, ArgumentError, TypeError, NoMethodError => e
     raise ProConnectError, I18n.t('clients.pro_connect_token.invalid', error: e.message)
   end

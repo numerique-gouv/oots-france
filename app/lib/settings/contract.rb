@@ -1,12 +1,4 @@
 module Settings
-  # What the environment must satisfy for the application to answer at all,
-  # checked once at startup: by `config.ru` for the web process, and by
-  # `config/initializers/verify_settings.rb` for the worker.
-  #
-  # Separate from `Settings`, which reads: a reader answers a question, a
-  # contract refuses. Every rule names all its offenders at once — correcting
-  # one to discover the next on the following deployment is the round trip this
-  # check exists to spare.
   class Contract
     def verify!
       reject_unless_evidence_request_switch_readable
@@ -23,10 +15,8 @@ module Settings
 
     private
 
-    # A rule with no assertion of its own: `evidence_request_enabled?` raises on
-    # a value that is neither `true` nor `false`, and reading it here lets that
-    # refusal through rather than restating it. First, so a mistyped control
-    # over requesting refuses the start before anything else is judged.
+    # `evidence_request_enabled?` raises on a value that is neither `true` nor
+    # `false`: reading it here lets that refusal through.
     def reject_unless_evidence_request_switch_readable = Settings.evidence_request_enabled?
 
     def reject_unless_present
@@ -36,11 +26,9 @@ module Settings
       refuse(I18n.t('lib.settings.missing', names: missing.join(', ')))
     end
 
-    # The scheme France announces itself under, on the error response and as the
-    # issuer of its test evidence: `R-EDM-ERR-C004` and `R-EDM-RESP-C039`
-    # (FATAL) hold it to the forms `IdentifierScheme.agent_scheme?` reads. A
-    # deployment takes the one its Data Service Directory entry publishes, so a
-    # value outside them is refused here rather than in every answer.
+    # `R-EDM-ERR-C004` and `R-EDM-RESP-C039` (FATAL) hold the scheme France
+    # announces itself under to the forms `IdentifierScheme.agent_scheme?` reads:
+    # a value outside them is refused here rather than in every answer.
     def reject_unless_french_provider_scheme
       name = 'FRENCH_PROVIDER_ID_SCHEME'
       scheme = ENV.fetch(name, nil)
@@ -49,12 +37,8 @@ module Settings
       refuse(I18n.t('lib.settings.french_provider_scheme', name:, value: scheme))
     end
 
-    # The real FranceConnect+ is declared by its three variables, or not at all
-    # — the fake, by its address alone, leaves no hole: one begun and left with
-    # holes would serve a card leading to a refusal known in advance, or none at
-    # all without a word. The refusal names every variable the declaration
-    # lacks, so that a file with an issuer and no credentials is corrected in
-    # one pass.
+    # A declaration begun and left with holes would serve a card leading to a
+    # refusal known in advance, or none at all without a word.
     def reject_unless_france_connect_whole
       holes = FRANCE_CONNECT.each_value.select { |variables| partly_declared?(variables) }
         .flat_map { |variables| variables.each_value.reject { |name| filled?(name) } }
@@ -63,13 +47,6 @@ module Settings
       refuse(I18n.t('lib.settings.france_connect_incomplete', names: holes.join(', ')))
     end
 
-    # And the demonstration needs one of them: neither is in REQUIRED, a
-    # deployment declaring the fake, the real one, or both, so what is mandatory
-    # is that at least one be there.
-    #
-    # After the rule above, which has already refused a declaration with holes:
-    # what is left is the file that declares nothing at all, and the refusal
-    # names the address of the fake and the three variables of the real one.
     def reject_unless_a_france_connect_declared
       return if FRANCE_CONNECT.each_value.any? { |variables| complete?(variables) }
 
@@ -79,9 +56,7 @@ module Settings
 
     # The fake lets whoever reaches the demonstration type an identity by hand,
     # anyone's: harmless where every directory and API answers in test, not
-    # where they answer about real people. A deployment of production is
-    # recognised by the directories it joins, or by an API Particulier other
-    # than its staging.
+    # where they answer about real people.
     def reject_fake_france_connect_in_production
       fake = FRANCE_CONNECT.fetch(FranceConnectInstance::FAKE)
       markers = production_markers
@@ -102,11 +77,9 @@ module Settings
 
     def real_api_particulier? = ENV.fetch('API_PARTICULIER_URL', '').strip.delete_suffix('/') != API_PARTICULIER_STAGING
 
-    # The ProConnect of the console, all three or none — counting what the
-    # development credentials fill in, as `Settings.proconnect_value` reads it:
-    # none leaves the console
-    # shut and the exchanges running, which a deployment may want; one begun and
-    # left with holes would show a button leading to a refusal known in advance.
+    # None leaves the console shut and the exchanges running, which a deployment
+    # may want; one begun and left with holes would show a button leading to a
+    # refusal known in advance.
     def reject_unless_proconnect_whole
       declared = PROCONNECT.each_value.group_by { |name| Settings.proconnect_value(name).present? }
       return unless declared.key?(true) && declared.key?(false)
@@ -122,9 +95,6 @@ module Settings
       refuse(I18n.t('lib.settings.agent_domains_absent', name: AGENT_DOMAINS))
     end
 
-    # Some of its three filled and not all: a declaration begun and left
-    # unfinished, which is the only shape the rule above refuses — all three, or
-    # none of them, are both legitimate.
     def partly_declared?(variables)
       !complete?(variables) && variables.each_value.any? { |name| filled?(name) }
     end
@@ -133,13 +103,6 @@ module Settings
 
     def filled?(name) = ENV.fetch(name, nil).to_s.strip.present?
 
-    # `FRANCE_CONNECT_KEY_ALGORITHMS` says which two are admitted, and why they
-    # are refused here rather than at the exchange.
-    #
-    # After `reject_unless_present`, which has already refused an empty value:
-    # what is left is a value decoding to no JWK at all, and a JWK declaring no
-    # usable `alg`. A JWK carries none of its own accord, so the two refusals
-    # are distinct — one names a value to rewrite, the other a member to add.
     def reject_unless_france_connect_algorithm
       key = france_connect_key
       return refuse(I18n.t('lib.settings.france_connect_key_unreadable')) if key.nil?
@@ -153,11 +116,8 @@ module Settings
       refuse(I18n.t('lib.settings.france_connect_algorithm', algorithm:, expected:))
     end
 
-    # The keys this deployment signs with, and the one algorithm
-    # `BeneficiaryToken::SIGNATURE` admits. Refused here for the reason the rule
-    # above is: on any other curve, a key fails at its first signature instead —
-    # midway through an exchange, and far from anything this deployment can read.
-    # Every offending key named at once.
+    # On any other curve, a key fails at its first signature instead — midway
+    # through an exchange, and far from anything this deployment can read.
     def reject_unless_signing_curves
       offences = SIGNING_KEYS.filter_map { |name| signing_offence(name) }
       refuse(offences.join(' ')) if offences.any?
@@ -173,9 +133,8 @@ module Settings
 
     # Built here, as the first signature would build it: a public key passes the
     # curve, and so does a point off it, and either would fail at the first
-    # signature — midway through an exchange. Rescued broadly for the reason
-    # `Demo::BeneficiaryTokenWriter#read_key` gives: what a malformed JWK raises
-    # shares no common parent.
+    # signature. Rescued broadly: what a malformed JWK raises shares no common
+    # parent.
     def private_key?(key)
       JWT::JWK.new(key).signing_key.private?
     rescue StandardError
@@ -190,9 +149,6 @@ module Settings
 
     def france_connect_key = decoded_jwk('FRANCE_CONNECT_PRIVATE_KEY_JWK_BASE64')
 
-    # Read here rather than through `Settings`, which raises what a contract
-    # answers: a malformed value is an offence to name, not an exception to
-    # propagate.
     def decoded_jwk(name)
       key = JSON.parse(Base64.decode64(ENV.fetch(name, '')))
       key if key.is_a?(Hash)

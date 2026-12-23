@@ -1,6 +1,6 @@
 module Answers
-  # The document itself, and the reference the answer made of it — chapter 4.8
-  # asks the data service to log the pair, so it travels as one `Evidence`.
+  # Chapter 4.8 asks the data service to log the document and the reference the
+  # answer made of it, so the pair travels as one `Evidence`.
   Served = Data.define(:envelope, :identifier, :evidence) do
     include Answer
 

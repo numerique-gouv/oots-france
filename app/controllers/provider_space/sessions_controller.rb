@@ -1,6 +1,4 @@
 module ProviderSpace
-  # The ProConnect button of the space, and its sign-out: the console's, on the
-  # space's entrance, which asks ProConnect for the SIRET as well.
   class SessionsController < BaseController
     def create
       instance = Settings.proconnect_instance

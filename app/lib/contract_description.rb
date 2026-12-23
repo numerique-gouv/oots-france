@@ -1,7 +1,3 @@
-# The OpenAPI description of the requester contract, `docs/openapi.yml`: the
-# one description of it, written in French like the `error` of its refusals,
-# served as JSON and rendered by Swagger UI. The suite holds the routes and
-# their answers to it.
 module ContractDescription
   FILE = Rails.root.join('docs/openapi.yml')
 

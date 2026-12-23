@@ -1,8 +1,4 @@
 module PortalResolution
-  # What the directories answer, before any request, for one evidence type in
-  # one country: whom a request would address and in which formats, the
-  # questions the Data Service Directory asks first, or why nobody is named.
-  #
   # `values` holds, by question identifier, the codes a `codelist` question
   # admits, `[[name, code], …]` — nil for a list that could not be read.
   Outcome = Data.define(:status, :provider, :formats, :questions, :values) do

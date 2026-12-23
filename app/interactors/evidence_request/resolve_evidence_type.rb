@@ -1,28 +1,19 @@
 module EvidenceRequest
-  # Asks the Evidence Broker which evidence satisfies the procedure in the
-  # country being asked, and keeps the requirement the request has to declare.
-  #
   # The whole answer stays on the context: a procedure rests on one or more
   # requirements and every one of them is due (chapter 3.2.3). One request
   # carries one of them — chapter 4.5.1 §3.1 lets several `sdg:Requirement`
-  # travel together only where a single evidence type proves them all — and
-  # `requirement_id` is what says which. A caller naming none is answered the
-  # first requirement the country publishes evidence for.
+  # travel together only where a single evidence type proves them all.
   #
-  # The type the caller names in `evidence_type_id` is kept, and the first the
-  # Evidence Broker publishes otherwise. Requirement 26 of chapter 1 §2 —
-  # « Evidence requesters shall give users the possibility to select and
-  # request the types of evidence » — and chapter 3.2.2 §2.3 — « The user can
-  # select an 'Evidence Type List' amongst the ones proposed by the Evidence
-  # Broker » — leave the choice to the user, and the screens of the
-  # demonstration are where one makes it; a French procedure naming none gets
-  # the first.
+  # Requirement 26 of chapter 1 §2 — « Evidence requesters shall give users the
+  # possibility to select and request the types of evidence » — and chapter
+  # 3.2.2 §2.3 — « The user can select an 'Evidence Type List' amongst the ones
+  # proposed by the Evidence Broker » — leave the choice to the user; a French
+  # procedure naming none gets the first type the Evidence Broker publishes.
   #
   # `outside_procedure` resolves the requirement named by the second query of
   # the Evidence Broker alone, whether or not the broker ties it to the
   # procedure — chapter 3.2.4 §4.3 bases that query « on a requirement that is
-  # known to the Procedure Portal ». The screens of the demonstration ask for
-  # it; a French procedure has no reason to.
+  # known to the Procedure Portal ».
   class ResolveEvidenceType < ApplicationInteractor
     def call
       outside_procedure? ? resolve_outside_procedure : resolve
@@ -76,9 +67,9 @@ module EvidenceRequest
 
     def outside_procedure? = context.outside_procedure.present?
 
-    # What the caller named, or what it gets for naming nothing. A requirement
-    # named but unheard of is a request nobody can fulfil under another name:
-    # falling back on a neighbour would answer a question that was not asked.
+    # A requirement named but unheard of is a request nobody can fulfil under
+    # another name: falling back on a neighbour would answer a question that was
+    # not asked.
     def requested_evidence
       return published_evidence if requirement_id.blank?
 

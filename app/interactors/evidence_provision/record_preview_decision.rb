@@ -1,8 +1,7 @@
 module EvidenceProvision
-  # The user's choice in France's preview space. Article 17(2) of implementing
-  # regulation 2022/1463 logs it; where the second request is already waiting
-  # on it, it is answered in a job, the gateway having no place in the time a
-  # page takes to answer.
+  # Article 17(2) of implementing regulation 2022/1463 logs the user's choice.
+  # Where the second request is already waiting on it, it is answered in a job,
+  # the gateway having no place in the time a page takes to answer.
   class RecordPreviewDecision < ApplicationInteractor
     def call
       session = context.preview_session

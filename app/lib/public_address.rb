@@ -1,8 +1,3 @@
-# The addresses of this deployment that leave it — handed to a correspondent,
-# declared to FranceConnect+ or ProConnect, written into a registration —,
-# composed from the base the deployment is served under and the route
-# `config/routes.rb` names. A model or a client receives the address from its
-# caller, and so never reads a route nor writes a path.
 module PublicAddress
   module_function
 
@@ -23,14 +18,11 @@ module PublicAddress
 
   def pro_connect_sign_out(entrance) = compose(entrance.sign_out_return_route)
 
-  # The deployment's key set, against which the demonstration procedure checks
-  # what France signed.
   def key_set = compose(:auth_public_keys)
 
   def demo_key_set(base) = compose(:demo_auth_public_keys, base:)
 
-  # The two addresses a registration of the demonstration procedure declares,
-  # under the base the caller gives: without TLS, the evidence is delivered by
+  # Under the base the caller gives: without TLS, the evidence is delivered by
   # the worker, for which the deployment's own address is not this one.
   def demo_registration(base) = { jwks_url: demo_key_set(base), delivery_url: compose(:demo_oots_document, base:) }
 

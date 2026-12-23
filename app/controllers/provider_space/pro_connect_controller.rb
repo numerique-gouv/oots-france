@@ -1,7 +1,4 @@
 module ProviderSpace
-  # The two addresses the space declares to ProConnect, beside the console's.
-  # Both redirect rather than render, for the reason
-  # `Admin::ProConnectController` gives.
   class ProConnectController < BaseController
     def login_callback
       instance = Settings.proconnect_instance

@@ -1,6 +1,4 @@
 module Oots
-  # The fictional values the specimens of `SpecimenMessages` carry: realistic,
-  # since the rules judge their shape and nothing else.
   module SpecimenValues
     private
 

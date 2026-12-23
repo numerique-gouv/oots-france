@@ -1,22 +1,13 @@
-# The entry point a French service provider calls to ask for a piece of
-# evidence held in another member state: `POST /api/v1/evidence_requests`, a JSON body,
-# and the beneficiary token in `Authorization: Bearer`.
+# The answer cannot come back on this connection: the gateway replies through a dispatcher running
+# on its own schedule. So the caller receives the exchange identifier, which chapter 4.10 names as
+# the way to tie a later reply to the request that caused it.
 #
-# The answer cannot come back on this connection: the gateway replies through a
-# dispatcher running on its own schedule. So the caller receives the exchange
-# identifier, which chapter 4.10 names as the way to tie a later reply to the
-# request that caused it, and the evidence itself is delivered to the caller's
-# own endpoint when it arrives.
+# It receives the conversation identifier too. Chapter 4.4 lets the caller assign that one, to say
+# that two requests are the same user's; one that does not needs the value back to lead its user
+# through a second.
 #
-# It receives the conversation identifier too. Chapter 4.4 lets the caller
-# assign that one, to say that two requests are the same user's; one that does
-# not needs the value back to lead its user through a second.
-#
-# Sending inline rather than from a job keeps the beneficiary token out of the
-# queue, where it would be personal data written to disk.
-#
-# `ActionController::API`: the caller is a server, with no session and no
-# cookie, and therefore no CSRF protection to disable.
+# Sending inline rather than from a job keeps the beneficiary token out of the queue, where it
+# would be personal data written to disk.
 class EvidenceRequestsController < ActionController::API
   include RendersContractRefusals
   include ReadsUnderCallToken
@@ -64,12 +55,6 @@ class EvidenceRequestsController < ActionController::API
 
   def country_code = contract_parameters.country_code
 
-  # What the caller asked, and whom `Authenticate` named: each step of the
-  # chain gives itself the infrastructure it needs.
-  #
-  # `audit_trail` is still passed, and is the one exception: the refusals
-  # `RendersContractRefusals` journals — the ones that never reach an
-  # interactor — and the chain must write through the same trail.
   def fetch_arguments
     {
       requester: @requester,
@@ -88,16 +73,13 @@ class EvidenceRequestsController < ActionController::API
     }
   end
 
-  # The requirement and the evidence type the caller may name, each the whole
-  # identifier the Evidence Broker publishes, and the format it may ask the
-  # evidence in, a code of `OOTSMediaTypes`.
   def asked_evidence
     { requirement_id: body[:requirementId], evidence_type_id: body[:evidenceTypeId],
       requested_format: body[:format].presence }
   end
 
-  # The user's answers to the questions a `DSD:ERR:0005` asks, by the UUID of
-  # each — chapter 3.1.4 §4.4.3.3.
+  # The answers to the questions a `DSD:ERR:0005` asks, by the UUID of each — chapter 3.1.4
+  # §4.4.3.3.
   def provider_classification_answers = body[:providerClassification].to_h
 
   # Absent, the preview is offered: chapter 4.5.1 §2.6 makes
@@ -105,11 +87,9 @@ class EvidenceRequestsController < ActionController::API
   # regulation, article 14(3)(f), makes previewing the user's right.
   def preview_possible? = body[:preview] != false
 
-  # The requirement named in `requirementId` resolved by the second query of the
-  # Evidence Broker alone, whether or not the broker ties it to `procedureCode` —
-  # chapter 3.2.4 §4.3 bases that query « on a requirement that is known to the
-  # Procedure Portal ». The screens of the demonstration set it, the way they
-  # set `specification`; a French procedure has no reason to.
+  # The requirement named in `requirementId` resolved by the second query of the Evidence Broker
+  # alone, whether or not the broker ties it to `procedureCode` — chapter 3.2.4 §4.3 bases that
+  # query « on a requirement that is known to the Procedure Portal ».
   def outside_procedure? = body[:requirementOutsideProcedure] == true
 
   def refused_request
@@ -165,9 +145,7 @@ class EvidenceRequestsController < ActionController::API
 
   def check_specification = refuse_with(contract_parameters.specification_refusal)
 
-  # The distribution a caller may name, among the codes of `OOTSMediaTypes`
-  # alone: `R-EDM-REQ-C033` (FATAL) holds the `sdg:Format` of a request to that
-  # list.
+  # `R-EDM-REQ-C033` (FATAL) holds the `sdg:Format` of a request to the codes of `OOTSMediaTypes`.
   def check_format
     supplied = body[:format]
     return if supplied.blank? || OotsMediaType.valid?(supplied)

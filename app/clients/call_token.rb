@@ -1,8 +1,4 @@
-# Opens the call token a French service provider signs to read the state of
-# an exchange it opened: a JWS **signed by the requester**, not encrypted, since
-# it names nobody. The `iss` names the requester, the keys its registration
-# declares authenticate it, and the optional `exchange` narrows it to one
-# exchange.
+# Not encrypted, since it names nobody.
 #
 # The claims are those of the contract `docs/openapi.yml` describes, no TDD
 # chapter governing them; chapter 1 §7.9 asks the national link for a
@@ -18,8 +14,6 @@ class CallToken
   REQUIRED_CLAIMS = %w[iss aud exp].freeze
   LONGEST_VALIDITY = BeneficiaryToken::LONGEST_VALIDITY
 
-  # `exchange_id` is nil when the token is narrowed to no exchange, which then
-  # admits every exchange of its requester.
   Opened = Data.define(:requester, :exchange_id) do
     def admits?(asked) = exchange_id.nil? || exchange_id == asked
   end
@@ -30,9 +24,6 @@ class CallToken
     @clock = clock
   end
 
-  # Raises `EvidenceRequesterNotFound` where the `iss` names nobody registered,
-  # and `InvalidTokenError` for anything else refused — a beneficiary token,
-  # whose five segments no JWS decoding reads, included.
   def open(token)
     requester = requesters.find(announced_issuer(token))
     payload = verified_payload(token, requester)

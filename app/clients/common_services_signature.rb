@@ -1,15 +1,12 @@
-# Checks the detached signature a Common Service puts on its answers.
-#
 # Chapter 3.6.2 carries it in the `oots-response-sig` header as a JWS with no
 # payload, following the JAdES `HttpHeaders` mechanism: what is signed is not
 # the body but the `digest` header, which in turn covers the body. Both halves
 # therefore have to be checked, and in that order.
 #
 # This is the only thing attesting which instance answered — the Commission's
-# or a member state's own (chapter 3.4 §2), each anchored in the certificates
-# `CommonServicesInstance#certificates` declares for it. The specification
-# places it above the transport on purpose, because chapter 3.4 invites a
-# caching proxy that terminates TLS.
+# or a member state's own (chapter 3.4 §2). The specification places it above
+# the transport on purpose, because chapter 3.4 invites a caching proxy that
+# terminates TLS.
 class CommonServicesSignature
   SIGNED_HEADER = 'digest'.freeze
   JADES_MECHANISM = 'http://uri.etsi.org/19182/HttpHeaders'.freeze
@@ -28,8 +25,6 @@ class CommonServicesSignature
   EDDSA_KEYS = %w[ED25519 ED448].freeze
   COORDINATE_SIZE = 32
 
-  # `signer_unit` defaults to the unit expected under the default trust store,
-  # the Commission's; `nil` checks no unit.
   def initialize(trust_store_path: nil, signer_unit: CommonServicesInstance::COMMISSION_SIGNER_UNIT)
     @trust_store_path = trust_store_path
     @signer_unit = signer_unit
@@ -107,9 +102,6 @@ class CommonServicesSignature
       subject: entries.map { |name, value| "#{name}=#{value}" }.join(', '), unit: @signer_unit)
   end
 
-  # A trust store that cannot be read is a deployment fault, not a directory
-  # misbehaving: without this it would surface as a bare OpenSSL error on the
-  # first request rather than as something an operator can act on.
   def store
     path = @trust_store_path || CommonServicesInstance.commission_certificates(Settings.common_services_environment)
 
@@ -131,10 +123,8 @@ class CommonServicesSignature
     raise CommonServicesError, I18n.t('clients.common_services_signature.header_unreadable_detail', error: e.message)
   end
 
-  # Everything a correspondent chose arrives here as bytes to be decoded, and
-  # every decoder below raises its own class on malformed input. Left to
-  # travel, those would escape the structured failures the interactors expect
-  # and surface as a 500 — on the one path whose job is to reject.
+  # Every decoder below raises its own class on malformed input, which left to
+  # travel would surface as a 500 — on the one path whose job is to reject.
   def certificates(header)
     Array(header['x5c']).map { |encoded| OpenSSL::X509::Certificate.new(Base64.decode64(encoded)) }
   rescue OpenSSL::X509::CertificateError => e

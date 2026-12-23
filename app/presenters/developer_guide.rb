@@ -1,7 +1,3 @@
-# What the developer pages say of the deployment serving them: its address,
-# the latest card loader it serves and the digests that pin it, the page a
-# portal writes around the card, and the excerpts of the two example servers.
-#
 # The excerpts are copies of `kits/node/examples/*/server.js`, which the image
 # leaves out: `spec/presenters/developer_guide_spec.rb` keeps them identical to
 # the code the kit's CI runs.
@@ -9,8 +5,8 @@ class DeveloperGuide
   EXCERPTS = Rails.root.join('app/presenters/developer_guide')
 
   # By section, the names its excerpts use that none of them defines, imports
-  # and Node globals aside: the example server defines them, the guide explains
-  # each. The kit section leaves out those the server section explains.
+  # and Node globals aside. The kit section leaves out those the server section
+  # explains.
   NAMES = {
     server: %w[OOTS SIRET TIMEOUT kid signingKey ootsKey UnreadableKeySet state app session deliveryLimit cases attach
                received digestOf],
@@ -33,7 +29,6 @@ class DeveloperGuide
   CHAPTERS = { general: "#{TDD}/973932933", request: "#{TDD}/973932961", preview: "#{TDD}/973932935",
                matching: "#{TDD}/973932924" }.freeze
 
-  # The refusals the guide names, among those the contract renders.
   REFUSALS = %i[invalid_token unknown_requester procedure_not_registered exemption_not_declared
                 unknown_evidence_type evidence_erased requester_keys_unreachable common_services_refused].freeze
 
@@ -65,7 +60,6 @@ class DeveloperGuide
 
   def names(section) = NAMES.fetch(section)
 
-  # Each refusal by its code and its status, as the contract renders it.
   def refusals
     REFUSALS.map do |key|
       [key.to_s, Rack::Utils.status_code(RendersContractRefusals::REFUSALS.fetch(key))]

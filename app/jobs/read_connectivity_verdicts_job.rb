@@ -1,7 +1,5 @@
-# Reads the verdict of every connectivity test the gateway has accepted, then
-# closes as « no verdict » those still pending past
-# `ConnectivityTest::VERDICT_DEADLINE`, submitted or not. Reading first, so that
-# a verdict that arrived late is still the one shown.
+# Reading before closing what is overdue, so that a verdict that arrived late is
+# still the one shown.
 #
 # Row by row, and no row carries the others away — for the reason
 # `ExpireExchangesJob` gives.

@@ -1,19 +1,11 @@
 module Oots
-  # Renders one specimen of each OOTS message, body and ebMS header, with the
-  # repository's own builders, so `scripts/validate_schematron.sh` can confront
-  # them with the rules published with the TDD.
-  #
   # One set per EDM version, each written against the rules of its own tag: the
   # two lines differ in what they carry, so a single set could only ever satisfy
   # one of them.
   #
-  # The values are fictional but realistic: only the structure is validated. The
-  # clock and the identifier generator are frozen so that two runs produce the
-  # same bytes — a validation report that changes on its own teaches nothing.
-  #
   # The header is written apart from the body: it answers to its own rule set,
-  # and the body does not contain it. On the wire it is the SOAP envelope
-  # submitted to Domibus that brings the two together.
+  # and on the wire it is the SOAP envelope submitted to Domibus that brings the
+  # two together.
   class SpecimenMessages
     include SpecimenValues
 
@@ -29,7 +21,6 @@ module Oots
     # `R-EDM-ERR-C019` asks for `https://`, whatever the deployment runs on.
     PREVIEW_TOKEN = '9b2f6c1e-3d4a-4f8b-a1c2-5e6d7f8a9b0c'.freeze
 
-    # France's return address in the second request it sends as a requester.
     # Fixed here and not read from `OOTS_FRANCE_URL`, which the local loop and
     # the continuous integration set to `http://` — `R-EDM-REQ-C120` asks for
     # `https://` whatever the deployment runs on.
@@ -58,16 +49,10 @@ module Oots
     # The one specimen this repository must never emit, and the only one the
     # validation expects to be refused: `R-EDM-ebMS-017` and `-037` are FATAL,
     # and every other specimen satisfies them, so nothing else asks whether they
-    # bite. `EvidenceProvision::RejectMalformedIdentifiers` turns away one carrying such
-    # a pair rather than reuse it in the answer France signs; this is what says
-    # the rules it invokes refuse what it claims they refuse.
-    #
-    # A header alone: the two rules anchor on the ebMS header, and no RegRep body
-    # carries either identifier.
+    # bite. A header alone: the two rules anchor on the ebMS header, and no
+    # RegRep body carries either identifier.
     MALFORMED_IDENTIFIERS_SPECIMEN = 'malformedIdentifiers'.freeze
 
-    # Neither is a UUID, and they differ so that a report naming one is not read
-    # as naming the other.
     MALFORMED_CONVERSATION_ID = 'pas-un-uuid'.freeze
     MALFORMED_EXCHANGE_ID = 'ni-celui-ci'.freeze
 
@@ -93,8 +78,6 @@ module Oots
     COMBINED_SUBMISSION_SPECIMEN = 'combinedSubmission'.freeze
     MISSING_REQUIREMENT_SPECIMEN = 'submissionMissingRequirement'.freeze
 
-    # The prefixes of the files of a pair: what the correspondent sent, and
-    # what France answers to the request it received.
     CORRESPONDENT = 'correspondent'.freeze
     RECEIVED = 'received'.freeze
 
@@ -192,8 +175,6 @@ module Oots
       [body.render, evidence_response_header(body, attachment)]
     end
 
-    # « FR - Student status (MESRI) »: the data in JSON, or the attestation in
-    # PDF, with its language, and the ministry as the issuer.
     def student_status_response(distribution = StudentStatus::DATA)
       attachment = Attachment.new(payload_id(uuid.next), 'e30=', mime_type: distribution.format)
       body = evidence_response_body(beneficiary:, evidence_type:, evidence_reference: attachment.identifier,
@@ -202,8 +183,6 @@ module Oots
       [body.render, evidence_response_header(body, attachment)]
     end
 
-    # France as the provider the request designates: the specimens stand alone,
-    # with no request whose provider they could echo.
     def evidence_response_body(**)
       EvidenceResponseBuilder.new(requester:, provider: french_provider, request_id: REQUEST_ID, specification:, clock:,
         uuid:, **)
@@ -248,10 +227,9 @@ module Oots
     end
 
     # Step 12 of chapter 4.9 §2, as France sends it once a correspondent asked
-    # for the preview: the address that correspondent returned, sent back on the
-    # conversation, the exchange and towards the access point its error came
-    # from. Under a clock of its own, two minutes on: `R-EDM-REQ1_EDM-REQ2-02`
-    # has the second request carry another `IssueDateTime` than the first.
+    # for the preview. Under a clock of its own, two minutes on:
+    # `R-EDM-REQ1_EDM-REQ2-02` has the second request carry another
+    # `IssueDateTime` than the first.
     def second_request
       refusal = correspondent.received('previewRequiredError')
 
@@ -273,8 +251,6 @@ module Oots
 
     def correspondent = @correspondent ||= CorrespondentMessages.new(specification)
 
-    # Under the segment of the line of the set, as `PublicAddress.preview_session`
-    # composes it.
     def preview_location = "https://oots.example.gouv.fr/previsualisation/#{specification.segment}/#{PREVIEW_TOKEN}"
 
     def empty_response

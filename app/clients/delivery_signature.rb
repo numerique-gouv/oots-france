@@ -1,13 +1,6 @@
-# The `Oots-Signature` header the delivery of an evidence carries: a compact JWS
-# whose payload names the exchange and the conversation it answers, the digest
-# of the body, the instant it was signed and the service provider's reference
-# when there is one, signed with the key `/auth/public_keys` publishes under
-# `use: sig`. Chapter 1 §7.9 asks the national link for an authenticity
-# « equivalent to or better than that provided by eDelivery Message Exchange »,
-# and leaves its form to the member state.
-#
-# The payload is attached, not detached: a service provider reads what was
-# signed without rebuilding it, and checks the body against the digest.
+# Chapter 1 §7.9 asks the national link for an authenticity « equivalent to or
+# better than that provided by eDelivery Message Exchange », and leaves its form
+# to the member state.
 class DeliverySignature
   HEADER = 'Oots-Signature'.freeze
   ALGORITHM = BeneficiaryToken::SIGNATURE.sole
@@ -29,7 +22,6 @@ class DeliverySignature
 
   attr_reader :clock
 
-  # `reference` only where the token that opened the exchange gave one.
   def payload(content, exchange)
     {
       'exchange' => exchange.exchange_id,

@@ -1,8 +1,6 @@
 class Declaration
-  # One French evidence type added to a requirement or changed, applied to what
-  # the directories publish for France: a submission replaces all of it
-  # (chapter 3.6.3 §3.1), so the change travels inside everything else, as
-  # read.
+  # A submission replaces all France publishes (chapter 3.6.3 §3.1), so a
+  # revision travels inside everything else, as read.
   #
   # The wording typed is written alike on the type and its data service:
   # chapter 3.2.5 §5.2.1 updates the `DataServiceEvidenceType` with the
@@ -11,8 +9,6 @@ class Declaration
   # OOTS data model (`R-EB-SUB-C048`, `R-EB-SUB-C049`), which nothing here
   # types.
   class Revision
-    # Two languages are typed; any other a directory publishes is resubmitted
-    # as read.
     LANGUAGES = %w[EN FR].freeze
 
     class Refusal < StandardError
@@ -25,17 +21,12 @@ class Declaration
       end
     end
 
-    # What a directory publishes in the two languages typed, replaced by what was
-    # typed, a blank one removing it; any other language kept as read.
     def self.worded(published, typed)
       LANGUAGES.reduce(published) do |wordings, language|
         typed[language].present? ? wordings.merge(language => typed[language]) : wordings.except(language)
       end
     end
 
-    # `wording` is `{ titles:, descriptions:, formats:, level_of_assurance: }`,
-    # the titles and descriptions by language, a blank one removing it; empty
-    # for a type taken up as published.
     def initialize(wording:, uuid:, semantic_repository:)
       @titles, @descriptions, @formats, @level_of_assurance =
         wording.values_at(:titles, :descriptions, :formats, :level_of_assurance)
@@ -43,9 +34,8 @@ class Declaration
       @semantic_repository = semantic_repository
     end
 
-    # The type `classification` names, given that wording. Its classification
-    # identifies it (chapter 3.2.5 §5.2.1), and the identifier of its service
-    # names that service in the directories: both stay.
+    # The classification identifies the type (chapter 3.2.5 §5.2.1), and the
+    # identifier of its service names that service in the directories: both stay.
     def change(declaration, classification)
       declaration.with(
         evidence_types: replaced(declaration.evidence_types, reworded(published_type(declaration, classification))),
@@ -54,12 +44,8 @@ class Declaration
       )
     end
 
-    # A new type meeting `requirement` alone, provided by the one provider and
-    # the one access point France publishes: a combination of its own, beside
-    # those France already publishes for it — two combinations are
-    # alternatives (chapter 3.2.5 §5.4.2). `requirement` is the
-    # `Declaration::Requirement` the Evidence Broker publishes: the combination
-    # points to it, and `R-LCM-SUB-S073` wants it in the message.
+    # A combination of its own: two combinations are alternatives (chapter 3.2.5
+    # §5.4.2). `R-LCM-SUB-S073` wants the requirement in the message.
     def add(declaration, requirement)
       refuse_no_match(declaration, requirement)
       provider, access_service = sole_parties(declaration)
@@ -73,13 +59,9 @@ class Declaration
       )
     end
 
-    # A type France already publishes, meeting `requirement` alone in a
-    # combination of its own, beside those France already publishes for it.
     # The combination names the type without containing it (chapter 3.2.5
-    # §5.2.2), and nothing in the chapter keeps two combinations from naming
-    # the same type: only the combination is added, the type and its services
-    # leave as read, once each. `name` is the one the form showed, for a
-    # refusal to quote.
+    # §5.2.2), and nothing in the chapter keeps two combinations from naming the
+    # same type: only the combination is added.
     def reuse(declaration, requirement, classification, name: nil)
       refuse_no_match(declaration, requirement)
       quoted = name.presence || classification
@@ -110,8 +92,7 @@ class Declaration
     end
 
     # France saying it issues nothing for a requirement and an evidence type
-    # meeting it cannot both be published; withdrawing `NoMatch` is not done
-    # from here.
+    # meeting it cannot both be published.
     def refuse_no_match(declaration, requirement)
       return unless declaration.evidence_type_lists.any? { |list| list.requirement == requirement.key && list.evidence_types.empty? }
 
@@ -129,7 +110,7 @@ class Declaration
 
     # A submission names an access point only through a data service, so a new
     # service is bound to the one provider and the one access point France
-    # publishes; with any other count the revision is refused.
+    # publishes.
     def sole_parties(declaration)
       providers = declaration.evidence_providers
       access_services = declaration.access_services
@@ -182,15 +163,12 @@ class Declaration
       raise Refusal.new(:modelled_format_withdrawn, withdrawn) if withdrawn.any?
     end
 
-    # France names a combination of one type after it.
     def renamed(list, classification)
       return list unless list.evidence_types == [classification]
 
       list.with(names: list.names.merge('EN' => @titles['EN']))
     end
 
-    # In the order of `OotsMediaType::CODES`, each format as published when it
-    # is — its languages and data model with it.
     def distributions(published)
       OotsMediaType::CODES.select { |format| format.in?(@formats) }.flat_map do |format|
         same = published.select { |distribution| distribution['format'] == format }

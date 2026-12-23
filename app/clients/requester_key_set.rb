@@ -1,8 +1,6 @@
-# What a failed reading of the key set a registration declares becomes, for the
-# French service provider and the log: the host, never the whole address.
-# Faraday writes that address into the message of a status, and the path or the
-# query a service provider declared may carry a secret, here handed to a caller
-# not yet authenticated.
+# The host, never the whole address: Faraday writes that address into the
+# message of a status, and the path or the query a service provider declared may
+# carry a secret, here handed to a caller not yet authenticated.
 module RequesterKeySet
   # Raised without its cause, which still holds Faraday's message.
   def self.reading(url)
@@ -11,8 +9,6 @@ module RequesterKeySet
     raise UnusableKeySetError, reason(e, URI.parse(url).hostname), cause: nil
   end
 
-  # A redirection, an internal host and an abandoned reading already say
-  # themselves without the address; a transport error names the host and the port alone.
   def self.reason(error, host)
     case error
     when JSON::ParserError then I18n.t('clients.requester_key_set.unreadable')

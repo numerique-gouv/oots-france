@@ -1,13 +1,7 @@
-# The refusals of the requester contract, `/api/v1/evidence_requests`, and how each is
-# rendered: a JSON carrying `code`, a stable name an integration programs
-# against, and `error`, a sentence a person reads. One reason, one code; the
-# same reason, the same code on every route.
-#
-# The statuses: neither the gateway nor the central directories are the
-# caller's to fix, and a 422 would blame them for an outage upstream — while a
-# configuration this deployment cannot build a message from is upstream of
-# nobody, and would send the caller correcting a request that was never in
-# question. Anything else in the request is theirs.
+# Neither the gateway nor the central directories are the caller's to fix, and a 422 would blame
+# the caller for an outage upstream: those refusals are a 502. A configuration this deployment
+# cannot build a message from is a 500, which sends nobody correcting a request that was never in
+# question. Anything else in the request is the caller's.
 module RendersContractRefusals
   extend ActiveSupport::Concern
 
@@ -38,9 +32,8 @@ module RendersContractRefusals
     evidence_type_unchosen: :unprocessable_content,
     format_not_published: :unprocessable_content,
     no_provider: :unprocessable_content,
-    # The directory waits on the user's answer to a question, which the caller
-    # reads on the resolution: the state is upstream of the request, not a fault
-    # in it.
+    # The directory waits on the user's answer to a question, which the caller reads on the
+    # resolution: the state is upstream of the request, not a fault in it.
     provider_classification_required: :bad_gateway,
     invalid_directory_entry: :bad_gateway,
     unsupported_specification: :bad_gateway,
@@ -62,8 +55,6 @@ module RendersContractRefusals
 
   private
 
-  # Journalled here rather than where it is raised: a refusal never reaches the
-  # gateway, so nothing else holds a trace of it.
   def refuse(key, reason, exchange: nil)
     reason = printable(reason)
     audit_trail.request_refused(**refused_request, reason:, exchange:)
@@ -91,13 +82,11 @@ module RendersContractRefusals
   # only when a token was presented, none when the request carries no credentials.
   def bearer_challenge = bearer_token ? 'Bearer error="invalid_token"' : 'Bearer'
 
-  # The token, and nowhere else: `Authorization: Bearer`.
   def bearer_token = request.authorization.to_s[/\ABearer +(\S+)\z/, 1]
 
-  # A refusal pronounced before the token is opened and spent: whoever sent it
-  # is nobody yet, and an anonymous caller would write into the exchange log as
-  # many lines as it pleased. The application log takes it instead — without
-  # the token, nor what a parser quoted of the body.
+  # Pronounced before the token is opened and spent: an anonymous caller would write into the
+  # exchange log as many lines as it pleased. The application log takes it instead — without the
+  # token, nor what a parser quoted of the body.
   def turn_away(key, reason)
     Rails.logger.info(LogLine.t('controllers.renders_contract_refusals.turned_away',
       code: key, verb: LogLine.one_line(request.request_method), path: LogLine.one_line(request.path),
@@ -144,8 +133,8 @@ module RendersContractRefusals
 
   def readable_text?(text) = text.valid_encoding? && text.exclude?("\0")
 
-  # What a refusal says may quote the caller's own bytes — a token header — and
-  # neither the journals nor the JSON answer take them.
+  # What a refusal says may quote the caller's own bytes — a token header — and neither the
+  # journals nor the JSON answer take them.
   def printable(reason) = reason.to_s.scrub.delete("\0")
 
   def check_feature_flag
@@ -154,8 +143,8 @@ module RendersContractRefusals
     turn_away(:service_closed, I18n.t('controllers.renders_contract_refusals.service_closed'))
   end
 
-  # Before any parameter is checked: a caller nobody registered learns nothing
-  # of what its request would have been refused.
+  # Before any parameter is checked: a caller nobody registered learns nothing of what its request
+  # would have been refused.
   def authenticate
     token = bearer_token
     return turn_away(:invalid_token, I18n.t('controllers.renders_contract_refusals.token_missing')) if token.nil?

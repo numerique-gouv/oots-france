@@ -1,9 +1,4 @@
 module ProviderSpace
-  # The return from ProConnect to the service provider's space: the agent it
-  # identifies, by their address and the SIRET ProConnect ties them to. It
-  # refuses only a return that does not verify or carries no SIRET: whether the
-  # SIRET is registered and the agent named on it is read again at every page,
-  # and the page says which.
   class CompleteProConnectSignIn < ApplicationInteractor
     include VerifiesProConnectReturn
 

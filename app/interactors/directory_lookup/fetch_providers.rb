@@ -1,21 +1,13 @@
 module DirectoryLookup
-  # The organisations holding that evidence in that country, and the access
-  # points reaching them.
-  #
-  # The version parameter is the one a real request sends, so a gateway
-  # speaking another version of the EDM is absent here exactly as it would be
-  # there.
-  #
   # A `DSD:ERR:0005` asks the user a question per provider classification
-  # (chapter 3.1.4 §4.4.3.3), and the questions are put on the context whatever
-  # follows: they are what a card asks. Where `provider_classification_answers`
-  # answers every one of them, the same query is asked again with an answer per
-  # question — « MUST use the same evidence-type-classification parameter that
-  # was already used for the initial query », « MUST add a new query parameter
-  # for every EvidenceProviderClassification element » — and its answer, or its
-  # refusal, is the step's. The questions come from this first query at every
-  # run, being the only source of them and of a code list address still valid:
-  # « the lifespan of the URI is therefore limited to the DSD request ».
+  # (chapter 3.1.4 §4.4.3.3). Where `provider_classification_answers` answers
+  # every one of them, the same query is asked again with an answer per question
+  # — « MUST use the same evidence-type-classification parameter that was
+  # already used for the initial query », « MUST add a new query parameter for
+  # every EvidenceProviderClassification element ». The questions come from this
+  # first query at every run, being the only source of them and of a code list
+  # address still valid: « the lifespan of the URI is therefore limited to the
+  # DSD request ».
   class FetchProviders < ApplicationInteractor
     include Refusing
 

@@ -1,13 +1,8 @@
 module Demonstration
   module Example
-    # The diploma the card retrieved, opened from the page of the submitted
-    # application (`Demo::RetrieveVisitorEvidence`). OOTS-France holds the
-    # evidence twenty-four hours: the portal keeps nothing, and past that term
-    # the link answers `404` (RG25).
     class DiplomasController < BaseController
-      # What a browser may show in place: the type comes from the
-      # correspondent's message, and any other — HTML, SVG — would run on the
-      # origin of this site. The rest is downloaded.
+      # What a browser may show in place: the type comes from the correspondent's message, and any
+      # other — HTML, SVG — would run on the origin of this site.
       INLINE_TYPES = %w[application/pdf image/png image/jpeg].freeze
 
       before_action :require_journey

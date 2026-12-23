@@ -1,7 +1,5 @@
-# Where the submission the waiting page sent the administrator on from stands,
-# read again on arrival: the redirect carries its identifier alone, what the
-# Lifecycle Management interface answered being too long for a flash, which
-# travels in the session cookie.
+# The redirect carries the submission's identifier alone, what the Lifecycle Management interface
+# answered being too long for a flash, which travels in the session cookie.
 module ShowsSubmissionStatus
   extend ActiveSupport::Concern
 

@@ -1,14 +1,7 @@
 module PortalResolution
-  # What the Data Service Directory answers for each evidence type of every
-  # combination, by type identifier, asked once per type however many
-  # requirements share it.
-  #
   # Through `Directories::CommonServices#data_service`, the method a request
   # resolves its provider with: the provider named here is the one a request
-  # with the same answers would address. Each type keeps its own answer, a
-  # directory failing on one leaving the others standing — an entry it
-  # publishes that the EDM refuses included: the portal can do nothing more
-  # with it than with an outage, and the log says which it was.
+  # with the same answers would address.
   class ResolveEvidenceTypes < ApplicationInteractor
     def call
       context.outcomes = evidence_types.to_h { |type| [type.id, resolve(type)] }

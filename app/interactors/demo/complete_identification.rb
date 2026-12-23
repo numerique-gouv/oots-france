@@ -1,15 +1,8 @@
 module Demo
-  # The return from FranceConnect+, from the authorization code to the identity
-  # the demonstration holds.
-  #
-  # Everything that could make the identity not be the one this departure asked
-  # for is checked here, and each check refuses the whole identification rather
-  # than dropping what fails: a portal answers for the identity its request
-  # carries (chapter 2.2 §2), and half an attested identity is not one.
+  # Each check refuses the whole identification rather than dropping what fails:
+  # a portal answers for the identity its request carries (chapter 2.2 §2), and
+  # half an attested identity is not one.
   class CompleteIdentification < ApplicationInteractor
-    # FranceConnect+ not reached, failing on its side — a 5xx, even when
-    # `FranceConnectClient` relays its motivation as a `FranceConnectError` —,
-    # or serving a key set whose reading was abandoned.
     UNREACHABLE = [Faraday::ConnectionFailed, Faraday::SSLError, Faraday::TimeoutError, Faraday::ServerError,
                    AbandonedReadingError].freeze
 
@@ -38,9 +31,8 @@ module Demo
 
     def redirect_uri = context.redirect_uri || PublicAddress.demo_france_connect_sign_in
 
-    # The FranceConnect+ this return departed on, named by the session and
-    # looked up among those the deployment declares — never taken from what
-    # came back, which is the correspondent's word about itself.
+    # The FranceConnect+ the session names, never one taken from what came back,
+    # which is the correspondent's word about itself.
     def instance = context.instance ||= Settings.france_connect_instance(expected[:name])
 
     def token = context.token ||= FranceConnectToken.new(client:)
@@ -59,18 +51,15 @@ module Demo
           I18n.t('interactors.demo.complete_identification.no_description')))
     end
 
-    # The departure this return belongs to. Absent, it is a return nothing in
-    # this session asked for — a code replayed from history, or one someone else
-    # obtained.
+    # A `state` absent or different marks a return nothing in this session asked
+    # for — a code replayed from history, or one someone else obtained.
     def check_state
       return if matches?(expected[:state], context.state)
 
       refuse(I18n.t('interactors.demo.complete_identification.unexpected_state'))
     end
 
-    # The departure named a FranceConnect+ this deployment no longer declares —
-    # a session written when it still did, or a departure that never happened.
-    # Refused here, before the code is exchanged with anyone: there is no
+    # Refused before the code is exchanged with anyone: there is no
     # correspondent to present it to, and choosing one would be choosing for the
     # session.
     def check_instance
@@ -80,9 +69,6 @@ module Demo
         name: expected[:name].presence || I18n.t('interactors.demo.complete_identification.unnamed_france_connect')))
     end
 
-    # Present, and equal in constant time: the two values that tie a return to
-    # its departure are compared the same way, and an absent expectation never
-    # matches.
     def matches?(expected, received)
       expected.present? && ActiveSupport::SecurityUtils.secure_compare(expected.to_s, received.to_s)
     end
@@ -113,8 +99,6 @@ module Demo
         requested: FranceConnectClient::REQUESTED_ACR))
     end
 
-    # The one use the pseudonym is put to: the two documents must speak of the
-    # same person. It is never shown, and never stands in for an identifier.
     def check_same_person(claims, userinfo)
       return if claims['sub'].present? && claims['sub'] == userinfo['sub']
 
@@ -129,19 +113,14 @@ module Demo
       refuse(identity.errors.full_messages.join(', '))
     end
 
-    # Journalised as much as shown: several of these refusals name a security
-    # anomaly — a `state` answering no departure, two documents that do not
-    # speak of the same person — and the operator's flash cannot be read back
-    # after the fact.
+    # Logged as much as shown: several of these refusals name a security
+    # anomaly, and the operator's flash cannot be read back after the fact.
     def refuse(reason)
       Rails.logger.warn(LogLine.t('interactors.demo.complete_identification.refused', reason: LogLine.one_line(reason)))
 
       fail_with_error(:identification_refused, errors: [reason])
     end
 
-    # No one failed to identify, and the caller may say so rather than count it
-    # as a refusal. An answer FranceConnect+ gave — a 4xx, motivated or not — is
-    # a refusal.
     def unreachable(reason)
       Rails.logger.error(LogLine.t('interactors.demo.complete_identification.unreachable', reason: LogLine.one_line(reason)))
       context.unreachable = true

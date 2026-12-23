@@ -1,22 +1,9 @@
-# What a French service provider reads of an exchange it asked for, as the JSON
-# the requester interface answers — the state of `GET /api/v1/evidence_requests/:exchange_id`,
-# and the ground the answer to a preview confirmation stands on.
-#
-# The EDM code travels with the state: a correspondent that refuses says why,
-# and that reason is the only thing the caller can act on. So does the announced
-# date, which chapter 4.5.2 exists to convey: « … the Online Procedure Portal
-# may use this information to inform the user to pause the procedure and to
-# return at a later point … ». So does the format the evidence will be handed
-# in: chapter 1 §4.2 leaves any « format transformation » to the portal, which
-# can only plan one knowing what it will receive. So does the reference the
-# service provider gave for its case, absent when it gave none: it finds its
-# case by it without having kept the exchange identifier. So does the instant
-# until which France holds the evidence, pushed or not: reading the state is how
-# a provider without a delivery address learns that there is a document to
-# fetch.
+# The state carries the announced date, which chapter 4.5.2 exists to convey: « … the Online
+# Procedure Portal may use this information to inform the user to pause the
+# procedure and to return at a later point … ». It carries the format because
+# chapter 1 §4.2 leaves any « format transformation » to the portal, which can
+# only plan one knowing what it will receive.
 class ExchangeState
-  # `preview_link`: the link the portal presents once it has confirmed a
-  # preview, which the answer to that confirmation carries.
   def initialize(exchange, preview_link: nil)
     @exchange = exchange
     @preview_link = preview_link
@@ -57,10 +44,8 @@ class ExchangeState
     }
   end
 
-  # Only while the exchange waits for the portal to confirm: past that, the
-  # address is no longer one to send a user to. The descriptions are what
-  # chapter 4.9 §5 has the portal build its launch page from, one per language
-  # the correspondent wrote.
+  # The descriptions are what chapter 4.9 §5 has the portal build its launch
+  # page from, one per language the correspondent wrote.
   def preview
     return {} unless exchange.preview_required?
 

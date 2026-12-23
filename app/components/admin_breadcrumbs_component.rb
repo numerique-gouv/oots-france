@@ -1,8 +1,4 @@
-# The trail every page of a section of the console hangs from.
-#
-# The two first crumbs are the same on all the pages of a section, and the last
-# one is where the reader stands: it carries no link, which is what tells the
-# DSFR to mark it as current.
+# The last crumb has no link, so the DSFR marks it as current.
 #
 # `BreadcrumbsComponent` is rendered directly: the `dsfr_breadcrumbs` helper is
 # put on ActionView, a ViewComponent does not inherit from it, and the gem's
@@ -23,8 +19,6 @@ class AdminBreadcrumbsComponent < ViewComponent::Base
 
   def section = raise(NotImplementedError)
 
-  # What hangs between the console and the page, the section alone unless a
-  # section's addresses nest deeper.
   def sections = [section]
 
   def home = [t('components.admin_breadcrumbs.admin'), helpers.admin_root_path]

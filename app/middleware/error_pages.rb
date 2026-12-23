@@ -1,7 +1,4 @@
-# What answers an error no action rendered itself, as `exceptions_app`: a page
-# of the site's layout for a browser, the answer `ActionDispatch::PublicExceptions`
-# gives to anything else. `ActionDispatch::ShowExceptions` has already turned
-# the request into a `GET` of `/<status>`.
+# `ActionDispatch::ShowExceptions` has already turned the request into a `GET` of `/<status>`.
 module ErrorPages
   FALLBACK = Rails.public_path.join('500.html')
 

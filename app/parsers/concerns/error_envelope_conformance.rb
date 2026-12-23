@@ -1,25 +1,9 @@
-# What chapter 4.6 fixes in the envelope of a received error report, as opposed
-# to in the exception it carries or the agents it names: the element the
-# document opens on, the slots it must and may hold, the two identifiers that
-# correlate it, and the version it announces.
-#
-# Read and never refused, like every rule this parser confronts a report to:
-# `ErrorResponseParser#violations` says why, and the journal is the whole of
-# what these change.
-#
 # Every context is written absolutely, from the document element down, as the
-# Schematron writes them — and everything but `-S001` and `-S002` is read
-# through `declared_response`, which is nil where the root is something else:
-# such a document opens none of those contexts, and `-S001` is the rule that
-# says so.
+# Schematron writes them: a document whose root is no `query:QueryResponse`
+# opens none of them but those of `-S001` and `-S002`.
 #
-# Apart from the parser, as the four conformance modules beside it are: the
-# fifty-seven rules of this chapter do not fit one class, `Metrics/ClassLength`
-# capping it at 150.
-#
-# `document`, `declared_response`, `violation` and `named` are the includer's.
-# The first is what `-S001` and `-S002` need and the second cannot give: their
-# whole point is to judge a document that is no `query:QueryResponse`.
+# Apart from the parser because the fifty-seven rules of chapter 4.6 do not fit
+# one class, `Metrics/ClassLength` capping it at 150.
 module ErrorEnvelopeConformance
   include OotsNamespaces
 
@@ -43,26 +27,20 @@ module ErrorEnvelopeConformance
   # What `-S017` admits under `query:QueryResponse`, and nothing else.
   ADMITTED_SLOTS = [*REQUIRED_SLOTS.keys, REQUESTER_SLOT].freeze
 
-  # `-S004` and `C002`, copied from the Schematron and not tightened — the
-  # convention `EvidenceResponseParser::REQUEST_IDENTIFIER` states, and written
-  # out here for the reason stated there: what these two have in common with the
-  # response's is the wording of the TDD, not a decision this repository takes
-  # once. The attribute carries the `urn:uuid:` prefix and the slot does not.
+  # `-S004` and `C002`, copied from the Schematron and not tightened.
   REQUEST_IDENTIFIER = /\Aurn:uuid:\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
   RESPONSE_IDENTIFIER = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/i
 
   # The one type `C025` admits where the report correlates no request, compared
   # as the assertion compares it — raw, prefix included. The prefix identifies
-  # no namespace, per `OotsNamespaces`, and the rule compares the attribute's
-  # string all the same: reading it as a namespace would be reading something
-  # the rule does not say.
+  # no namespace, and reading it as one would be reading something the rule
+  # does not say.
   INVALID_REQUEST_TYPE = 'rs:InvalidRequestExceptionType'.freeze
 
   # Chapter 4.5.3 §2 makes the `EvidenceRequester` slot `0..1` and « MUST be
   # present unless the rs:exception/@xsi:type 'InvalidRequestExceptionType' is
   # used ». No FATAL assertion executes either half — `-S012` counts the slot
-  # under `CAUTION` — so the detail names the source that does, as
-  # `AgentConformance::AGENT_NAME_REQUIRED` does for the request.
+  # under `CAUTION` — so the detail names the chapter.
   REQUESTER_SLOT_REQUIRED = 'TDD 4.5.3 §2: EvidenceRequester slot required unless InvalidRequestExceptionType'.freeze
 
   REQUESTER_SLOT_SINGLE = 'TDD 4.5.3 §2: EvidenceRequester slot 0..1'.freeze
@@ -94,9 +72,8 @@ module ErrorEnvelopeConformance
   # of one another: a `query:QueryRequest` delivered as an error report breaks
   # the first alone, its namespace being the very one the second asks for.
   #
-  # The root is fetched by `/*` rather than through `Nokogiri::XML::Document#root`,
-  # so that this reads the document element of whatever it is handed, as the
-  # rules' `/node()` does.
+  # Fetched by `/*` rather than through `Nokogiri::XML::Document#root`, to read
+  # the document element of whatever it is handed, as the rules' `/node()` does.
   def malformed_root
     root = at(document, '/*')
 
@@ -128,8 +105,6 @@ module ErrorEnvelopeConformance
   # test is a node-set comparison of `rim:Value`, so a value element missing
   # breaks it and one of two matching satisfies it — and it compares the string
   # as it stands, no `normalize-space` preceding it.
-  #
-  # Judged against the line of the exchange, as `R-EDM-RESP-C002` is.
   def unexpected_specification(expected)
     all(declared_response, "./rim:Slot[@name='SpecificationIdentifier']/rim:SlotValue").filter_map do |value|
       next if all(value, './rim:Value').any? { |declared| declared.text == expected.identifier }
@@ -230,9 +205,6 @@ module ErrorEnvelopeConformance
     ]
   end
 
-  # Whether the report carries the one exception type chapter 4.5.3 reserves for
-  # one correlating no request: the condition `C025` tests, and the exemption
-  # the chapter's own table grants the requester's slot.
   def invalid_request?
     exceptions.any? { |found| attribute(found, 'type', 'xsi') == INVALID_REQUEST_TYPE }
   end

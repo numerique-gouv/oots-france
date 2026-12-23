@@ -1,5 +1,4 @@
 module EvidenceProvision
-  # Hands the answer to the gateway.
   class SubmitAnswer < ApplicationInteractor
     include Answered
 

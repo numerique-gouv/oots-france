@@ -1,11 +1,6 @@
-# The files of one execution of a Commission test case, drawn from what the
-# journal kept of a conversation: the ebMS header and the RegRep body of each
-# message, one file each, named `<Test ID>_<fileType>.xml` after the convention
-# of the testing event of November 2026 — `HReq1`, `EvReq1`, `HRes1`, `EvRes1`…
-# The test identifier is `<requester><provider>-<test case>-<run>`.
-#
-# Takes the exchanges in the order the conversation page shows them, each with
-# its events loaded.
+# Files named `<Test ID>_<fileType>.xml` after the convention of the testing
+# event of November 2026 — `HReq1`, `EvReq1`, `HRes1`, `EvRes1`… The test
+# identifier is `<requester><provider>-<test case>-<run>`.
 class TestFiles
   include Enumerable
 
@@ -30,13 +25,11 @@ class TestFiles
   private
 
   # The convention numbers requests and responses without saying at which
-  # scale. They are counted per test identifier, across the exchanges of the
-  # conversation: in 1.2 the second request of a preview opens an exchange of
-  # its own, and two exchanges with the same country must not yield two files
-  # of one name.
-  #
-  # A message with neither part recorded still takes its number: the number is
-  # the message's rank, not the file's.
+  # scale. They are counted per test identifier: in 1.2 the second request of a
+  # preview opens an exchange of its own, and two exchanges with the same
+  # country must not yield two files of one name. A message with neither part
+  # recorded still takes its number: the number is the message's rank, not the
+  # file's.
   def files
     @files ||= begin
       counters = Hash.new(0)

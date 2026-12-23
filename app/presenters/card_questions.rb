@@ -1,7 +1,3 @@
-# The questions the Data Service Directory asks on each line of the request
-# card, by evidence type UUID, each in the control the card's template draws
-# for its type and on the answer already given — as the resolution of the
-# contract hands them.
 class CardQuestions
   def initialize(wording)
     @wording = wording
@@ -34,7 +30,6 @@ class CardQuestions
     end
   end
 
-  # The language of the card, English failing it, the first failing both.
   def chosen_text(texts)
     texts = texts.to_h
     [I18n.locale.to_s, 'EN'].lazy.filter_map { |wanted| texts.find { |language, _| language.casecmp?(wanted) } }.first ||

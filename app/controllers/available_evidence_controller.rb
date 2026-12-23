@@ -1,10 +1,5 @@
-# The public page of available evidence: for a requirement chosen among those
-# the production Evidence Broker publishes, what each country references for
-# it. Read from a copy of the directories and never from them — chapter 3.7 §4,
-# « Clients should limit unnecessary access » —, so opening it queries no
-# directory and resolves no record; the names of the countries come from the
-# cached code list. The instances of member states running their own are
-# joined to the deployment's as the copy kept them.
+# Read from a copy of the directories and never from them: chapter 3.7 §4, « Clients should limit
+# unnecessary access ».
 class AvailableEvidenceController < ApplicationController
   include ChosenLanguage
   include RecognisesAdministrator
@@ -35,7 +30,6 @@ class AvailableEvidenceController < ApplicationController
 
   def country_names = @country_names ||= CodeListClient.new.country_names(lang: I18n.locale)
 
-  # What the administrator alone reads beside the button.
   def last_failure = (DirectorySnapshot.last_failure if named_administrator?)
 
   def federation
@@ -45,14 +39,12 @@ class AvailableEvidenceController < ApplicationController
     )
   end
 
-  # Looked up among the requirements read rather than through
-  # `Federation#requirement`, which answers an unknown one by the error of an
-  # instance that could not be read: here it is a 404 like any other.
+  # Looked up among the requirements read rather than through `Federation#requirement`, which
+  # answers an unknown one by the error of an instance that could not be read.
   def shown_requirement = federation.requirements.find { |found| found.uuid == params[:requirement_id] }
 
   def presentation_page? = true
 
-  # The countries the cards name, as the list beside the search offers them.
   def country_choices
     @publishing.values.flatten.uniq.sort_by { |code| sort_key(country_names[code] || code) }
       .map { |code| [CountryTagComponent.label(code, country_names[code]), code] }

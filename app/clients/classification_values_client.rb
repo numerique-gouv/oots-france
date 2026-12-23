@@ -7,21 +7,14 @@
 # instead at the Semantic Repository, the other way the same paragraph gives:
 # « via the SR with all values included using the schemeID […] and adding
 # "?redirect=yes" as postfix ». Its redirection leads to the access URL of the
-# distribution (chapter 3.3.2 §2.3), on `code.europa.eu` a page that renders
-# the file: the file itself is read at its `/-/raw/` address.
+# distribution (chapter 3.3.2 §2.3).
 #
 # Never cached: chapter 3.1.4 says « the lifespan of the URI is therefore
-# limited to the DSD request », so an address is read at the render that
-# received it. And like `CodeListClient`, no failure of this reading reaches a
-# controller: a list that cannot be read costs the values alone, the question
-# being asked in a text field instead.
+# limited to the DSD request ».
 #
 # Both addresses come from a directory, and the reading is triggered by requests
 # anyone can send: each is followed only to a host whose every address is
-# public, at the address verified (`PublicHost`), and abandoned past
-# `MAX_LIST_SIZE`, or once `CommonServicesQuery::TIMEOUT` has elapsed since
-# that list began to be read, all addresses of the host and every redirection
-# together (`BoundedReading`).
+# public, and abandoned past `MAX_LIST_SIZE` or `CommonServicesQuery::TIMEOUT`.
 class ClassificationValuesClient
   # The columns the template of chapter 3.1.4 §4.4.3.3 gives such a list: the
   # code, its name « in a Latin script, preferably English », whether it « is no
@@ -42,13 +35,7 @@ class ClassificationValuesClient
   class Unreadable < StandardError; end
   private_constant :Unreadable
 
-  # `[[name, code], …]` in the order the list publishes them, deprecated codes
-  # left out, each named in `language` where the list carries a column for it,
-  # failing which in `name-Value`, failing which by its code. `nil` where
-  # neither the list at `address` nor the one `scheme` designates can be read,
-  # or reads empty. Only an `https://` address is followed, as `R-DSD-ERR-C038`
-  # (FATAL) holds it. A failure is only logged, so its reason is composed in the
-  # log's language.
+  # Only an `https://` address is followed, as `R-DSD-ERR-C038` (FATAL) holds it.
   def values(address, scheme:, language: nil) = LogLine.speaking { read_values(address, scheme, language) }
 
   private
@@ -101,8 +88,6 @@ class ClassificationValuesClient
     follow(following, reading, redirections + 1)
   end
 
-  # Up to four addresses are read for this list, and its one log line names the
-  # first: the reason names the one that failed.
   def read_naming(address, reading)
     read(address, reading)
   rescue StandardError => e
@@ -113,7 +98,7 @@ class ClassificationValuesClient
   # asks: « MUST use the scheme
   # https://sr.oots.tech.ec.europa.eu/codelists/[CountryCode]/[ShortName] », its
   # schematron reading `[A-Z]{2}/[A-Za-z0-9]{2,50}`, the midfix naming the
-  # environment — here the one this deployment reads. No other scheme is read.
+  # environment — here the one this deployment reads.
   def repository_list?(scheme)
     repository = Regexp.escape(SemanticRepositoryAsset.base_url(Settings.common_services_environment))
     scheme.to_s.match?(%r{\A#{repository}/codelists/[A-Z]{2}/[A-Za-z0-9]{2,50}\z})

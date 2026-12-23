@@ -1,9 +1,5 @@
-# What chapter 4.9 asks of a received request: the flag that says whether the
-# evidence must be previewed, and the two addresses a second request carries.
-#
-# The three readings are public: `EvidenceRequestParser` delegates them, the
-# answer reading the flag and the addresses where the request is read, and the
-# flag refusing its schema there.
+# Chapter 4.9 on a received request: the flag that says whether the evidence
+# must be previewed, and the two addresses a second request carries.
 class PreviewConformance < RequestConformance
   # `rim.xsd` types the value of a `rim:BooleanValueType` as `xsd:boolean`,
   # whose lexical space is these four literals once whitespace is collapsed.
@@ -22,8 +18,8 @@ class PreviewConformance < RequestConformance
     end
   end
 
-  # The address France issued on the first round trip, which marks a request
-  # as the second one (chapter 4.9 §2, step 12).
+  # The address France issued on the first round trip, which marks a request as
+  # the second one (chapter 4.9 §2, step 12).
   def preview_location = optional_slot_text('PreviewLocation', request)&.strip
 
   # Carried by the second request on the 2.0 line only: 1.2 hands it to the
@@ -41,8 +37,7 @@ class PreviewConformance < RequestConformance
 
   # `R-EDM-REQ-S062`, `C005` and `C120`, all three of 2.0.1. `http://` passes
   # where this deployment itself runs without TLS: the address France issued is
-  # then in `http://`, and a correspondent echoing it back breaks no rule of
-  # ours.
+  # then in `http://`.
   def require_paired_locations
     found = %w[PreviewLocation ReturnLocation].map { |name| find_slot(name, request) }
     refuse('R-EDM-REQ-S062', 'parsers.evidence_request.preview_locations_unpaired') unless found.all? || found.none?

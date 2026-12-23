@@ -1,6 +1,6 @@
 module DeclarationSubmitting
-  # Waits for the outcome the worker writes as the answer arrives, until
-  # `LcmSubmission::RESPONSE_TIMEOUT`: chapter 3.6.3 promises no delay.
+  # Waits until `LcmSubmission::RESPONSE_TIMEOUT` at most: chapter 3.6.3
+  # promises no delay.
   class Await < ApplicationInteractor
     PAUSE = 5.seconds
 

@@ -1,5 +1,3 @@
-# A central directory refused, or answered something unusable.
-#
 # Deliberately not an EbmsError: that family drives a 422 back to the French
 # service provider, and a directory that is down, or whose signature does not
 # check out, is not their fault. `code` carries the `EB:ERR:*` of chapter 3.2.4
@@ -23,9 +21,6 @@ class CommonServicesError < StandardError
     @classifications = classifications
   end
 
-  # No code at all: an invalid signature, an unresolvable NAPTR record, a
-  # directory that never answered. The service did not understand the question,
-  # so nothing it said is worth showing beside it.
   def outage? = code.blank?
 
   def nothing_published? = code.in?(NOTHING_PUBLISHED)

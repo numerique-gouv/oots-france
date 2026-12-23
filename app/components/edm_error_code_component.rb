@@ -1,6 +1,3 @@
-# The `EDM:ERR:*` code an exchange failed under, said in French beside the
-# chapter that defines it.
-#
 # The published code list — `EDMErrorCodes-CodeList.gc` — carries one URN for
 # the whole set and no anchor per code, so the link is the same for the eight.
 # A code outside them, which a non-conforming correspondent can send, gets none:

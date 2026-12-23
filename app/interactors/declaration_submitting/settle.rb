@@ -1,15 +1,13 @@
 module DeclarationSubmitting
-  # Settles the submission a message received under the service
-  # `LifecycleManager` answers, and keeps the answer: a success under
-  # `SubmitObjectsResponse` naming its request (chapter 3.6.3 §3.3,
-  # `R-LCM-SUC-003`), a failure under `ExceptionResponse` (§3.4), anything else
-  # as unreadable — a success is never inferred.
+  # A success is a `SubmitObjectsResponse` naming its request (chapter 3.6.3
+  # §3.3, `R-LCM-SUC-003`), a failure an `ExceptionResponse` (§3.4), anything
+  # else unreadable — a success is never inferred.
   #
-  # The submission is the one the `requestId` names. A response naming none —
-  # a failure without one, which `R-LCM-ERR-003` allows under `LCM:ERR:0003`, or a body that cannot
-  # be read — settles the one submission still pending when there is only one,
-  # provided its sender is the `LCM_PARTY` of the deployment, the `CS-LCM-AP` of
-  # §3.6; from any other sender it is kept unattributed.
+  # A response naming no `requestId` — a failure without one, which
+  # `R-LCM-ERR-003` allows under `LCM:ERR:0003`, or a body that cannot be read —
+  # settles the one submission still pending when there is only one, provided
+  # its sender is the `LCM_PARTY` of the deployment, the `CS-LCM-AP` of §3.6;
+  # from any other sender it is kept unattributed.
   class Settle < ApplicationInteractor
     SUCCESS_ACTION = 'SubmitObjectsResponse'.freeze
     FAILURE_ACTION = EbmsAction::EXCEPTION_RESPONSE

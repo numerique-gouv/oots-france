@@ -1,6 +1,4 @@
 module EvidenceRequest
-  # Builds the request and hands it to Domibus — the first of an exchange, or
-  # the second of a preview, which `ConfirmExchange` has given its two addresses.
   class SendToGateway < ApplicationInteractor
     def call
       exchange = context.exchange
@@ -22,19 +20,18 @@ module EvidenceRequest
 
     # The gateway names the message it accepted, and that name is the only way
     # back to the `ds:SignedInfo` it signed — the non-repudiation chapter 4.8
-    # traces from an evidence identifier. Kept, therefore, and not discarded.
+    # traces from an evidence identifier.
     def submit(exchange)
       message_id = gateway.submit(envelope.render).message_id
       exchange.sent!(message_id)
 
       message_id
-    # The builder validates nothing on construction: the `validate!` calls sit
-    # in the private methods `evidence_request.xml.erb` interpolates, so a party
-    # no message can carry only raises at `envelope.render` — here, and before
-    # `sent!`. Unrescued it leaves the exchange in `IN_PROGRESS`, where the
-    # expiry sweep of chapter 4.4 writes it `EDM:ERR:0005`: a code chapter 4.5.3
-    # gives to a server whose own processing timed out, imputed to a
-    # correspondent no message ever reached.
+    # The builder validates nothing on construction: a party no message can
+    # carry only raises at `envelope.render` — here, and before `sent!`.
+    # Unrescued it leaves the exchange in `IN_PROGRESS`, where the expiry sweep
+    # of chapter 4.4 writes it `EDM:ERR:0005`: a code chapter 4.5.3 gives to a
+    # server whose own processing timed out, imputed to a correspondent no
+    # message ever reached.
     #
     # Rescued on this method and not on `call`, whose body also holds `journal`:
     # the same error raised while journalling would abandon an exchange the

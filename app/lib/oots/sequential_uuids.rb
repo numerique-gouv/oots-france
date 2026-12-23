@@ -1,7 +1,4 @@
 module Oots
-  # Identifiers drawn in order rather than at random, for the same reason as
-  # FrozenClock: a validation report that changes on its own teaches nothing.
-  #
   # They keep the shape of a UUID — the ebMS rules require one (R-EDM-ebMS-017),
   # so a counter written plainly would fail validation for the wrong reason.
   class SequentialUuids

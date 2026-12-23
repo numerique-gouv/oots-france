@@ -1,19 +1,11 @@
-# ProConnect, as the administration space and the service provider's space
-# call it to identify an agent: an OpenID Connect provider in Authorization
-# Code Flow, known by its discovery document alone (`OpenidDiscovery`), so
-# that the fake of the repository, the integration and the production are a
-# change of `ProConnectInstance`.
 # https://partenaires.proconnect.gouv.fr/docs/fournisseur-service/implementation_technique
 class ProConnectClient
   include OpenidDiscovery
 
-  # What `/token` must have answered for the exchange to have happened, checked
-  # where it arrives rather than as a `KeyError` far from here.
   GRANTED = %w[access_token id_token].freeze
 
   # `redirect_uri` and `post_logout_redirect_uri`: never derived from the
-  # request, ProConnect refusing an address it was not declared — the caller
-  # gives the ones the deployment declares for the entrance.
+  # request, ProConnect refusing an address it was not declared.
   def initialize(instance:, entrance: ProConnectEntrance::CONSOLE, connection: nil, redirect_uri: nil,
                  post_logout_redirect_uri: nil)
     @instance = instance

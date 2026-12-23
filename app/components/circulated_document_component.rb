@@ -1,17 +1,6 @@
-# A document of an event as it circulated — the first MIME part, which chapter
-# 4.8 has the journal keep whole, or the ebMS header beside it — which an
-# auditor comes to this page to read. `part` names which, and so the button and
-# the region, two of them sharing the page.
-#
-# Folded, and behind a button naming its size: either runs to kilobytes, and
-# unfolded it would push every other row of the event off the screen.
-#
-# Shown indented when it reads as well-formed XML in UTF-8 — a correspondent may
-# send the whole document on one line — and as it is kept otherwise. Only the
-# screen changes: the column still answers with the content as it travelled,
-# which chapter 4.8 asks for, and the page says when what it shows is not its
-# copy. ERB escapes either form, and it is escaped rather than trusted: a
-# correspondent chose it.
+# Only the screen is indented: the column still answers with the content as it
+# travelled, which chapter 4.8 asks for. ERB escapes either form, and it is
+# escaped rather than trusted: a correspondent chose it.
 class CirculatedDocumentComponent < ViewComponent::Base
   PARTS = %i[regrep_body ebms_header].freeze
   # A byte order mark may precede the declaration, and must not hide it.
@@ -62,7 +51,6 @@ class CirculatedDocumentComponent < ViewComponent::Base
     nil
   end
 
-  # The screen adds no declaration where the message made none.
   def save_options
     options = Nokogiri::XML::Node::SaveOptions::DEFAULT_XML
     PROLOGUE.match?(@body) ? options : options | Nokogiri::XML::Node::SaveOptions::NO_DECLARATION

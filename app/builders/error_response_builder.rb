@@ -1,9 +1,3 @@
-# The `ExceptionResponse` France returns when it cannot serve a request.
-#
-# Corners are inverted with respect to the request: the provider — us — is C1,
-# and the requester that asked is C4. The provider is classified `ERRP` here,
-# not `EP`: it is answering for an error, not delivering evidence.
-#
 # Given a `preview_location`, it is the `EDM:ERR:0002` of chapter 4.9 §2 step 9,
 # sending the user to France's preview space.
 class ErrorResponseBuilder < ApplicationBuilder

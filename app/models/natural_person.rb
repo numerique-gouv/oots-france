@@ -1,9 +1,3 @@
-# The person a piece of evidence is about.
-#
-# Personal data: it comes out of the beneficiary token, travels in the request,
-# and comes back in the response. The exchange log persists it, encrypted, for
-# at least the twelve months article 17 imposes — see `AuditEvent`;
-# `Exchange` deliberately keeps none of it.
 class NaturalPerson
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -18,11 +12,8 @@ class NaturalPerson
 
   # `Gender-CodeList` in its eIDAS profile, which the identification chapter 2.1
   # describes and which is the only one a request from here writes — not because
-  # a rule holds it to that under this slot, but because `BeneficiaryToken`
-  # translates what FranceConnect+ publishes, and the portal publishes these
-  # three alone. That client is where the profile is held on the way out,
-  # refusing what it cannot translate; the validation below answers for what a
-  # correspondent may send us, which is a wider thing.
+  # a rule holds it to that under this slot, but because FranceConnect+
+  # publishes these three alone.
   GENDERS = %w[Male Female Unspecified].freeze
 
   # The same list in full, its eIDAS2 profile included, which codes the values
@@ -52,13 +43,10 @@ class NaturalPerson
   validates :level_of_assurance,
     inclusion: { in: LEVELS_OF_ASSURANCE, admitted: LEVELS_OF_ASSURANCE.join(', ') },
     allow_blank: true
-  # `allow_blank` where `EidasIdentified` carries `allow_nil`, and not by
-  # oversight: no rule of `EDM-REQ-C` constrains `sdg:Gender` under a
-  # `NaturalPerson` slot, so an element present and empty breaks nothing a
-  # correspondent may be refused for — where an empty `sdg:Identifier` breaks
-  # `R-EDM-REQ-C040`, which is FATAL. Refusing it would cost a conformant
-  # exchange, and the journal keeps « present and empty » apart from « absent »
-  # on purpose, `AuditEvent.subject` compacting the second alone.
+  # `allow_blank` where `EidasIdentified` carries `allow_nil`: no rule of
+  # `EDM-REQ-C` constrains `sdg:Gender` under a `NaturalPerson` slot, so an
+  # element present and empty breaks nothing a correspondent may be refused for
+  # — where an empty `sdg:Identifier` breaks `R-EDM-REQ-C040`, which is FATAL.
   validates :gender,
     inclusion: { in: GENDER_CODES, admitted: GENDER_CODES.join(', ') },
     allow_blank: true

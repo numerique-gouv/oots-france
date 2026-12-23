@@ -1,16 +1,6 @@
-# The return from ProConnect, from the authorization code to the claims of the
-# agent it identifies, verified: what the console and the service provider's
-# space share before each decides what the agent may open. Every check refuses
-# the whole sign-in, as `sign_in_failed`: a return that does not verify opens
-# nothing.
-#
-# The including interactor names the `entrance` it serves, and rescues
-# `ProConnectError` and `Faraday::Error` into `refuse`.
 module VerifiesProConnectReturn
   private
 
-  # The UserInfo claims, once the `state`, the code, the ID Token and the
-  # address have all been checked.
   def verified_claims
     check_state
     refuse_announced_refusal
@@ -41,7 +31,7 @@ module VerifiesProConnectReturn
 
   # ProConnect sends the browser back with `error` in place of `code` when it
   # declines, with the departure's `state`: the reason is read only once that
-  # `state` is checked, and goes to the log as it stands.
+  # `state` is checked.
   # https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.2.1
   def refuse_announced_refusal
     return if context.announced_error.blank?
@@ -50,7 +40,6 @@ module VerifiesProConnectReturn
       error: context.announced_error, description: context.error_description.to_s))
   end
 
-  # Absent or different, it is a return nothing in this session asked for.
   def check_state
     return if expected[:state].present? &&
               ActiveSupport::SecurityUtils.secure_compare(expected[:state].to_s, context.state.to_s)

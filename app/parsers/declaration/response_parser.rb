@@ -1,14 +1,9 @@
 class Declaration
-  # What the readings of France's declaration share: they read what a
-  # directory publishes as it is, without the validation an exchange applies,
-  # and refuse what a declaration cannot hold rather than drop it — a
-  # submission leaving it out would remove it from the directories (chapter
-  # 3.6.3 §3.1).
+  # Refuses what a declaration cannot hold rather than drop it: a submission
+  # leaving it out would remove it from the directories (chapter 3.6.3 §3.1).
   class ResponseParser < CommonServicesResponseParser
-    # What a declaration holds of each element read: the children, then those
-    # it holds several of. Anything else — an element, a second one, an
-    # attribute — would be lost, and is refused. One exception: a title under
-    # `RelatedTo` is read past, R-LCM-SUB-S040 forbidding it in a submission.
+    # The children held of each element, then those it holds several of. A title
+    # under `RelatedTo` is read past, R-LCM-SUB-S040 forbidding it in a submission.
     HELD = {
       'Requirement' => [%w[Identifier Name Description ReferenceFramework EvidenceTypeList], %w[Name Description ReferenceFramework EvidenceTypeList]],
       'ReferenceFramework' => [%w[Identifier Title Description RelatedTo Jurisdiction], %w[Title Description]],
@@ -26,10 +21,8 @@ class Declaration
       'Address' => [EvidenceProvider::ADDRESS_LINES, []],
     }.freeze
 
-    # Held by language: two of one language, or one without, would be lost.
     WORDINGS = %w[Title Name Description Note MatchDescription].freeze
 
-    # Whose identifier is held with its scheme.
     PARTIES = %w[AccessService Publisher].freeze
 
     private
@@ -81,8 +74,6 @@ class Declaration
 
     def distinct_languages?(languages) = languages.none?(&:blank?) && languages.uniq.size == languages.size
 
-    # What another country declares, which an answer may carry around what
-    # France declares: not read, so not judged.
     def foreign?(node)
       return false unless node.name.in?(%w[ReferenceFramework EvidenceTypeList])
 
@@ -92,8 +83,6 @@ class Declaration
 
     def french(nodes) = nodes.reject { |node| foreign?(node) }
 
-    # What names an object in the directories, without which a declaration
-    # can neither link it nor tell it from another.
     def identifier(found, owner:) = required(text(found, './sdg:Identifier'), 'Identifier', owner:)
 
     def required(value, element, owner:)
@@ -102,8 +91,8 @@ class Declaration
       raise CommonServicesError, I18n.t('parsers.declaration.response.missing', element: "sdg:#{element}", owner:)
     end
 
-    # Every registry object of the answer is read: one the reader skipped
-    # would be removed by a submission.
+    # Every registry object of the answer is read: one the reader skipped would be
+    # removed by a submission.
     def records(path)
       found = super
       unread = registry_objects.count { |object| !single_record?(object) || at(object, path).nil? }
@@ -114,7 +103,6 @@ class Declaration
 
     def single_record?(object) = object.element_children.one? && all(object, './rim:Slot/rim:SlotValue/*').one?
 
-    # Both Evidence Broker queries carry the requirement whole.
     def read_requirement(found)
       Requirement.new(
         identifier: identifier(found, owner: 'sdg:Requirement'),
@@ -127,7 +115,6 @@ class Declaration
 
     def texts(node, element) = all(node, "./sdg:#{element}").map { |found| found.text.strip }
 
-    # What is not another country's, by `foreign?`, must be France's.
     def country(node)
       found = text(node, './sdg:Jurisdiction/sdg:AdminUnitLevel1').presence
       return found if found.nil? || found == COUNTRY

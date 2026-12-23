@@ -1,8 +1,3 @@
-# What the request card says of one requirement, read from the JSON
-# `GET /api/v1/resolution` answers: the card is a client of the contract alone
-# (OOTS-351, decision D1), so it answers here the questions the card component
-# asks of what it names.
-#
 # `answered` is the resolution made on the user's answers, `asked` the one made
 # without them: the contract hands the questions of a type only while it is
 # `classification_required`, and a line answered keeps showing its questions.
@@ -10,7 +5,6 @@ class CardCombinationWording
   UNSPOKEN = %w[line_not_spoken unannounced_specification].freeze
   NAMED = ['requestable', *UNSPOKEN].freeze
 
-  # One evidence type of the combination, as the resolution names it.
   class Line
     def initialize(entry, asked_entry, answers)
       @entry = entry
@@ -32,8 +26,8 @@ class CardCombinationWording
 
     def status = entry['status']
 
-    # Named, and so offered — `line_not_spoken` and `unannounced_specification`
-    # name a provider the card then says it cannot ask.
+    # `line_not_spoken` and `unannounced_specification` name a provider the card
+    # then says it cannot ask.
     def nameable?
       provider.present? && evidence_type.present? && NAMED.include?(status)
     end
@@ -46,7 +40,6 @@ class CardCombinationWording
 
     def asking? = questions.any?
 
-    # The answers to these questions and to no others.
     def provider_classifications = answers.slice(*questions.pluck('id'))
 
     def answered? = asking? && provider_classifications.size == questions.size
@@ -58,7 +51,6 @@ class CardCombinationWording
 
   attr_reader :country_code
 
-  # `refused_status`: the HTTP status the resolution answered when it refused.
   def initialize(answered:, asked:, country_code:, requirement_id: nil, combination_id: nil, answers: {},
                  refused_status: nil)
     @answered = answered || {}
@@ -85,8 +77,8 @@ class CardCombinationWording
 
   def requirement_uuid = requirement_id.to_s.split('/').last
 
-  # The English wording the Evidence Broker publishes first, whatever the
-  # language of the card (OOTS-351, decision « La carte »): the portal passes no label.
+  # English whatever the language of the card (OOTS-351, decision « La carte »):
+  # the portal passes no label.
   def requirement = chosen_wording&.last.presence
 
   def requirement_language = (chosen_wording&.first&.upcase if requirement)
@@ -111,11 +103,8 @@ class CardCombinationWording
 
   def nameable? = lines.any? && lines.all?(&:nameable?)
 
-  # Nothing published for the requirement, as opposed to directories that would
-  # not answer.
   def published_nothing? = refused_status.nil? && (requirement_entry.nil? || combinations.empty?)
 
-  # The combinations as a list offers them, `[label, identifier, { lang: }]`.
   def combination_options
     combinations.map { |entry| [label(entry), entry['id'], { lang: label_language(entry) }] }
   end

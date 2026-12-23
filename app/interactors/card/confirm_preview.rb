@@ -1,17 +1,11 @@
 module Card
-  # What the request card does when it reads that the correspondent asks for a
-  # preview: confirm it under a beneficiary token the portal sealed for it,
-  # with the answers its memory keeps (OOTS-351 RG46), and keep the link France answers
-  # with — chapter 4.9 §5, « Provide a departure page for the user to navigate
-  # to the Preview Space ».
+  # Keeps the link France answers with: chapter 4.9 §5, « Provide a departure
+  # page for the user to navigate to the Preview Space ».
   #
-  # The return address is the portal's page, with `oots_exchange` naming every
-  # exchange the card follows (OOTS-351 RG19): the portal resumes on it.
-  #
-  # Under the row's lock, and never twice. A refusal or an unreachable contract
-  # comes out of the lock as a reason, not as an exception: the contract, called
-  # in the process, writes the exchange log on the same connection, and an
-  # exception crossing the lock would roll that back.
+  # A refusal or an unreachable contract comes out of the lock as a reason, not
+  # as an exception: the contract, called in the process, writes the exchange
+  # log on the same connection, and an exception crossing the lock would roll
+  # that back.
   class ConfirmPreview < ApplicationInteractor
     def call
       request = context.request
@@ -21,7 +15,6 @@ module Card
 
     private
 
-    # The reason it was not confirmed, or nothing.
     def confirm_once(request)
       return if request.preview_link?
 

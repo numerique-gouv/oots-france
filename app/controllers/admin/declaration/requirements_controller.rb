@@ -1,12 +1,5 @@
 module Admin
   module Declaration
-    # Every requirement of the catalogue, each with what France declares for it,
-    # read where France publishes, and each French type with the formats the Data
-    # Service Directory distributes it in. A page that sweeps the catalogue,
-    # served in two parts like the other two.
-    #
-    # `relue` reads the Data Service Directory past the cache too, as it does
-    # the Evidence Broker.
     class RequirementsController < Admin::CommonServices::BaseController
       include ShowsSubmissionStatus
       include ReadsFrenchDeclaration
@@ -33,7 +26,6 @@ module Admin
           DataServiceDirectoryClient.new(query: CommonServicesQuery.new(CommonServicesInstance::DATA_SERVICE_DIRECTORY, fresh: reread?))
       end
 
-      # A type under several data services is not changed from here.
       def editable_type?(type) = editable? && @distribution_formats.services_count(type.id) == 1
 
       def asked_formats

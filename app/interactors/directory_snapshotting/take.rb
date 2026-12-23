@@ -1,6 +1,4 @@
 module DirectorySnapshotting
-  # Takes a new copy of the production directories, or records why it could
-  # not — the previous copy staying as it was.
   class Take < ApplicationInteractor
     def call
       result = sweep.call
@@ -12,8 +10,8 @@ module DirectorySnapshotting
     rescue StandardError => e
       # Recorded all the same, for the administrator reads nothing else — a
       # resolver timing out raises `Resolv::ResolvTimeout`, which no client
-      # converts —, and raised again, being no refusal this flow knows. Its
-      # class says more than its message, which for that one is « timeout ».
+      # converts. Its class says more than its message, which for that one is «
+      # timeout ».
       record_failure(e, detail: "#{e.class}: #{e.message}")
       raise
     end

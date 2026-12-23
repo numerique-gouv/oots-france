@@ -1,6 +1,3 @@
-# The three addresses of the demonstration procedure FranceConnect+ is given,
-# and the only part of this application it reads or sends a user to.
-# `docs/eidas_context.md` says why they answer to a caller holding no session.
 class FranceConnectController < ApplicationController
   include ChosenLanguage
   include DemoIdentityCookie
@@ -8,27 +5,14 @@ class FranceConnectController < ApplicationController
   include RefusesIdentification
   include TiesReturnToDeparture
 
-  # The « Client keys url » of the demonstration procedure. Distinct from the
-  # key of `/auth/public_keys`, which opens the beneficiary token of a French
-  # service provider — `Settings.france_connect_private_key_jwk` says why.
+  # The « Client keys url » of the demonstration procedure.
   def public_keys = render(json: PublicKeySet.new(Settings.france_connect_private_key_jwk).to_h)
 
-  # Redirects rather than renders, whichever way it goes: an authorization code
-  # is single use, and leaving in the history a page that carries one invites
-  # replaying it.
+  # Redirects rather than renders, whichever way it goes: an authorization code is single use, and
+  # leaving in the history a page that carries one invites replaying it.
   #
-  # Identifying opens a journey, and the requests the session was following
-  # belonged to the one before: the new journey has an identifier of its own, so
-  # every card offers the button again rather than the document the previous
-  # journey obtained.
-  #
-  # This is the one place the journey is written. A click writes nothing
-  # further.
-  #
-  # The journey plays the line and the procedure of the sign-in page the flow
-  # left from, under its entrance, which the departure kept with the `state`:
-  # these addresses are declared to FranceConnect+ once and for all, and name
-  # none of the three. The example procedure's departure keeps no line.
+  # The line, the procedure and the entrance come from the departure: these addresses are
+  # declared to FranceConnect+ once and for all, and name none of the three.
   def login_callback
     expected = held_departure
     specification, procedure, entrance = departed_walk(expected)
@@ -40,11 +24,8 @@ class FranceConnectController < ApplicationController
     enter_walk(result.identity, specification, procedure, entrance)
   end
 
-  # A page, where the other return is a redirection: after the console's
-  # sign-out FranceConnect+ brings back here a user with no session left, and
-  # there is nothing to send them on to. After the identity card's, the console
-  # is still open, and the agent goes back to the home of the procedure they
-  # left — once the `state` says the return is that sign-out's.
+  # A page, where the other return is a redirection: after the console's sign-out FranceConnect+
+  # brings back here a user with no session left, and there is nothing to send them on to.
   def logout_callback
     expected = session.delete(:france_connect_logout)
     home = session.delete(:france_connect_logout_home)
@@ -58,9 +39,6 @@ class FranceConnectController < ApplicationController
 
   private
 
-  # An identification that succeeded from a departure that kept no line or no
-  # admitted procedure opens no journey: none of its pages would have an
-  # address. Said and logged like the other refusals.
   def refuse_incomplete_departure(entrance)
     Rails.logger.warn(LogLine.t('controllers.france_connect.incomplete_departure'))
     reason = t('controllers.france_connect.incomplete_departure')
@@ -68,7 +46,6 @@ class FranceConnectController < ApplicationController
     redirect_to demo_path(:root, entrance:), flash: { alert: :'interactors.failures.identification_refused', details: [reason] }
   end
 
-  # Spent by the return its `state` ties it to, and by that one alone.
   def held_departure
     departure = session[:france_connect]
     session.delete(:france_connect) if tied_to?(departure)
@@ -83,9 +60,6 @@ class FranceConnectController < ApplicationController
      entrance]
   end
 
-  # A return this browser kept no departure for: the console to an agent it
-  # admits, and to anyone else the public entrance where it is open, rather
-  # than a console login they have no account for.
   def unattributed_entrance
     if Demo::Entrance::PUBLIC.open? && !administrator_signed_in?
       Demo::Entrance::PUBLIC
@@ -94,8 +68,6 @@ class FranceConnectController < ApplicationController
     end
   end
 
-  # A visitor arriving here may have no session of the console to reach: the
-  # public entrance where it is open, the front page where it is not.
   def back_from_sign_out
     return admin_demo_root_path if administrator_signed_in?
 
@@ -109,10 +81,6 @@ class FranceConnectController < ApplicationController
     redirect_to demo_path(:documents, entrance:, version: specification.segment, procedure:)
   end
 
-  # The example procedure names no line: its journey plays the one France
-  # prefers, which the contract takes for a card naming none when the
-  # correspondent speaks it, and its form is
-  # where an identified visitor arrives (OOTS-408 RG10).
   def open_example(identity, entrance)
     open_journey(identity, EdmSpecification.preferred, entrance.procedure_codes.sole, entrance)
 
