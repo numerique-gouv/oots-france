@@ -8,6 +8,31 @@
   padding: 1rem;
 }
 
+/* The classes Rouge gives to what it highlights. The colours are DSFR tokens,
+   none of them a status (success, error…), which a reader would take for a
+   message; each keeps 4.5:1 on the block's background in both themes (RGAA
+   criterion 3.2), which spec/assets/stylesheets/developers_css_spec.rb checks. */
+.developers-code :is(.c, .c1, .cm, .cs, .ch, .cp, .cpf) {
+  color: var(--text-mention-grey);
+  font-style: italic;
+}
+
+.developers-code :is(.s, .s1, .s2, .sb, .sc, .sd, .se, .sh, .si, .sx, .sr, .ss, .dl) {
+  color: var(--text-label-green-emeraude);
+}
+
+.developers-code :is(.k, .kc, .kd, .kn, .kp, .kr, .kt) {
+  color: var(--text-label-purple-glycine);
+}
+
+.developers-code :is(.nt, .nb, .bp) {
+  color: var(--text-action-high-blue-france);
+}
+
+.developers-code :is(.na, .m, .mi, .mf, .mh, .mo) {
+  color: var(--text-action-high-pink-tuile);
+}
+
 .developers-kit {
   border-left: 4px solid var(--border-default-blue-ecume);
   padding-left: 1rem;

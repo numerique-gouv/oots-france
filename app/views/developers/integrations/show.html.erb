@@ -49,7 +49,8 @@
     <section class="fr-mt-6w" id="page" aria-labelledby="titre-page">
       <h2 id="titre-page"><%= t('developers.integrations.show.sections.page') %></h2>
       <p><%= t('developers.integrations.show.page.intro_html') %></p>
-      <%= render 'developers/code', caption: t('developers.integrations.show.page.example'), code: @guide.page_example %>
+      <%= render 'developers/code', caption: t('developers.integrations.show.page.example'), language: :html,
+            code: @guide.page_example %>
       <p><strong><%= t('developers.integrations.show.page.no_script') %></strong></p>
       <p><%= t('developers.integrations.show.page.loader_html', version: @guide.loader_version) %></p>
       <p><%= t('developers.integrations.show.page.required_html') %></p>
@@ -81,7 +82,7 @@
       <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.page.events.title') %></h3>
       <p><%= t('developers.integrations.show.page.events.body') %></p>
       <%= render 'developers/code', caption: t('developers.integrations.show.page.events.example'),
-            code: @guide.events_example %>
+            language: :javascript, code: @guide.events_example %>
       <p><%= t('developers.integrations.show.page.events.awaiting_user_html') %></p>
       <p>
         <%= t('developers.integrations.show.page.events.alternative_html',
@@ -137,24 +138,24 @@
         <%= t('developers.integrations.show.server.tokens.eidas_identifier_html',
               contract: link_to(t('developers.integrations.show.server.tokens.contract'), api_documentation_path)) %>
       </p>
-      <%= render 'developers/code', code: @guide.excerpt(:bare_tokens) %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:bare_tokens) %>
 
       <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.token_route.title') %></h3>
       <p><%= t('developers.integrations.show.server.token_route.body_html') %></p>
-      <%= render 'developers/code', code: @guide.excerpt(:bare_token_route) %>
-      <%= render 'developers/code', code: @guide.excerpt(:bare_exchange_check) %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:bare_token_route) %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:bare_exchange_check) %>
       <div class="fr-alert fr-alert--warning fr-alert--sm fr-mb-3w">
         <p><%= t('developers.integrations.show.server.token_route.warning') %></p>
       </div>
 
       <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.delivery.title') %></h3>
       <p><%= t('developers.integrations.show.server.delivery.body_html') %></p>
-      <%= render 'developers/code', code: @guide.excerpt(:bare_delivery) %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:bare_delivery) %>
 
       <h3 class="fr-h6 fr-mt-4w"><%= t('developers.integrations.show.server.withdrawal.title') %></h3>
       <p><%= t('developers.integrations.show.server.withdrawal.body_html') %></p>
-      <%= render 'developers/code', code: @guide.excerpt(:bare_withdrawal) %>
-      <%= render 'developers/code', code: @guide.excerpt(:bare_submission) %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:bare_withdrawal) %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:bare_submission) %>
       <p class="fr-mt-4w"><%= t('developers.integrations.show.server.names.intro') %></p>
       <ul>
         <% @guide.names(:server).each do |name| %>
@@ -169,9 +170,9 @@
         <%= t('developers.integrations.show.kit.body_html',
               directory: new_window_link('kits/node', DeveloperGuide::KIT_DIRECTORY)) %>
       </p>
-      <%= render 'developers/code', code: DeveloperGuide::KIT_INSTALLATION %>
-      <%= render 'developers/code', code: @guide.excerpt(:kit_configuration) %>
-      <%= render 'developers/code', code: @guide.excerpt(:kit_routes) %>
+      <%= render 'developers/code', language: :shell, code: DeveloperGuide::KIT_INSTALLATION %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:kit_configuration) %>
+      <%= render 'developers/code', language: :javascript, code: @guide.excerpt(:kit_routes) %>
       <p class="fr-mt-4w"><%= t('developers.integrations.show.kit.names.intro') %></p>
       <ul>
         <% @guide.names(:kit).each do |name| %>

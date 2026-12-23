@@ -53,6 +53,34 @@ RSpec.describe 'Developers::Integrations' do
       expect(section('page').at_css('pre').text).to include('<noscript>')
     end
 
+    # OOTS-505 CA1, CA2, CA4, CA5
+    it 'colours every block of code on the server, the page example as HTML, without a script more' do
+      blocks = page.css('main pre')
+      example = section('page').at_css('pre')
+
+      expect(blocks).to all(satisfy { it.at_css('span[class]') })
+      expect(page.css('main pre[style], main pre [style]')).to be_empty
+      expect(example.css('span.nt').map(&:text).join).to include('<noscript>', '<oots-request-card')
+      expect(example.css('span.na').map(&:text)).to include('procedure=', 'token-route=')
+      expect(page.css('script[src]').pluck('src')).to all(match(%r{\A/assets/dsfr\.(no)?module\.min-}))
+      expect(JSON.parse(page.at_css('script[type="importmap"]').text)['imports'].keys)
+        .to all(satisfy { !it.match?(/highlight|prism|rouge/i) })
+    end
+
+    # OOTS-505 CA3, CA8
+    it 'keeps the text of each block, its caption and its focus' do
+      guide = DeveloperGuide.new
+      excerpts = %i[bare_tokens bare_token_route bare_exchange_check bare_delivery bare_withdrawal bare_submission]
+
+      expect(page.css('main pre').map(&:text)).to eq([
+        guide.page_example, guide.events_example, *excerpts.map { guide.excerpt(it) },
+        DeveloperGuide::KIT_INSTALLATION, guide.excerpt(:kit_configuration), guide.excerpt(:kit_routes),
+      ])
+      expect(page.css('main pre').pluck('tabindex')).to all(eq('0'))
+      expect(section('page').at_css('figure.developers-code > figcaption').text)
+        .to eq(I18n.t('developers.integrations.show.page.example'))
+    end
+
     # CA11; OOTS-493 CA10: `country`, optional
     it 'names no attribute of the element but its six, and says the field and the policy' do
       rows = section('page').css('table').first.css('tbody tr')
