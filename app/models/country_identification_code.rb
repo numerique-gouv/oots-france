@@ -5,9 +5,6 @@
 # ISO 3166-1 alpha-2, with one substitution the standard itself provides for:
 # Greece is `EL` here and not `GR`, the list following the Union's own usage.
 #
-# Copied rather than read at run time, and compared exactly, for the reasons
-# `LanguageCode` states.
-#
 # Distinct from `IdentifierScheme::UNREGISTERED_CODES`, which carries the far
 # shorter `OOTS_Country-CodeList` — the countries taking part in OOTS, not every
 # country there is. The two lists answer different rules and must not be merged.

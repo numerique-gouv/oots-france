@@ -1,9 +1,6 @@
-# The pair an ebMS message needs to designate a party: an identifier and the
-# scheme it belongs to.
-#
-# Both must be filled in. An absent value would travel to Domibus as a property
-# it accepts without complaint, and the message would then be routed nowhere —
-# a failure that only shows up as silence on the other side.
+# An absent value would travel to Domibus as a property it accepts without
+# complaint, and the message would then be routed nowhere — a failure that only
+# shows up as silence on the other side.
 class EbmsIdentity
   include ActiveModel::Model
   include ActiveModel::Attributes

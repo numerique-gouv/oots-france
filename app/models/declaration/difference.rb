@@ -1,15 +1,8 @@
 class Declaration
-  # What a submission would change in what the directories publish, in three
-  # groups: the objects it would add, those it would modify — each element with
-  # what is published and what would replace it —, and those it would remove,
-  # chapter 3.6.3 §3.1 having a submission replace everything a member state
-  # published.
-  #
-  # Objects are matched by business identifier, never by the `id` an answer
-  # gives them: the TDD promise nothing of it staying the same.
+  # Chapter 3.6.3 §3.1 has a submission replace everything a member state
+  # published. Objects are matched by business identifier, never by the `id` an
+  # answer gives them: the TDD promise nothing of it staying the same.
   class Difference < Data.define(:added, :changed, :removed)
-    # One object present on both sides, and the elements whose value differs,
-    # each as `[published, declared]`.
     Change = Data.define(:entry, :elements)
 
     def self.between(published, declared)

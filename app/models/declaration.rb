@@ -1,39 +1,26 @@
-# What France declares to the Evidence Broker and the Data Service Directory,
-# held as one set: chapter 3.6.3 §3.1 has a submission replace everything a
-# member state published — « A submission contains a complete, internally
-# consistent set of data. It is not possible to incrementally submit objects
-# using a series of submissions. »
+# Chapter 3.6.3 §3.1 has a submission replace everything a member state
+# published — « A submission contains a complete, internally consistent set of
+# data. It is not possible to incrementally submit objects using a series of
+# submissions. »
 #
-# One collection per object the combined submission carries (chapters 3.2.5
-# §5.2 and 3.1.6 §6.3), each object linked to the others by what identifies it
-# in the directories — a requirement's address, an evidence type's
-# classification, a provider's identifier and scheme —, never by the `id` an
-# answer gives it: chapters 3.2.4 and 3.1.4 promise nothing of that `id`
-# staying the same, so only the business identifier compares what was
-# submitted with what the directories publish.
-#
-# A value: `scripts/validate_schematron.sh` renders a submission from one on a
-# runner without a database.
+# Objects are linked by what identifies them in the directories — a
+# requirement's address, an evidence type's classification, a provider's
+# identifier and scheme —, never by the `id` an answer gives them: chapters
+# 3.2.4 and 3.1.4 promise nothing of that `id` staying the same.
 class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_type_lists, :evidence_types,
   :data_services, :evidence_providers, :access_services)
   COUNTRY = 'FR'.freeze
 
   # In the order of the combined example of chapter 3.6.3, which the message
-  # follows; a difference follows it too.
+  # follows.
   KINDS = %i[evidence_types evidence_type_lists requirements reference_frameworks evidence_providers access_services
              data_services].freeze
 
-  # What the combined submission demands and a declaration may lack: an element
-  # of one object, or an object of one kind.
   Missing = Data.define(:kind, :key, :element, :rule) do
     def to_s = "#{[kind, Array(key).join(' ').presence, element].compact.join(' / ')} (#{rule})"
   end
 
-  # What every object of the declaration shares: what the submission demands of
-  # it.
   module Entry
-    # What the combined submission demands of this object and it lacks;
-    # `types` are the declaration's evidence types, by classification.
     def missing(_types) = []
   end
 
@@ -71,8 +58,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
     def key = identifier
   end
 
-  # `distributions` are the `sdg:StructuredEvidenceTypeDistribution`s, each a
-  # `{ 'format' =>, 'conforms_to' => }`.
+  # `distributions` are the `sdg:StructuredEvidenceTypeDistribution`s.
   EvidenceType = Data.define(:classification, :titles, :descriptions, :distributions) do
     include Entry
 
@@ -88,9 +74,7 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
     end
   end
 
-  # `distributions` are the `sdg:DistributedAs`, each a
-  # `{ 'format' =>, 'languages' => [], 'conforms_to' => }`; `evidence_provider`
-  # and `access_service` the `[scheme_id, identifier]` of each.
+  # `distributions` are the `sdg:DistributedAs`.
   class DataService < Data.define(:identifier, :evidence_type, :titles, :descriptions,
     :distributions, :level_of_assurance, :notes, :evidence_provider, :access_service)
     include Entry
@@ -156,9 +140,6 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
 
   def entries = KINDS.flat_map { |kind| public_send(kind) }
 
-  # What the combined submission demands and this declaration lacks — what
-  # chapter 3.6.3 would refuse, named object by object rather than discovered
-  # in a validation report.
   def missing
     types = evidence_types.index_by(&:key)
 
@@ -168,7 +149,5 @@ class Declaration < Data.define(:reference_frameworks, :requirements, :evidence_
     ].uniq
   end
 
-  # What a submission of this declaration would change in what `published`
-  # holds, object by object and by business identifier.
   def difference(published) = Difference.between(published, self)
 end

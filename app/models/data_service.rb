@@ -1,23 +1,15 @@
-# What the Data Service Directory publishes for one evidence type in one
-# country (chapter 3.1.4): the organisations able to deliver it, and the
-# identifier the directory itself assigns to the pairing.
-#
 # Chapter 4.5.1 has the `DataServiceEvidenceType` slot of a request « adopted
-# from the QueryResponse of the Data Services Directory », so this is what an
-# outgoing request writes there — title, description and distribution included.
-# The level of assurance is not: the same chapter has a request omit it, and
-# only the console reads it here. Validated on demand rather
-# than on reading, like `Requirement`: the console lists what the directory
-# publishes, a message may not carry all of it.
+# from the QueryResponse of the Data Services Directory », so an outgoing
+# request writes this there — all but the level of assurance, which the same
+# chapter has a request omit.
 class DataService
   include ActiveModel::Model
   include ActiveModel::Attributes
   include StrictValidation
   include Described
 
-  # R-EDM-REQ-C026: the identifier the directory assigns to the pairing is a
-  # bare UUID, of either case since this rule carries the `i` flag, where the
-  # classification below is a Semantic Repository URL.
+  # R-EDM-REQ-C026: a bare UUID, of either case since this rule carries the `i`
+  # flag.
   IDENTIFIER = Uuid::PATTERN
 
   # R-EDM-REQ-C027. Its country segment is either an upper-case code of the
@@ -40,9 +32,6 @@ class DataService
   # environment midfix — `sr.acc.` on the acceptance instance.
   DATA_MODEL = %r{\Ahttps://sr(\.[a-zA-Z]+)?\.oots\.tech\.ec\.europa\.eu/datamodels/\S+\z}
 
-  # The rule a service published without any `sdg:DistributedAs` departs from,
-  # named here rather than in the template that shows it: a rule identifier is
-  # a value the TDD fixes word for word.
   DISTRIBUTION_RULE = 'R-DSD-RESP-S027'.freeze
 
   attribute :id, :string
@@ -53,20 +42,18 @@ class DataService
   # R-DSD-RESP-S027 (FATAL) makes `sdg:DistributedAs` mandatory, so a directory
   # publishing none departs from the specification — which the three attributes
   # above cannot say, being nil alike for an element absent and one published
-  # empty. Only a directory answer can turn it false; everything else builds a
-  # service around a distribution it already holds.
+  # empty.
   attribute :distribution_published, :boolean, default: true
   attribute :level_of_assurance, :string
 
   attr_reader :descriptions, :details, :providers
 
-  # Every `sdg:DistributedAs` the record publishes, in its order, where the
-  # attributes above read the requested one alone: what the console shows of
-  # the service. Empty unless built from a directory answer.
+  # Every `sdg:DistributedAs` the record publishes, in its order. Empty unless
+  # built from a directory answer.
   attr_reader :distributions
 
-  # The classifications the service was matched on, each with the value it
-  # supports, when the query carried the user's answers to a `DSD:ERR:0005`.
+  # The classifications the service was matched on, when the query carried the
+  # user's answers to a `DSD:ERR:0005`.
   attr_reader :classifications
 
   validates :id, format: { with: IDENTIFIER, message: :format }
@@ -79,20 +66,16 @@ class DataService
   # R-EDM-REQ-C070 and C071 only say SHOULD. What the directory owes is
   # stricter — R-DSD-RESP-C067 forbids the value on an unstructured
   # distribution, C039 and C041 make it mandatory on an XML — resp. a JSON —
-  # one unless an unstructured one is published too, which
-  # `data_model_required?` answers for the console.
+  # one unless an unstructured one is published too.
   validates :distribution_conforms_to, format: { with: DATA_MODEL, message: :format }, allow_blank: true
   # R-EDM-REQ-C029 and C031, the counterparts of C010 and C094 on this slot:
   # `lang` is mandatory on `sdg:Title` and `sdg:Description` alike.
   validate :wordings_name_their_language
   validate :classifications_conform
 
-  # The distribution France requests when the portal names none, among the
-  # formats the directory publishes for one service. Chapter 4.5.1 §3.5 leaves
-  # the choice to the Evidence Requester (« selected by the Evidence Requester
-  # during the DSD query process »). A portal that names nothing is handed a
-  # document a person reads: the PDF wherever it stands, failing it the first
-  # other human-readable format, else the first published.
+  # Chapter 4.5.1 §3.5 leaves the choice to the Evidence Requester (« selected
+  # by the Evidence Requester during the DSD query process »). A portal that
+  # names nothing is handed a document a person reads.
   def self.requested_format(formats)
     return EvidenceType::PDF if formats.include?(EvidenceType::PDF)
 
@@ -108,9 +91,7 @@ class DataService
     super
   end
 
-  # The same service requesting the first distribution of `format` it
-  # publishes, language and data model included, or nil when it publishes none:
-  # chapter 4.5.1 §3.5 has « only distributions which the data service is able
+  # Chapter 4.5.1 §3.5 has « only distributions which the data service is able
   # to provide » requested.
   def requesting(format)
     chosen = distributions.find { |distribution| distribution.format == format }
@@ -124,14 +105,10 @@ class DataService
     )
   end
 
-  # What the public page of available evidence lists.
   def distribution_formats = distributions.filter_map(&:format)
 
-  # Whether a missing data model on this distribution is the directory at
-  # fault. C039 and C041 exempt a structured distribution the record also
-  # publishes in an unstructured format, and nothing is then missing: the
-  # console renders the two absences apart, where an empty value renders them
-  # alike.
+  # R-DSD-RESP-C039 and C041 exempt a structured distribution the record also
+  # publishes in an unstructured format.
   def data_model_required?(distribution) = distribution.structured? && distributions.none?(&:unstructured?)
 
   # Which of the two families of R-EDM-REQ-C107 the requested format falls in,

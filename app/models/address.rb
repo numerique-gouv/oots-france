@@ -1,13 +1,6 @@
-# The address of an agent.
-#
 # The TDD require an address on agents classified `ER`, `EP` and `ERRP`
 # (R-EDM-REQ-C073 and its response and error counterparts), and require only
-# the country within it. Country-only is therefore a valid address, not a
-# truncated one, and it is all the requester directory carries.
-#
-# The postal lines come from the Data Service Directory, which publishes them
-# for a foreign provider. No outgoing message renders them; the operator
-# console does.
+# the country within it: country-only is a valid address, not a truncated one.
 class Address
   include ActiveModel::Model
   include ActiveModel::Attributes

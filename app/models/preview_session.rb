@@ -1,42 +1,27 @@
-# One interactive preview of chapter 4.9 §2, provider side: the address France
-# issued with its `EDM:ERR:0002`, what it keeps to answer the second request
-# the way the user decides, and where the user is at.
-#
-# The only record of this side that keeps a subject, because the chapter asks
-# for it: the document the user sees must be the one the answer carries
-# (§3), and `retention_downloaded="0"` erases a request from the gateway the
-# instant it is read. What carries the subject is encrypted like
-# `AuditEvent#evidence_subject` and emptied once nothing remains to answer; the
-# rest — the address, where the user is at, where to send them back — is
-# destroyed at T2 + T3, after which the address is one France never issued.
+# Keeps a subject because chapter 4.9 §3 asks that the document the user sees
+# be the one the answer carries, and `retention_downloaded="0"` erases a
+# request from the gateway the instant it is read.
 class PreviewSession < ApplicationRecord
   # The two answers chapter 4.9 §1 offers the user for each piece of evidence.
   ACCEPTED = 'accepted'.freeze
   REFUSED = 'refused'.freeze
   DECISIONS = [ACCEPTED, REFUSED].freeze
 
-  # The outcome of a preview with nothing to decide: no document matches the
-  # user, who is told so (§1), and the answer is the empty list all the same.
-  # Read by `hold!`, and the detail of the journal's `preview_decided`; never
-  # stored in `decision`: the column `unmatched` holds the fact.
+  # No document matches the user, who is told so (chapter 4.9 §1), and the
+  # answer is the empty list all the same.
   UNMATCHED = 'unmatched'.freeze
 
-  # `pending` until the outcome is settled — the user decides, or reads that
-  # no document matches them —, `decided` until the answer has gone, then
-  # `answered`; `expired` where T2 or T3 ran out first. `failed` where the
-  # identity check of chapter 4.9 §2 failed instead, or the registry asked
-  # once the user identified, until its exception has gone: neither T2 nor T3
-  # sweeps it, there being nothing left to wait for.
+  # Neither T2 nor T3 sweeps a `failed` row, there being nothing left to wait for.
   STATUSES = %w[pending decided failed answered expired].freeze
   HOLDING = %w[pending decided].freeze
   RETURN_METHODS = %w[GET POST PUT].freeze
-  # Where an answer to the second request is still due, which the T1 sweep
-  # must leave be: the user deciding, or the failure answering.
+  # Where an answer to the second request is still due, which the T1 sweep must leave be: the
+  # user deciding, or the failure answering.
   ANSWER_DUE = [*HOLDING, 'failed'].freeze
 
-  # The outcomes of that check, as the journal records them. The column keeps
-  # only the two that conclude the address (§2, steps 19-20); a confirmed
-  # identity belongs to the browser that obtained it.
+  # The column keeps only the two outcomes that conclude the address (chapter
+  # 4.9 §2, steps 19-20); a confirmed identity belongs to the browser that
+  # obtained it.
   CONFIRMED = 'confirmed'.freeze
   MISMATCHED = 'mismatched'.freeze
   UNAUTHENTICATED = 'unauthenticated'.freeze
@@ -55,9 +40,8 @@ class PreviewSession < ApplicationRecord
 
   # T2 of chapter 4.4 §4.4.3, counted from the issue, waits for the user to
   # reach the preview space and for the second request: where either is
-  # missing, the link has expired, and a second request already held is
-  # answered at once (chapter 4.9 §2, step 14). A decided address was reached,
-  # deciding taking it open.
+  # missing, the link has expired (chapter 4.9 §2, step 14). A decided address
+  # was reached, deciding taking it open.
   scope :past_redirection, lambda {
     where(issued_at: ...ResponseDeadline::PROVIDER_REDIRECTION.ago)
       .and(where(status: HOLDING, second_request_sent_at: nil).or(where(status: 'pending', first_visited_at: nil)))
@@ -69,17 +53,10 @@ class PreviewSession < ApplicationRecord
 
   scope :past_retention, -> { where(issued_at: ...retention.ago) }
 
-  # The row an answer is held on, which the expiry sweep of T1 must leave be.
   scope :holding, -> { where(status: ANSWER_DUE).where.not(answering_exchange_id: nil) }
 
   def self.retention = ResponseDeadline::PROVIDER_REDIRECTION + ResponseDeadline::PROVIDER_DECISION
 
-  # `exchange_id` names the row the first request opened: on the 1.2 line, one
-  # France minted, the header carrying none. No document where none matches
-  # the user, and `unmatched` then says so — outside the subject, since it
-  # holds of the evidence type or of the registry, and outlives it. No document
-  # either where the registry is still to be asked, once the user has
-  # identified: `lookup_pending` says so.
   def self.issue(token:, location:, exchange_id:, conversation_id:, specification:, first_request:, unmatched: false,
                  lookup_pending: false, document: nil, evidence_id: nil, evidence_issued_at: nil)
     create!(
@@ -101,9 +78,6 @@ class PreviewSession < ApplicationRecord
 
   def document_bytes = document && Base64.strict_decode64(document)
 
-  # The session's half of whether a document is offered: none where none
-  # matches the user. `PreviewSessionPresenter#offers_document?` holds the
-  # other half, a document a user can read.
   def document_offered? = openable? && !unmatched?
 
   def evidence_instant = evidence_issued_at && Time.zone.iso8601(evidence_issued_at)
@@ -116,18 +90,14 @@ class PreviewSession < ApplicationRecord
 
   def failed? = status == 'failed'
 
-  # Concluded by a failed identity check, and still so once its exception has
-  # gone: a revisit says the evidence cannot be provided (chapter 4.9 §2, steps
-  # 19-20).
+  # Still so once its exception has gone: a revisit says the evidence cannot be
+  # provided (chapter 4.9 §2, steps 19-20).
   def identification_failed? = identification.present?
 
-  # Concluded by a registry that failed once the user had identified, and still
-  # so once its exception has gone.
   def unobtainable? = unobtainable.present?
 
-  # The exception the second request is answered with on a concluded address:
-  # `EDM:ERR:0001` after a failed identity check (steps 19-20), the registry's
-  # own failure otherwise (chapter 4.10 §3).
+  # `EDM:ERR:0001` after a failed identity check (chapter 4.9 §2, steps 19-20),
+  # the registry's own failure otherwise (chapter 4.10 §3).
   def failure_exception
     return EdmException::AUTHENTICATION if identification_failed?
 
@@ -144,9 +114,6 @@ class PreviewSession < ApplicationRecord
     (past_redirection? && redirection_missing?) || past_decision?
   end
 
-  # The instant `expired?` lets an open address lapse at: T2 from the issue
-  # until the second request comes to a visited address, T3 from its stamp
-  # after.
   def decision_deadline
     return second_request_sent_at + ResponseDeadline::PROVIDER_DECISION if second_request_sent_at && first_visited_at
 
@@ -180,8 +147,7 @@ class PreviewSession < ApplicationRecord
     with_lock { update!(return_location: location, return_method: method) if pending? }
   end
 
-  # Chapter 4.9 v1.2.3 §5 names the three methods a `returnmethod` may carry;
-  # nil for any other.
+  # Chapter 4.9 v1.2.3 §5 names the three methods a `returnmethod` may carry.
   def self.return_method(value) = value.to_s.upcase.presence_in(RETURN_METHODS)
 
   # The second request is kept, and the outcome read, under the lock
@@ -198,9 +164,6 @@ class PreviewSession < ApplicationRecord
     end
   end
 
-  # Nil when the choice can no longer be made, or there is none to make;
-  # otherwise whether the second request is waiting on it, and has then to be
-  # answered.
   def decide!(accepted:)
     with_lock do
       return nil if unmatched? || lookup_pending? || !openable?
@@ -210,9 +173,7 @@ class PreviewSession < ApplicationRecord
     end
   end
 
-  # The registry, asked once the user identified (chapter 4.9 §2, steps 16-17),
-  # found the evidence, or nothing: the address then reads as one issued with
-  # the document, or with none.
+  # The registry is asked once the user identified (chapter 4.9 §2, steps 16-17).
   def looked_up!(document:, evidence_id:, evidence_issued_at:)
     update!(lookup_pending: false, document: Base64.strict_encode64(document), evidence_id:,
       evidence_issued_at: evidence_issued_at.iso8601(6))
@@ -222,8 +183,6 @@ class PreviewSession < ApplicationRecord
     update!(lookup_pending: false, unmatched: true)
   end
 
-  # The user, recognised, has read that no document matches them: the outcome
-  # is settled with nothing decided. As `decide!` answers.
   def unmatched_seen!
     with_lock do
       return nil unless unmatched? && openable?
@@ -233,24 +192,17 @@ class PreviewSession < ApplicationRecord
     end
   end
 
-  # Chapter 4.9 §2, steps 15-20: the identity check failed on an address still
-  # open, which concludes it — no document will be shown, and the second
-  # request is answered `EDM:ERR:0001`. The subject goes, except what
-  # answering a held second request needs, as `expire!` keeps it. Nil
-  # when the address was no longer open; otherwise whether the second request
-  # is waiting on it, under the lock `hold!` takes, so that exactly one of the
-  # two answers.
-  #
-  # The block runs under that lock, on the row as it stands, before the
-  # address is concluded.
+  # Chapter 4.9 §2, steps 15-20: a failed identity check concludes the address,
+  # and the second request is answered `EDM:ERR:0001`. Under the lock `hold!`
+  # takes, so that exactly one of the two answers. The block runs under that
+  # lock, on the row as it stands, before the address is concluded.
   def fail_identification!(outcome, &)
     conclude_failed!(identification: outcome, &)
   end
 
-  # The registry failed where the user had identified: the address is concluded
-  # as a failed check concludes it, and the second request answered the
-  # registry's exception — `EDM:ERR:0008` or `EDM:ERR:0005`, chapter 4.10 §3.
-  # Called under the lock the lookup holds, the row as it stands.
+  # The registry failed where the user had identified: the second request is
+  # answered its exception, `EDM:ERR:0008` or `EDM:ERR:0005` (chapter 4.10 §3).
+  # Called under the lock the lookup holds.
   def unobtainable!(exception)
     conclude_failed!(unobtainable: exception.code, lookup_pending: false)
   end
@@ -259,8 +211,8 @@ class PreviewSession < ApplicationRecord
     update!(status: expired? ? 'expired' : 'answered', **SUBJECT.index_with(nil))
   end
 
-  # What the answer to a second request still needs is kept until it is sent,
-  # the timeout exception of step 14 answering it too.
+  # The second request is kept until answered: the timeout exception of step 14
+  # answers it too.
   def expire!
     with_lock do
       next false unless expired? && status.in?(HOLDING)

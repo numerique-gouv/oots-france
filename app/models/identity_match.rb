@@ -6,9 +6,6 @@
 # the eIDAS identifier where both carry one — chapter 2.1 §2.3.1.2 letting a
 # request reach the provider without it.
 class IdentityMatch
-  # `established`: what FranceConnect+ attested (`Demo::UserIdentity`).
-  # `requested`: the subject the request names — a `NaturalPerson`, or a
-  # `LegalPerson`, which no user identity establishes.
   def initialize(established, requested)
     @established = established
     @requested = requested

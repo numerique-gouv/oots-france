@@ -1,10 +1,3 @@
-# The organisation a piece of evidence is about, where the subject is not a
-# natural person (chapter 4.5.1, "Legal Person slot").
-#
-# Personal data, and it travels in the request. The exchange log records it,
-# encrypted, like the natural person it stands in for, and gives it a canonical
-# key of its own form — `AuditEvent::LEGAL_SUBJECT_FIELDS`, the eIDAS
-# identifier being unique where a birth an organisation does not have would be.
 class LegalPerson
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -19,8 +12,8 @@ class LegalPerson
   attribute :eidas_identifier, :string
   attribute :legal_name, :string
 
-  # { 'VAT' => 'FR12345678901' } — the scheme is the key, since two identifiers
-  # of the same scheme do not designate one organisation.
+  # Keyed by scheme, since two identifiers of the same scheme do not designate
+  # one organisation.
   attr_reader :identifiers
 
   validates :legal_name, :eidas_identifier, presence: true
@@ -52,8 +45,7 @@ class LegalPerson
   end
 
   # A blank value renders as an empty element, which asserts an identifier that
-  # was never established — the reason `_natural_person.xml.erb` writes its own
-  # optional identifier only when there is one.
+  # was never established.
   def identifiers_carry_a_value
     blank = identifiers.select { |_scheme, value| value.blank? }.keys
     return if blank.empty?

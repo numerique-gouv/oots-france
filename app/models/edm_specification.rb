@@ -1,18 +1,9 @@
-# The version of the Evidence Data Model one message is written in.
-#
-# It travels twice: in the `SpecificationIdentifier` slot of every body and, in
-# 2.0 alone, in the `SpecificationId` ebMS property. Chapter 4.5.1 §2.2 requires
-# it to agree with the `ConformsTo` the chosen Access Service publishes in the
-# DSD, so France writes what each correspondent declares rather than one version
-# for everyone. `docs/versions_tdd.md` says which two lines it speaks and why
-# 2.0 is the one aimed at.
-#
-# Every difference between the two is a predicate here, each naming the rule
-# that establishes it: builders and parsers ask this object instead of comparing
-# identifiers, so a third line would be added in one place.
+# The EDM version travels twice: in the `SpecificationIdentifier` slot of every
+# body and, in 2.0 alone, in the `SpecificationId` ebMS property. Chapter 4.5.1
+# §2.2 requires it to agree with the `ConformsTo` the chosen Access Service
+# publishes in the DSD, so France writes what each correspondent declares rather
+# than one version for everyone.
 class EdmSpecification
-  # `identifier` is what a message carries. `slug` names a file, an identifier
-  # being no filename — see `ApplicationBuilder#versioned`.
   attr_reader :identifier, :slug
 
   def initialize(identifier, slug)
@@ -24,23 +15,20 @@ class EdmSpecification
   V2_0 = new('oots-edm:v2.0', 'v2_0')
   V1_2 = new('oots-edm:v1.2', 'v1_2')
 
-  # The two France speaks, in order of preference. That order is the whole of
-  # the choice made on emission: no chapter ranks the versions — 3.1.4 § 4.2.2,
+  # In order of preference: no chapter ranks the versions — 3.1.4 § 4.2.2,
   # 4.5.1 and 4.7 give the mechanism and the coherence constraint and no rule of
   # preference — and 2.0 is the line this repository aims at.
   SPOKEN = [V2_0, V1_2].freeze
 
-  # Two, and never a third: `v1.0` and `v1.1` are refused at both ends.
   private_class_method :new
 
   def self.preferred = SPOKEN.first
 
   def self.find(announced) = SPOKEN.find { |spoken| spoken.identifier == announced }
 
-  # The version a message announces where France speaks it, and the preferred
-  # one where it does not. Chapter 4.7 §2.6.2 has a receiver pick its rule set
-  # from what the message announces; one it cannot read leaves nothing to pick,
-  # and the 2.0 rules are then what refuse the message and word the refusal.
+  # Chapter 4.7 §2.6.2 has a receiver pick its rule set from what the message
+  # announces; one it cannot read leaves nothing to pick, and the 2.0 rules are
+  # then what refuse the message and word the refusal.
   def self.resolve(announced) = find(announced) || preferred
 
   def self.identifiers = SPOKEN.map(&:identifier)
@@ -49,14 +37,12 @@ class EdmSpecification
 
   def to_s = identifier
 
-  # The `v<MAJOR>.<MINOR>` an address of the demonstration and of the preview
-  # space carries, which is the identifier `R-DSD-RESP-C015` and
-  # `R-EDM-ebMS-038` write, less its `oots-edm:` prefix.
+  # The identifier `R-DSD-RESP-C015` and `R-EDM-ebMS-038` write, less its
+  # `oots-edm:` prefix.
   def segment = identifier.delete_prefix('oots-edm:')
 
   SEGMENTS = Regexp.union(SPOKEN.map(&:segment))
 
-  # What a page names the line by: « OOTS 2.0 ».
   def number = segment.delete_prefix('v')
 
   # `R-EDM-ebMS-019` and `-038`, of 2.0.1 alone: the `SpecificationId` property
@@ -70,11 +56,7 @@ class EdmSpecification
   # among the four that rewriting names; the 1.2.5 rule of that same identifier
   # admits no `@name` but `originalSender` and `finalRecipient`, and so forbids
   # it. `-037` requires nothing — its context is the property itself, so it only
-  # types a value already there. `docs/versions_tdd.md` tells what else the 2.0
-  # header gained.
-  #
-  # So in 1.2 France mints an exchange identifier for itself and emits it
-  # nowhere, which is what `Exchange#minted_identifier?` warns a reader of.
+  # types a value already there.
   def exchange_named_in_header? = self == V2_0
 
   # `R-EDM-REQ-S022`: the `Procedure` slot holds a `rim:InternationalStringValueType`
@@ -103,11 +85,9 @@ class EdmSpecification
   # beside it — the case chapter 4.5.1 §3.5 names — is conformant on the later
   # line and refused on the earlier one.
   #
-  # What asks for the first distribution is elsewhere, and moves the opposite
-  # way: `DataServiceEvidenceTypeType` makes the element `minOccurs="1"` in the
-  # 1.2.0 profile and `minOccurs="0"` in the 2.0.1 one. Neither line lets a
-  # request ask for nothing, and `EvidenceRequestParser` says under what each
-  # refuses it.
+  # The first distribution moves the opposite way: `DataServiceEvidenceTypeType`
+  # makes the element `minOccurs="1"` in the 1.2.0 profile and `minOccurs="0"`
+  # in the 2.0.1 one.
   def single_distribution? = self == V1_2
 
   # The context of `R-EDM-REQ-C092` lists twenty-three element names in 1.2.5
@@ -120,7 +100,7 @@ class EdmSpecification
   # `R-EDM-REQ-C069` holds the `xml:lang` of `query:QueryRequest` itself to the
   # `LanguageCode` list in 1.2.5. The 2.0.1 Schematron publishes no rule of that
   # identifier at all: the language moved into `sdg:DistributedAs`, one per
-  # distribution — `docs/versions_tdd.md` tells why.
+  # distribution.
   def request_language? = self == V1_2
 
   # `sdg:Transformation` — the subset of a conformance profile a distribution is
@@ -128,7 +108,7 @@ class EdmSpecification
   # 1.2.0 profile alone, a transformation being a distribution of its own in
   # 2.0. `R-EDM-REQ-C035` shapes its value and `C113` cautions on it in 1.2.5
   # only; `C072`, which asks for the `sdg:ConformsTo` beside it, survives into
-  # 2.0.1 on a context no schema-valid document reaches any more.
+  # 2.0.1 on a context no schema-valid 2.0.1 document reaches.
   def transformable_distribution? = self == V1_2
 
   # `R-EDM-REQ-C124` and `C126` hold the `sdg:Gender` of an authorised
@@ -138,9 +118,8 @@ class EdmSpecification
   # as it likes, and a reader applying these to both lines would refuse a
   # conformant correspondent of the earlier one.
   #
-  # Nothing constrains `sdg:Gender` under a `NaturalPerson` slot on either line
-  # — `NaturalPerson::GENDER_CODES` says so, and `docs/carte_des_tdd.md` records
-  # that chapter 4.5.1 §3.6.1 claims otherwise.
+  # Nothing constrains `sdg:Gender` under a `NaturalPerson` slot on either
+  # line, whatever chapter 4.5.1 §3.6.1 claims.
   def representative_gender? = self == V2_0
 
   # `R-EDM-RESP-S015` and `-S033` anchor on `rim:RegistryObjectList/rim:RegistryObject`
@@ -164,11 +143,6 @@ class EdmSpecification
   # §3.1 says, making that address `1..1`.
   def error_address_on_the_agent? = self == V2_0
 
-  # Lets the `specification` column of an exchange be read and written as this
-  # object rather than as the string it stores: every builder and parser serving
-  # an exchange asks it its version, and a column answering a bare string would
-  # have each of them look the object up again.
-  #
   # An empty column is an empty version, and never the preferred one: `find` and
   # not `resolve`, whose fallback answers an announcement a *message* could not
   # be read from. A column announces nothing, and an exchange whose version was

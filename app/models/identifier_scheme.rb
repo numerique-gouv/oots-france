@@ -1,20 +1,7 @@
-# The identifier schemes of an OOTS exchange, in the five unrelated senses the
-# TDD give that word: the two this deployment declares itself under, the list
-# an evidence *subject* may name (`LEGAL_PERSON`), the form any agent's
-# identifier must take, whoever emits it (`agent_scheme?`), the codelist URL
-# a provider *classification* names itself by, whose country segment
-# `R-EDM-REQ-C098` judges (`oots_country?`), and the one scheme under which a
-# *person* — subject or representative — is identified across borders
-# (`EIDAS`, `EIDAS_IDENTIFIER`). The five share the XML attribute `schemeID`
+# The TDD give `schemeID` five unrelated senses, which share the XML attribute
 # and nothing else — no rule of one governs another.
 #
 # French organisations are identified by their SIRET, which is EAS code 0009.
-# Nothing need be asked of the Commission for that: the EAS list already
-# carries the French registries — 0002 for SIRENE, 0009 for SIRET.
-#
-# The fallback exists for the intermediary platform, which has no SIRET of its
-# own yet. See the "Identifier une organisation" section of
-# `docs/oots_context.md`.
 module IdentifierScheme
   EAS_PREFIX = 'urn:cef.eu:names:identifier:EAS:'.freeze
   UNREGISTERED_PREFIX = 'urn:oasis:names:tc:ebcore:partyid-type:unregistered:'.freeze
@@ -38,10 +25,9 @@ module IdentifierScheme
     EM
   ].freeze
 
-  # The `OOTS_Country-CodeList` — the countries taking part in OOTS, a far
-  # shorter list than `CountryIdentificationCode`. Thirty countries and `EU`,
-  # and no `oots`: `R-EDM-REQ-C098` compares the country segment of a
-  # classification's `schemeID` to this list alone.
+  # The `OOTS_Country-CodeList`, a far shorter list than
+  # `CountryIdentificationCode`, and no `oots`: `R-EDM-REQ-C098` compares the
+  # country segment of a classification's `schemeID` to this list alone.
   OOTS_COUNTRIES = %w[
     AT BE BG HR CY CZ DK EE FI FR DE EL HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE EU
   ].freeze
@@ -60,15 +46,11 @@ module IdentifierScheme
   # `C121`–`C127` branch unreachable.
   EIDAS = 'eidas'.freeze
 
-  # The form such an identifier must take — `R-EDM-REQ-C040`, `C051`, `C061` and
-  # `C085`, one assertion published four times, over the two subjects and the
-  # two representatives.
-  #
-  # Transcribed whole rather than taken apart into two country segments, the
-  # doctrine this repository follows for `C008` and `C097`. It carries no `^`
+  # `R-EDM-REQ-C040`, `C051`, `C061` and `C085`, one assertion published four
+  # times, over the two subjects and the two representatives. It carries no `^`
   # and does carry a `$`, so anything may precede the identifier and nothing may
-  # follow it — `EidasIdentified` keeps the `\A` its own comment justifies, and
-  # this reading does not, being the rule itself.
+  # follow it. The 1.2 line compares to `EEA_Country` instead, which publishes
+  # these very thirty-one codes under another name.
   #
   # The `i` flag is the assertion's: `es/at/02635542Y` is conformant, and
   # `R-EDM-RESP-C028` and `C035` carry the flag too, so echoing it back keeps
@@ -77,24 +59,18 @@ module IdentifierScheme
   # `.source` and not the `Regexp` itself: interpolating a `Regexp` wraps it in
   # `(?-mix:…)`, which re-asserts its own flags and so defeats any the outer
   # expression carries.
-  #
-  # The 1.2 line compares to `EEA_Country` instead, which publishes these very
-  # thirty-one codes under another name — so one transcription serves both.
   EIDAS_IDENTIFIER = %r{(?:(?:#{Regexp.union(OOTS_COUNTRIES).source})/){2}\S{6,256}\z}i
 
-  # The head `R-EDM-REQ-C098` cuts a classification's `schemeID` at, before
-  # reading the country that follows it. The rule takes the URL apart by
-  # substrings and never matches its shape: `R-EDM-REQ-C097` is what governs
-  # that, and refusing here what `C097` alone judges would refuse what this
-  # rule admits.
+  # The head `R-EDM-REQ-C098` cuts a classification's `schemeID` at. The rule
+  # never matches the URL's shape, which `R-EDM-REQ-C097` alone judges: refusing
+  # that shape here would refuse what this rule admits.
   CODELIST_PREFIX = 'oots.tech.ec.europa.eu/codelists/'.freeze
 
-  # The scheme an `sdg:Agent` may name its identifier under. The TDD assert it
-  # word for word in seven places, one per agent each kind of message carries:
-  # `R-EDM-REQ-C012` on the requesting agent and `C018` on the provider of a
-  # request; `R-EDM-RESP-C013`, `C007` and `C039` on the requester, the provider
-  # and the issuing authority of a response; `R-EDM-ERR-C010` and `C004` on the
-  # requester and the error provider. One rule, read once here.
+  # The TDD assert this scheme word for word in seven places, one per agent each
+  # kind of message carries: `R-EDM-REQ-C012` on the requesting agent and `C018`
+  # on the provider of a request; `R-EDM-RESP-C013`, `C007` and `C039` on the
+  # requester, the provider and the issuing authority of a response;
+  # `R-EDM-ERR-C010` and `C004` on the requester and the error provider.
   def self.agent_scheme?(scheme)
     EAS_CODES.include?(substring_after(scheme, EAS_PREFIX)) ||
       UNREGISTERED_CODES.include?(substring_after(scheme, UNREGISTERED_PREFIX))
@@ -121,15 +97,12 @@ module IdentifierScheme
   end
   private_class_method :substring_before
 
-  # The country segment of a classification's `schemeID`, read exactly as
-  # `R-EDM-REQ-C098` reads it: what lies between the codelist prefix and the
-  # next `/`. The environment midfix of an acceptance URL — `sr.acc.oots…` —
-  # crosses `substring-after` unseen, the prefix being sought wherever it sits.
+  # Read as `R-EDM-REQ-C098` reads it. The environment midfix of an acceptance
+  # URL — `sr.acc.oots…` — crosses `substring-after` unseen, the prefix being
+  # sought wherever it sits.
   def self.oots_country?(scheme) = OOTS_COUNTRIES.include?(codelist_country(scheme))
 
-  # Named because the rule names it: `C098` binds this very expression to
-  # `$countryCode` in a `sch:let` before comparing it, rather than comparing it
-  # in place.
+  # `C098` binds this very expression to `$countryCode` in a `sch:let`.
   def self.codelist_country(scheme) = substring_before(substring_after(scheme, CODELIST_PREFIX), '/')
   private_class_method :codelist_country
 end

@@ -1,7 +1,3 @@
-# The documents a requester may ask to receive alongside the evidence itself
-# (chapter 4.5.1), written as `sdg:AssociatedDocumentRequest` in the requested
-# distribution. New in EDM 2.0.
-#
 # R-EDM-REQ-C119 (FATAL) closes the list to these three values, and the schema
 # declares no type for the element — so nothing but the check below stands
 # between a caller's typo and a request a correspondent must refuse.

@@ -5,9 +5,7 @@
 # Copied here rather than read through `CodeListClient`: that client answers `{}`
 # on any failure, deliberately, because it serves names and « a name is an
 # ornament ». A list that empties itself would make every value conformant,
-# which is the opposite of what a FATAL rule asks. Same reasoning, and same
-# shape, as `IdentifierScheme::LEGAL_PERSON` and
-# `NaturalPerson::LEVELS_OF_ASSURANCE`.
+# which is the opposite of what a FATAL rule asks.
 #
 # Upper case, as the list publishes them, and compared exactly: the assertions
 # carry no `i` flag, where `R-EDM-REQ-C040` does. A correspondent writing
