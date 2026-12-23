@@ -50,6 +50,9 @@ gem 'importmap-rails'
 gem 'stimulus-rails'
 
 gem 'dsfr-view-components'
+# The code blocks of the developers' pages, highlighted on the server so that
+# they need no script.
+gem 'rouge'
 gem 'pundit'
 gem 'view_component'
 gem 'wicked'

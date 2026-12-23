@@ -130,6 +130,16 @@ RSpec.describe 'Developers' do
       expect(main_text).not_to match(/\bnpx (?!--no )|\bnpm (?:install|i) (?!--install-links )/)
     end
 
+    # OOTS-505 CA1, CA2, CA5
+    it 'colours every block of code by classes, the comment of the key command as a comment' do
+      blocks = page.css('main pre')
+
+      expect(blocks).to all(satisfy { it.at_css('span[class]') })
+      expect(page.css('main pre[style], main pre [style]')).to be_empty
+      expect(blocks.flat_map { it.css('span.c') }.map(&:text))
+        .to include('# écrit la clé dans .env, sous OOTS_SIGNING_KEY')
+    end
+
     it 'offers no form, and reads nothing over the network to render' do
       expect(page.css('main form, main input')).to be_empty
       expect(a_request(:any, /./)).not_to have_been_made

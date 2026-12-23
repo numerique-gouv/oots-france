@@ -607,6 +607,7 @@ DEPENDENCIES
   pundit
   rails (= 8.1.4.1)
   rails-i18n
+  rouge
   rspec-rails
   rubocop
   rubocop-capybara

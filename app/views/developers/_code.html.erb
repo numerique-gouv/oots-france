@@ -1,8 +1,9 @@
+<%# locals: (code:, language:, caption: nil) -%>
 <%# A block of code, under its caption when it has one. Focusable, so that a
     keyboard scrolls what overflows. %>
 <figure class="developers-code fr-my-2w">
-  <% if local_assigns[:caption] %>
+  <% if caption %>
     <figcaption class="fr-text--sm fr-mb-1v"><%= caption %></figcaption>
   <% end %>
-  <pre tabindex="0"><code><%= code %></code></pre>
+  <pre tabindex="0"><code><%= highlighted_code(code, language) %></code></pre>
 </figure>
