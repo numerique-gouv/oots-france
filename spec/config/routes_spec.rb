@@ -29,10 +29,16 @@ RSpec.describe 'config/routes.rb' do
   end
 
   it 'keeps the addresses of the pages a person opens (CA13)' do
-    %w[/developpeurs /raccorder /espace-fournisseur /justificatifs_disponibles /admin/declaration/exigences]
+    %w[/developpeurs /raccorder /espace-fournisseur /justificatifs_disponibles]
       .each { |path| expect(routed?(:get, path)).to be(true), path }
     expect(routed?(:post, '/admin/demo/v2.0/T1/cartes')).to be(true)
     expect(routed?(:post, '/admin/demo/v2.0/T1/cards/00000000-0000-0000-0000-000000000000/token')).to be(true)
+  end
+
+  # OOTS-518: the French declaration is withdrawn while its workstream is paused.
+  it 'routes nothing under the French declaration of the console' do
+    %w[/admin/declaration /admin/declaration/exigences /admin/declaration/demarches /admin/declaration/soumissions/1]
+      .each { |path| expect(routed?(:get, path)).to be(false), path }
   end
 
   # CA14: renaming one would cost a fresh declaration at FranceConnect+ or ProConnect.

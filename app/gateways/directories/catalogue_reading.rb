@@ -14,14 +14,6 @@ module Directories
 
     def declarations_in(country_code) = declarations.select { |declared| declared.country == country_code }
 
-    # The directory nests a declaration in every requirement it rests on, under
-    # one identifier.
-    def declarations_by_id(country_code)
-      procedures_in(country_code)
-        .flat_map { |procedure| procedure.declarations.group_by(&:id).values }
-        .index_by { |same| same.first.id }
-    end
-
     # One entry per UUID: an instance may give one requirement under several
     # identifiers, each asked apart.
     def published_in(country_code)

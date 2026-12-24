@@ -92,16 +92,6 @@ Fonctionnalité: Consulter les pages des annuaires centraux dans un navigateur
     Quand il cherche "AT"
     Alors le décompte dit "3 résultats"
 
-  Scénario: le décompte des exigences de la déclaration française dit combien ont un justificatif français
-    Étant donné une France qui publie un justificatif pour une seule exigence
-    Quand l'utilisateur ProConnect ouvre la page des exigences de la déclaration française
-    Alors le décompte dit "53 résultats, dont un avec un justificatif français renseigné"
-    Quand il choisit "Sans justificatif déclaré par la France" à côté de la recherche
-    Alors le décompte dit "52 résultats, dont aucun avec un justificatif français renseigné"
-    Quand il choisit "Toutes les exigences" à côté de la recherche
-    Et qu'il cherche "Test Requirement"
-    Alors le décompte dit "2 résultats, dont un avec un justificatif français renseigné"
-
   Scénario: une session finie pendant l'attente mène à la connexion, puis à la page entière
     Étant donné que le contenu de la page des exigences est retenu
     Quand l'utilisateur ProConnect ouvre la page des exigences

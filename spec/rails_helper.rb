@@ -40,8 +40,6 @@ RSpec.configure do |config|
   config.include ProConnectStubs
   config.include ApiParticulierStubs
   config.include RenderedText
-  config.include LcmResponses
-  config.include FrenchDeclarationAnswers
 end
 
 Shoulda::Matchers.configure do |config|

@@ -15,10 +15,10 @@ class EvidenceBrokerClient
   # Both parameters of that query are optional, and dropped rather than sent
   # empty: asked with neither, the directory answers everything it holds, which
   # is what a listing wants and what a request never asks for.
-  def requirements(procedure_code: nil, country_code: nil, parser: RequirementsResponseParser)
+  def requirements(procedure_code: nil, country_code: nil)
     @query.search(
       { queryId: REQUIREMENTS_QUERY, 'procedure-id': procedure_code, 'country-code': country_code }.compact_blank,
-      parser:,
+      parser: RequirementsResponseParser,
     ).requirements
   end
 
@@ -27,10 +27,10 @@ class EvidenceBrokerClient
   # Chapter 3.2.4 §4.3.1 has this answer carry the requirement it is about
   # whole. Without a country, the requirement as the catalogue publishes it,
   # whoever declares it.
-  def requirement_evidence(requirement_id:, country_code:, parser: EvidenceTypesResponseParser)
+  def requirement_evidence(requirement_id:, country_code:)
     @query.search(
       { queryId: EVIDENCE_TYPES_QUERY, 'requirement-id': requirement_id, 'country-code': country_code }.compact,
-      parser:,
+      parser: EvidenceTypesResponseParser,
     )
   end
 

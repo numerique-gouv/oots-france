@@ -9,9 +9,8 @@ class CommonServicesQuery
   TIMEOUT = 10
   CACHE_DURATION = 1.hour
 
-  # `fresh` never reads the cache: what a submission would replace must be read
-  # as it is now, an answer an hour old making a difference that would have
-  # France submit blind (chapter 3.6.3 §3.1).
+  # `fresh` never reads the cache: the production sweep reads each directory as
+  # it answers now, not as it answered within the hour.
   #
   # Without `instance`, each query goes to the instance its `country-code`
   # designates (chapter 3.4 §3).

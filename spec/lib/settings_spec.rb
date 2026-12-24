@@ -656,20 +656,6 @@ RSpec.describe Settings do
     end
   end
 
-  describe '.lcm_authority' do
-    it 'reads the authority under one of the two schemes chapter 3.6.3 §3.6 admits' do
-      with_environment('LCM_AUTHORITY_ID' => '13002526500013', 'LCM_AUTHORITY_ID_SCHEME' => 'urn:cef.eu:names:identifier:EAS:0009') do
-        expect(described_class.lcm_authority).to eq(id: '13002526500013', type_id: 'urn:cef.eu:names:identifier:EAS:0009')
-      end
-    end
-
-    it 'refuses any other scheme, naming the variable' do
-      with_environment('LCM_AUTHORITY_ID' => 'FR', 'LCM_AUTHORITY_ID_SCHEME' => 'urn:example:autorite') do
-        expect { described_class.lcm_authority }.to raise_error(ConfigurationError, /LCM_AUTHORITY_ID_SCHEME.*3\.6\.3/)
-      end
-    end
-  end
-
   describe '.domibus_base_url' do
     # Memoising this at load time would freeze it for the life of the
     # process, and no change of environment could be picked up without a

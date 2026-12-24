@@ -49,26 +49,6 @@ RSpec.describe RetrievedMessageParser do
       expect(message.sender).to be_a(AccessPoint).and(be_valid)
     end
 
-    it 'reads the identifier of the sending party alone' do
-      expect(message.sender_party_id).to eq('blue_gw')
-    end
-
-    # Chapter 3.6.3 §3.6 writes the LCM access point under two types, so the
-    # type is not compared; none at all is the limit case.
-    it 'reads the identifier of the sending party with no type, trimmed' do
-      untyped = described_class.new(real_envelope('request').sub(
-        %r{<(\w+:)?PartyId type="[^"]*">blue_gw</(\w+:)?PartyId>}, '<\\1PartyId> CS-LCM-AP </\\2PartyId>'
-      ))
-
-      expect(untyped.sender_party_id).to eq('CS-LCM-AP')
-    end
-
-    it 'reads no identifier of the sending party where the header names none' do
-      anonymous = described_class.new(real_envelope('request').sub(%r{<(\w+:)?From>.*?</(\w+:)?From>}m, ''))
-
-      expect(anonymous.sender_party_id).to be_nil
-    end
-
     # Chapter 4.8 asks the log for « MIME type and full content of first MIME
     # part », and `retention_downloaded="0"` gives it one chance to take them.
     it 'reads the first MIME part, type as declared and bytes as sent' do

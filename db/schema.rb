@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -306,37 +306,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
     t.index ["created_at"], name: "index_journal_readings_on_created_at"
   end
 
-  create_table "lcm_responses", force: :cascade do |t|
-    t.bigint "lcm_submission_id"
-    t.datetime "received_at", null: false
-    t.string "action"
-    t.string "status"
-    t.string "request_id"
-    t.text "content"
-    t.jsonb "exceptions", default: [], null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.boolean "from_lcm_party", default: false, null: false
-    t.index ["lcm_submission_id"], name: "index_lcm_responses_on_lcm_submission_id"
-  end
-
-  create_table "lcm_submissions", force: :cascade do |t|
-    t.string "request_id"
-    t.string "state", null: false
-    t.string "message_id"
-    t.datetime "sent_at"
-    t.text "header"
-    t.text "message"
-    t.text "refusal"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.datetime "opened_at", null: false
-    t.string "failure"
-    t.jsonb "failure_details", default: [], null: false
-    t.string "origin"
-    t.index ["request_id"], name: "index_lcm_submissions_on_request_id", unique: true
-  end
-
   create_table "presented_tokens", force: :cascade do |t|
     t.string "requester_id", null: false
     t.string "jti", null: false
@@ -400,6 +369,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
 
   add_foreign_key "directory_snapshot_answers", "directory_snapshots", on_delete: :cascade
   add_foreign_key "held_evidences", "exchanges", on_delete: :cascade
-  add_foreign_key "lcm_responses", "lcm_submissions"
   add_foreign_key "requester_registration_procedures", "requester_registrations", on_delete: :cascade
 end

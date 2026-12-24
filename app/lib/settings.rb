@@ -195,21 +195,6 @@ module Settings
 
     def domibus_sender_id = required('DOMIBUS_SENDER_ID')
 
-    # The Common Services LCM access point, as the PMode loaded writes it:
-    # « CS-LCM-AP » in chapter 3.6.3 §3.6, and one party for the UAT and another
-    # for acceptance.
-    def lcm_party = required('LCM_PARTY')
-
-    # The `originalSender` of a submission, « the identifier of the competent
-    # Member State authority », under one of the two schemes §3.6 admits.
-    def lcm_authority
-      name = 'LCM_AUTHORITY_ID_SCHEME'
-      scheme = required(name)
-      raise ConfigurationError, I18n.t('lib.settings.lcm_authority_scheme', name:, value: scheme) unless IdentifierScheme.agent_scheme?(scheme)
-
-      { id: required('LCM_AUTHORITY_ID'), type_id: scheme }
-    end
-
     private
 
     def decode_jwk(name) = JSON.parse(Base64.decode64(required(name)))

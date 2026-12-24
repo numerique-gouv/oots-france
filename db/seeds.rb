@@ -1148,32 +1148,6 @@ if Rails.env.development?
   puts "#{ConnectivityTest.count} tests de connectivité, un par issue réglée, l'échec avec et sans code."
 end
 
-# Une publication aux annuaires restée sans réponse au-delà de son terme, pour
-# que la liste des exigences porte l'avertissement qui le dit. L'en-tête et le
-# message sont ceux que le canal rend, sur la déclaration écrite à la main de
-# `Oots::DeclarationSpecimen` ; les identifiants sont en zéros, comme ceux des
-# échanges semés : rien n'est jamais parti. Aucune réponse : le terme passé
-# sans elle est précisément ce que la page doit dire. La destination et
-# l'autorité sont celles que `.env.oots.template` donne à un poste de
-# développement, écrites ici pour qu'un poste qui ne règle pas le LCM sème
-# quand même.
-if Rails.env.development?
-  uuids = Oots::SequentialUuids.new(prefix: '00000000-0000-4000-8000')
-  request = SubmitObjectsRequestBuilder.new(declaration: Oots::DeclarationSpecimen.new.declaration, uuid: uuids)
-  start = Time.zone.parse('2026-12-01 09:30')
-
-  LcmSubmission.find_or_initialize_by(request_id: request.request_id).update!(
-    state: LcmSubmission::PENDING, opened_at: start, sent_at: start, message: request.render,
-    message_id: '00000000-0000-4000-8000-000000000999@domibus.eu',
-    header: LcmHeaderBuilder.new(payload_id: OutgoingEnvelopeBuilder.payload_reference(request.request_uuid),
-      conversation_id: request.request_id, recipient: 'CS-LCM-AP',
-      original_sender: { id: '00000000000001', type_id: 'urn:cef.eu:names:identifier:EAS:0009' },
-      clock: Struct.new(:now).new(start), uuid: uuids).render
-  )
-
-  puts "#{LcmSubmission.count} publication aux annuaires, restée sans réponse."
-end
-
 # The entrances of the demonstration procedure and the example procedure,
 # registered as every deployment registers them (`rails demo:register`), the test database aside.
 unless Rails.env.test?

@@ -100,10 +100,3 @@ Fonctionnalité: Contrôler l'accessibilité des pages du site dans un navigateu
     Et le journal affiche les événements de l'échange allemand
     Et le journal affiche la réponse à l'issue inconnue
     Et axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1
-
-  Scénario: le formulaire d'une démarche française, liste des codes ouverte, ne présente aucune violation
-    Étant donné un administrateur connecté à l'espace d'administration
-    Et un Evidence Broker qui publie le catalogue des exigences
-    Quand l'administrateur ouvre le formulaire d'une démarche française
-    Et il ouvre la liste des codes de démarche
-    Alors axe-core ne relève sur la page aucune violation des niveaux A et AA de WCAG 2.1

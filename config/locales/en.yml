@@ -104,19 +104,6 @@ en:
         subject: FranceConnect+ identifier
         id_token: ID Token
         france_connect: FranceConnect+ that attested the identity
-      evidence_type_form:
-        title_en: Name in English
-        title_fr: Name in French
-        description_en: Description in English
-        description_fr: Description in French
-        formats: Formats delivered
-        level_of_assurance: Level of assurance
-        reused: Evidence type already published
-      procedure_form:
-        procedure_code: Procedure code
-        title_en: Title in English
-        title_fr: Title in French
-        requirements: Procedure requirements
     errors:
       models:
         belgian_example_application_form:
@@ -235,13 +222,6 @@ en:
               inclusion: "is “%{value}”, whereas the TDD only admit %{admitted}"
             gender:
               inclusion: "is “%{value}”, whereas FranceConnect+ only publishes %{admitted}"
-        evidence_type_form:
-          attributes:
-            formats:
-              structured_alone: "cannot be JSON or XML alone without a data model; add a PDF or an image (%{rules})"
-              modelled_withdrawn: "cannot lose %{formats} here, published with a data model"
-            reused:
-              inclusion: must be one of the evidence types offered
   home:
     index:
       hero:
@@ -1607,8 +1587,6 @@ en:
       no_script: This page loads its content with JavaScript, and JavaScript is disabled.
       loaded: Content loaded.
       failed: The content of this page could not be loaded. Reload the page to try again.
-    declaration_breadcrumbs:
-      declaration: French declaration
     directory_breadcrumbs:
       directories: Common Services
     directory_query:
@@ -1901,12 +1879,6 @@ en:
         swept: "%{error} (requirement %{requirement})"
       production_sweep:
         no_country_codes: "Country code list unreadable: the copy cannot tell which member states run their own instance."
-      french_declaration:
-        evidence_broker: "Evidence Broker: %{error} (%{question})"
-        data_service_directory: "Data Service Directory: %{error} (%{question})"
-        inconsistent: The directories publish “%{key}” in two different ways
-        unasked_requirement: The Evidence Broker answers on the requirement “%{answered}” a question about “%{asked}”
-        unasked_service: The Data Service Directory answers for “%{asked}” with the service “%{service}” of another type, “%{evidence_type}”
       common_services:
         no_evidence_type: No evidence type for the procedure "%{procedure}" in the country "%{country}"
         no_provider: No provider for the evidence type "%{evidence_type}" in the country "%{country}"
@@ -1974,7 +1946,6 @@ en:
       unnamed_member: without value
       missing: "Mandatory environment variables absent or empty: %{names}."
       not_boolean: "%{name} is \"%{value}\": this variable turns a feature on or off, set true or false, or leave it empty."
-      lcm_authority_scheme: "%{name} is « %{value} »: chapter 3.6.3 §3.6 wants for originalSender urn:oasis:names:tc:ebcore:partyid-type:unregistered: followed by a country code, or urn:cef.eu:names:identifier:EAS: followed by a code of the EAS list."
       required: The environment variable %{name} is mandatory and cannot be empty.
   middleware:
     error_pages:
@@ -2478,8 +2449,6 @@ en:
         "%{language}" at the same place, where only one is allowed.
       unnamed_language: without a language
       absent_value: absent
-    lcm_response:
-      not_a_registry_response: The message received under the service LifecycleManager is not an rs:RegistryResponse.
     retrieved_message:
       unreadable_envelope: Unreadable SOAP envelope.
       unknown_action: "Unknown ebMS action: \"%{action}\"."
@@ -2495,16 +2464,6 @@ en:
       no_header: No ebMS header in the received message.
       no_sender: No sender in the header of the received message.
       timestamp_unreadable: "Unreadable timestamp in the header of the received message: \"%{value}\"."
-    declaration:
-      response:
-        unsupported: "Published by the directory and not held by the declaration: %{elements} in “%{owner}”"
-        missing: "Published by the directory without %{element} in “%{owner}”"
-        unread: "Objects of the answer the declaration cannot read: %{count}"
-        not_french: Jurisdiction “%{country}” in “%{owner}”, neither France nor another recognisable country
-      data_services:
-        unattached: Data service “%{identifier}” published without an access point or a provider
-      evidence_types:
-        several: The Evidence Broker answers on %{count} requirements a question naming one
     common_services_response:
       not_a_query_response: The directory's response is not a QueryResponse.
       unexpected_version: The directory answered in %{announced}, not in %{expected}.
@@ -2537,46 +2496,12 @@ en:
         male: Male
         female: Female
         unspecified: Not specified
-    lcm_submission_status:
-      preparing: "A publication to the directories is being prepared: the directories are read before it is sent."
-      pending: A publication to the directories is waiting for the answer of the Common Services.
-      succeeded: The publication to the directories succeeded.
-      unanswered:
-        requirements: >-
-          No answer from the Common Services %{delay} after it was saved: whether the publication was accepted is
-          unknown. The list of requirements shows what the directories actually publish: check there whether your
-          change appears.
-        procedures: >-
-          No answer from the Common Services %{delay} after it was saved: whether the publication was accepted is
-          unknown. The list of procedures shows what the directories actually publish: check there whether your
-          change appears.
-      unprepared: "The publication was not prepared within %{delay}: nothing was sent."
-      delay:
-        one: one hour
-        other: "%{count} hours"
-      unattributed:
-        requirements: >-
-          An answer of the Common Services arrived that could not be attributed to a publication: whether it was
-          accepted is unknown. The list of requirements shows what the directories actually publish: check there
-          whether your change appears.
-        procedures: >-
-          An answer of the Common Services arrived that could not be attributed to a publication: whether it was
-          accepted is unknown. The list of procedures shows what the directories actually publish: check there
-          whether your change appears.
-      failed: The Common Services refused the publication.
-      unreadable: The answer of the Common Services to the publication is unreadable.
-      not_sent: The gateway refused the publication; nothing was sent.
-      received_under: "Received under the action %{action}:"
   models:
     business_rule_violation:
       sentence: "%{rule}: %{description}"
     associated_document:
       unrequestable: >-
         Unknown associated documents: %{values}. Only %{requestable} can be requested.
-    declaration:
-      revision:
-        services: "%{classification}: %{count} data services published"
-        parties: "%{providers} provider(s), %{access_services} access point(s) published for France"
     delivery_error:
       summary: "%{code}: %{detail}"
     exchange:
@@ -2722,17 +2647,8 @@ en:
         unreadable: "Verdict of the connectivity test to %{party} unreadable (message %{id}): %{error}"
         not_found: "Connectivity test to %{party} has no verdict: the gateway no longer knows message %{id}"
         no_error: "Connectivity test to %{party} failed with no error recorded by the gateway (message %{id})"
-    declaration_submitting:
-      submit:
-        unsent: "LCM submission %{request_id} not confirmed by the gateway: %{error}"
-      settle:
-        unreadable: "Unreadable LCM response %{id} (%{action}), kept as received: %{error}"
-        unattributed: "LCM response %{id} (%{action}) kept with no submission it can be attributed to, sent by %{sender}"
-        no_lcm_party: "LCM response %{id} (%{action}): sender %{sender} not checked, no LCM party being declared (%{error})"
-        lost: "LCM response %{id} (%{action}) lost, the database refused it: %{error}. Body received: %{content}"
     failures:
       common_services_refused: The directory refused
-      declaration_incomplete: The directories do not publish what the combined submission demands, nothing was sent
       agent_refused: The ProConnect user's address is neither in an admitted domain nor invited
       sign_in_failed: Signing in with ProConnect did not succeed
       demo_delivery_keys_unreachable: The key set of OOTS-France could not be read to verify the delivery
@@ -2754,16 +2670,6 @@ en:
       invalid_configuration: This installation cannot build the message
       invalid_directory_entry: The directory published an entry that a message cannot contain
       invalid_token: Invalid beneficiary token
-      lcm_submission_expired: The publication could not be prepared before its deadline, nothing was sent
-      lcm_submission_interrupted: Preparing the publication stopped on an unforeseen error, nothing was sent
-      lcm_submission_waiting: A publication to the directories is under way, no other is sent before its outcome or its deadline
-      evidence_type_unpublished: The directories no longer publish this evidence type for France; nothing was sent
-      evidence_type_already_alone: The directories already publish this evidence type alone for this requirement; nothing was sent
-      procedure_unpublished: The directories no longer publish this procedure for France; nothing was sent
-      evidence_type_services: This evidence type is not published under a single data service; nothing was sent
-      french_parties: The directories do not publish a single provider and a single access point for France; nothing was sent
-      modelled_format_withdrawn: The directories publish this format with a data model, which this console cannot withdraw; nothing was sent
-      requirement_no_match: France declares it issues no evidence for this requirement (NoMatch); nothing was sent
       no_evidence_type: No evidence type in this country
       no_provider: No provider in this country
       preview_not_awaited: No preview is awaiting confirmation
@@ -3245,136 +3151,10 @@ en:
         body: >-
           This page is reserved for administrators appointed by the OOTS-France team.
           Ask it to appoint you as an administrator.
-    declaration:
-      home:
-        show:
-          title: French declaration
-          requirements_title: European requirements
-          requirements_description: And the French evidence declared to match them
-          procedures_title: French procedures
-          procedures_description: The procedures France declares, with their requirements
-      requirements:
-        index:
-          title: European requirements
-          crumb: European requirements
-          search: Search for a requirement, an evidence type
-          loading: Loading every requirement and the French evidence, please wait.
-        listing:
-          state: France's declaration
-          states:
-            all: All requirements
-            declared: With evidence declared by France
-            undeclared: Without evidence declared by France
-          none_declared: No French evidence is declared for this requirement.
-          count:
-            zero: No results
-            one: One result, %{part}
-            other: "%{count} results, %{part}"
-          declared_count:
-            zero: none with French evidence entered
-            one: one with French evidence entered
-            other: "%{count} with French evidence entered"
-          add: Add a French evidence type
-      evidence_types:
-        new:
-          title: Add a French evidence type
-          requirement_html: For the requirement %{requirement}.
-        edit:
-          title: Edit “%{name}”
-          requirement_html: French evidence type of the requirement %{requirement}.
-        form:
-          refused: The form was not saved
-          limit:
-            one: "%{count} character at most."
-            other: "%{count} characters at most."
-          formats_hint: The formats the data service delivers this evidence in.
-          choice: Evidence type
-          choices:
-            reuse: Take up an evidence type France already publishes
-            create: Create a new evidence type
-          reused:
-            placeholder:
-              one: Search the evidence type
-              other: Search among the %{count} evidence types
-            toggle: Show all evidence types
-            list: Evidence types already published
-            empty: No evidence type matches this search.
-          unoffered_html:
-            one: "Not offered: %{types}, already alone in a combination of this requirement."
-            other: "Not offered: %{types}, each already alone in a combination of this requirement."
-          unoffered_separator: ", "
-          levels:
-            Low: Low
-            Substantial: Substantial
-            High: High
-          save: Save and publish
-          cancel: Cancel
-      procedures:
-        index:
-          title: French procedures
-          crumb: French procedures
-          add: Add a French procedure
-          edit: Edit
-          empty: France declares no procedure.
-          search: Search a code, a title, a requirement
-          no_match: No procedure matches this search.
-          count:
-            zero: No procedure
-            one: One procedure
-            other: "%{count} procedures"
-          title_en: "English title:"
-          title_fr: "French title:"
-          requirements:
-            zero: With no requirement.
-            one: "With the requirement:"
-            other: "With %{count} requirements:"
-        new:
-          title: Add a French procedure
-        edit:
-          title: Edit “%{name}”
-        form:
-          refused: The form was not saved
-          code_hint: The code of the European procedure it matches, or 00 for a test procedure.
-          code:
-            placeholder: "Code or word of the title: V5, birth, licence…"
-            toggle: Show every code
-            list: Procedure codes
-            empty: No procedure matches this search.
-          test_name: Test procedure
-          filled_hint: Taken from the list of procedures for %{code}; you can change it.
-          search: Filter the requirements
-          requirements:
-            whole: "%{count} requirements"
-            filtered:
-              zero: No requirement out of %{total}
-              one: 1 requirement out of %{total}
-              other: "%{count} requirements out of %{total}"
-            chosen:
-              zero: No requirement chosen
-              one: 1 requirement chosen
-              other: "%{count} requirements chosen"
-            remove: Remove %{name}
-            empty: No requirement matches. The names come from the European directory, in English.
-          save: Save and publish
-          cancel: Cancel
-      submission_status:
-        follow: Follow the publication
-      submissions:
-        show:
-          title: Publishing to the directories
-          preparing: >-
-            The directories are being read to compose the publication, which will then be sent to the Common Services
-            of the European Commission.
-          waiting: >-
-            The publication has been sent to the Common Services of the European Commission. This page waits for their
-            answer.
-          back: Back to the list of requirements
-          back_to_procedures: Back to the list of procedures
     home:
       show:
         heading: Administration
         tiles:
-          declaration: Declare and edit the evidence and procedures France publishes to the European directories.
           journal: >-
             The trace of every request, response and refusal, kept for twelve months. Contains
             personal data.

@@ -45,7 +45,7 @@ Les Common Services ont leur propre version, distincte de celle des messages : l
 
 Une réponse 1.2 se lit avec les mêmes parsers, la version attendue dans le slot étant celle demandée. Elle diffère de la 2.0 par ce qu'elle publie : chaque type d'une combinaison indique sa juridiction, et la combinaison prend le pays qu'ils nomment tous, aucun s'ils en nomment plusieurs ; ni type de correspondance, ni format structuré, ni langue de distribution ne s'y lisent, et une combinaison sans type reste une réponse illisible, la 1.2 n'ayant pas de `NoMatch`. Ce qu'elle publie et que la 2.0 a retiré (`sdg:Transformation`, la détermination de juridiction, `sdg:AdminUnitLevel2` et `3`) n'est pas lu, et un `DSD:ERR:0005` qui demande une juridiction reste un refus. La console dit sous quelle interface chaque réponse a été obtenue ([espace_administration.md](espace_administration.md#les-pages-des-annuaires-centraux)).
 
-La soumission LCM ne connaît que la 2.0. La copie des annuaires de production garde chaque réponse sous l'interface où elle a été obtenue, et la page publique la relit sous celle-ci ([espace_administration.md](espace_administration.md#la-page-des-justificatifs-disponibles)).
+La copie des annuaires de production garde chaque réponse sous l'interface où elle a été obtenue, et la page publique la relit sous celle-ci ([espace_administration.md](espace_administration.md#la-page-des-justificatifs-disponibles)).
 
 ## Le passage de v1.x à v2.0
 

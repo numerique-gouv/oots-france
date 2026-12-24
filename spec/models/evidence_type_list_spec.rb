@@ -26,39 +26,6 @@ RSpec.describe EvidenceTypeList do
     end
   end
 
-  # OOTS-488.
-  describe '.reusable' do
-    def type(name) = build(:evidence_type, id: "https://sr/FR/#{name}", descriptions: { 'EN' => name })
-
-    def list(*names) = build(:evidence_type_list, evidence_types: names.map { |name| type(name) })
-
-    let(:lists) { [list('Test'), list('Test'), list('Diploma', 'Attestation'), build(:evidence_type_list, :no_match)] }
-
-    # CA1 of OOTS-488.
-    it 'offers each type France publishes once, by name' do
-      expect(described_class.reusable(lists, beside: []).map(&:label)).to eq(%w[Attestation Diploma Test])
-    end
-
-    # CA6 of OOTS-488.
-    it 'leaves out a type already alone in a combination of the requirement' do
-      expect(described_class.reusable(lists, beside: [list('Test')]).map(&:label)).to eq(%w[Attestation Diploma])
-    end
-
-    it 'keeps a type the requirement calls on only beside another' do
-      expect(described_class.reusable(lists, beside: [list('Diploma', 'Attestation')]).map(&:label)).to eq(%w[Attestation Diploma Test])
-    end
-
-    it 'sorts the labels as a reader would, accents and case aside' do
-      lists = %w[zèbre Équivalence attestation].map { |name| list(name) }
-
-      expect(described_class.reusable(lists, beside: []).map(&:label)).to eq(%w[attestation Équivalence zèbre])
-    end
-
-    it 'names the types left out' do
-      expect(described_class.alone_in([list('Test'), list('Diploma', 'Attestation')]).map(&:label)).to eq(%w[Test])
-    end
-  end
-
   describe '.distinct_evidence_types' do
     it 'counts a type once however many alternatives call on it' do
       shared = build(:evidence_type, id: 'https://sr/evidencetypeclassifications/FR/shared')
